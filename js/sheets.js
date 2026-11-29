@@ -250,7 +250,7 @@ N.sheetHtml = function(v){
     const sh = base + n;
     const word = fight ? (sh > 0 ? `Hit by ${sh}` : sh === 0 ? 'Tie' : sh <= -3 ? 'Defended with style' : 'Defended')
       : N.outcome({dice:[0], bonus:sh, opp:0, invokes:[]}).t + (sh ? ` · ${sh > 0 ? '+' : '−'}${Math.abs(sh)}` : '');
-    const k = fight ? (sh > 0 ? 'fail' : sh === 0 ? 'tie' : 'succ') : (sh < 0 ? 'fail' : sh === 0 ? 'tie' : sh < 3 ? 'succ' : 'style');
+    const k = fight ? (sh > 0 ? 'fail' : sh === 0 ? 'tie' : 'succ') : (sh <= -3 ? 'fail mis' : sh < 0 ? 'fail' : sh === 0 ? 'tie' : sh < 3 ? 'succ' : 'style');
     const body = `<div class="note">${IC('swap')}Change the outcome after the dice. The roll stays as rolled, the shifts move. ${fight ? 'Hit, tie or miss, damage and boosts follow, like after an invoke.' : ''}</div>
       <p class="rollsum" style="margin:0">${what}: ${base > 0 ? `${base} shift${base === 1 ? '' : 's'} up` : base < 0 ? `${-base} shift${base === -1 ? '' : 's'} short` : 'a tie'}.</p>
       <div class="invmod shmod"><span class="grow"><b>${n > 0 ? 'Add shifts' : n < 0 ? 'Take away shifts' : 'No change'}</b><small>Up to +6 or −6. Everyone sees it on the result.</small></span><span class="seg"><button type="button" data-a="shAdj" data-d="-1" aria-label="One shift less" ${n <= -6 ? 'disabled' : ''}>${IC('minus')}</button><b class="${n > 0 ? 'buf' : n < 0 ? 'deb' : ''}">${n ? sgn(n) : '0'}</b><button type="button" data-a="shAdj" data-d="1" aria-label="One shift more" ${n >= 6 ? 'disabled' : ''}>${IC('plus')}</button></span></div>
@@ -938,8 +938,17 @@ N.sheetHtml = function(v){
         return `<section class="shop-sec shop-lib"><h4>${all ? 'All saved stores' : `Stores ${here ? `seen in ${esc(here.l)}` : 'you saved'}`} <small>${all ? (g.shopLib || []).length : here ? 'and traveling merchants' : 'traveling merchants'}</small><button type="button" class="btn sm ghost shop-allb" data-a="shopAll">${all ? 'Only here' : 'All saved stores'}</button></h4>${lib.length ? `<div class="shop-libs">${lib.map(x => `<span class="shop-libr${sh.lib === x.id ? ' on' : ''}"><button type="button" class="shop-libb" data-a="shopUse" data-c="${c}" data-v="${esc(x.id)}">${IC(x.travel ? 'run' : 'coins')}<span><b>${esc(x.name)}</b><small>${x.travel ? 'Traveling merchant' + (x.locL ? ' · from ' + esc(x.locL) : '') : esc(x.locL || 'No place')} · ${x.items.length} item${x.items.length === 1 ? '' : 's'}</small></span></button><button type="button" class="shop-libx" data-a="shopLocEd" data-v="${esc(x.id)}" aria-label="Change where ${esc(x.name)} is kept" title="Change its place">${IC('pin')}</button><button type="button" class="shop-libx" data-a="shopForget" data-v="${esc(x.id)}" aria-label="Forget ${esc(x.name)}">${IC('x')}</button></span>${ed && ed.id === x.id ? locEd(x) : ''}`).join('')}</div>` : `<p class="muted shop-tip">${here ? 'No store has opened here yet.' : 'This chat’s scene has no location, so only traveling merchants show here.'} Every store you open is saved for next time.</p>`}</section>${travel}`; })()}
       <section class="shop-sec"><h4>Who’s there <small>${solo ? 'any character' : 'from the scene'}</small></h4>${who}</section>
       <section class="shop-sec"><h4>For sale <small>${sh.items.length}</small></h4>
-        <div class="shop-acts"><button type="button" class="btn sm primary" data-a="sheet" data-v="shopAdd" data-c="${c}">${IC('plus')}Add from the item catalog</button>${sh.items.length ? `<button type="button" class="btn sm" data-a="sheet" data-v="store" data-c="${c}">${IC('eye')}See what players see</button>` : ''}</div>
-        ${sh.items.length ? `<div class="itc-list">${sh.items.map(row).join('')}</div><p class="muted shop-tip">Prices are in gold. An empty price shows as Free.</p>` : `<div class="note">${IC('info')}Nothing for sale yet. Add items from the item catalog, then set their prices.</div>`}</section>`;
+        <div class="shop-acts"><button type="button" class="btn sm primary" data-a="sheet" data-v="shopAdd" data-c="${c}">${IC('plus')}Add from the item catalog</button>${sh.items.length ? `<button type="button" class="btn sm" data-a="sheet" data-v="store" data-c="${c}">${IC('eye')}See what players see</button>` : ''}${v.ui.shopNew ? '' : `<button type="button" class="btn sm" data-a="shopNew" data-c="${c}">${IC('pen')}Make a new item</button>`}</div>
+        ${(() => { const f = v.ui.shopNew; if (!f) return '';
+          /* Jake 2026-11-28: an item that isn't in the catalog, made right here for this store (and kept in the catalog if the GM ticks it) */
+          return `<div class="shop-new" role="group" aria-label="New item"><b>${IC('pen')}New item for this store</b>
+            <label class="field"><span>Name</span><input class="inp" id="snn-${v.id}" data-i="shopNew" data-k="name" value="${esc(f.name || '')}" placeholder="Like Moonleaf tea" maxlength="60" autocomplete="off"></label>
+            <div class="shop-new-g"><label class="field"><span>Kind</span><select class="inp" id="snk-${v.id}" data-i="shopNew" data-k="kind">${N.ITEMK.map(([kk, l]) => `<option value="${kk}" ${(f.kind || 'other') === kk ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+            <label class="field"><span>Price in gold</span><input class="inp" id="snp-${v.id}" data-i="shopNew" data-k="price" value="${esc(f.price || '')}" placeholder="0" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
+            <label class="field"><span>Description <small>(optional, players see it)</small></span><textarea class="inp" id="snd-${v.id}" data-i="shopNew" data-k="d" rows="2" maxlength="300" placeholder="What it is, what it does">${esc(f.d || '')}</textarea></label>
+            <label class="shop-travel"><input type="checkbox" data-a="shopNewCat" ${f.cat ? 'checked' : ''}><span><b>Also keep it in the item catalog</b><small>Off: it exists only in this store (and in the inventory of whoever buys it)</small></span></label>
+            <div class="shop-acts"><button type="button" class="btn sm ghost" data-a="shopNewX">Cancel</button><button type="button" class="btn sm primary" data-a="shopNewAdd" data-c="${c}" ${(f.name || '').trim() ? '' : 'disabled'}>${IC('plus')}Put it up for sale</button></div></div>`; })()}
+        ${sh.items.length ? `<div class="itc-list">${sh.items.map(row).join('')}</div><p class="muted shop-tip">Prices are in gold. An empty price shows as Free.</p>` : `<div class="note">${IC('info')}Nothing for sale yet. Add items from the item catalog or make a new one, then set their prices.</div>`}</section>`;
     const foot = open ? `<button type="button" class="btn danger" data-a="shopEnd" data-c="${c}" style="flex:0 0 auto">${IC('stop')}End shopping</button><button type="button" class="btn primary" data-a="closeSheet">Done</button>`
       : `<button type="button" class="btn ghost" data-a="shopEnd" data-c="${c}" style="flex:0 0 auto">${IC('trash')}Delete</button><button type="button" class="btn primary lg" data-a="shopGo" data-c="${c}">${IC('coins')}Open the store</button>`;
     return sheet(open ? `Manage ${esc(sh.name || 'the store')}` : 'Set up a store', body, foot, {wide:true, lead:`<span class="shop-lead">${IC('coins')}</span>`});
@@ -1515,6 +1524,7 @@ N.invokeOptions = function(v, m, x = N.invokeCtx(v, m)){
   const pcAsp = c => { [c.hc, c.trouble, ...c.aspects].filter(Boolean).forEach(a => out.push({t:a, free:0, from:gm ? `${c.short}’s aspect` : 'Your aspect'}));
     (c.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:0, from:`Situation · on ${c.short || c.name}`})); };
   const npcSasp = n => (n && n.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:0, from:`Situation · on ${n.name}`}));
+  const pcSasp = c => (c && c.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:0, from:`Situation · on ${c.short || c.name}`}));
   const k = r.whoKey || '';
   /* in the GM's hands both fighters' aspects are on offer: the invoker's own, and the other side's (a weakness to play on).
      A named NPC's come from its card, so edits made mid-fight show */
@@ -1525,6 +1535,16 @@ N.invokeOptions = function(v, m, x = N.invokeCtx(v, m)){
   else if (k.startsWith('pc:')) { const c = g.chars[k.slice(3)]; if (c) pcAsp(c); }
   else if (gm && k.startsWith('tok:')) { const t = N.tokById(k.slice(4)); (t?.aspects || []).filter(Boolean).forEach(a => out.push({t:a, free:0, from:'NPC aspect'})); }
   else if (gm && k.startsWith('npc:')) { const n = g.npcs.find(x => x.id === k.slice(4)); if (n) { [n.hc, n.trouble, ...n.aspects].filter(Boolean).forEach(a => out.push({t:a, free:0, from:'NPC aspect'})); npcSasp(n); } }
+  /* Jake 2026-11-27: situation aspects on a character sheet can be invoked by anyone they touch, not only by the roller.
+     For the GM: the one rolled against (vs / target), everyone in this chat (its players' characters and its cast) and,
+     in a fight, everyone on the board. Players keep seeing only their own, as on the cards */
+  if (gm) {
+    const ch = m.ch === 'gm' ? 'table' : m.ch, nm = new Set([r.vs?.name, r.target].filter(Boolean));
+    const npcOf = name => g.npcs.find(n => n.name === name);
+    nm.forEach(name => { const c = N.pcs().find(c => c.short === name || c.name === name); if (c) pcSasp(c); else npcSasp(npcOf(name)); });
+    if (cb.state === 'live' && m.ch === N.fightCh()) cb.tokens.forEach(t => t.kind === 'pc' ? pcSasp(g.chars[t.ref]) : t.type !== 'nameless' && npcSasp(g.npcs.find(y => y.id === t.ref)));
+    N.pcsIn(ch).forEach(pcSasp); (N.castOf(ch) || []).forEach(name => npcSasp(npcOf(name)));
+  }
   if (me) [me, x.faces].forEach(t => t && N.tokCons(t).filter(c => c.v).forEach(c => out.push({t:c.v, free:0, from:`${N.tokName(t)}’s ${c.l.toLowerCase()} consequence`})));
   const seen = new Set(x.onto.roll.invokes.map(i => i.aspect));
   const list = out.filter(o => !seen.has(o.t) && (seen.add(o.t), true));

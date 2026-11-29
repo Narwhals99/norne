@@ -218,6 +218,8 @@ function outcome(r){
   if (r.opp == null) return null;
   /* r.shift: the GM's shifts added to or taken off the result afterwards (−6..+6); the roll itself stays as rolled */
   const sh = rollTotal(r) - r.opp + (r.shift || 0);
+  /* Jake 2026-11-28: failing by 3 or more is a miserable fail, the mirror of with style. It stays a fail (k) everywhere */
+  if (sh <= -3) return {k:'fail', t:'Miserable fail', sh, mis:true};
   if (sh < 0) return {k:'fail', t:'Fail', sh};
   if (sh === 0) return {k:'tie', t:'Tie', sh};
   if (sh < 3) return {k:'succ', t:'Success', sh};
@@ -261,6 +263,33 @@ N.CON_DF = {recovering:['Heal difficulty', -1, 7], stable:['Recover difficulty',
 N.conDfBase = k => /^severe/.test(k) ? 4 : /^moderate/.test(k) ? 3 : 2;
 N.conDf = (o, k, st) => { const r = N.CON_DF[st]; if (!r) return null; const x = o && o.conDf && o.conDf[k] ? o.conDf[k][st] : null; return clamp(x == null ? N.conDfBase(k) : +x, r[1], r[2]); };
 N.setConDf = (o, k, st, n) => { const r = N.CON_DF[st]; if (!o || !r) return; const d = o.conDf = {...(o.conDf || {})}; d[k] = {...(d[k] || {}), [st]:clamp(Math.round(+n || 0), r[1], r[2])}; };
+/* Jake 2026-11-27: an Attempt to heal roll on a Recovering consequence settles itself. A success (or with style) moves it
+   one slot down, Severe to Moderate, Moderate to Mild, and a Mild one is gone; a fail makes the heal difficulty 1 easier;
+   a tie leaves it. Where it goes: a free slot one step down, the same kind first (Physical / Mental), then the plain one.
+   N.conDown gives that slot's key, '' when a Mild one simply heals, null when every slot below is taken. */
+N.conDown = (o, k) => { const S = N.consSlots((o && o.skills) || {}), sl = S.find(x => x.k === k); if (!sl) return null;
+  if (sl.l === 'Mild') return ''; const to = {Severe:'Moderate', Moderate:'Mild'}[sl.l]; if (!to) return null;
+  const free = S.filter(x => x.l === to && !((o.cons || {})[x.k]));
+  return (free.find(x => x.only === sl.only) || free.find(x => !x.only) || free[0] || {}).k || null; };
+/* h = the roll's heal record {c|n|t, k, v}: what it does for outcome o (res, to, d kept on h so it can be undone) */
+N.healDo = (o, h, oc) => { const k = h.k; delete h.to; delete h.d; delete h.tl; delete h.df;
+  if (!oc || oc.k === 'tie') { h.res = 'tie'; return; }
+  if (oc.k === 'fail') { const n = N.conDf(o, k, 'recovering'); N.setConDf(o, k, 'recovering', n - 1); h.d = N.conDf(o, k, 'recovering') < n ? 1 : 0; h.res = 'easier'; return; }
+  const to = N.conDown(o, k); if (to == null) { h.res = 'full'; return; }
+  const df = o.conDf && o.conDf[k]; if (df) h.df = {...df}; /* the GM's difficulties for that slot, back if it is undone */
+  o.cons = {...(o.cons || {})}; o.cons[k] = ''; N.setConSt(o, k, '');
+  if (to) { o.cons[to] = h.v; N.setConSt(o, to, 'recovering'); h.to = to; h.tl = (N.consSlots(o.skills || {}).find(x => x.k === to) || {l:'Mild'}).l.toLowerCase(); h.res = 'down'; } else h.res = 'healed'; };
+N.healUndo = (o, h) => { const k = h.k, c = o.cons = {...(o.cons || {})};
+  const back = () => { if (h.df) o.conDf = {...(o.conDf || {}), [k]:{...h.df}}; };
+  if (h.res === 'healed' && !c[k]) { c[k] = h.v; N.setConSt(o, k, 'recovering'); back(); }
+  else if (h.res === 'down' && h.to && c[h.to] === h.v && !c[k]) { c[k] = h.v; c[h.to] = ''; N.setConSt(o, h.to, ''); N.setConSt(o, k, 'recovering'); back(); }
+  else if (h.res === 'easier' && h.d) N.setConDf(o, k, 'recovering', N.conDf(o, k, 'recovering') + 1);
+  delete h.res; delete h.to; delete h.d; delete h.tl; delete h.df; };
+/* the kind of result a heal record was settled for, to see when an invoke or the GM's shifts changed it */
+N.healKind = oc => !oc || oc.k === 'tie' ? 'tie' : oc.k === 'fail' ? 'fail' : 'ok';
+N.healLine = r => { const h = r.heal || {}, v = h.v || 'The consequence';
+  return {healed:`${v} is healed and gone.`, down:`${v} heals down to ${h.tl || 'a lighter slot'}.`,
+    full:`${v} can’t move down: there is no free slot below it.`, easier:`Not healed yet. The next attempt is 1 easier.`, tie:`A tie: ${v} stays as it is.`}[h.res] || ''; };
 Object.assign(N, {LADDER, ladderWord, MUNDANE, stressVals, ACTIONS, diceSum, plusInvokes, rollTotal, outcome});
 /* locked so N.rollDice can't be replaced from the console to load the dice */
 Object.defineProperty(N, 'rollDice', {value:rollDice, enumerable:true});
