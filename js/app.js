@@ -354,7 +354,14 @@ function render(v){
 N.render = render;
 /* is this page open in one of the desktop side panels right now (deskPage notes them on every draw) */
 const paneShows = N.paneShows = (v, id) => (v.dev === 'desktop' ? v.ui.tab === 'chat' : N.sideOpen(v)) && !!v._panes?.includes(id);
-const renderAll = N.renderAll = () => views.forEach(render);
+/* an Attempt to heal roll whose result an invoke or the GM's shifts changed afterwards is settled again (the GM's device) */
+function healCheck(){
+  const g = G(); if (!g || !g.msgs || !views.some(v => isGM(v))) return;
+  for (let i = g.msgs.length - 1, n = 0; i >= 0 && n < 400; i--, n++) { const m = g.msgs[i], h = m.kind === 'roll' && m.roll && m.roll.heal; if (!h || !h.res) continue;
+    const oc = N.outcome(m.roll), was = {tie:'tie', easier:'fail'}[h.res] || 'ok'; if (N.healKind(oc) === was) continue;
+    const o = conOwner(h); if (!o) continue; N.healUndo(o, h); if ((o.cons || {})[h.k] === h.v) N.healDo(o, h, oc); }
+}
+const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } views.forEach(render); };
 /* ---------------- typing dots (Jack, 2026-11-15) ----------------
    Typing marks this seat in the open chat; a backspace or delete takes the mark off at once, and typing again puts it back.
    The dots in each chat are painted in place (no full redraw), and the chats on screen are the only ones listened to. */
@@ -371,35 +378,27 @@ function typingWatch(){
   if (k === _tyw || N.typingWatch(chs) === false) return; _tyw = k;
   N.typingStopAll(document.hidden ? [] : views.map(v => v.ui.ch + '|' + v.role));
 }
-/* The typing line sits at the bottom of the chat list like a message (Jack, 2026-11-20). Coming in, it first opens its
-   space slowly, shoving the newest messages up (the list stays on its newest line while it grows), and only then do the
-   name and dots fade in. Going away it fades first, then closes its space just as slowly. When the typer's message
-   lands, the line gives its space to the message at once, so the chat moves only by the difference.
-   It is a data-keep element: redraws leave it (and its moving height) alone, and it is only ever changed here. */
-const TY_OPEN = 520, TY_SHUT = 420, TY_FADE = 200;
-const tyEase = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+/* The typing line sits at the bottom of the chat list like a message (Jack, 2026-11-20). Jake 2026-11-28: it used to open
+   and close its own space, so every keystroke-and-backspace shoved the messages up and down and made them hard to tap,
+   hold, react to or reply to. Now its space at the bottom of the list is always there (one short line, .tyrow in
+   app.css), and only the name and dots fade in and out inside it: nothing above it ever moves.
+   It is a data-keep element: redraws leave it alone, and it is only ever changed here. */
+const TY_FADE = 340;
 const tyCalm = matchMedia('(prefers-reduced-motion: reduce)');
 function tyRow(v){
   const l = v.root.querySelector('.chat > .msgs[data-sk="msgs"]'); if (!l) return null;
   let r = l.querySelector(':scope > .tyrow');
   if (!r) {
     r = document.createElement('div'); r.className = 'tyrow'; r.id = 'tyr-' + v.id; r.setAttribute('data-keep', '');
-    r.setAttribute('role', 'status'); r.setAttribute('aria-live', 'polite'); r.style.height = '0px';
-    r.innerHTML = '<div class="tyin"></div>'; r._h = ''; r._hgt = 0;
+    r.setAttribute('role', 'status'); r.setAttribute('aria-live', 'polite');
+    r.innerHTML = '<div class="tyin"></div>'; r._h = '';
   }
-  if (r.parentNode !== l || r !== l.lastElementChild) l.appendChild(r);
+  if (r.parentNode !== l || r !== l.lastElementChild) {
+    /* the slot is added once per list: a list sitting on its newest line stays there */
+    const pin = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
+    l.appendChild(r); if (pin) l.scrollTop = l.scrollHeight;
+  }
   return r;
-}
-function tyGrow(v, r, to, done){
-  cancelAnimationFrame(r._raf); clearTimeout(r._tm);
-  const l = r.parentNode, from = r._hgt, sb = v._sb || {};
-  const pin = l.scrollHeight - l.scrollTop - l.clientHeight < 60 || !!sb.msgs;
-  const set = h => { r._hgt = h; r.style.height = h + 'px'; if (pin && l.isConnected) l.scrollTop = l.scrollHeight; };
-  if (from === to || tyCalm.matches || document.hidden) { set(to); if (done) done(); return; }
-  const t0 = performance.now(), dur = to > from ? TY_OPEN : TY_SHUT;
-  const step = now => { const k = Math.min(1, (now - t0) / dur); set(from + (to - from) * tyEase(k));
-    if (k < 1) r._raf = requestAnimationFrame(step); else { r._raf = 0; set(to); if (done) done(); } };
-  r._raf = requestAnimationFrame(step);
 }
 function tyPaintV(v){
   const r = tyRow(v); if (!r) return;
@@ -414,20 +413,17 @@ function tyPaintV(v){
   if (last) lk[ch] = last.id;
   const h = ch === 'gm' ? '' : N.typingHtml(v), moved = r._ch !== ch; r._ch = ch;
   r._seats = N.typingSeats(v).map(([s]) => s);
-  if (moved) { cancelAnimationFrame(r._raf); clearTimeout(r._tm); r._h = ''; r.classList.remove('on'); r.firstChild.innerHTML = ''; r._hgt = 0; r.style.height = '0px'; }
+  const inn = r.firstChild;
+  if (moved) { clearTimeout(r._tm); r._h = ''; r.classList.remove('on'); inn.innerHTML = ''; }
   if (h === r._h) return;
-  const was = r._h; r._h = h; const inn = r.firstChild;
+  r._h = h; clearTimeout(r._tm);
   if (h) {
-    inn.innerHTML = h;
-    const full = inn.offsetHeight;
-    if (was && r.classList.contains('on') && r._hgt === full) return; /* only the names changed */
-    r.classList.remove('on');
-    tyGrow(v, r, full, () => { if (r._h) r.classList.add('on'); });
-  } else if (landed || moved || tyCalm.matches) {
-    cancelAnimationFrame(r._raf); clearTimeout(r._tm); r.classList.remove('on'); inn.innerHTML = ''; r._hgt = 0; r.style.height = '0px';
+    const was = r.classList.contains('on') && inn.innerHTML; inn.innerHTML = h;
+    if (!was) requestAnimationFrame(() => { if (r._h) r.classList.add('on'); });
   } else {
     r.classList.remove('on');
-    r._tm = setTimeout(() => { if (r._h) return; tyGrow(v, r, 0, () => { if (!r._h) inn.innerHTML = ''; }); }, TY_FADE);
+    if (landed || moved || tyCalm.matches) inn.innerHTML = '';
+    else r._tm = setTimeout(() => { if (!r._h) inn.innerHTML = ''; }, TY_FADE);
   }
 }
 N.typingPaint = () => views.forEach(v => { if (v.root.isConnected) tyPaintV(v); });
@@ -1081,6 +1077,8 @@ function input(v, el, ev){
     case 'sellPrice': { const t = val.replace(/[^0-9]/g, '').slice(0, 7); if (t !== val) el.value = t; v.ui.sellPrice = t; return; }
     case 'craftQs': v.ui.craftQs = val; render(v); return;
     case 'shopName': { const s = isGM(v) && N.shopOf(el.dataset.c); if (s) s.name = val; return; }
+    case 'shopNew': { const f = v.ui.shopNew; if (!f) return; if (k === 'price') { const t = val.replace(/[^0-9]/g, '').slice(0, 7); if (t !== val) el.value = t; f.price = t; return; }
+      f[k] = val; if (k === 'name') { const b = v.root.querySelector('[data-a="shopNewAdd"]'); if (b) b.disabled = !val.trim(); } return; }
     case 'shopPrice': { const s = isGM(v) && N.shopOf(el.dataset.c), x = s && s.items.find(y => y.k === k); if (!x) return;
       const t = val.replace(/[^0-9]/g, '').slice(0, 7); if (t !== val) el.value = t; x.price = Math.min(N.GOLD_MAX, parseInt(t, 10) || 0); return; }
     case 'itd': { const d = v.ui.itd; if (!d) return; d[k] = N.ITEM_RATE.some(([x]) => x === k) ? +val || 0 : val;
@@ -1487,7 +1485,7 @@ function openRoll(v, o={}){
   }
   const r = N.rollerOf(v, who);
   const best = r ? Object.entries(r.skills).sort((a,b)=>b[1]-a[1])[0]?.[0] : 'Notice';
-  v.ui.roll = {who:r ? r.key : who, skill:o.skill || best || 'Notice', action:o.action || 'overcome', opp:o.opp ?? null, target:o.target || null, secret:!!o.secret || v.ui.ch === 'gm', all:false, ctx:o.ctx || null, aspect:'', otherName:'', otherBonus:2, vsNpc:null, vsSkill:null, passive:true, event:!!o.event, evText:'', dist:g.combat.distLast ?? 0, mod:0, contest:!!o.contest, chal:o.chal || null, why:o.why || ''};
+  v.ui.roll = {who:r ? r.key : who, skill:o.skill || best || 'Notice', action:o.action || 'overcome', opp:o.opp ?? null, target:o.target || null, secret:!!o.secret || v.ui.ch === 'gm', all:false, ctx:o.ctx || null, aspect:'', otherName:'', otherBonus:2, vsNpc:null, vsSkill:null, passive:true, event:!!o.event, evText:'', dist:g.combat.distLast ?? 0, mod:0, contest:!!o.contest, chal:o.chal || null, why:o.why || '', heal:o.heal || null};
   { const r = v.ui.roll; if (r.skill in vsSkillMem) r.vsSkill = vsSkillMem[r.skill]; }
   v.ui.sheet = 'roll'; v.ui.pop = null;
 }
@@ -1506,6 +1504,7 @@ function doRoll(v){
   const roll = {who:name, whoKey:who.key, skill, bonus, action:label, target:tgt ? N.tokName(tgt) : null, opp:fight && r.action === 'attack' && tgt ? null : fight && r.contest && r.action === 'overcome' && !r.event ? null : r.opp, dice:N.rollDice(), invokes:[]};
   if (fight) roll.fight = true;
   if (r.why && r.who === who.key && r.skill === skill) roll.why = r.why;
+  if (r.heal && r.why && r.who === who.key && r.skill === skill && !fight && isGM(v)) roll.heal = {...r.heal};
   /* a contest roll competes with the others this round; a challenge roll is one part of the challenge */
   if (fight && r.contest && r.action === 'overcome' && !r.event) roll.contest = g.combat.id;
   if (fight && r.chal && !r.event) { const k = (g.combat.tasks || []).find(x => x.id === r.chal); if (k) { roll.chal = k.id; if (k.label) roll.chalL = k.label; } }
@@ -1531,6 +1530,7 @@ function doRoll(v){
   if (ev && secret) roll.cid = g.combat.id;
   const ch = secret ? 'gm' : fight ? N.fightCh() : v.ui.ch === 'gm' ? 'table' : v.ui.ch;
   const m = push({ch, kind:'roll', by:v.role, roll});
+  if (roll.heal) { const o = conOwner(roll.heal); if (o && (o.cons || {})[roll.heal.k] === roll.heal.v) { N.healDo(o, roll.heal, N.outcome(roll)); toast(v, N.healLine(roll)); } else delete roll.heal; }
   if (isGM(v) && who.portrait) m.pt = who.key && who.key.startsWith('npc:') ? N.npcFace(who.name, ch) || who.portrait : who.portrait;
   /* the GM's note stays in the GM's own data (gm/misc rnotes); players picked for it get only the words, in their only/<seat> */
   if (isGM(v) && (r.gmNote || '').trim()) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = {t:r.gmNote.trim(), see:[...(r.noteSee || [])]}; }
@@ -2571,7 +2571,7 @@ function act(v, a, el, e){
      the difficulty taken from the one set on that consequence for its state */
   case 'conRoll': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_ROLL[st]) break;
     const sl = N.consSlots(o.skills || {}).find(x => x.k === d.k), who = d.c ? 'pc:' + d.c : d.n ? 'npc:' + d.n : 'tok:' + d.t;
-    openRoll(v, {who, skill:'Strength', action:'overcome', opp:N.conDf(o, d.k, st), why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
+    openRoll(v, {who, skill:'Strength', action:'overcome', opp:N.conDf(o, d.k, st), ...(st === 'recovering' ? {heal:{...(d.c ? {c:d.c} : d.n ? {n:d.n} : {t:d.t}), k:d.k, v:(o.cons || {})[d.k]}} : {}), why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
   case 'conDf': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_DF[st]) break; N.setConDf(o, d.k, st, N.conDf(o, d.k, st) + (+d.d || 0)); renderAll(); return; }
   case 'conSt': { if (!gm) break; const o = conOwner(d); if (!o) break; N.setConSt(o, d.k, val); renderAll(); return; }
   case 'stress': { const c = g.chars[d.c], on = c.stress[d.k][+d.i] = !c.stress[d.k][+d.i];
@@ -3478,6 +3478,20 @@ function act(v, a, el, e){
     const secret = val === 'secret' || ui.ch === 'gm', ch = secret ? 'gm' : ui.ch, nm = (w.name || '').trim() || 'Encounters', won = sp.it[sp.i][0];
     const m = push({ch, kind:'sys', by:'gm', wheel:{n:nm, it:sp.it, i:sp.i, r:sp.r}, text:`The encounter wheel (${nm}) lands on: ${won}.`});
     ui.whRes = m.id; renderAll(); setTimeout(() => { if (ui.whRes === m.id) renderAll(); }, N.WHEEL_MS + 80); return; }
+  /* Jake 2026-11-28: a new item made in the store setup, not taken from the catalog (v.ui.shopNew is the form) */
+  case 'shopNew': if (!gm) break; ui.shopNew = {name:'', kind:'other', d:'', price:'', cat:false}; render(v); setTimeout(() => v.root.querySelector(`#snn-${v.id}`)?.focus(), 30); return;
+  case 'shopNewX': ui.shopNew = null; break;
+  case 'shopNewCat': if (ui.shopNew) ui.shopNew.cat = !ui.shopNew.cat; return;
+  case 'shopNewAdd': { const s = gm && N.shopOf(d.c), f = ui.shopNew, name = (f?.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (!s || !name) break;
+    if (s.items.some(x => x.name.toLowerCase() === name.toLowerCase())) { toast(v, `${name} is already in the store.`); break; }
+    const kind = N.itemKind(f.kind)[0], dd = String(f.d || '').trim().slice(0, 300), price = Math.min(N.GOLD_MAX, parseInt(f.price, 10) || 0);
+    let x;
+    if (f.cat) { if (!g.items) g.items = [];
+      const dup = g.items.find(y => y.name.toLowerCase() === name.toLowerCase()); if (dup) { toast(v, `There is already an item called ${dup.name} in the catalog. Add it from the catalog instead.`); break; }
+      const it = {id:uid('it'), name, kind, ic:'', d:dd}; g.items.push(it); x = N.shopItem(it); }
+    else { const look = {name, kind, d:dd}; x = {k:uid('si'), it:'', name, kind, ic:'', ...(N.itemLook ? {ph:N.itemLook(look)} : {}), d:dd, path:'', gears:[], price:0, n:1, own:1}; }
+    x.price = price; s.items.push(x); ui.shopNew = null;
+    toast(v, `${name} is for sale${f.cat ? ' and in the item catalog' : ''}.`); renderAll(); return; }
   case 'shopN': { const s = gm && N.shopOf(d.c), x = s && s.items.find(y => y.k === val); if (!x) break; x.n = clamp(N.shopN(x) + (+d.d || 0), Math.max(1, x.sold | 0), 999); renderAll(); return; }
   case 'shopRm': { const s = gm && N.shopOf(d.c); if (!s) break; const at = s.items.findIndex(x => x.k === val); if (at < 0) break;
     const [x] = s.items.splice(at, 1); toast(v, `${x.name} taken off the shelf.`, () => { s.items.splice(at, 0, x); renderAll(); }); renderAll(); return; }
@@ -3555,7 +3569,8 @@ function act(v, a, el, e){
     const sx = Object.values(g.shops || {}).find(y => y.id === b.shop)?.items.find(y => y.k === b.k);
     if (sx && !N.shopLeft(sx)) { toast(v, `${b.name} is sold out. Add more in the store setup, or decline it.`); break; }
     c.gold = before - b.price; if (sx) sx.sold = (sx.sold | 0) + 1;
-    const it = N.itemById(b.it) || N.itemByName(b.name), note = it ? N.invNote(it) : '', ic = it ? it.ic || N.itemKind(it.kind)[2] : 'bag';
+    /* an item made in the store setup (not in the catalog) brings its own description and kind along */
+    const it = N.itemById(b.it) || N.itemByName(b.name), mk = !it && sx && sx.own, note = it ? N.invNote(it) : mk ? sx.d || '' : '', ic = it ? it.ic || N.itemKind(it.kind)[2] : mk ? N.itemKind(sx.kind)[2] : 'bag';
     if (!c.inv) c.inv = [];
     let row = c.inv.find(x => x[0].toLowerCase() === b.name.toLowerCase());
     if (row) { row[1] += 1; if (note) row[2] = note; if (ic !== 'bag') row[3] = ic; } else { row = ic !== 'bag' ? [b.name, 1, note, ic] : note ? [b.name, 1, note] : [b.name, 1]; c.inv.push(row); }

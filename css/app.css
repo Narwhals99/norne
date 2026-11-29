@@ -297,8 +297,8 @@
 .app[data-theme="day"]{--say-top:13%; --say-bot:7%}
 .app .m.mine .bub em{color:rgba(255,255,255,.94)}
 .app .m.mine .bub .rpd{color:rgba(255,255,255,.94)}
-.app .m.mine .av{display:none}
-.app .m.mine.gmv .av{display:grid}
+/* Jake 2026-11-27: players see their own picture beside their own messages too (as the GM always did), so they can
+   hold or click it to see it big like everyone else's */
 /* out of character: liquid glass. The blur and saturation pick up whatever is behind the bubble,
    a top sheen and a bright-to-dim rim (::after) make it read as a glossy pane. Tuned per style and theme by tokens. */
 .app{--glass-tint:rgba(140,180,255,.12); --glass-tint-2:rgba(140,180,255,.03); --glass-mine:rgba(150,105,255,.4); --glass-mine-2:rgba(120,80,240,.18); --glass-mine-rim:rgba(195,160,255,.85);
@@ -381,6 +381,8 @@
 .app .roll .out{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font:800 10.5px/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase}
 .app .out.style{color:var(--gold-ink);background:var(--gold)} .app .out.succ{color:var(--jade);background:var(--jade-soft)}
 .app .out.tie{color:var(--ink-2);background:var(--accent-soft)} .app .out.fail{color:var(--ember);background:var(--ember-soft)}
+/* miserable fail (Jake 2026-11-28): failed by 3 or more, the solid ember chip that mirrors with style's solid gold */
+.app .out.fail.mis{color:#fff;background:var(--ember);box-shadow:none;outline:none}
 .app .roll .inv{padding:0 14px 8px;font:600 12px/1.35 var(--f-ui);color:var(--gold-tx)}
 .app .roll.folded .rb,.app .roll.folded .rf,.app .roll.folded .inv{display:none}
 .app .roll.folded .rh{padding-bottom:10px}
@@ -3198,10 +3200,10 @@
 .app .icat.open .icat-h .cv{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.app .icat-h .cv{transition:none}}
 
-/* ---------- typing line (Jack, 2026-11-20): no card, just "Jake . . ." at the bottom of the chat, taking space like a
-   message. Its height is moved by js (tyGrow); the words fade in once the space is open (.on). Dots in --ty, the
-   colour of the typer's bubble edge, growing and shrinking left to right ---------- */
-.app .msgs>.tyrow{flex:none;overflow:hidden;pointer-events:none;contain:layout paint}
+/* ---------- typing line (Jack, 2026-11-20): no card, just "Jake . . ." at the bottom of the chat. Jake 2026-11-28: its
+   one-line space is always kept, so it never pushes the messages around; the words just fade in and out (.on).
+   Dots in --ty, the colour of the typer's bubble edge, growing and shrinking left to right ---------- */
+.app .msgs>.tyrow{flex:none;height:30px;overflow:hidden;pointer-events:none;contain:layout paint}
 .app .tyrow .tyin{display:flex;align-items:center;gap:14px;padding:6px 4px 4px;min-height:30px;box-sizing:border-box;
   white-space:nowrap;overflow:hidden;opacity:0;transform:translateY(5px);transition:opacity .2s ease,transform .2s ease}
 .app .tyrow.on .tyin{opacity:1;transform:none;transition:opacity .32s ease-out,transform .32s ease-out}
@@ -3276,6 +3278,16 @@
 .app .shop-libb small{font:600 12px/1.3 var(--f-ui);color:var(--ink-3)}
 .app .shop-libx{flex:none;width:40px;display:grid;place-items:center;color:var(--ink-3)}
 .app .shop-libx svg{width:16px;height:16px}
+/* Jake 2026-11-28: a new item made right in the store setup */
+.app .shop-new{display:grid;gap:10px;margin:10px 0 4px;padding:12px;border-radius:16px;background:var(--raise);box-shadow:inset 0 0 0 1.5px var(--line-2)}
+.app .shop-new>b{display:flex;align-items:center;gap:8px;font:700 14px/1.2 var(--f-ui);color:var(--ink)}
+.app .shop-new>b svg{width:16px;height:16px;color:var(--gold-tx, var(--accent))}
+.app .shop-new .field{display:grid;gap:4px;min-width:0}
+.app .shop-new .field>span{font:700 12px/1.2 var(--f-ui);color:var(--ink-2)}
+.app .shop-new .field small{font-weight:600;color:var(--ink-3)}
+.app .shop-new textarea.inp{resize:vertical;min-height:58px;font:inherit}
+.app .shop-new-g{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px}
+.app .shop-new .shop-acts{justify-content:flex-end}
 .app .shop-travel{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
 .app .shop-travel input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--gold, #c9a14a);flex:none}
 .app .shop-travel b{display:block;font:700 13.5px/1.25 var(--f-ui);color:var(--ink)}
