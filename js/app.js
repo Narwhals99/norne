@@ -358,9 +358,12 @@ const paneShows = N.paneShows = (v, id) => (v.dev === 'desktop' ? v.ui.tab === '
 function healCheck(){
   const g = G(); if (!g || !g.msgs || !views.some(v => isGM(v))) return;
   for (let i = g.msgs.length - 1, n = 0; i >= 0 && n < 400; i--, n++) { const m = g.msgs[i], h = m.kind === 'roll' && m.roll && m.roll.heal; if (!h || !h.res) continue;
-    const oc = N.outcome(m.roll), was = {tie:'tie', easier:'fail'}[h.res] || 'ok'; if (N.healKind(oc) === was) continue;
-    const o = conOwner(h); if (!o) continue; N.healUndo(o, h); if ((o.cons || {})[h.k] === h.v) N.healDo(o, h, oc); }
+    const oc = N.outcome(m.roll), was = h.ok || {tie:'tie', easier:'fail'}[h.res] || 'ok'; if (N.healKind(oc, h.st) === was) continue;
+    const o = conOwner(h); if (!o) continue; conUnsettle(o, h); if ((o.cons || {})[h.k] === h.v) conSettle(o, h, oc); }
 }
+/* settle a consequence roll (core.js N.healDo) and put its line in GM notes when it has one; undone the same way */
+function conSettle(o, h, oc){ N.healDo(o, h, oc); if (h.gn) { const m = sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
+function conUnsettle(o, h){ if (h.gnId && N.delMsg) N.delMsg(h.gnId); delete h.gnId; N.healUndo(o, h); }
 const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } views.forEach(render); };
 /* ---------------- typing dots (Jack, 2026-11-15) ----------------
    Typing marks this seat in the open chat; a backspace or delete takes the mark off at once, and typing again puts it back.
@@ -1060,7 +1063,7 @@ function input(v, el, ev){
     case 'sasp': { if (!isGM(v)) return; const o = conOwner(el.dataset); if (o && o.sasp) o.sasp[+el.dataset.x] = val; return; }
     case 'kdName': { if (!N.pn || !N.pn.on(v)) return; const d2 = N.pn.kd(v.role).dirs.find(x => x.id === el.dataset.k); if (d2) { d2.name = val.slice(0, 30) || d2.name; N.pn.kdSave(v.role); } return; }
     case 'pnQ': case 'pnDirName': case 'pnRenName': case 'pnTitle': case 'pnText': N.pn.input(v, el, i); return;
-    case 'muDir': case 'muRen': case 'muVol': case 'muMyVol': N.mu.input(v, el, i); return;
+    case 'muDir': case 'muRen': case 'muVol': case 'muMyVol': case 'muSeek': N.mu.input(v, el, i); return;
     case 'ndLead': if (v.ui.nd) v.ui.nd.lead = val; return;
     case 'cr': if (v.ui.crowd) { const c = v.ui.crowd; if (k === 'name') { c.name = val; const b = v.root.querySelector('[data-a="crowdAdd"]'); if (b) { b.disabled = !val.trim(); } } else c[k] = +val || 0; } return;
     case 'lv': if (v.ui.lv) v.ui.lv[k] = val; return;
@@ -1078,7 +1081,9 @@ function input(v, el, ev){
     case 'craftQs': v.ui.craftQs = val; render(v); return;
     case 'shopName': { const s = isGM(v) && N.shopOf(el.dataset.c); if (s) s.name = val; return; }
     case 'shopNew': { const f = v.ui.shopNew; if (!f) return; if (k === 'price') { const t = val.replace(/[^0-9]/g, '').slice(0, 7); if (t !== val) el.value = t; f.price = t; return; }
-      f[k] = val; if (k === 'name') { const b = v.root.querySelector('[data-a="shopNewAdd"]'); if (b) b.disabled = !val.trim(); } return; }
+      f[k] = val; if (k === 'name') { const b = v.root.querySelector('[data-a="shopNewAdd"]'); if (b) b.disabled = !val.trim(); }
+      /* a kind with subcategories brings up their dropdown (Jake 2026-11-29) */
+      if (k === 'kind') { f.cls = ''; render(v); } return; }
     case 'shopPrice': { const s = isGM(v) && N.shopOf(el.dataset.c), x = s && s.items.find(y => y.k === k); if (!x) return;
       const t = val.replace(/[^0-9]/g, '').slice(0, 7); if (t !== val) el.value = t; x.price = Math.min(N.GOLD_MAX, parseInt(t, 10) || 0); return; }
     case 'itd': { const d = v.ui.itd; if (!d) return; d[k] = N.ITEM_RATE.some(([x]) => x === k) ? +val || 0 : val;
@@ -1184,7 +1189,7 @@ function change(v, el){
   if (i === 'plMove' && isGM(v)) { const p = G().pics.find(x => x.id === el.dataset.k); if (!p) return;
     if (val === '+') { v.ui.plNew = true; v.ui.plFile = true; render(v); setTimeout(() => v.root.querySelector(`#pldn-${v.id}`)?.focus(), 30); return; }
     if (val) p.dir = val; else delete p.dir; toast(v, `Moved to ${val ? (N.plDir(val) || {}).name : 'Unsorted'}.`); renderAll(); return; }
-  if (i === 'muVol' || i === 'muMyVol' || i === 'muMove') { N.mu.change(v, el, i); return; }
+  if (i === 'muVol' || i === 'muMyVol' || i === 'muMove' || i === 'muSeek') { N.mu.change(v, el, i); return; }
   if (i === 'pdSkill' && val) { v.ui.pd.skills[val] = +el.dataset.x; render(v); }
   if (i === 'ndSkill' && val) { v.ui.nd.skills[val] = +el.dataset.x; render(v); }
   if (i === 'crSkill' && val && v.ui.crowd) { v.ui.crowd.skills[val] = +el.dataset.x; render(v); }
@@ -1223,6 +1228,7 @@ function change(v, el){
 }
 /* whose consequences a control points at: data-c a player's card, data-n an NPC card, data-t a nameless fighter */
 function conOwner(d){ const g = G(); return d.c ? g.chars[d.c] : d.n ? g.npcs.find(x => x.id === d.n) : d.t ? N.tokById(d.t) : null; }
+N.conOwnerOf = conOwner;
 
 /* ---------------- chat ---------------- */
 /* a paused party or group chat (Jake) takes nothing from its players: no messages, pictures, GIFs or rolls */
@@ -1504,7 +1510,8 @@ function doRoll(v){
   const roll = {who:name, whoKey:who.key, skill, bonus, action:label, target:tgt ? N.tokName(tgt) : null, opp:fight && r.action === 'attack' && tgt ? null : fight && r.contest && r.action === 'overcome' && !r.event ? null : r.opp, dice:N.rollDice(), invokes:[]};
   if (fight) roll.fight = true;
   if (r.why && r.who === who.key && r.skill === skill) roll.why = r.why;
-  if (r.heal && r.why && r.who === who.key && r.skill === skill && !fight && isGM(v)) roll.heal = {...r.heal};
+  /* the GM can roll it with any skill (2026-11-30: a heal rolled with another skill used to skip the automatic part) */
+  if (r.heal && r.why && r.who === who.key && !fight && isGM(v)) roll.heal = {...r.heal};
   /* a contest roll competes with the others this round; a challenge roll is one part of the challenge */
   if (fight && r.contest && r.action === 'overcome' && !r.event) roll.contest = g.combat.id;
   if (fight && r.chal && !r.event) { const k = (g.combat.tasks || []).find(x => x.id === r.chal); if (k) { roll.chal = k.id; if (k.label) roll.chalL = k.label; } }
@@ -1530,7 +1537,8 @@ function doRoll(v){
   if (ev && secret) roll.cid = g.combat.id;
   const ch = secret ? 'gm' : fight ? N.fightCh() : v.ui.ch === 'gm' ? 'table' : v.ui.ch;
   const m = push({ch, kind:'roll', by:v.role, roll});
-  if (roll.heal) { const o = conOwner(roll.heal); if (o && (o.cons || {})[roll.heal.k] === roll.heal.v) N.healDo(o, roll.heal, N.outcome(roll)); else delete roll.heal; }
+  if (roll.heal) { const o = conOwner(roll.heal); if (o && (o.cons || {})[roll.heal.k] === roll.heal.v) conSettle(o, roll.heal, N.outcome(roll)); else delete roll.heal; }
+  if (roll.heal && roll.heal.res === 'pick' && isGM(v)) { v.ui.conPick = m.id; setTimeout(() => { if (v.ui.conPick === m.id) { v.ui.sheet = 'conPick'; v.ui.sheetArg = m.id; render(v); } }, 60); }
   if (isGM(v) && who.portrait) m.pt = who.key && who.key.startsWith('npc:') ? N.npcFace(who.name, ch) || who.portrait : who.portrait;
   /* the GM's note stays in the GM's own data (gm/misc rnotes); players picked for it get only the words, in their only/<seat> */
   if (isGM(v) && (r.gmNote || '').trim()) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = {t:r.gmNote.trim(), see:[...(r.noteSee || [])]}; }
@@ -2578,8 +2586,13 @@ function act(v, a, el, e){
   case 'conRoll': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_ROLL[st]) break;
     const sl = N.consSlots(o.skills || {}).find(x => x.k === d.k), who = d.c ? 'pc:' + d.c : d.n ? 'npc:' + d.n : 'tok:' + d.t;
     /* Jake 2026-11-29: these rolls are the GM's business: they go to GM notes (the Secret switch can still send one to the chat) */
-    openRoll(v, {who, skill:'Strength', action:'overcome', secret:true, con:true, opp:N.conDf(o, d.k, st), ...(st === 'recovering' ? {heal:{...(d.c ? {c:d.c} : d.n ? {n:d.n} : {t:d.t}), k:d.k, v:(o.cons || {})[d.k]}} : {}), why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
+    openRoll(v, {who, skill:'Strength', action:'overcome', secret:true, con:true, opp:N.conDf(o, d.k, st), heal:{...(d.c ? {c:d.c} : d.n ? {n:d.n} : {t:d.t}), k:d.k, v:(o.cons || {})[d.k], st, who:o.short || o.name || N.tokName(o) || 'They'}, why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
   case 'conDf': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_DF[st]) break; N.setConDf(o, d.k, st, N.conDf(o, d.k, st) + (+d.d || 0)); renderAll(); return; }
+  /* Jake 2026-11-29: the GM marks a filled consequence as Physical or Mental harm (tap again to unmark) */
+  case 'conKind': { if (!gm) break; const o = conOwner(d); if (!o) break; N.setConKind(o, d.k, N.conKind(o, d.k) === val ? '' : val); renderAll(); return; }
+  /* more than one slot fits a consequence that heals down or worsens: the GM picks it */
+  case 'conPick': { if (!gm) break; const m = g.msgs.find(x => x.id === d.id), h = m && m.roll && m.roll.heal; if (!h) break; const o = conOwner(h);
+    if (!o || !N.healPick(o, h, val)) { toast(v, 'That slot isn’t free any more.'); break; } ui.sheet = null; ui.conPick = null; toast(v, N.healLine(m.roll)); renderAll(); return; }
   case 'conSt': { if (!gm) break; const o = conOwner(d); if (!o) break; N.setConSt(o, d.k, val); renderAll(); return; }
   case 'stress': { const c = g.chars[d.c], on = c.stress[d.k][+d.i] = !c.stress[d.k][+d.i];
     /* a box the GM ticks by hand goes in the open chat's actions, so the table can see what happened */
@@ -3486,18 +3499,18 @@ function act(v, a, el, e){
     const m = push({ch, kind:'sys', by:'gm', wheel:{n:nm, it:sp.it, i:sp.i, r:sp.r}, text:`The encounter wheel (${nm}) lands on: ${won}.`});
     ui.whRes = m.id; renderAll(); setTimeout(() => { if (ui.whRes === m.id) renderAll(); }, N.WHEEL_MS + 80); return; }
   /* Jake 2026-11-28: a new item made in the store setup, not taken from the catalog (v.ui.shopNew is the form) */
-  case 'shopNew': if (!gm) break; ui.shopNew = {name:'', kind:'other', d:'', gm:'', price:'', cat:false}; render(v); setTimeout(() => v.root.querySelector(`#snn-${v.id}`)?.focus(), 30); return;
+  case 'shopNew': if (!gm) break; ui.shopNew = {name:'', kind:'other', cls:'', d:'', gm:'', price:'', cat:false}; render(v); setTimeout(() => v.root.querySelector(`#snn-${v.id}`)?.focus(), 30); return;
   case 'shopNewX': ui.shopNew = null; break;
   case 'shopNewCat': if (ui.shopNew) ui.shopNew.cat = !ui.shopNew.cat; return;
   case 'shopNewAdd': { const s = gm && N.shopOf(d.c), f = ui.shopNew, name = (f?.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (!s || !name) break;
     if (s.items.some(x => x.name.toLowerCase() === name.toLowerCase())) { toast(v, `${name} is already in the store.`); break; }
-    const kind = N.itemKind(f.kind)[0], dd = String(f.d || '').trim().slice(0, 300), gn = String(f.gm || '').trim().slice(0, 600), price = Math.min(N.GOLD_MAX, parseInt(f.price, 10) || 0);
+    const kind = N.itemKind(f.kind)[0], dd = String(f.d || '').trim().slice(0, 300), gn = String(f.gm || '').trim().slice(0, 600), price = Math.min(N.GOLD_MAX, parseInt(f.price, 10) || 0), cls = N.kindClasses(kind).includes(f.cls) ? f.cls : '';
     let x;
     if (f.cat) { if (!g.items) g.items = [];
       const dup = g.items.find(y => y.name.toLowerCase() === name.toLowerCase()); if (dup) { toast(v, `There is already an item called ${dup.name} in the catalog. Add it from the catalog instead.`); break; }
-      const it = {id:uid('it'), name, kind, ic:'', d:dd, ...(gn ? {gm:gn} : {})}; g.items.push(it); x = N.shopItem(it); }
+      const it = N.ammoFix({id:uid('it'), name, kind, ic:'', d:dd, ...(gn ? {gm:gn} : {}), ...(cls ? {cls} : {})}); g.items.push(it); x = N.shopItem(it); if (cls && dd) x.d = dd; }
     /* Jake 2026-11-29: GM notes on a store-only item stay on the GM's copy of the store (gm/shops); N.shopOut leaves them out */
-    else { const look = {name, kind, d:dd}; x = {k:uid('si'), it:'', name, kind, ic:'', ...(N.itemLook ? {ph:N.itemLook(look)} : {}), d:dd, ...(gn ? {gm:gn} : {}), path:'', gears:[], price:0, n:1, own:1}; }
+    else { const look = {name, kind, d:dd, ...(cls ? {cls} : {})}; x = {k:uid('si'), it:'', name, kind, ic:'', ...(N.itemLook ? {ph:N.itemLook(look)} : {}), d:dd, ...(gn ? {gm:gn} : {}), path:cls, ...(cls ? {cls} : {}), gears:[], price:0, n:1, own:1}; }
     x.price = price; s.items.push(x); ui.shopNew = null;
     toast(v, `${name} is for sale${f.cat ? ' and in the item catalog' : ''}.`); renderAll(); return; }
   case 'shopN': { const s = gm && N.shopOf(d.c), x = s && s.items.find(y => y.k === val); if (!x) break; x.n = clamp(N.shopN(x) + (+d.d || 0), Math.max(1, x.sold | 0), 999); renderAll(); return; }
@@ -3583,6 +3596,8 @@ function act(v, a, el, e){
     let row = c.inv.find(x => x[0].toLowerCase() === b.name.toLowerCase());
     if (row) { row[1] += 1; if (note) row[2] = note; if (ic !== 'bag') row[3] = ic; } else { row = ic !== 'bag' ? [b.name, 1, note, ic] : note ? [b.name, 1, note] : [b.name, 1]; c.inv.push(row); }
     if (it) N.invSetX(row, {it:it.id, cl:N.itemClass(it), ...(N.itemSlot(it) ? {w:1} : {}), ...(it.ammo && N.invX(row).am == null ? {am:N.AMMO_MAX} : {})});
+    /* a store-only item with a subcategory: its class, kind and slot go on the row (players' devices and sorting read them) */
+    else if (mk && sx.cls) { const fk = {cls:sx.cls, kind:sx.kind}, sl = N.itemSlot(fk); N.invSetX(row, {cl:sx.cls, k:N.itemKind(sx.kind)[0], ...(sl ? {sl, w:1} : {}), ...(N.ammoFix({...fk}).ammo && N.invX(row).am == null ? {am:N.AMMO_MAX} : {})}); }
     b.st = 'ok'; m.text = `${b.who} bought ${b.name} for ${N.goldTxt(b.price)}.`;
     N.purseNote(c, 'gold', before);
     toast(v, `${c.short} paid ${N.goldTxt(b.price)}. ${b.name} is in their inventory.`); renderAll(); return; }

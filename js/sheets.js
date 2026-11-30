@@ -46,6 +46,9 @@ N.PORTRAITS = PORTRAITS;
 const pName = s => G().P[s]?.name || 'A former player';
 /* the classes in Jake's weapon and armor list, in his order */
 const CLS_ORDER = ['Hand-to-hand enhancers','Small one-handed weapons','Standard one-handed weapons','Two-handed weapons','Thrown weapons','Standard ranged weapons','Crossbows','Standard ranged ammo','Worn armor','Shields'];
+/* Jake 2026-11-29: the subcategories (classes) of one item kind, as the catalog has them, in Jake's order */
+N.kindClasses = kind => { const k = N.itemKind(kind)[0]; return [...new Set((G().items || []).filter(it => N.itemKind(it.kind)[0] === k && it.cls).map(it => String(it.cls).trim()).filter(Boolean))]
+  .sort((a, b) => (CLS_ORDER.indexOf(a) + 1 || 99) - (CLS_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b)); };
 const lockIc = IC('lock').replace('<svg','<svg style="width:13px;height:13px;display:inline;vertical-align:-2px;margin-right:4px"');
 /* who sees a wiki entry, map or edition: Everyone, single players, or (wiki and maps) only the GM */
 N.audPick = (act, x, kind) => {
@@ -230,6 +233,14 @@ N.sheetHtml = function(v){
     const modRow = gm ? `<div class="invmod"><span class="grow"><b>Buff or debuff this roll</b><small>${md ? `${esc(mr.who)}’s roll has ${md > 0 ? 'a buff of' : 'a debuff of'} ${sgn(md)}. ` : ''}Up to +6 or −6, the total follows.</small></span><span class="seg"><button type="button" data-a="invMod" data-d="-1" aria-label="Debuff 1 more" ${md <= -6 ? 'disabled' : ''}>${IC('minus')}</button><b class="${md > 0 ? 'buf' : md < 0 ? 'deb' : ''}">${md ? sgn(md) : '0'}</b><button type="button" data-a="invMod" data-d="1" aria-label="Buff 1 more" ${md >= 6 ? 'disabled' : ''}>${IC('plus')}</button></span></div>` : '';
     const addBoost = addAsp && `<button type="button" class="btn ghost" data-a="invBoost">${IC('sparkle')}Give a boost</button>`;
     return sheet('Invoke an aspect', body + modRow, addAsp + addBoost);
+  }
+  /* ---------------- Jake 2026-11-29: a consequence that heals down or worsens and fits more than one slot: the GM picks ---------------- */
+  case 'conPick': {
+    if (!gm) return ''; const m = g.msgs.find(x => x.id === arg), h = m && m.roll && m.roll.heal; if (!h || h.res !== 'pick') return '';
+    const o = N.conOwnerOf(h), up = h.dir > 0;
+    const body = `<p class="rollsum" style="margin:0">${esc(h.who || 'They')}’s “${esc(h.v)}” ${up ? 'worsens' : 'heals down'}${o && N.conKind(o, h.k) ? ` (${N.conKindL(N.conKind(o, h.k)).toLowerCase()} harm)` : ''}. More than one free slot takes it. Which one?</p>
+      <div class="cq-pick big">${(h.opts || []).map(k => `<button type="button" class="btn" data-a="conPick" data-id="${m.id}" data-v="${k}">${IC(up ? 'plus' : 'check')}${esc(N.conSlotL(o, k))} consequence</button>`).join('')}</div>`;
+    return sheet(up ? 'Where does it worsen to?' : 'Where does it heal to?', body, `<button type="button" class="btn ghost" data-a="closeSheet">Later</button>`);
   }
   /* ---------------- the GM's shifts on a result (after the roll) ---------------- */
   case 'shifts': {
@@ -945,6 +956,7 @@ N.sheetHtml = function(v){
             <label class="field"><span>Name</span><input class="inp" id="snn-${v.id}" data-i="shopNew" data-k="name" value="${esc(f.name || '')}" placeholder="Like Moonleaf tea" maxlength="60" autocomplete="off"></label>
             <div class="shop-new-g"><label class="field"><span>Kind</span><select class="inp" id="snk-${v.id}" data-i="shopNew" data-k="kind">${N.ITEMK.map(([kk, l]) => `<option value="${kk}" ${(f.kind || 'other') === kk ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
             <label class="field"><span>Price in gold</span><input class="inp" id="snp-${v.id}" data-i="shopNew" data-k="price" value="${esc(f.price || '')}" placeholder="0" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
+            ${(() => { const cl = N.kindClasses(f.kind || 'other'); return cl.length ? `<label class="field"><span>Subcategory <small>(optional: weapons, armor and ammo classes change how it works when equipped)</small></span><select class="inp" id="snc-${v.id}" data-i="shopNew" data-k="cls"><option value="">None</option>${cl.map(x => `<option value="${esc(x)}" ${f.cls === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : ''; })()}
             <label class="field"><span>Description <small>(optional, players see it)</small></span><textarea class="inp" id="snd-${v.id}" data-i="shopNew" data-k="d" rows="2" maxlength="300" placeholder="What it is, what it does">${esc(f.d || '')}</textarea></label>
             <label class="field"><span>GM notes <small>(optional, only you see them)</small></span><textarea class="inp" id="sng-${v.id}" data-i="shopNew" data-k="gm" rows="2" maxlength="600" placeholder="Secrets, effects, where it really came from">${esc(f.gm || '')}</textarea></label>
             <label class="shop-travel"><input type="checkbox" data-a="shopNewCat" ${f.cat ? 'checked' : ''}><span><b>Also keep it in the item catalog</b><small>Off: it exists only in this store (and in the inventory of whoever buys it)</small></span></label>

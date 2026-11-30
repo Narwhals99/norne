@@ -705,7 +705,7 @@ const combatOut = ({_tid, _tsig, _tturn, ...c}) => ({...c, art:c.bg, bg:oldBg(c.
 /* a named NPC's token carries a copy of its card's consequences, so players (who can't read NPC cards) see them in the fight */
 /* players don't get the GM's NPC cards, so a card NPC's figure goes out on its token (figures for everyone, 2026-11-11) */
 const npcTokOut = t => { if (t.kind !== 'npc') return t; const card = G().npcs.find(x => x.id === t.ref), n = t.type !== 'nameless' && card;
-  return {...t, ...(t.label == null ? {label:''} : {}), ...(n ? {cons:{...(n.cons || {})}, conSt:n.conSt ? {...n.conSt} : null} : {}), ...(card && card.fig ? {fig:card.fig} : card && card.race && N.figRace && N.figRace(card.race) ? {frace:N.figRace(card.race)} : {})}; };
+  return {...t, ...(t.label == null ? {label:''} : {}), ...(n ? {cons:{...(n.cons || {})}, conSt:n.conSt ? {...n.conSt} : null, conKind:n.conKind ? {...n.conKind} : null} : {}), ...(card && card.fig ? {fig:card.fig} : card && card.race && N.figRace && N.figRace(card.race) ? {frace:N.figRace(card.race)} : {})}; };
 function normCombat(c){
   if (!c) return N.freshCombat();
   const f = N.freshCombat(), legacy = !c.joined;
