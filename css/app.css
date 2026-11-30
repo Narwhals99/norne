@@ -3806,3 +3806,14 @@
 .app .cst-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .app .con:has(> .con-v){align-items:start}
 .app .con:has(> .con-v) > .lv{padding-top:10px}
+
+/* Jake 2026-11-29: Physical / Mental on a filled consequence (GM toggle, a tag for everyone) and the GM's pick of a slot */
+.app .kd-P{--st:#c8684a}
+.app .kd-M{--st:#7d8fd8}
+.app .cst.ckind.unset{box-shadow:inset 0 0 0 1px var(--gold),0 0 0 2px color-mix(in srgb,var(--gold) 25%,transparent)}
+.app .ckd-tag{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 8px;border-radius:999px;font-weight:800;font-size:9.5px;line-height:1.3;font-family:var(--f-ui);letter-spacing:.08em;text-transform:uppercase;vertical-align:1px;box-shadow:inset 0 0 0 1px currentColor;opacity:.85}
+.app .ckd-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--st);flex:none}
+.app .cq .ckd-tag{margin:2px 0 0;justify-self:start}
+.app .cq-pick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.app .cq-pick.big{display:grid;gap:8px;margin-top:12px}
+.app .cq-pick.big .btn{justify-content:flex-start}

@@ -255,13 +255,15 @@ N.conStL = st => (N.CON_ST.find(x => x[0] === st) || N.CON_ST[0])[1];
 N.setConSt = (o, k, st) => { if (!o) return; const m = o.conSt = {...(o.conSt || {})};
   if (st && st !== 'active' && (o.cons || {})[k]) m[k] = st; else delete m[k];
   if (!Object.keys(m).length) delete o.conSt;
-  if (!(o.cons || {})[k] && o.conDf) { delete o.conDf[k]; if (!Object.keys(o.conDf).length) delete o.conDf; } };
+  if (!(o.cons || {})[k] && o.conDf) { delete o.conDf[k]; if (!Object.keys(o.conDf).length) delete o.conDf; }
+  if (!(o.cons || {})[k] && o.conKind) { delete o.conKind[k]; if (!Object.keys(o.conKind).length) delete o.conKind; } };
 /* Jake: GM-only difficulties beside a consequence, one per state: Heal (Recovering, -1..+7), Recover (Stable, filled in from
    how bad it is: Mild +2, Moderate +3, Severe +4, still editable) and Worsening (Active, +1..+12). o.conDf = {<slot>:{<state>:n}},
    so going back to a state brings back the number it had */
 N.CON_DF = {recovering:['Heal difficulty', -1, 7], stable:['Recover difficulty', -1, 7], active:['Worsening difficulty', 1, 12]};
 /* Jake 2026-11-29: a consequence first set as Recovering starts at Heal difficulty Mild +5, Moderate +6, Severe +7 */
-N.conDfBase = (k, st) => st === 'recovering' ? (/^severe/.test(k) ? 7 : /^moderate/.test(k) ? 6 : 5) : /^severe/.test(k) ? 4 : /^moderate/.test(k) ? 3 : 2;
+/* Jake 2026-11-29: an Active one starts at Worsening difficulty Mild +1, Moderate +2, Severe +3 */
+N.conDfBase = (k, st) => { const i = /^severe/.test(k) ? 2 : /^moderate/.test(k) ? 1 : 0; return (st === 'recovering' ? [5, 6, 7] : st === 'active' ? [1, 2, 3] : [2, 3, 4])[i]; };
 N.conDf = (o, k, st) => { const r = N.CON_DF[st]; if (!r) return null; const x = o && o.conDf && o.conDf[k] ? o.conDf[k][st] : null; return clamp(x == null ? N.conDfBase(k, st) : +x, r[1], r[2]); };
 /* Jake 2026-11-29: free invokes on what sits on a card (its situation aspects and consequences), like a scene aspect's.
    Kept by the aspect's words in o.afree = {<words>:n}, so a consequence that heals down a slot keeps them */
@@ -274,40 +276,99 @@ N.aspFreeTidy = o => { if (!o || !o.afree) return; const on = new Set([...(o.sas
   for (const t of Object.keys(o.afree)) if (!on.has(t)) delete o.afree[t]; if (!Object.keys(o.afree).length) delete o.afree; };
 N.ALMOST = 'Almost there';
 N.setConDf = (o, k, st, n) => { const r = N.CON_DF[st]; if (!o || !r) return; const d = o.conDf = {...(o.conDf || {})}; d[k] = {...(d[k] || {}), [st]:clamp(Math.round(+n || 0), r[1], r[2])}; };
-/* Jake 2026-11-27: an Attempt to heal roll on a Recovering consequence settles itself. A success (or with style) moves it
-   one slot down, Severe to Moderate, Moderate to Mild, and a Mild one is gone; a fail makes the heal difficulty 1 easier;
-   a tie leaves it. Where it goes: a free slot one step down, the same kind first (Physical / Mental), then the plain one.
-   N.conDown gives that slot's key, '' when a Mild one simply heals, null when every slot below is taken. */
-N.conDown = (o, k) => { const S = N.consSlots((o && o.skills) || {}), sl = S.find(x => x.k === k); if (!sl) return null;
-  if (sl.l === 'Mild') return ''; const to = {Severe:'Moderate', Moderate:'Mild'}[sl.l]; if (!to) return null;
-  /* Jake 2026-11-29: the slots never change. A consequence moves into the next slot down of its own kind: a plain one into the
-     plain slot, a Physical / Mental only one into that kind's slot (or the plain one). It never takes an extra slot meant for
-     one kind of harm only, so a plain Moderate whose Mild slot is taken stays where it is */
-  const free = S.filter(x => x.l === to && !((o.cons || {})[x.k]));
-  return (free.find(x => sl.only && x.only === sl.only) || free.find(x => !x.only) || {}).k || null; };
-/* h = the roll's heal record {c|n|t, k, v}: what it does for outcome o (res, to, d kept on h so it can be undone) */
-N.healDo = (o, h, oc) => { const k = h.k; delete h.to; delete h.d; delete h.tl; delete h.df; delete h.al;
-  /* Jake 2026-11-29: a tie puts the situation aspect Almost there on the card with 1 free invoke (h.al says what was added, to undo it) */
-  if (!oc || oc.k === 'tie') { h.res = 'tie'; const had = (o.sasp || []).includes(N.ALMOST);
-    if (!had) o.sasp = [...(o.sasp || []), N.ALMOST]; h.al = {s:had ? 0 : 1, f:N.aspFree(o, N.ALMOST)}; N.setAspFree(o, N.ALMOST, h.al.f + 1); return; }
-  if (oc.k === 'fail') { const n = N.conDf(o, k, 'recovering'); N.setConDf(o, k, 'recovering', n - 1); h.d = N.conDf(o, k, 'recovering') < n ? 1 : 0; h.res = 'easier'; return; }
-  const to = N.conDown(o, k); if (to == null) { h.res = 'full'; return; }
-  const df = o.conDf && o.conDf[k]; if (df) h.df = {...df}; /* the GM's difficulties for that slot, back if it is undone */
-  o.cons = {...(o.cons || {})}; o.cons[k] = ''; N.setConSt(o, k, '');
-  if (to) { o.cons[to] = h.v; N.setConSt(o, to, 'recovering'); h.to = to; h.tl = (N.consSlots(o.skills || {}).find(x => x.k === to) || {l:'Mild'}).l.toLowerCase(); h.res = 'down'; } else h.res = 'healed'; };
-N.healUndo = (o, h) => { const k = h.k, c = o.cons = {...(o.cons || {})};
-  const back = () => { if (h.df) o.conDf = {...(o.conDf || {}), [k]:{...h.df}}; };
-  if (h.res === 'healed' && !c[k]) { c[k] = h.v; N.setConSt(o, k, 'recovering'); back(); }
-  else if (h.res === 'down' && h.to && c[h.to] === h.v && !c[k]) { c[k] = h.v; c[h.to] = ''; N.setConSt(o, h.to, ''); N.setConSt(o, k, 'recovering'); back(); }
-  else if (h.res === 'easier' && h.d) N.setConDf(o, k, 'recovering', N.conDf(o, k, 'recovering') + 1);
-  else if (h.res === 'tie' && h.al) { N.setAspFree(o, N.ALMOST, Math.min(N.aspFree(o, N.ALMOST), h.al.f));
-    if (h.al.s && !N.aspFree(o, N.ALMOST) && o.sasp) { o.sasp = o.sasp.filter(x => x !== N.ALMOST); if (!o.sasp.length) delete o.sasp; } }
-  delete h.res; delete h.to; delete h.d; delete h.tl; delete h.df; delete h.al; };
-/* the kind of result a heal record was settled for, to see when an invoke or the GM's shifts changed it */
-N.healKind = oc => !oc || oc.k === 'tie' ? 'tie' : oc.k === 'fail' ? 'fail' : 'ok';
-N.healLine = r => { const h = r.heal || {}, v = h.v || 'The consequence';
+/* Jake 2026-11-29: a filled plain slot is marked by the GM as Physical or Mental harm (o.conKind = {<slot>:'P'|'M'}).
+   A slot meant for one kind only is that kind already. A consequence only moves into a slot that takes its kind:
+   a plain slot takes any, a Physical / Mental only slot takes only that kind (an unmarked one never goes there) */
+N.CON_KINDS = [['P','Physical'],['M','Mental']];
+N.CON_LV = ['Mild','Moderate','Severe'];
+N.conKind = (o, k) => { const sl = consSlots((o && o.skills) || {}).find(x => x.k === k); if (sl && sl.only) return sl.only[0]; return (o && o.conKind || {})[k] || ''; };
+N.conKindL = x => (N.CON_KINDS.find(y => y[0] === x) || [0, ''])[1];
+N.setConKind = (o, k, x) => { if (!o) return; const m = o.conKind = {...(o.conKind || {})}; if (x && (o.cons || {})[k]) m[k] = x; else delete m[k]; if (!Object.keys(m).length) delete o.conKind; };
+/* the free slots one step down (dir −1) or up (+1) that take this consequence: [''] when a Mild one simply heals,
+   null when a Severe one can't get worse, [] when every fitting slot is taken */
+N.conMoves = (o, k, dir) => { const S = consSlots((o && o.skills) || {}), sl = S.find(x => x.k === k); if (!sl) return [];
+  const i = N.CON_LV.indexOf(sl.l) + dir; if (i < 0) return ['']; if (i >= N.CON_LV.length) return null; const kd = N.conKind(o, k);
+  return S.filter(x => x.l === N.CON_LV[i] && !((o.cons || {})[x.k]) && (!x.only || x.only[0] === kd)).map(x => x.k); };
+N.conSlotL = (o, k) => { const sl = consSlots((o && o.skills) || {}).find(x => x.k === k); return sl ? sl.l + (sl.only ? ` (${sl.only})` : '') : 'Mild'; };
+/* what one slot holds (words, state, difficulties, kind), to put it back on an undo */
+const conGet = (o, k) => [(o.cons || {})[k] || '', (o.conSt || {})[k] || '', o.conDf && o.conDf[k] ? {...o.conDf[k]} : null, (o.conKind || {})[k] || ''];
+const conPut = (o, k, [w, st, df, kd]) => { o.cons = {...(o.cons || {}), [k]:w}; N.setConSt(o, k, st); N.setConKind(o, k, kd);
+  if (df && w) o.conDf = {...(o.conDf || {}), [k]:{...df}}; else if (o.conDf) { const d = o.conDf = {...o.conDf}; delete d[k]; if (!Object.keys(d).length) delete o.conDf; } };
+const conTouch = (o, h, k) => { const u = h.u = h.u || {s:{}, a:{}}; if (!(k in u.s)) u.s[k] = conGet(o, k); };
+/* move the consequence in slot k to slot to (its kind goes with it), in state st, at that slot's own difficulty */
+const conMove = (o, h, k, to, st) => { conTouch(o, h, k); conTouch(o, h, to); const w = (o.cons || {})[k], kd = N.conKind(o, k);
+  conPut(o, k, ['', '', null, '']); conPut(o, to, [w, st, null, consSlots(o.skills || {}).find(x => x.k === to)?.only ? '' : kd]); h.to = to; h.tl = N.conSlotL(o, to).toLowerCase(); };
+const conAsp = (o, h, t) => { const u = h.u = h.u || {s:{}, a:{}}, had = (o.sasp || []).includes(t); if (!(t in u.a)) u.a[t] = [had ? 1 : 0, N.aspFree(o, t)];
+  if (!had) o.sasp = [...(o.sasp || []), t]; N.setAspFree(o, t, N.aspFree(o, t) + 1); h.asp = t; };
+const conDfAdd = (o, h, k, st, n) => { conTouch(o, h, k); const was = N.conDf(o, k, st); N.setConDf(o, k, st, was + n); return N.conDf(o, k, st) - was; };
+const conDfReset = (o, h, k, st) => { conTouch(o, h, k); N.setConDf(o, k, st, N.conDfBase(k, st)); };
+N.ALMOST_REC = 'Almost recovering'; N.HOLDING = 'Holding on';
+/* the kind of result a consequence roll was settled for, to see when an invoke or the GM's shifts changed it */
+N.healKind = (oc, st) => { const k = !oc || oc.k === 'tie' ? 'tie' : oc.k === 'fail' ? (st === 'stable' && oc.mis ? 'mis' : 'fail') : st === 'active' ? oc.k : 'ok'; return k; };
+/* Jake 2026-11-27/29: a consequence roll settles itself. h = the roll's record {c|n|t, k, v, st}; what it did is kept on h
+   (res, to, u = the slots and aspects as they were) so it can be undone when the result changes.
+   Recovering (Attempt to heal): success moves it one slot down (a Mild one is gone), fail makes it 1 easier, tie gives Almost there.
+   Stable (Attempt to start recovery): success makes it Recovering at its first heal difficulty, tie gives Almost recovering,
+   a miserable fail makes it Active again, a plain fail does nothing.
+   Active (Attempt to prevent worsening): success +1 difficulty, with style +1 and Holding on, tie +2, fail moves it one slot up
+   (a Severe one can't: the GM gets a note). No fitting slot: nothing moves and the GM gets a note; more than one: the GM picks.
+   h.gn is a line for GM notes (the caller posts it). */
+N.healDo = (o, h, oc) => { const k = h.k, st = h.st || 'recovering', kd = N.healKind(oc, st), name = h.who || 'They';
+  for (const x of ['res','to','d','tl','df','al','u','asp','opts','gn','dir']) delete h[x]; h.ok = kd;
+  const stuck = w => { h.res = 'stuck'; h.gn = `${name}’s consequence could not ${w} due to no available slot.`; };
+  const moveOr = (dir, nst, res) => { const to = N.conMoves(o, k, dir);
+    if (to == null) { h.res = 'sevw'; h.gn = `${name}’s Severe Consequence has worsened.`; }
+    else if (!to.length) stuck(dir < 0 ? 'recover' : 'worsen');
+    else if (to.length > 1) { h.res = 'pick'; h.opts = to; h.dir = dir; }
+    else if (to[0] === '') { conTouch(o, h, k); conPut(o, k, ['', '', null, '']); h.res = 'healed'; }
+    else { conMove(o, h, k, to[0], nst); h.res = res; } };
+  if (st === 'recovering') {
+    if (kd === 'tie') { conAsp(o, h, N.ALMOST); h.res = 'tie'; }
+    else if (kd === 'fail') { h.d = -conDfAdd(o, h, k, 'recovering', -1); h.res = 'easier'; }
+    else moveOr(-1, 'recovering', 'down');
+  } else if (st === 'stable') {
+    if (kd === 'ok') { conTouch(o, h, k); N.setConSt(o, k, 'recovering'); conDfReset(o, h, k, 'recovering'); h.res = 'recover'; }
+    else if (kd === 'tie') { conAsp(o, h, N.ALMOST_REC); h.res = 'tie'; }
+    else if (kd === 'mis') { conTouch(o, h, k); N.setConSt(o, k, 'active'); conDfReset(o, h, k, 'active'); h.res = 'active'; }
+    else h.res = 'none';
+  } else {
+    if (kd === 'succ' || kd === 'style') { h.d = conDfAdd(o, h, k, 'active', 1); h.res = 'harder'; if (kd === 'style') { conAsp(o, h, N.HOLDING); h.res = 'hold'; } }
+    else if (kd === 'tie') { h.d = conDfAdd(o, h, k, 'active', 2); h.res = 'harder'; }
+    else moveOr(1, 'active', 'worse');
+  }
+  if (h.u) h.u.z = Object.fromEntries(Object.keys(h.u.s).map(x => [x, conGet(o, x)])); };
+/* the GM picks the slot when more than one fits */
+N.healPick = (o, h, to) => { if (h.res !== 'pick' || !(h.opts || []).includes(to) || (o.cons || {})[h.k] !== h.v || (o.cons || {})[to]) return false;
+  conMove(o, h, h.k, to, (h.st || 'recovering') === 'active' ? 'active' : 'recovering'); h.res = h.dir > 0 ? 'worse' : 'down'; delete h.opts;
+  h.u.z = Object.fromEntries(Object.keys(h.u.s).map(x => [x, conGet(o, x)])); return true; };
+N.healUndo = (o, h) => {
+  if (h.u) { const u = h.u, z = u.z || {}, same = Object.keys(u.s).every(x => JSON.stringify(conGet(o, x)) === JSON.stringify(z[x]));
+    /* the slots go back only when nobody changed them since */
+    if (same) for (const x of Object.keys(u.s)) conPut(o, x, u.s[x]);
+    for (const [t, [had, f]] of Object.entries(u.a || {})) { N.setAspFree(o, t, Math.min(N.aspFree(o, t), f));
+      if (!had && !N.aspFree(o, t) && o.sasp) { o.sasp = o.sasp.filter(x => x !== t); if (!o.sasp.length) delete o.sasp; } }
+  } else { /* a heal roll settled before 2026-11-30 */
+    const k = h.k, c = o.cons = {...(o.cons || {})}, back = () => { if (h.df) o.conDf = {...(o.conDf || {}), [k]:{...h.df}}; };
+    if (h.res === 'healed' && !c[k]) { c[k] = h.v; N.setConSt(o, k, 'recovering'); back(); }
+    else if (h.res === 'down' && h.to && c[h.to] === h.v && !c[k]) { c[k] = h.v; c[h.to] = ''; N.setConSt(o, h.to, ''); N.setConSt(o, k, 'recovering'); back(); }
+    else if (h.res === 'easier' && h.d) N.setConDf(o, k, 'recovering', N.conDf(o, k, 'recovering') + 1);
+    else if (h.res === 'tie' && h.al) { N.setAspFree(o, N.ALMOST, Math.min(N.aspFree(o, N.ALMOST), h.al.f));
+      if (h.al.s && !N.aspFree(o, N.ALMOST) && o.sasp) { o.sasp = o.sasp.filter(x => x !== N.ALMOST); if (!o.sasp.length) delete o.sasp; } }
+  }
+  for (const x of ['res','to','d','tl','df','al','u','asp','opts','gn','dir','ok']) delete h[x]; };
+N.healLine = r => { const h = r.heal || {}, v = h.v || 'The consequence', who = r.who || 'They', st = h.st || 'recovering';
   return {healed:`${v} is healed and gone.`, down:`${v} heals down to ${h.tl || 'a lighter slot'}.`,
-    full:`${v} can’t move down: there is no free slot below it.`, easier:`Not healed yet. The next attempt is 1 easier.`, tie:`A tie: ${v} stays as it is. ${r.who || 'They'} gets “${N.ALMOST}” with 1 free invoke.`}[h.res] || ''; };
+    full:`${v} can’t move down: there is no free slot below it.`, easier:`Not healed yet. The next attempt is ${h.d ? '1 easier' : 'as easy as it gets'}.`,
+    tie:`A tie: ${v} stays as it is. ${who} gets “${h.asp || N.ALMOST}” with 1 free invoke.`,
+    recover:`${v} is now Recovering, heal difficulty ${(n => n >= 0 ? '+' + n : '−' + -n)(N.conDfBase(h.k, 'recovering'))}.`,
+    none:`${v} stays Stable. The difficulty stays the same.`,
+    active:`A miserable fail: ${v} is Active again.`,
+    harder:`${v} holds for now. Preventing it from worsening gets ${h.d || 0} harder.`,
+    hold:`${v} holds for now, 1 harder next time. ${who} gets “${N.HOLDING}” with 1 free invoke.`,
+    worse:`${v} worsens to ${h.tl || 'a worse slot'}.`,
+    sevw:`${v} is Severe and has worsened. The GM decides what happens.`,
+    stuck:`${v} could not ${st === 'active' ? 'worsen' : 'recover'}: no free slot takes it.`,
+    pick:`${v} can move to more than one slot. The GM picks which.`}[h.res] || ''; };
 Object.assign(N, {LADDER, ladderWord, MUNDANE, stressVals, ACTIONS, diceSum, plusInvokes, rollTotal, outcome});
 /* locked so N.rollDice can't be replaced from the console to load the dice */
 Object.defineProperty(N, 'rollDice', {value:rollDice, enumerable:true});
