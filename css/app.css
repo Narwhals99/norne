@@ -3794,3 +3794,15 @@
 .app .cq-roll.st-recovering{border-color:color-mix(in srgb,var(--ok, #3a8a4a) 55%,transparent)}
 .app .cq-roll.st-active{border-color:color-mix(in srgb,var(--danger, #b0413e) 50%,transparent)}
 .app .roll .evt.why svg{color:var(--danger, #b0413e)}
+/* Jake 2026-11-29: free invokes on a card's situation aspects and consequences (GM button, dots for everyone) */
+.app .sasp-l .alv{display:flex;align-items:center;gap:6px}
+.app .sasp-l .alv .inp{flex:1;min-width:0;padding-right:12px}
+.app .sasp-l .alv .xb{position:static;transform:none;flex:none}
+.app .afree{display:inline-flex;align-items:center;gap:3px;flex:none;min-height:28px;padding:0 10px;border-radius:999px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-3);font:700 12px/1 var(--f-ui);white-space:nowrap;width:max-content}
+.app .afree svg{width:12px;height:12px}
+.app .afree em{font-style:normal}
+.app .afree i,.app .afdots i{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f2b84f 55%,#b4731d);box-shadow:0 1px 2px rgba(0,0,0,.45)}
+.app .afdots{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
+.app .cst-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.app .con:has(> .con-v){align-items:start}
+.app .con:has(> .con-v) > .lv{padding-top:10px}

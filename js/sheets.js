@@ -946,6 +946,7 @@ N.sheetHtml = function(v){
             <div class="shop-new-g"><label class="field"><span>Kind</span><select class="inp" id="snk-${v.id}" data-i="shopNew" data-k="kind">${N.ITEMK.map(([kk, l]) => `<option value="${kk}" ${(f.kind || 'other') === kk ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
             <label class="field"><span>Price in gold</span><input class="inp" id="snp-${v.id}" data-i="shopNew" data-k="price" value="${esc(f.price || '')}" placeholder="0" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
             <label class="field"><span>Description <small>(optional, players see it)</small></span><textarea class="inp" id="snd-${v.id}" data-i="shopNew" data-k="d" rows="2" maxlength="300" placeholder="What it is, what it does">${esc(f.d || '')}</textarea></label>
+            <label class="field"><span>GM notes <small>(optional, only you see them)</small></span><textarea class="inp" id="sng-${v.id}" data-i="shopNew" data-k="gm" rows="2" maxlength="600" placeholder="Secrets, effects, where it really came from">${esc(f.gm || '')}</textarea></label>
             <label class="shop-travel"><input type="checkbox" data-a="shopNewCat" ${f.cat ? 'checked' : ''}><span><b>Also keep it in the item catalog</b><small>Off: it exists only in this store (and in the inventory of whoever buys it)</small></span></label>
             <div class="shop-acts"><button type="button" class="btn sm ghost" data-a="shopNewX">Cancel</button><button type="button" class="btn sm primary" data-a="shopNewAdd" data-c="${c}" ${(f.name || '').trim() ? '' : 'disabled'}>${IC('plus')}Put it up for sale</button></div></div>`; })()}
         ${sh.items.length ? `<div class="itc-list">${sh.items.map(row).join('')}</div><p class="muted shop-tip">Prices are in gold. An empty price shows as Free.</p>` : `<div class="note">${IC('info')}Nothing for sale yet. Add items from the item catalog or make a new one, then set their prices.</div>`}</section>`;
@@ -1521,10 +1522,14 @@ N.invokeOptions = function(v, m, x = N.invokeCtx(v, m)){
       out.push({t:a.t || 'Unnamed boost', free:a.free || 0, from:a.boost ? `${a.by}’s boost${own(a) || !me ? '' : ', if you allow it'}` : `Situation${a.on ? ` · on ${a.on}` : ''}`, kind:'cb', i}); });
     cb.zones.filter(z => z.aspect).forEach(z => out.push({t:z.aspect, free:z.free || 0, from:z.name, kind:'zone', z:z.id}));
   }
+  /* Jake 2026-11-29: situation aspects and consequences on a card carry their own free invokes (o.afree); a consequence on a
+     card is on offer here once it has one (in a fight every consequence of the two fighters is anyway, below) */
+  const cardAsp = (o, own, who) => { (o.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:N.aspFree(o, a), from:`Situation · on ${who}`, kind:'card', own}));
+    N.consSlots(o.skills || {}).forEach(sl => { const a = (o.cons || {})[sl.k]; if (a && N.aspFree(o, a)) out.push({t:a, free:N.aspFree(o, a), from:`${who}’s ${sl.l.toLowerCase()} consequence`, kind:'card', own}); }); };
   const pcAsp = c => { [c.hc, c.trouble, ...c.aspects].filter(Boolean).forEach(a => out.push({t:a, free:0, from:gm ? `${c.short}’s aspect` : 'Your aspect'}));
-    (c.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:0, from:`Situation · on ${c.short || c.name}`})); };
-  const npcSasp = n => (n && n.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:0, from:`Situation · on ${n.name}`}));
-  const pcSasp = c => (c && c.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:0, from:`Situation · on ${c.short || c.name}`}));
+    cardAsp(c, {c:c.id}, c.short || c.name); };
+  const npcSasp = n => n && cardAsp(n, {n:n.id}, n.name);
+  const pcSasp = c => c && cardAsp(c, {c:c.id}, c.short || c.name);
   const k = r.whoKey || '';
   /* in the GM's hands both fighters' aspects are on offer: the invoker's own, and the other side's (a weakness to play on).
      A named NPC's come from its card, so edits made mid-fight show */
@@ -1545,9 +1550,12 @@ N.invokeOptions = function(v, m, x = N.invokeCtx(v, m)){
     if (cb.state === 'live' && m.ch === N.fightCh()) cb.tokens.forEach(t => t.kind === 'pc' ? pcSasp(g.chars[t.ref]) : t.type !== 'nameless' && npcSasp(g.npcs.find(y => y.id === t.ref)));
     N.pcsIn(ch).forEach(pcSasp); (N.castOf(ch) || []).forEach(name => npcSasp(npcOf(name)));
   }
-  if (me) [me, x.faces].forEach(t => t && N.tokCons(t).filter(c => c.v).forEach(c => out.push({t:c.v, free:0, from:`${N.tokName(t)}’s ${c.l.toLowerCase()} consequence`})));
-  const seen = new Set(x.onto.roll.invokes.map(i => i.aspect));
-  const list = out.filter(o => !seen.has(o.t) && (seen.add(o.t), true));
+  if (me) [me, x.faces].forEach(t => { const ow = t && N.tokConsOwner(t), own = !ow ? null : ow === t ? {t:t.id} : g.chars[ow.id] === ow ? {c:ow.id} : {n:ow.id};
+    t && N.tokCons(t).filter(c => c.v).forEach(c => out.push({t:c.v, free:N.aspFree(ow, c.v), from:`${N.tokName(t)}’s ${c.l.toLowerCase()} consequence`, ...(own ? {kind:'card', own} : {})})); });
+  /* the same aspect offered twice keeps the entry with free invokes left */
+  const seen = new Set(x.onto.roll.invokes.map(i => i.aspect)), best = new Map();
+  out.forEach(o => { const b = best.get(o.t); if (!b || (o.free || 0) > (b.free || 0)) best.set(o.t, o); });
+  const list = out.filter(o => best.get(o.t) === o && !seen.has(o.t) && (seen.add(o.t), true));
   /* Jake's Unnamed aspect: the GM can invoke something that isn't on the list (named or not), as often as they like.
      It costs like any other aspect */
   if (gm) list.push({t:(v.ui.invName || '').trim() || 'Unnamed aspect', free:0, from:'Not on the list', unnamed:true});

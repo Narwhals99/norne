@@ -1174,7 +1174,7 @@ function input(v, el, ev){
 function change(v, el){
   const i = el.dataset.i, val = el.value;
   if (i === 'pnMove') { N.pn.change(v, el, i); return; }
-  if (i === 'sasp' && isGM(v)) { const o = conOwner(el.dataset); if (o && o.sasp) { o.sasp = o.sasp.map(x => x.trim()).filter(Boolean); if (!o.sasp.length) delete o.sasp; } renderAll(); return; }
+  if (i === 'sasp' && isGM(v)) { const o = conOwner(el.dataset); if (o && o.sasp) { o.sasp = o.sasp.map(x => x.trim()).filter(Boolean); if (!o.sasp.length) delete o.sasp; } N.aspFreeTidy(o); renderAll(); return; }
   if (i === 'conDfN' && isGM(v)) { const o = conOwner(el.dataset), st = o && N.conSt(o, el.dataset.k); if (o && N.CON_DF[st]) { const n = parseInt(String(val).replace(/[−–]/g, '-'), 10); if (!isNaN(n)) N.setConDf(o, el.dataset.k, st, n); } renderAll(); return; }
   if (i === 'kDir' && N.pn && N.pn.on(v)) { const id = el.dataset.v;
     if (val === '+') { v.ui.kdAssign = id; v.ui.sheet = 'kdirs'; render(v); setTimeout(() => v.root.querySelector(`#kdn-${v.id}`)?.focus(), 30); return; }
@@ -1219,7 +1219,7 @@ function change(v, el){
     if (k === 'U') d.u = el.checked; else d[k.toLowerCase()] = parseInt(val, 10) || 0; render(v); }
   if (i === 'invQ') { const n = parseInt(val, 10); v.ui.invQ = n > 0 ? n : 1; }
   /* a consequence typed in or cleared: its state buttons come and go, an emptied slot forgets its state */
-  if ((i === 'con' || i === 'npcCon' || i === 'tokCon') && isGM(v)) { const o = conOwner(el.dataset); if (o && !val.trim()) N.setConSt(o, el.dataset.k, ''); renderAll(); }
+  if ((i === 'con' || i === 'npcCon' || i === 'tokCon') && isGM(v)) { const o = conOwner(el.dataset); if (o && !val.trim()) N.setConSt(o, el.dataset.k, ''); N.aspFreeTidy(o); renderAll(); }
 }
 /* whose consequences a control points at: data-c a player's card, data-n an NPC card, data-t a nameless fighter */
 function conOwner(d){ const g = G(); return d.c ? g.chars[d.c] : d.n ? g.npcs.find(x => x.id === d.n) : d.t ? N.tokById(d.t) : null; }
@@ -1485,7 +1485,7 @@ function openRoll(v, o={}){
   }
   const r = N.rollerOf(v, who);
   const best = r ? Object.entries(r.skills).sort((a,b)=>b[1]-a[1])[0]?.[0] : 'Notice';
-  v.ui.roll = {who:r ? r.key : who, skill:o.skill || best || 'Notice', action:o.action || 'overcome', opp:o.opp ?? null, target:o.target || null, secret:!!o.secret || v.ui.ch === 'gm', all:false, ctx:o.ctx || null, aspect:'', otherName:'', otherBonus:2, vsNpc:null, vsSkill:null, passive:true, event:!!o.event, evText:'', dist:g.combat.distLast ?? 0, mod:0, contest:!!o.contest, chal:o.chal || null, why:o.why || '', heal:o.heal || null};
+  v.ui.roll = {who:r ? r.key : who, skill:o.skill || best || 'Notice', action:o.action || 'overcome', opp:o.opp ?? null, target:o.target || null, secret:!!o.secret || v.ui.ch === 'gm', all:false, ctx:o.ctx || null, aspect:'', otherName:'', otherBonus:2, vsNpc:null, vsSkill:null, passive:true, event:!!o.event, evText:'', dist:g.combat.distLast ?? 0, mod:0, contest:!!o.contest, chal:o.chal || null, why:o.why || '', heal:o.heal || null, con:!!o.con};
   { const r = v.ui.roll; if (r.skill in vsSkillMem) r.vsSkill = vsSkillMem[r.skill]; }
   v.ui.sheet = 'roll'; v.ui.pop = null;
 }
@@ -1530,7 +1530,7 @@ function doRoll(v){
   if (ev && secret) roll.cid = g.combat.id;
   const ch = secret ? 'gm' : fight ? N.fightCh() : v.ui.ch === 'gm' ? 'table' : v.ui.ch;
   const m = push({ch, kind:'roll', by:v.role, roll});
-  if (roll.heal) { const o = conOwner(roll.heal); if (o && (o.cons || {})[roll.heal.k] === roll.heal.v) { N.healDo(o, roll.heal, N.outcome(roll)); toast(v, N.healLine(roll)); } else delete roll.heal; }
+  if (roll.heal) { const o = conOwner(roll.heal); if (o && (o.cons || {})[roll.heal.k] === roll.heal.v) N.healDo(o, roll.heal, N.outcome(roll)); else delete roll.heal; }
   if (isGM(v) && who.portrait) m.pt = who.key && who.key.startsWith('npc:') ? N.npcFace(who.name, ch) || who.portrait : who.portrait;
   /* the GM's note stays in the GM's own data (gm/misc rnotes); players picked for it get only the words, in their only/<seat> */
   if (isGM(v) && (r.gmNote || '').trim()) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = {t:r.gmNote.trim(), see:[...(r.noteSee || [])]}; }
@@ -1538,7 +1538,10 @@ function doRoll(v){
   v.ui.fresh = m.id; v.ui.sheet = null; v.ui.targeting = null; v.ui.stick = true;
   if (fight) { if (secret) g.combat.acted = true; else afterFightRoll(v, r, m); }
   else if (r.action === 'advantage' && isGM(v) && !ev) sceneAdvantage(v, r, m);
-  if (ev && secret) toast(v, 'Secret roll saved in your fight log. Players don’t see it.');
+  /* a consequence roll says plainly what was rolled (the dice, the skill, the total against the difficulty) and what it did */
+  if (r.con && isGM(v) && !fight) { const tot = N.rollTotal(roll), dc = roll.dice.map(x => x > 0 ? '+' : x < 0 ? '−' : '0').join(' ');
+    toast(v, `${name} rolled ${dc} with ${skill} ${sgn(bonus)}: ${sgn(tot)} ${ladderWord(tot)}${roll.opp != null ? ` against ${sgn(roll.opp)}` : ''}.${roll.heal ? ' ' + N.healLine(roll) : ''}${secret ? ' In GM notes.' : ''}`); }
+  else if (ev && secret) toast(v, 'Secret roll saved in your fight log. Players don’t see it.');
   else if (secret && v.ui.ch !== 'gm') toast(v, 'Secret roll saved in GM notes.');
   else if (ch !== v.ui.ch || v.ui.tab !== 'chat') toast(v, `${name} rolled ${sgn(N.rollTotal(roll))} ${ladderWord(N.rollTotal(roll))}.`);
   renderAll();
@@ -2566,12 +2569,16 @@ function act(v, a, el, e){
   /* GM screen */
   case 'applyScene': { const r = g.recent.find(x => x.id === val); if (!r) break; setScene(v, ui.ch === 'gm' ? 'table' : ui.ch, {title:r.title, where:r.where, art:r.art, place:r.place, aspects:[]}, true); if (ui.sheet === 'gm') ui.sheet = null; renderAll(); return; }
   case 'saspAdd': { if (!gm) break; const o = conOwner(d); if (!o) break; o.sasp = [...(o.sasp || []), '']; renderAll(); setTimeout(() => v.root.querySelector(`#sasp-${o.sasp.length - 1}-${o.id}-${v.id}`)?.focus(), 30); return; }
-  case 'saspDel': { if (!gm) break; const o = conOwner(d); if (!o || !o.sasp) break; const [x] = o.sasp.splice(+d.x, 1); if (!o.sasp.length) delete o.sasp; renderAll(); if (x && x.trim()) toast(v, `Removed ${x.trim()}.`, () => { o.sasp = o.sasp || []; o.sasp.splice(+d.x, 0, x); renderAll(); }); return; }
+  case 'saspDel': { if (!gm) break; const o = conOwner(d); if (!o || !o.sasp) break; const [x] = o.sasp.splice(+d.x, 1), f = N.aspFree(o, x); if (!o.sasp.length) delete o.sasp; N.aspFreeTidy(o); renderAll(); if (x && x.trim()) toast(v, `Removed ${x.trim()}.`, () => { o.sasp = o.sasp || []; o.sasp.splice(+d.x, 0, x); if (f) N.setAspFree(o, x, f); renderAll(); }); return; }
+  /* Jake 2026-11-29: the GM adds free invokes to a situation aspect or a consequence on a card: each tap one more, back to none after the most */
+  case 'aspFree': { if (!gm) break; const o = conOwner(d), t = d.k != null ? (o?.cons || {})[d.k] : (o?.sasp || [])[+d.x]; if (!o || !t) break;
+    const n = (N.aspFree(o, t) + 1) % (N.AFREE_MAX + 1); N.setAspFree(o, t, n); renderAll(); return; }
   /* Jake: Attempt to heal / start recovery / prevent worsening: the roll window opens as an Overcome with Strength,
      the difficulty taken from the one set on that consequence for its state */
   case 'conRoll': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_ROLL[st]) break;
     const sl = N.consSlots(o.skills || {}).find(x => x.k === d.k), who = d.c ? 'pc:' + d.c : d.n ? 'npc:' + d.n : 'tok:' + d.t;
-    openRoll(v, {who, skill:'Strength', action:'overcome', opp:N.conDf(o, d.k, st), ...(st === 'recovering' ? {heal:{...(d.c ? {c:d.c} : d.n ? {n:d.n} : {t:d.t}), k:d.k, v:(o.cons || {})[d.k]}} : {}), why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
+    /* Jake 2026-11-29: these rolls are the GM's business: they go to GM notes (the Secret switch can still send one to the chat) */
+    openRoll(v, {who, skill:'Strength', action:'overcome', secret:true, con:true, opp:N.conDf(o, d.k, st), ...(st === 'recovering' ? {heal:{...(d.c ? {c:d.c} : d.n ? {n:d.n} : {t:d.t}), k:d.k, v:(o.cons || {})[d.k]}} : {}), why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
   case 'conDf': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_DF[st]) break; N.setConDf(o, d.k, st, N.conDf(o, d.k, st) + (+d.d || 0)); renderAll(); return; }
   case 'conSt': { if (!gm) break; const o = conOwner(d); if (!o) break; N.setConSt(o, d.k, val); renderAll(); return; }
   case 'stress': { const c = g.chars[d.c], on = c.stress[d.k][+d.i] = !c.stress[d.k][+d.i];
@@ -3479,17 +3486,18 @@ function act(v, a, el, e){
     const m = push({ch, kind:'sys', by:'gm', wheel:{n:nm, it:sp.it, i:sp.i, r:sp.r}, text:`The encounter wheel (${nm}) lands on: ${won}.`});
     ui.whRes = m.id; renderAll(); setTimeout(() => { if (ui.whRes === m.id) renderAll(); }, N.WHEEL_MS + 80); return; }
   /* Jake 2026-11-28: a new item made in the store setup, not taken from the catalog (v.ui.shopNew is the form) */
-  case 'shopNew': if (!gm) break; ui.shopNew = {name:'', kind:'other', d:'', price:'', cat:false}; render(v); setTimeout(() => v.root.querySelector(`#snn-${v.id}`)?.focus(), 30); return;
+  case 'shopNew': if (!gm) break; ui.shopNew = {name:'', kind:'other', d:'', gm:'', price:'', cat:false}; render(v); setTimeout(() => v.root.querySelector(`#snn-${v.id}`)?.focus(), 30); return;
   case 'shopNewX': ui.shopNew = null; break;
   case 'shopNewCat': if (ui.shopNew) ui.shopNew.cat = !ui.shopNew.cat; return;
   case 'shopNewAdd': { const s = gm && N.shopOf(d.c), f = ui.shopNew, name = (f?.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (!s || !name) break;
     if (s.items.some(x => x.name.toLowerCase() === name.toLowerCase())) { toast(v, `${name} is already in the store.`); break; }
-    const kind = N.itemKind(f.kind)[0], dd = String(f.d || '').trim().slice(0, 300), price = Math.min(N.GOLD_MAX, parseInt(f.price, 10) || 0);
+    const kind = N.itemKind(f.kind)[0], dd = String(f.d || '').trim().slice(0, 300), gn = String(f.gm || '').trim().slice(0, 600), price = Math.min(N.GOLD_MAX, parseInt(f.price, 10) || 0);
     let x;
     if (f.cat) { if (!g.items) g.items = [];
       const dup = g.items.find(y => y.name.toLowerCase() === name.toLowerCase()); if (dup) { toast(v, `There is already an item called ${dup.name} in the catalog. Add it from the catalog instead.`); break; }
-      const it = {id:uid('it'), name, kind, ic:'', d:dd}; g.items.push(it); x = N.shopItem(it); }
-    else { const look = {name, kind, d:dd}; x = {k:uid('si'), it:'', name, kind, ic:'', ...(N.itemLook ? {ph:N.itemLook(look)} : {}), d:dd, path:'', gears:[], price:0, n:1, own:1}; }
+      const it = {id:uid('it'), name, kind, ic:'', d:dd, ...(gn ? {gm:gn} : {})}; g.items.push(it); x = N.shopItem(it); }
+    /* Jake 2026-11-29: GM notes on a store-only item stay on the GM's copy of the store (gm/shops); N.shopOut leaves them out */
+    else { const look = {name, kind, d:dd}; x = {k:uid('si'), it:'', name, kind, ic:'', ...(N.itemLook ? {ph:N.itemLook(look)} : {}), d:dd, ...(gn ? {gm:gn} : {}), path:'', gears:[], price:0, n:1, own:1}; }
     x.price = price; s.items.push(x); ui.shopNew = null;
     toast(v, `${name} is for sale${f.cat ? ' and in the item catalog' : ''}.`); renderAll(); return; }
   case 'shopN': { const s = gm && N.shopOf(d.c), x = s && s.items.find(y => y.k === val); if (!x) break; x.n = clamp(N.shopN(x) + (+d.d || 0), Math.max(1, x.sold | 0), 999); renderAll(); return; }
@@ -4038,6 +4046,7 @@ function doInvoke(v, i, reroll){
     how = 'free';
     if (o.kind === 'cb') { const asp = g.combat.aspects[o.i]; asp.free--; if (asp.boost && asp.free <= 0) g.combat.aspects.splice(o.i, 1); }
     if (o.kind === 'zone') g.combat.zones.find(z => z.id === o.z).free--;
+    if (o.kind === 'card') { const ow = o.own && (o.own.c ? g.chars[o.own.c] : o.own.n ? g.npcs.find(y => y.id === o.own.n) : N.tokById(o.own.t)); if (ow) N.setAspFree(ow, o.t, N.aspFree(ow, o.t) - 1); }
   } else if (x.pay) { if ((x.pay.o.fp || 0) < 1) { toast(v, x.pay.o === N.charOf(v.role) ? 'No fate points left.' : `${x.pay.name} has no fate points left.`); return; } x.pay.o.fp--; how = 'fp'; N.purseNote(x.pay.o, 'fp', x.pay.o.fp + 1); }
   else if (!isGM(v)) { toast(v, 'No fate points left.'); return; }
   /* the invoke goes on the invoker's own roll (see N.invokeSides); by names them when that roll isn't theirs */
