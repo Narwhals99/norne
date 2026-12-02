@@ -1354,8 +1354,10 @@ function aspMarks(text, ch, cast, extras){
   return [...text.matchAll(ASP_RE)].map(x => { let raw = x[1].trim().replace(/\s+/g, ' '), free = 0;
     const fm = raw.match(/\s*;\s*(\d+)\s*$/); if (fm) { free = Math.min(9, +fm[1]); raw = raw.slice(0, fm.index).trim(); }
     const i = raw.lastIndexOf(', ');
-    const hit = i > 0 && who.find(([n]) => n.toLowerCase() === raw.slice(i + 2).trim().toLowerCase());
-    return {raw, t:(hit ? raw.slice(0, i) : raw).trim().slice(0, 80), on:hit ? hit[1] : '', free}; }).filter(a => a.t);
+    /* Jake 2026-12-02: a ! right after the name ($$Wind Knocked Out, Blarg!; 1$$) puts it on their card instead of the scene */
+    let nm = i > 0 ? raw.slice(i + 2).trim() : '', bang = false; if (/!$/.test(nm)) { bang = true; nm = nm.replace(/\s*!+$/, ''); }
+    const hit = i > 0 && nm && who.find(([n]) => n.toLowerCase() === nm.toLowerCase());
+    return {raw, t:(hit ? raw.slice(0, i) : raw).trim().slice(0, 80), on:hit ? hit[1] : '', free, card:!!(hit && bang)}; }).filter(a => a.t);
 }
 const aspText = (text, ch, cast, extras) => { const l = aspMarks(text, ch, cast, extras); let i = 0; return text.replace(ASP_RE, () => { const a = l[i++]; return a ? `"${a.t}"` : ''; }); };
 /* the people << >> names: the one-off NPC it makes always starts with a capital (<<barkeeper>> -> "Barkeeper", Jake), the line keeps the words as typed */
@@ -1449,7 +1451,7 @@ function send(v, opt = {}){
      ([[wiki:id|…]], [[npc:…]]) and lines outside a scene are left as they were. */
   let where = null, asps = [];
   /* $$Situation aspect, Name$$ (Jake): added to the scene, on that person when they're named */
-  if (narr && g.scenes[ch] && !opt.again && /\$\$[^$\n]+\$\$/.test(text)) {
+  if (narr && (g.scenes[ch] || /!\s*(;\s*\d+\s*)?\$\$/.test(text)) && !opt.again && /\$\$[^$\n]+\$\$/.test(text)) {
     const cast = [...(N.castOf(ch) || []), ...meetNames(text).filter(n => g.npcs.some(x => x.name.toLowerCase() === n.toLowerCase())).map(n => g.npcs.find(x => x.name.toLowerCase() === n.toLowerCase()).name)];
     const extras = [...N.extrasOf(ch), ...meetNames(text).filter(n => !g.npcs.some(x => x.name.toLowerCase() === n.toLowerCase())).map(name => ({name}))];
     asps = aspMarks(text, ch, cast, extras); text = aspText(text, ch, cast, extras);
@@ -1479,7 +1481,7 @@ function send(v, opt = {}){
   if (sname) sceneTitle(v, ch, sname);
   if (move) sceneMove(v, ch, move);
   if (where) sceneWhere(v, ch, where);
-  if (asps.length) sceneAsp(v, ch, asps);
+  if (asps.length) { const cards = asps.filter(a => a.card && cardAsp(v, ch, a)); if (asps.length > cards.length) sceneAsp(v, ch, asps.filter(a => !cards.includes(a))); }
   if (meet.length) {
     const added = [];
     for (const name of meet) { const n = g.npcs.find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -2201,6 +2203,21 @@ function act(v, a, el, e){
   case 'heroInv': ui.heroInv = !!val; break;
   case 'sk0': ui.sk0 = {...(ui.sk0 || {}), [val]:!(ui.sk0 || {})[val]}; break;
   case 'invCat': ui.invOpen = {...(ui.invOpen || {}), [val]:!(ui.invOpen || {})[val]}; break;
+  /* Jake 2026-12-02: the inventory's filters: a kind, or the player's own (c.ifl). Only the card's player or the GM changes them */
+  case 'invF': ui.invF = {...(ui.invF || {}), [d.c]:val}; ui.iflEd = null; ui.iflArm = null; break;
+  case 'iflNew': case 'iflSave': case 'iflEd': case 'iflTog': case 'iflDel': case 'iflDelGo': {
+    const c = G().chars[d.c]; if (!c || !(gm || c.player === v.role)) return;
+    const fl = Array.isArray(c.ifl) ? c.ifl : [];
+    if (a === 'iflNew') { ui.iflEd = {c:c.id, nw:true}; render(v); setTimeout(() => v.root.querySelector(`#ifl-${c.id}-${v.id}`)?.focus(), 30); return; }
+    if (a === 'iflEd') { ui.iflEd = val ? {c:c.id, f:val} : null; ui.iflArm = null; break; }
+    if (a === 'iflSave') { const n = (v.root.querySelector(`#ifl-${c.id}-${v.id}`)?.value || '').trim().replace(/\s+/g, ' ').slice(0, 30); if (!n) { toast(v, 'Give the filter a name first.'); return; }
+      if (fl.some(x => x.n.toLowerCase() === n.toLowerCase())) { toast(v, `There’s already a filter called ${n}.`); return; }
+      const id = uid('f'); c.ifl = [...fl, {id, n, k:[]}]; ui.invF = {...(ui.invF || {}), [c.id]:'f:' + id}; ui.iflEd = {c:c.id, f:id}; renderAll(); return; }
+    const x = fl.find(y => y.id === (a === 'iflTog' ? (ui.iflEd || {}).f : val)); if (!x) return;
+    if (a === 'iflTog') { const k = N.pvKey(val); x.k = x.k.includes(k) ? x.k.filter(y => y !== k) : [...x.k, k]; c.ifl = [...fl]; renderAll(); return; }
+    if (a === 'iflDel') { ui.iflArm = x.id; break; }
+    if (a === 'iflDelGo') { c.ifl = fl.filter(y => y !== x); if (!c.ifl.length) delete c.ifl; ui.iflArm = null; ui.iflEd = null; ui.invF = {...(ui.invF || {}), [c.id]:''}; toast(v, `Filter ${x.n} deleted.`, () => { c.ifl = [...(c.ifl || []), x]; renderAll(); }); renderAll(); return; }
+    return; }
   /* the toy figure maker test (js/figures.js): one player account, and the GM for NPC cards and fighters (val npc:<id> / tok:<id>) */
   case 'figOpen': close(); if (N.figOk && N.figOk()) { ui.figs = true; N.figOpen(v, val); } break;
   /* a random look for a fighter in the fight being set up (js/figures.js) */
@@ -3875,6 +3892,19 @@ function sceneTod(v, ch, tod){
 function sceneTitle(v, ch, t){
   const g = G(), cur = g.scenes[ch], m = cur && g.msgs.find(x => x.id === cur.msg && x.kind === 'scene'); if (!m || !m.scene || !t || m.scene.title === t) return;
   m.scene = {...m.scene, title:t}; N.invalidateScenes(); toast(v, `Scene renamed: ${t}.`);
+}
+/* $$Aspect, Name!; 1$$ (Jake 2026-12-02): the situation aspect goes on that player character's or NPC's card, with its free
+   invokes, instead of the scene. A one-off NPC has no card, so theirs stays in the scene (returns false) */
+function cardAsp(v, ch, a){
+  const g = G(), low = x => String(x || '').trim().toLowerCase();
+  const pc = N.chPcs(ch).find(c => low(c.short) === low(a.on) || low(c.name) === low(a.on)), o = pc || g.npcs.find(n => low(n.name) === low(a.on));
+  if (!o) return false;
+  const have = (o.sasp || []).find(x => low(x) === low(a.t)), t = have || a.t;
+  if (!have) o.sasp = [...(o.sasp || []), t];
+  if (a.free) N.setAspFree(o, t, N.aspFree(o, t) + a.free);
+  const label = pc ? pc.short || pc.name : o.name;
+  toast(v, `${have ? 'Already on' : 'Added to'} ${label}’s card: ${t}${a.free ? ` (${a.free} free invoke${a.free > 1 ? 's' : ''})` : ''}.`);
+  return true;
 }
 /* $$Aspect, Name$$ from the Narrator: new situation aspects on the scene (one already there with the same words and person is kept) */
 function sceneAsp(v, ch, list){
