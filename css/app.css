@@ -3675,7 +3675,16 @@
 .app .wh-left{display:grid;gap:12px;min-width:0}
 .app .wh-list{display:grid;gap:6px;margin-bottom:8px}
 .app .wh-row{display:flex;align-items:center;gap:8px}
-.app .wh-row>i{width:12px;height:12px;border-radius:4px;flex:none;background:hsl(var(--h) 55% 52%)}
+.app .wh-sw{width:28px;height:28px;border-radius:8px;flex:none;border:0;padding:0;cursor:pointer;background:var(--fill,hsl(var(--h) 52% 46%));box-shadow:inset 0 0 0 1px rgba(0,0,0,.3),0 0 0 1px var(--line-2)}
+.app .wh-sw[aria-expanded="true"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.3),0 0 0 2px var(--gold)}
+.app .wh-item{display:grid;gap:6px}
+.app .wh-pal{display:flex;flex-wrap:wrap;gap:6px;padding:8px;margin-left:36px;border-radius:12px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.app .wh-c{position:relative;width:30px;height:30px;border-radius:8px;border:0;padding:0;cursor:pointer;background:var(--fill);box-shadow:inset 0 0 0 1px rgba(0,0,0,.3);display:grid;place-items:center}
+.app .wh-c[aria-pressed="true"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.3),0 0 0 2px var(--raise),0 0 0 4px var(--gold)}
+.app .wh-c.auto{width:auto;padding:0 10px;background:conic-gradient(from 18deg,hsl(18 52% 46%),hsl(138 52% 46%),hsl(258 52% 46%),hsl(18 52% 46%));color:#fff;font:800 11px/1 var(--f-ui);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.app .wh-c.own{background:var(--raise-2);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+.app .wh-c.own svg{width:16px;height:16px}
+.app .wh-c.own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .app .wh-row .inp{flex:1;min-width:0;height:40px}
 .app .wh-wt{display:inline-flex;align-items:center;gap:2px;flex:none}
 .app .wh-wt b{min-width:26px;text-align:center;font-style:normal;font-weight:800;font-size:13px;line-height:1;font-family:var(--f-ui);color:var(--ink-2);font-variant-numeric:tabular-nums}
@@ -3696,8 +3705,9 @@
 .app .wheelm.spin .wh-rot{animation:whspin 4.2s cubic-bezier(.12,.8,.18,1) both}
 @keyframes whspin{from{transform:rotate(0deg)}to{transform:rotate(var(--r,0deg))}}
 .app .whsvg{display:block;width:100%;height:100%}
-.app .whsvg .wsl path,.app .whsvg .wsl circle{fill:hsl(var(--h) 52% 46%);stroke:rgba(0,0,0,.35);stroke-width:.8}
-.app[data-theme="day"] .whsvg .wsl path,.app[data-theme="day"] .whsvg .wsl circle{fill:hsl(var(--h) 60% 62%)}
+.app .whsvg .wsl path,.app .whsvg .wsl circle{fill:var(--fill,hsl(var(--h) 52% 46%));stroke:rgba(0,0,0,.35);stroke-width:.8}
+.app[data-theme="day"] .whsvg .wsl path,.app[data-theme="day"] .whsvg .wsl circle{fill:var(--fill,hsl(var(--h) 60% 62%))}
+.app .whsvg .wsl.dark text{fill:#1d1a14;stroke:rgba(255,255,255,.5)}
 .app .whsvg text{font:700 8.5px var(--f-ui);fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:2px}
 .app .whsvg .whrim{fill:none;stroke:var(--gold);stroke-width:3}
 .app .whsvg .whhub{fill:var(--gold);stroke:rgba(0,0,0,.4);stroke-width:1}
@@ -3817,3 +3827,20 @@
 .app .cq-pick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
 .app .cq-pick.big{display:grid;gap:8px;margin-top:12px}
 .app .cq-pick.big .btn{justify-content:flex-start}
+/* Jake 2026-12-01 (desktop): GM notes beside a character sheet (castPage gnSide in views.js) */
+.app .gnbtn{margin-left:auto;flex:none}
+.app .gnwrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,460px);min-height:0;height:100%}
+.app .gn-main{display:grid;min-height:0;min-width:0}
+.app .gnside{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-left:1px solid var(--line);background:color-mix(in srgb,var(--sunk) 45%,transparent)}
+.app .gn-h{display:flex;align-items:center;gap:10px;padding:14px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.app .gn-h>svg{width:22px;height:22px;color:var(--gold-tx);flex:none}
+.app .gn-h>span{flex:1;min-width:0;display:grid}
+.app .gn-h b{font:700 16px/1.2 var(--f-display);color:var(--ink)}
+.app .gn-h small{font:600 12px/1.3 var(--f-ui);color:var(--ink-3)}
+.app .gnside .chat{height:100%;min-height:0}
+.app .gnside .msgs{padding:12px 14px}
+.app .gnside .composer{padding:8px 12px 14px}
+.app .gnside .m .body{max-width:88%}
+.app .gnside .composer .voice b{display:none}
+.app .gnside:not(.on) .composer{opacity:.92}
+.app .gnside .roll .rb{flex-wrap:wrap}

@@ -307,7 +307,7 @@ N.ALMOST_REC = 'Almost recovering'; N.HOLDING = 'Holding on';
 N.healKind = (oc, st) => { const k = !oc || oc.k === 'tie' ? 'tie' : oc.k === 'fail' ? (st === 'stable' && oc.mis ? 'mis' : 'fail') : st === 'active' ? oc.k : 'ok'; return k; };
 /* Jake 2026-11-27/29: a consequence roll settles itself. h = the roll's record {c|n|t, k, v, st}; what it did is kept on h
    (res, to, u = the slots and aspects as they were) so it can be undone when the result changes.
-   Recovering (Attempt to heal): success moves it one slot down (a Mild one is gone), fail makes it 1 easier, tie gives Almost there.
+   Recovering (Attempt to heal): success moves it one slot down (a Mild one is gone), fail makes it 1 easier, tie makes it 1 easier and gives Almost there.
    Stable (Attempt to start recovery): success makes it Recovering at its first heal difficulty, tie gives Almost recovering,
    a miserable fail makes it Active again, a plain fail does nothing.
    Active (Attempt to prevent worsening): success +1 difficulty, with style +1 and Holding on, tie +2, fail moves it one slot up
@@ -323,7 +323,8 @@ N.healDo = (o, h, oc) => { const k = h.k, st = h.st || 'recovering', kd = N.heal
     else if (to[0] === '') { conTouch(o, h, k); conPut(o, k, ['', '', null, '']); h.res = 'healed'; }
     else { conMove(o, h, k, to[0], nst); h.res = res; } };
   if (st === 'recovering') {
-    if (kd === 'tie') { conAsp(o, h, N.ALMOST); h.res = 'tie'; }
+    /* Jake 2026-12-01: a tie also makes the next attempt 1 easier, like a fail, on top of Almost there */
+    if (kd === 'tie') { conAsp(o, h, N.ALMOST); h.d = -conDfAdd(o, h, k, 'recovering', -1); h.res = 'tie'; }
     else if (kd === 'fail') { h.d = -conDfAdd(o, h, k, 'recovering', -1); h.res = 'easier'; }
     else moveOr(-1, 'recovering', 'down');
   } else if (st === 'stable') {
@@ -359,7 +360,8 @@ N.healUndo = (o, h) => {
 N.healLine = r => { const h = r.heal || {}, v = h.v || 'The consequence', who = r.who || 'They', st = h.st || 'recovering';
   return {healed:`${v} is healed and gone.`, down:`${v} heals down to ${h.tl || 'a lighter slot'}.`,
     full:`${v} can’t move down: there is no free slot below it.`, easier:`Not healed yet. The next attempt is ${h.d ? '1 easier' : 'as easy as it gets'}.`,
-    tie:`A tie: ${v} stays as it is. ${who} gets “${h.asp || N.ALMOST}” with 1 free invoke.`,
+    tie:st === 'recovering' && h.u ? `A tie: ${v} is not healed yet, the next attempt is ${h.d ? '1 easier' : 'as easy as it gets'}. ${who} gets “${h.asp || N.ALMOST}” with 1 free invoke.`
+      : `A tie: ${v} stays as it is. ${who} gets “${h.asp || N.ALMOST}” with 1 free invoke.`,
     recover:`${v} is now Recovering, heal difficulty ${(n => n >= 0 ? '+' + n : '−' + -n)(N.conDfBase(h.k, 'recovering'))}.`,
     none:`${v} stays Stable. The difficulty stays the same.`,
     active:`A miserable fail: ${v} is Active again.`,

@@ -724,17 +724,22 @@ N.sheetHtml = function(v){
     const L = g.wheels || [], w = L.find(x => x.id === v.ui.whSel) || L[0], ch = v.ui.ch === 'gm' ? 'gm' : v.ui.ch;
     const pick = L.length > 1 || w ? `<div class="chips itc-chips wh-pick" role="group" aria-label="Wheels">${L.map(x => `<button type="button" class="cchip" data-a="whPick" data-v="${esc(x.id)}" aria-current="${x === w}">${IC('wheel')}${esc(x.name || 'Encounters')} <small>${x.items.length}</small></button>`).join('')}<button type="button" class="cchip" data-a="whNew">${IC('plus')}New wheel</button></div>` : '';
     if (!w) return sheet('Encounter wheel', `<div class="quiet wh-empty"><span class="wh-big">${IC('wheel')}</span><p>Fill a wheel with the encounters that could happen, like Bandits on the road, A lost merchant or Wolves at night. Then spin it, secretly or for the players to watch.</p><button type="button" class="btn primary" data-a="whNew">${IC('plus')}Make a wheel</button></div>`, `<button type="button" class="btn" data-a="closeSheet">Close</button>`);
-    const items = w.items.map(x => [x.t.trim(), x.w || 1]).filter(x => x[0]);
+    const items = w.items.map(x => [x.t.trim(), x.w || 1, N.wheelCol(x.c)]).filter(x => x[0]);
     const last = v.ui.whRes && g.msgs.find(x => x.id === v.ui.whRes);
-    const row = (x, i) => `<div class="wh-row" style="--h:${Math.round((i * 360 / Math.max(items.length, 1) + 18) % 360)}"><i></i><input class="inp" id="wht-${esc(x.id)}-${v.id}" data-i="whT" data-k="${esc(x.id)}" value="${esc(x.t)}" placeholder="e.g. Bandits block the road" maxlength="60" autocomplete="off" aria-label="Encounter ${i + 1}">
+    /* a slice's colour: the swatch opens a palette under the row (Jake 2026-12-01). Its automatic hue follows its place among the filled ones */
+    let at = 0;
+    const row = (x) => { const on = !!x.t.trim(), i = on ? at++ : at, c = N.wheelCol(x.c), open = v.ui.whCol === x.id;
+      const sw = `<button type="button" class="wh-sw${c ? ' set' : ''}" data-a="whCol" data-v="${esc(x.id)}" aria-expanded="${open}" aria-label="Slice colour${c ? '' : ' (automatic)'}" title="Pick this slice’s colour"></button>`;
+      const pal = open ? `<div class="wh-pal" role="group" aria-label="Slice colour"><button type="button" class="wh-c auto" data-a="whColSet" data-v="${esc(x.id)}" data-c="" aria-pressed="${!c}" title="Automatic">Auto</button>${N.WHEEL_COLS.map(([h, nm]) => `<button type="button" class="wh-c" style="--fill:${h}" data-a="whColSet" data-v="${esc(x.id)}" data-c="${h}" aria-pressed="${c === h}" aria-label="${nm}" title="${nm}"></button>`).join('')}<label class="wh-c own" title="Any colour"><input type="color" data-i="whC" data-k="${esc(x.id)}" value="${c || '#888888'}" aria-label="Any colour">${IC('plus')}</label></div>` : '';
+      return `<div class="wh-item"><div class="wh-row" style="--h:${N.wheelHue(i, items.length)}${c ? `;--fill:${c}` : ''}">${sw}<input class="inp" id="wht-${esc(x.id)}-${v.id}" data-i="whT" data-k="${esc(x.id)}" value="${esc(x.t)}" placeholder="e.g. Bandits block the road" maxlength="60" autocomplete="off" aria-label="Encounter ${i + 1}">
       <span class="wh-wt" role="group" aria-label="How likely"><button type="button" class="ibtn sm" data-a="whW" data-v="${esc(x.id)}" data-d="-1" aria-label="Less likely" ${(x.w || 1) <= 1 ? 'disabled' : ''}>${IC('minus')}</button><b title="Slices on the wheel">×${x.w || 1}</b><button type="button" class="ibtn sm" data-a="whW" data-v="${esc(x.id)}" data-d="1" aria-label="More likely" ${(x.w || 1) >= 5 ? 'disabled' : ''}>${IC('plus')}</button></span>
-      <button type="button" class="ibtn sm" data-a="whDel" data-v="${esc(x.id)}" aria-label="Remove this encounter">${IC('trash')}</button></div>`;
+      <button type="button" class="ibtn sm" data-a="whDel" data-v="${esc(x.id)}" aria-label="Remove this encounter">${IC('trash')}</button></div>${pal}</div>`; };
     const body = `${pick}
       <div class="wh-grid"><div class="wh-left">
         <label class="field"><span>Wheel name</span><input class="inp" id="whn-${v.id}" data-i="whName" value="${esc(w.name || '')}" placeholder="e.g. Forest road at night" maxlength="40" autocomplete="off"></label>
-        <div><h4>Encounters <small>${items.length}</small></h4><div class="wh-list">${w.items.map(row).join('')}</div>
+        <div><h4>Encounters <small>${items.length}</small></h4><div class="wh-list">${w.items.map(x => row(x)).join('')}</div>
           <div class="shop-acts"><button type="button" class="btn sm" data-a="whAdd">${IC('plus')}Add an encounter</button><button type="button" class="btn sm" data-a="whCopy" data-v="${esc(w.id)}">${IC('copy')}Copy this wheel</button><button type="button" class="btn sm ghost" data-a="whRm" data-v="${esc(w.id)}">${IC('trash')}Delete this wheel</button></div>
-          <p class="muted wh-tip">× is how many slices it gets: ×3 comes up three times as often as ×1.</p></div>
+          <p class="muted wh-tip">× is how many slices it gets: ×3 comes up three times as often as ×1. Tap a colour square to colour that slice.</p></div>
       </div><div class="wh-right">
         ${last && last.wheel ? N.wheelCard(last, true) : items.length ? `<div class="wheelm idle"><div class="wh-w"><span class="wh-ptr"></span><div class="wh-rot">${N.wheelSvg(items, 200)}</div></div></div>` : `<div class="note">${IC('info')}Add at least two encounters to spin.</div>`}
       </div></div>`;
