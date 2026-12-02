@@ -275,6 +275,9 @@ N.setAspFree = (o, t, n) => { if (!o || !t) return; const f = o.afree = {...(o.a
 N.aspFreeTidy = o => { if (!o || !o.afree) return; const on = new Set([...(o.sasp || []), ...Object.values(o.cons || {})].filter(Boolean));
   for (const t of Object.keys(o.afree)) if (!on.has(t)) delete o.afree[t]; if (!Object.keys(o.afree).length) delete o.afree; };
 N.ALMOST = 'Almost there';
+/* Jake 2026-12-01: the gold a character's Resources skill refreshes to (on the card under Resources, and Next day's Refresh gold) */
+N.GOLD_REFRESH = [0, 2, 5, 8, 12, 16, 21, 26, 32];
+N.goldRefresh = lv => N.GOLD_REFRESH[clamp(Math.round(+lv || 0), 0, N.GOLD_REFRESH.length - 1)];
 N.setConDf = (o, k, st, n) => { const r = N.CON_DF[st]; if (!o || !r) return; const d = o.conDf = {...(o.conDf || {})}; d[k] = {...(d[k] || {}), [st]:clamp(Math.round(+n || 0), r[1], r[2])}; };
 /* Jake 2026-11-29: a filled plain slot is marked by the GM as Physical or Mental harm (o.conKind = {<slot>:'P'|'M'}).
    A slot meant for one kind only is that kind already. A consequence only moves into a slot that takes its kind:
@@ -303,6 +306,13 @@ const conAsp = (o, h, t) => { const u = h.u = h.u || {s:{}, a:{}}, had = (o.sasp
 const conDfAdd = (o, h, k, st, n) => { conTouch(o, h, k); const was = N.conDf(o, k, st); N.setConDf(o, k, st, was + n); return N.conDf(o, k, st) - was; };
 const conDfReset = (o, h, k, st) => { conTouch(o, h, k); N.setConDf(o, k, st, N.conDfBase(k, st)); };
 N.ALMOST_REC = 'Almost recovering'; N.HOLDING = 'Holding on';
+/* Jake 2026-12-01: the situation aspects a consequence roll gives (Almost there, Almost recovering, Holding on) go away on
+   their own once their free invokes are used up (spent = an invoke just used one), or once every consequence slot is empty.
+   "Almost healing" is how Jake wrote Almost recovering, so a card with that name typed on it goes the same way */
+N.AUTO_ASP = [N.ALMOST, N.ALMOST_REC, N.HOLDING, 'Almost healing'];
+N.autoAspTidy = (o, spent) => { if (!o || !o.sasp) return []; const empty = !Object.values(o.cons || {}).some(x => String(x || '').trim());
+  const gone = o.sasp.filter(t => N.AUTO_ASP.includes(t) && (empty || (spent && !N.aspFree(o, t)))); if (!gone.length) return [];
+  o.sasp = o.sasp.filter(t => !gone.includes(t)); for (const t of gone) N.setAspFree(o, t, 0); if (!o.sasp.length) delete o.sasp; return gone; };
 /* the kind of result a consequence roll was settled for, to see when an invoke or the GM's shifts changed it */
 N.healKind = (oc, st) => { const k = !oc || oc.k === 'tie' ? 'tie' : oc.k === 'fail' ? (st === 'stable' && oc.mis ? 'mis' : 'fail') : st === 'active' ? oc.k : 'ok'; return k; };
 /* Jake 2026-11-27/29: a consequence roll settles itself. h = the roll's record {c|n|t, k, v, st}; what it did is kept on h
@@ -1092,6 +1102,12 @@ N.silverFoe = t => /vampire|werewolf|lycan/i.test(N.tokRace(t));
 /* who an item is given to: 'c:<char id>' (a player character) or 'n:<npc id>' */
 N.itemTo = to => { const [t, id] = String(to || '').split(/:(.*)/s); const o = t === 'c' ? N.G.chars[id] : t === 'n' ? N.G.npcs.find(x => x.id === id) : null;
   return o && (t === 'n' || o.built) ? {o, pc:t === 'c', label:t === 'c' ? o.short : o.name} : null; };
+/* Jake 2026-12-02: a Unique item (it.uniq) exists once. Who holds it now: {o, pc, label, i} for the first inventory row that is
+   that catalog item, on a player character or an NPC (null when nobody has it) */
+N.uniqHolder = it => { if (!it) return null; const g = N.G, is = r => Array.isArray(r) && N.rowItem(r)?.id === it.id;
+  for (const c of N.pcs()) { const i = (c.inv || []).findIndex(is); if (i >= 0) return {o:c, pc:true, label:c.short || c.name, i}; }
+  for (const n of g.npcs || []) { const i = (n.inv || []).findIndex(is); if (i >= 0) return {o:n, pc:false, label:n.name, i}; }
+  return null; };
 /* an item's ratings: the four a card has, plus Shield (a shield's rating; no card field yet) */
 N.ITEM_RATE = [...N.GEARK, ['shield','Shield','shieldU']];
 N.itemGears = it => N.ITEM_RATE.filter(([k]) => +it[k] > 0);
