@@ -102,7 +102,7 @@ const fsys = text => Object.assign(sys(text, N.fightCh()), {fight:true});
 const tell = (x, kind, text, only) => { const a = N.audOf(x, kind); if (a === 'gm') return; if (a === '*' && !only) { sys(text); return; } for (const s of only || a) if (G().P[s]) sys(text, 'dm-' + s); };
 
 /* the new layout's side panel: which tab it shows and whether it is folded, per device */
-const nlUi = () => { try { return {nlSide:localStorage.getItem('norne-nlside') || '', nlSideOff:localStorage.getItem('norne-nlsideoff') === '1'}; } catch(e) { return {}; } };
+const nlUi = () => { try { return {nlSide:localStorage.getItem('norne-nlside') || '', nlSideOff:localStorage.getItem('norne-nlsideoff') === '1', gnSide:localStorage.getItem('norne-gnside') === '1'}; } catch(e) { return {}; } };
 const newUi = N.newUi = role => ({...nlUi(), tab:'chat', ch:'table', sheet:null, sheetArg:null, pop:null, toast:null, mode:'ooc', voice:'Narrator', draft:'', sceneMin:false, folded:new Map(), fresh:null,
   fightPane:'fight', fightOpen:true, watching:false, cbTool:'move', tokSel:null, targeting:null, placing:null, zoneSel:null,
   mapId:null, mapType:'all', mapQ:'', pinSel:null, mapEdit:false, addPin:false, mapT:null,
@@ -117,6 +117,13 @@ const SPLIT_K = ['ch', 'draft', 'mode', 'voice', 'reply', 'sceneBig', 'sceneMin'
 N.splitSwap = v => { const ui = v.ui, o = ui.s2 || {}, cur = {}; for (const k of SPLIT_K) { cur[k] = ui[k]; ui[k] = o[k]; } ui.s2 = cur; };
 N.splitOn = v => { const s2 = v.ui.s2; return v.dev !== 'phone' && !!s2 && s2.ch !== v.ui.ch && v.ui.ch !== 'gm' && N.channelsFor(v.role).includes(s2.ch); };
 /* draws the other column: its chat is ui.ch for the moment, with its own ids (v.id + 's') so nothing clashes */
+/* GM notes beside a character sheet (desktop, Jake 2026-12-01): ui.gn is the GM notes chat's own state, ui.gnIn says it is
+   swapped into ui for the moment (after a press inside the panel). Drawn swapped out with ids ending in 'g' */
+N.gnCan = v => isGM(v) && v.dev === 'desktop' && !v._pane;
+N.gnOn = v => N.gnCan(v) && !!v.ui.gnSide && v.ui.tab === 'cast' && !!v.ui.castSel;
+const gnState = () => ({ch:'gm', draft:'', mode:'ooc', voice:'Narrator', reply:null, sceneBig:false, sceneMin:false, stick:true, fresh:null});
+N.gnSwap = v => { const ui = v.ui, o = ui.gn || gnState(), cur = {}; for (const k of SPLIT_K) { cur[k] = ui[k]; ui[k] = o[k]; } ui.gn = cur; ui.gnIn = !ui.gnIn; };
+N.gnOther = (v, fn) => { const id = v.id; N.gnSwap(v); v.id = id + 'g'; v._sw = true; try { return fn(); } finally { v._sw = false; v.id = id; N.gnSwap(v); } };
 N.splitOther = (v, fn) => { const id = v.id; N.splitSwap(v); v.id = id + 's'; v._sw = true; try { return fn(); } finally { v._sw = false; v.id = id; N.splitSwap(v); } };
 const splitNew = ch => ({ch, draft:'', mode:'ooc', voice:'Narrator', reply:null, sceneBig:false, sceneMin:false, stick:true, fresh:null});
 
@@ -290,6 +297,8 @@ function render(v){
   if (!root.isConnected) return;
   if (swBusy(v)) { v._later = true; return; }
   if (v._sw) return;
+  /* left the sheet with GM notes still pressed: the chat that was active comes back */
+  if (v.ui.gnIn && !N.gnOn(v)) N.gnSwap(v);
   const nl = N.nlLook(v);
   root.dataset.theme = v.theme; const st = N.styleOf(v); root.dataset.style = st; if (nl) { root.dataset.nl = '1'; root.dataset.nlp = N.palOk('plain', v.pal); } else { delete root.dataset.nl; delete root.dataset.nlp; }
   if (N.nlOn(v)) root.dataset.lay = 'new'; else delete root.dataset.lay;
@@ -736,6 +745,15 @@ function bind(v){
     N.splitSwap(v); v.ui.side = col.dataset.col; v.ui.pop = null; if (v.ui.sheet === 'split2') v.ui.sheet = null; render(v);
     /* the redraw gave the box new ids, so the press would land on a box that's gone: put the cursor in the new one */
     if (typed) { e.preventDefault(); const t = v.root.querySelector('.pcol.on .composer textarea'); if (t) setTimeout(() => t.focus(), 0); } }, true);
+  /* GM notes beside a sheet: a press in the panel makes GM notes the active chat, a press on the sheet gives the old one back.
+     Ids are renamed on the page first (like the two chats above) so the redraw keeps every element */
+  root.addEventListener('pointerdown', e => { if (!N.gnOn(v) || !e.target.closest) return;
+    const side = e.target.closest('.gnside'), main = e.target.closest('.gn-main'); if (side ? v.ui.gnIn : !(main && v.ui.gnIn)) return;
+    const box = v.root.querySelector('.gnside'), sid = v.id + 'g', typed = side && e.target.closest('textarea, input'); if (!box) return;
+    box.querySelectorAll('[id]').forEach(x => { if (side) { if (x.id.includes(sid)) x.id = x.id.replace(sid, v.id); } else if (x.id.includes(v.id) && !x.id.includes(sid)) x.id = x.id.replace(v.id, sid); });
+    N.gnSwap(v); v.ui.pop = null; render(v);
+    /* the box is normally the same element after the redraw, so the press focuses it as usual; if not, put the cursor in the new one */
+    if (typed && !typed.isConnected) { e.preventDefault(); const t = v.root.querySelector('.gnside .composer textarea'); if (t) setTimeout(() => t.focus(), 0); } }, true);
   /* mouse wheel over a sideways row that doesn't fit scrolls it sideways (until its end, then the page scrolls as usual) */
   root.addEventListener('wheel', e => {
     if (e.ctrlKey || TOUCH.matches) return;
@@ -1055,7 +1073,7 @@ window.addEventListener('popstate', () => {
 function input(v, el, ev){
   const g = G(), i = el.dataset.i, k = el.dataset.k, val = el.value;
   switch (i) {
-    case 'draft': if (el.id === 'ta-' + v.id + 's') { if (v.ui.s2) v.ui.s2.draft = val; grow(el); return; } v.ui.draft = val; grow(el); typed(v, ev); return;
+    case 'draft': if (el.id === 'ta-' + v.id + 'g') { if (v.ui.gn) v.ui.gn.draft = val; grow(el); return; } if (el.id === 'ta-' + v.id + 's') { if (v.ui.s2) v.ui.s2.draft = val; grow(el); return; } v.ui.draft = val; grow(el); typed(v, ev); return;
     case 'fcDraft': v.ui.fcDraft = val; return;
     case 'plName': { if (!isGM(v)) return; const p = g.pics.find(x => x.id === k); if (p) { const n = val.trim().slice(0, 40); if (n) p.name = n; else delete p.name; } return; }
     case 'plDirName': { if (!isGM(v)) return; const d2 = N.plDir(k); if (d2 && val.trim()) d2.name = val.trim().slice(0, 30); return; }
@@ -1094,6 +1112,7 @@ function input(v, el, ev){
       t.to = val; render(v); return; }
     case 'mapQ': v.ui.mapQ = val; render(v); return;
     case 'whName': { const w = isGM(v) && curWheel(v); if (w) w.name = val.slice(0, 40); return; }
+    case 'whC': return; /* the colour is taken in change(), so dragging in the picker doesn't redraw under it */
     case 'whT': { const w = isGM(v) && curWheel(v), x = w && w.items.find(y => y.id === k); if (x) x.t = val.slice(0, 60); return; }
     case 'mapFlName': { const m = isGM(v) && G().maps.find(x => x.id === el.dataset.c); if (!m) return; const f = (m.fl || []).find(x => x.id === el.dataset.f), t = val.trim().slice(0, 40);
       if (t) { if (f) f.name = t; else m.fln = t; } else if (f) delete f.name; else delete m.fln; return; }
@@ -1179,6 +1198,7 @@ function input(v, el, ev){
 function change(v, el){
   const i = el.dataset.i, val = el.value;
   if (i === 'pnMove') { N.pn.change(v, el, i); return; }
+  if (i === 'whC') { const w = isGM(v) && curWheel(v), x = w && w.items.find(y => y.id === el.dataset.k), c = N.wheelCol(val); if (x && c) { x.c = c; v.ui.whCol = null; renderAll(); } return; }
   if (i === 'sasp' && isGM(v)) { const o = conOwner(el.dataset); if (o && o.sasp) { o.sasp = o.sasp.map(x => x.trim()).filter(Boolean); if (!o.sasp.length) delete o.sasp; } N.aspFreeTidy(o); renderAll(); return; }
   if (i === 'conDfN' && isGM(v)) { const o = conOwner(el.dataset), st = o && N.conSt(o, el.dataset.k); if (o && N.CON_DF[st]) { const n = parseInt(String(val).replace(/[−–]/g, '-'), 10); if (!isNaN(n)) N.setConDf(o, el.dataset.k, st, n); } renderAll(); return; }
   if (i === 'kDir' && N.pn && N.pn.on(v)) { const id = el.dataset.v;
@@ -2927,6 +2947,7 @@ function act(v, a, el, e){
   case 'kPic': ui.kPic = {...(ui.kPic || {}), [val]:+d.n || 0}; break;
   case 'castSeg': ui.castSeg = val; ui.castSel = null; break;
   case 'castSel': ui.castSel = val; ui.heroStats = null; ui.statEd = false; break;
+  case 'gnSide': if (!N.gnCan(v)) break; if (ui.gnIn) N.gnSwap(v); ui.gnSide = !ui.gnSide; try { localStorage.setItem('norne-gnside', ui.gnSide ? '1' : '0'); } catch(e) {} break;
   case 'castBack': ui.castSel = null; ui.heroStats = null; ui.statEd = false; break;
   case 'pcEdit': openSheet(v, 'pcEdit', {v:val}); break;
   case 'pdPortrait': ui.pd.portrait = val; break;
@@ -3485,18 +3506,22 @@ function act(v, a, el, e){
   case 'whNew': { if (!gm) break; const w = {id:uid('wh'), name:'', items:[{id:uid('we'), t:'', w:1}, {id:uid('we'), t:'', w:1}]}; g.wheels = [...(g.wheels || []), w]; ui.whSel = w.id; ui.whRes = null; ui.sheet = 'wheel'; renderAll();
     setTimeout(() => v.root.querySelector(`#whn-${v.id}`)?.focus(), 30); return; }
   case 'whCopy': { const L = g.wheels || [], at = L.findIndex(y => y.id === val); if (!gm || at < 0) break; const src = L[at], nm = (src.name || '').trim() || 'Encounters';
-    const w = {id:uid('wh'), name:`${nm} (copy)`.slice(0, 40), items:src.items.map(x => ({id:uid('we'), t:x.t, w:x.w || 1}))}; L.splice(at + 1, 0, w); g.wheels = L; ui.whSel = w.id; ui.whRes = null; renderAll();
+    const w = {id:uid('wh'), name:`${nm} (copy)`.slice(0, 40), items:src.items.map(x => ({id:uid('we'), t:x.t, w:x.w || 1, ...(x.c ? {c:x.c} : {})}))}; L.splice(at + 1, 0, w); g.wheels = L; ui.whSel = w.id; ui.whRes = null; renderAll();
     toast(v, `Copied ${nm}. Change what you need.`); setTimeout(() => { const e = v.root.querySelector(`#whn-${v.id}`); e && (e.focus(), e.select()); }, 30); return; }
   case 'whAdd': { const w = gm && curWheel(v); if (!w) break; const x = {id:uid('we'), t:'', w:1}; w.items.push(x); renderAll(); setTimeout(() => v.root.querySelector(`#wht-${x.id}-${v.id}`)?.focus(), 30); return; }
   case 'whW': { const w = gm && curWheel(v), x = w && w.items.find(y => y.id === val); if (!x) break; x.w = clamp((x.w || 1) + (+d.d || 0), 1, 5); renderAll(); return; }
+  /* Jake 2026-12-01: a slice's own colour. whCol opens the palette under that encounter, whColSet picks one ('' = automatic) */
+  case 'whCol': ui.whCol = ui.whCol === val ? null : val; break;
+  case 'whColSet': { const w = gm && curWheel(v), x = w && w.items.find(y => y.id === val); if (!x) break; const c = N.wheelCol(d.c);
+    if (c) x.c = c; else delete x.c; ui.whCol = null; renderAll(); return; }
   case 'whDel': { const w = gm && curWheel(v), at = w ? w.items.findIndex(y => y.id === val) : -1; if (at < 0) break; const [x] = w.items.splice(at, 1);
     if (x.t.trim()) toast(v, `Removed ${x.t.trim()}.`, () => { w.items.splice(at, 0, x); renderAll(); }); renderAll(); return; }
   case 'whRm': { const L = g.wheels || [], at = L.findIndex(y => y.id === val); if (!gm || at < 0) break; const [w] = L.splice(at, 1); ui.whSel = null; ui.whRes = null;
     toast(v, `Deleted the ${w.name || 'encounter'} wheel.`, () => { L.splice(at, 0, w); ui.whSel = w.id; renderAll(); }); renderAll(); return; }
-  case 'whSpin': { const w = gm && curWheel(v); if (!w) break; const sp = N.wheelSpin(w.items.map(x => [x.t.trim().replace(/\s+/g, ' '), x.w || 1]));
+  case 'whSpin': { const w = gm && curWheel(v); if (!w) break; const sp = N.wheelSpin(w.items.map(x => [x.t.trim().replace(/\s+/g, ' '), x.w || 1, N.wheelCol(x.c)]));
     if (!sp || sp.it.length < 2) { toast(v, 'Add at least two encounters first.'); break; }
     const secret = val === 'secret' || ui.ch === 'gm', ch = secret ? 'gm' : ui.ch, nm = (w.name || '').trim() || 'Encounters', won = sp.it[sp.i][0];
-    const m = push({ch, kind:'sys', by:'gm', wheel:{n:nm, it:sp.it, i:sp.i, r:sp.r}, text:`The encounter wheel (${nm}) lands on: ${won}.`});
+    const m = push({ch, kind:'sys', by:'gm', wheel:{n:nm, it:sp.it.map(([t, w, c]) => c ? {t, w, c} : {t, w}), i:sp.i, r:sp.r}, text:`The encounter wheel (${nm}) lands on: ${won}.`});
     ui.whRes = m.id; renderAll(); setTimeout(() => { if (ui.whRes === m.id) renderAll(); }, N.WHEEL_MS + 80); return; }
   /* Jake 2026-11-28: a new item made in the store setup, not taken from the catalog (v.ui.shopNew is the form) */
   case 'shopNew': if (!gm) break; ui.shopNew = {name:'', kind:'other', cls:'', d:'', gm:'', price:'', cat:false}; render(v); setTimeout(() => v.root.querySelector(`#snn-${v.id}`)?.focus(), 30); return;

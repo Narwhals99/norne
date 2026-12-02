@@ -681,6 +681,7 @@ function rRoll(v, m){
   const canInv = isGM(v) || (r.whoKey === 'pc:' + (G().P[v.role]||{}).char && m.by === v.role);
   /* GM notes hold secret rolls, unless the fight itself is kept there (then its rolls are the fight's own and can be invoked on) */
   const secret = m.ch === 'gm' && N.fightCh() !== 'gm';
+  /* Jake 2026-12-01: the GM can invoke on them too (only the GM sees GM notes), e.g. from GM notes beside a character sheet */
   /* the GM's shifts on the result: roleplay rolls and custom events with a difficulty; an attack's result is changed on its result card */
   const seen = r.skill === 'Bonus' || skSeen(v, r.skill, r.whoKey, r.who), oppSeen = !r.vs?.name || !r.vs.skill || skSeen(v, r.vs.skill, null, r.vs.name);
   const canShift = isGM(v) && r.opp != null && !(isFightAct(m) && (r.target || r.action === 'Attack' || r.action === 'Defend'));
@@ -693,7 +694,7 @@ function rRoll(v, m){
     <div class="rb">${seen ? `<div class="dice${v.ui.fresh===m.id?' fresh':''}">${dice}</div>` : ''}${r.opp!=null ? `<div class="tot vs"><span class="n"><b>${sgn(tot)}</b><span>${ladderWord(tot)}</span></span><i>vs</i><span class="n opp"><b>${sgn(r.opp)}</b><span>${ladderWord(r.opp)}</span></span></div>` : `<div class="tot"><b>${sgn(tot)}</b><span>${ladderWord(tot)}</span></div>`}</div>
     ${r.oppDice && seen && oppSeen ? `<div class="oppd">${esc(r.vs?.name || 'The other side')} rolled <span class="od">${r.oppDice.map(d => `<span class="${d>0?'op':d<0?'om':'oz'}">${d>0?'+':d<0?'−':''}</span>`).join('')}</span> ${sgn(diceSum({dice:r.oppDice}))} on ${r.vs?.skill ? esc(r.vs.skill) + ' ' : ''}${oppSeen ? sgn(r.oppBase) : skHid}${r.invokes.some(i => i.opp) ? ` + ${2*r.invokes.filter(i => i.opp).length} invoked` : ''} = <b>${sgn(r.opp)}</b></div>` : ''}
     ${r.invokes.length ? `<div class="inv">${r.invokes.map(i => (i.opp ? `+2 to beat from “${esc(i.aspect)}”` : i.reroll ? `Rerolled with “${esc(i.aspect)}” (was ${sgn(i.was ? i.was.reduce((a,b)=>a+b,0) : 0)})` : `+2 from “${esc(i.aspect)}”`) + (i.by ? `, ${esc(i.by)}` : '')).join(' · ')}</div>` : ''}
-    <div class="rf">${seen ? `<span class="math">Dice ${sgn(diceSum(r))} · ${esc(r.skill)} ${seen ? sgn(N.skillPart(r)) : skHid}${r.gear?` · ${r.gearL || 'gear'} ${sgn(r.gear)}`:''}${r.dist?` · <span class="dist">distance −${r.dist}</span>`:''}${r.mod?` · <span class="${r.mod > 0 ? 'buf' : 'dist'}">${r.mod > 0 ? 'buff' : 'debuff'} ${sgn(r.mod)}</span>`:''}${N.plusInvokes(r)?` · invokes +${2*N.plusInvokes(r)}`:''}${r.shift?` · <span class="gsh ${r.shift > 0 ? 'buf' : 'dist'}">${esc(N.gmName())} ${sgn(r.shift)} shift${Math.abs(r.shift) === 1 ? '' : 's'}</span>`:''}</span>` : '<span class="math"></span>'}${o?`<span class="out ${o.k}${o.mis ? ' mis' : ''}">${o.t}${o.sh?` · ${o.sh>0?'+':'−'}${Math.abs(o.sh)}`:''}</span>`:''}${canShift ? `<button type="button" class="btn sm shbtn" data-a="shifts" data-id="${m.id}" style="--h:28px" title="Add or take away shifts from the result">${IC('swap')}Shifts</button>` : ''}${canInv && !secret ? `<button type="button" class="btn sm" data-a="invoke" data-id="${m.id}" style="--h:28px">${IC('cards')}Invoke</button>` : ''}</div>
+    <div class="rf">${seen ? `<span class="math">Dice ${sgn(diceSum(r))} · ${esc(r.skill)} ${seen ? sgn(N.skillPart(r)) : skHid}${r.gear?` · ${r.gearL || 'gear'} ${sgn(r.gear)}`:''}${r.dist?` · <span class="dist">distance −${r.dist}</span>`:''}${r.mod?` · <span class="${r.mod > 0 ? 'buf' : 'dist'}">${r.mod > 0 ? 'buff' : 'debuff'} ${sgn(r.mod)}</span>`:''}${N.plusInvokes(r)?` · invokes +${2*N.plusInvokes(r)}`:''}${r.shift?` · <span class="gsh ${r.shift > 0 ? 'buf' : 'dist'}">${esc(N.gmName())} ${sgn(r.shift)} shift${Math.abs(r.shift) === 1 ? '' : 's'}</span>`:''}</span>` : '<span class="math"></span>'}${o?`<span class="out ${o.k}${o.mis ? ' mis' : ''}">${o.t}${o.sh?` · ${o.sh>0?'+':'−'}${Math.abs(o.sh)}`:''}</span>`:''}${canShift ? `<button type="button" class="btn sm shbtn" data-a="shifts" data-id="${m.id}" style="--h:28px" title="Add or take away shifts from the result">${IC('swap')}Shifts</button>` : ''}${canInv && (!secret || isGM(v)) ? `<button type="button" class="btn sm" data-a="invoke" data-id="${m.id}" style="--h:28px">${IC('cards')}Invoke</button>` : ''}</div>
   </div>`;
 }
 /* GM only: the catalog items behind an attack's gear (N.atkItems) with the GM's notes on them. Built when shown,
@@ -1704,14 +1705,26 @@ function invPage(v){
   return `<div class="scroll" data-sk="inv" style="min-height:0">${top}${invBody(v)}</div>`;
 }
 
+/* Jake 2026-12-01 (desktop): GM notes beside a character sheet. The GM notes chat keeps its own state in ui.gn (which chat,
+   draft, reply...); a press inside the panel swaps it in (N.gnSwap) so typing, sending, rolling and invoking work there as in
+   the chat tab, and a press on the sheet swaps it back. While it is out it is drawn with its own ids (v.id + 'g') */
+function gnSide(v){
+  const head = `<div class="gn-h">${IC('notes')}<span><b>GM notes</b><small>Only you see these</small></span><button type="button" class="ibtn" data-a="gnSide" aria-label="Close GM notes" title="Close GM notes">${IC('x')}</button></div>`;
+  const draw = () => chatView(v, true);
+  let chat = v.ui.gnIn ? draw() : N.gnOther(v, draw);
+  chat = chat.replace(/data-sk="([^"]+)"/g, 'data-sk="$1-gn"');
+  return `<aside class="gnside${v.ui.gnIn ? ' on' : ''}" aria-label="GM notes">${head}${chat}</aside>`;
+}
 function castPage(v){
   const g = G(), seg = v.ui.castSeg, ph = v.dev === 'phone';
   if (v.ui.castSel) {
     const c = g.chars[v.ui.castSel], n = g.npcs.find(x => x.id === v.ui.castSel);
     if (!c && !n) { v.ui.castSel = null; return castPage(v); }
     if (c && c.built && v.ui.heroStats === c.id) return heroStats(v, c, null);
-    return `<div class="scroll" data-sk="cast2" style="min-height:0"><div class="top ${ph?'ph':'dt'}" style="display:flex"><button type="button" class="ibtn" data-a="castBack" aria-label="Back">${IC('left')}</button><h1>${esc(c ? (c.built?c.name:pn(c)+'’s card') : n.name)}</h1>${n?`<button type="button" class="btn sm" data-a="voice" data-v="${esc(n.name)}" data-go="1">${IC('chatL')}Speak as</button>`:''}</div>
+    const gnBtn = N.gnCan(v) ? `<button type="button" class="btn sm gnbtn${v.ui.gnSide ? ' gold' : ''}" data-a="gnSide" aria-pressed="${!!v.ui.gnSide}" title="${v.ui.gnSide ? 'Hide GM notes' : 'Open GM notes beside this sheet'}">${IC('notes')}GM notes</button>` : '';
+    const main = `<div class="scroll" data-sk="cast2" style="min-height:0"><div class="top ${ph?'ph':'dt'}" style="display:flex"><button type="button" class="ibtn" data-a="castBack" aria-label="Back">${IC('left')}</button><h1>${esc(c ? (c.built?c.name:pn(c)+'’s card') : n.name)}</h1>${n?`<button type="button" class="btn sm" data-a="voice" data-v="${esc(n.name)}" data-go="1">${IC('chatL')}Speak as</button>`:''}${gnBtn}</div>
       <div class="sheetv">${c ? N.sheetBody(v, c) : npcBody(v, n)}</div></div>`;
+    return N.gnOn(v) ? `<div class="gnwrap"><div class="gn-main">${main}</div>${gnSide(v)}</div>` : main;
   }
   const pcs = N.pcs(), pending = N.MEMBERS.filter(m => m.role === 'pending').length;
   const q = (v.ui.npcQ || '').trim().toLowerCase();
