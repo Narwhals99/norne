@@ -79,7 +79,7 @@ N.appHtml = function(v){
   const tabbar = `<nav class="tabbar" aria-label="Sections">${tabs.map(([id,l,ic]) => `<button type="button" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}><span class="ti">${IC(ic)}</span>${l}${id==='chat'&&fightLive?`<span class="fightdot">${IC('swords')}</span>`:id==='chat'&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?'<span class="dot"></span>':''}${id===lvlTab&&lvlN?`<span class="tbn" aria-label="${lvlN} level up">${lvlN}</span>`:''}</button>`).join('')}</nav>`;
 
   let page = '';
-  if (v.ui.tab === 'chat') page = chatPage(v);
+  if (v.ui.tab === 'chat') { const tg = todGlow(v); page = chatPage(v); if (tg) page = page.replace(/^(\s*<main class="page)([^>]*>)/, `$1 todpage$2${tg}`); }
   else if (v.ui.tab === 'map') page = `<main class="page">${mapPage(v)}</main>`;
   else if (v.ui.tab === 'world') page = `<main class="page${nl ? ' nlw' : ''}">${nl ? N.nl.worldSeg(v, newsNew) : ''}${worldPage(v)}</main>`;
   else if (v.ui.tab === 'news') page = `<main class="page${nl ? ' nlw' : ''}">${nl ? N.nl.worldSeg(v, newsNew) : ''}${newsPage(v)}</main>`;
@@ -89,8 +89,8 @@ N.appHtml = function(v){
   else if (v.ui.tab === 'gm') page = `<main class="page">${gmPage(v)}</main>`;
 
   const tip = nl ? N.nl.tipHtml(v, page) : '';
-  return `<div class="stars" aria-hidden="true"></div>${glintsHtml()}${tip}${N.TEST ? `<div class="testbar" role="status"><b>GM test mode</b><span>A pretend table. Nothing here is saved or sent.</span><button type="button" data-a="gmTest" data-v="off">Leave</button></div>` : ''}
-    <div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW ? ` style="--shelfw:${v.ui.shelfW}px"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) : ''}${page}${tabbar}</div>${todGlow(v)}
+  return `<div class="stars" aria-hidden="true"></div>${todGlow(v)}${glintsHtml()}${tip}${N.TEST ? `<div class="testbar" role="status"><b>GM test mode</b><span>A pretend table. Nothing here is saved or sent.</span><button type="button" data-a="gmTest" data-v="off">Leave</button></div>` : ''}
+    <div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW ? ` style="--shelfw:${v.ui.shelfW}px"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) : ''}${page}${tabbar}</div>
     ${shelfOn && v.dev === 'phone' && v.ui.shelf ? `<div class="scrim shelf-scrim" data-a="shelf"></div>${shelfHtml(v)}` : ''}
     ${v.ui.sheet ? `<div class="scrim" data-a="closeSheet"></div>${N.sheetHtml(v)}` : ''}
     ${v.ui.pop ? `<div class="scrim" style="background:transparent;backdrop-filter:none" data-a="closePop"></div>${popHtml(v)}` : ''}
@@ -99,7 +99,9 @@ N.appHtml = function(v){
     ${v.ui.toast ? `<div class="toast" role="status"><span class="star4"></span><span>${esc(v.ui.toast.text)}</span>${v.ui.toast.undo?'<button type="button" data-a="undo">Undo</button>':''}</div>` : ''}`;
 };
 
-/* the scene's time of day tints the chat it is in (css/tod.css). Under sheets and pop-ups, never in the way of a tap.
+/* the scene's time of day tints the chat it is in (css/tod.css). A background layer only (Jack, 2026-12-02): one copy
+   behind the whole shell, and one inside the chat page just above the page's own background, so every text, bubble,
+   panel and button draws on top of it. Never in the way of a tap.
    Profile can turn it off on a device. The background is written inline so the Black and white look keeps its gradients */
 function todGlow(v){
   const k = v.ui.tab === 'chat' && v.tod !== false ? (G().scenes[v.ui.ch] || {}).tod : null;

@@ -1,5 +1,5 @@
 /* Scene time of day (Jack, 2026-11-24): the GM picks a time for a scene (Dawn ... Late night) and the chat takes its colours.
-   .todglow is one still layer over the app (under sheets, pop-ups and toasts, never catching a tap). Its background is
+   .todglow is one still background layer: under the shell, so all text and UI draws over it (Jack, 2026-12-02), never catching a tap. Its background is
    written inline as var(--todbg) so the Black and white look, which strips gradients from everything else, keeps it.
    Each time sets: --t1 sky colour from the top, --t2 colour rising from the bottom, --t3 the sun (or moon) glow at --sx --sy,
    --tw a light wash over everything, --todc a solid colour for the sun or moon icon under the scene name.
@@ -17,7 +17,11 @@
 .app [data-tod="night"]{--sx:80%;--sy:6%;--t1:rgba(20,40,115,.36);--t2:rgba(28,48,122,.28);--t3:rgba(165,192,255,.20);--tw:rgba(15,30,92,.14);--todc:#7f9cf0}
 .app [data-tod="latenight"]{--sx:18%;--sy:4%;--t1:rgba(10,14,62,.44);--t2:rgba(24,18,72,.34);--t3:rgba(125,132,225,.16);--tw:rgba(6,10,46,.20);--todc:#8b88e6}
 
-.app .todglow{position:absolute;inset:0;z-index:30;pointer-events:none;opacity:.85;animation:todin .9s ease both}
+.app .todglow{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.85;animation:todin .9s ease both}
+/* the chat page paints its own background, so it carries a second copy: z-index -1 inside the page's own stacking
+   context sits over the page background but under everything in the page */
+.app .page.todpage{isolation:isolate}
+.app .page.todpage > .todglow{z-index:-1}
 @keyframes todin{from{opacity:0}}
 /* Black and white and Sketchbook: no wash, only the colours glowing in softly from the edges; the middle stays clear */
 .app:is([data-style="plain"],[data-style="sketch"]) .todglow{opacity:1;--tw:transparent;
