@@ -371,7 +371,45 @@ function healCheck(){
     const o = conOwner(h); if (!o) continue; conUnsettle(o, h); if ((o.cons || {})[h.k] === h.v) conSettle(o, h, oc); }
 }
 /* settle a consequence roll (core.js N.healDo) and put its line in GM notes when it has one; undone the same way */
-function conSettle(o, h, oc){ N.healDo(o, h, oc); if (h.gn) { const m = sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
+/* Jake 2026-12-01: Next day's three boxes, for every player character in the chat.
+   Refresh Fate: Fate points below the card's refresh go up to it. Refresh gold: gold below the Resources gold refresh goes up to it.
+   Check Consequences: each filled consequence gets its Strength roll (Attempt to heal / to start recovery / to prevent worsening)
+   in GM notes, settled the usual way. Returns a line for the GM's toast */
+/* Jake 2026-12-02: giving a Unique item. Nobody has it: go ahead. The one getting it has it already: nothing to do.
+   Someone else has it: ask the GM first (sheet uniqAsk); on Yes (ok) it leaves their inventory and the give goes on */
+function uniqMove(v, it, who, ok){
+  const ui = v.ui, h = N.uniqHolder(it); if (!h) return true;
+  if (h.o === who.o) { toast(v, `${who.label} already has ${it.name}. It’s unique.`); ui.uniqBack = null; return false; }
+  if (!ok) { ui.uniqAsk = {id:it.id, from:h.label, to:who.label}; ui.sheet = 'uniqAsk'; render(v); return false; }
+  const [row] = h.o.inv.splice(h.i, 1); if (N.invX(row).eq || N.invX(row).eq2) N.applyGear(h.o);
+  if (h.pc) sys(`${N.gmName()} took ${row[0]} from ${h.o.short}. It went to ${who.label}.`, 'dm-' + h.o.player);
+  ui.uniqAsk = null; return true;
+}
+function nextDayRefresh(d, ch){
+  if (!d.rf && !d.rg && !d.cc) return '';
+  const pcs = N.pcsIn(ch).filter(c => c.built), out = []; let nf = 0, ng = 0, nr = 0, pick = 0;
+  for (const c of pcs) {
+    if (d.rf) { const before = +c.fp || 0, to = clamp(+c.refresh || 0, 0, 10); if (before < to) { c.fp = to; N.purseNote(c, 'fp', before); nf++; } }
+    if (d.rg) { const before = parseInt(c.gold, 10) || 0, to = N.goldRefresh((c.skills || {}).Resources); if (before < to) { c.gold = to; N.purseNote(c, 'gold', before); ng++; } }
+    if (d.cc) {
+      /* the slots as they are now: a consequence that heals down into another slot isn't rolled twice */
+      const list = N.consSlots(c.skills || {}).map(sl => [sl, (c.cons || {})[sl.k]]).filter(([, w]) => String(w || '').trim());
+      for (const [sl, w] of list) {
+        if ((c.cons || {})[sl.k] !== w) continue; const st = N.conSt(c, sl.k); if (!N.CON_ROLL[st]) continue;
+        const sk = +(c.skills || {}).Strength || 0, roll = {who:c.short, whoKey:'pc:' + c.id, skill:'Strength', bonus:sk, action:(N.ACTIONS.find(a => a[1] === 'overcome') || ['Overcome'])[0],
+          opp:N.conDf(c, sl.k, st), dice:N.rollDice(), invokes:[], why:`${N.CON_ROLL[st]} · ${w} (${sl.l.toLowerCase()} consequence) · Next day`,
+          heal:{c:c.id, k:sl.k, v:w, st, who:c.short}};
+        const m = push({ch:'gm', kind:'roll', by:'gm', roll}); if (m && c.portrait) m.pt = c.portrait;
+        conSettle(c, roll.heal, N.outcome(roll)); nr++; if (roll.heal.res === 'pick') pick++;
+      }
+    }
+  }
+  if (d.rf) out.push(nf ? `Fate points refreshed for ${nf}.` : 'Fate points: nobody was below their refresh.');
+  if (d.rg) out.push(ng ? `Gold refreshed for ${ng}.` : 'Gold: nobody was below their gold refresh.');
+  if (d.cc) out.push(nr ? `${nr} consequence roll${nr === 1 ? '' : 's'} in GM notes.${pick ? ` ${pick} need${pick === 1 ? 's' : ''} you to pick a slot.` : ''}` : 'No consequences to roll.');
+  return out.join(' ');
+}
+function conSettle(o, h, oc){ N.healDo(o, h, oc); N.autoAspTidy(o); if (h.gn) { const m = sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
 function conUnsettle(o, h){ if (h.gnId && N.delMsg) N.delMsg(h.gnId); delete h.gnId; N.healUndo(o, h); }
 const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } views.forEach(render); };
 /* ---------------- typing dots (Jack, 2026-11-15) ----------------
@@ -1024,6 +1062,7 @@ function backStep(v, home){
   if (ui.shelf) return () => { ui.shelf = false; };
   if (ui.pop) return () => { ui.pop = null; };
   if (ui.sheet === 'itemEd' || ui.sheet === 'itemGive') return () => { ui.sheet = 'items'; ui.itd = null; };
+  if (ui.sheet === 'uniqAsk') return () => { const b = ui.uniqBack; ui.uniqBack = null; ui.uniqAsk = null; ui.sheet = b ? b.s : 'itemGive'; if (b) ui.sheetArg = b.a; };
   if (ui.sheet === 'scenePics') return () => { ui.sheet = 'scene'; };
   if (ui.sheet === 'card' && ui.cardBack?.length) return () => { ui.sheetArg = ui.cardBack.pop(); };
   if (ui.sheet) return () => { if (!askTell(v)) ui.sheet = null; };
@@ -1240,11 +1279,11 @@ function change(v, el){
   if (i === 'ndDead' && v.ui.nd) { v.ui.nd.dead = el.checked; render(v); }
   if (i === 'memName') { N.renameMember(el.dataset.v, val); toast(v, 'Name saved.'); render(v); }
   if (i === 'sdAspOn') { const a = v.ui.sd.aspects[+el.dataset.n]; if (a) { if (val) a.on = val; else delete a.on; } render(v); }
-  if (/^nday[UWDM]$/.test(i) && v.ui.nday) { const d = v.ui.nday, k = i[4];
-    if (k === 'U') d.u = el.checked; else d[k.toLowerCase()] = parseInt(val, 10) || 0; render(v); }
+  if (/^nday(U|W|D|M|RF|RG|CC)$/.test(i) && v.ui.nday) { const d = v.ui.nday, k = i.slice(4);
+    if (k === 'RF' || k === 'RG' || k === 'CC') d[k.toLowerCase()] = el.checked; else if (k === 'U') d.u = el.checked; else d[k.toLowerCase()] = parseInt(val, 10) || 0; render(v); }
   if (i === 'invQ') { const n = parseInt(val, 10); v.ui.invQ = n > 0 ? n : 1; }
   /* a consequence typed in or cleared: its state buttons come and go, an emptied slot forgets its state */
-  if ((i === 'con' || i === 'npcCon' || i === 'tokCon') && isGM(v)) { const o = conOwner(el.dataset); if (o && !val.trim()) N.setConSt(o, el.dataset.k, ''); N.aspFreeTidy(o); renderAll(); }
+  if ((i === 'con' || i === 'npcCon' || i === 'tokCon') && isGM(v)) { const o = conOwner(el.dataset); if (o && !val.trim()) N.setConSt(o, el.dataset.k, ''); N.aspFreeTidy(o); N.autoAspTidy(o); renderAll(); }
 }
 /* whose consequences a control points at: data-c a player's card, data-n an NPC card, data-t a nameless fighter */
 function conOwner(d){ const g = G(); return d.c ? g.chars[d.c] : d.n ? g.npcs.find(x => x.id === d.n) : d.t ? N.tokById(d.t) : null; }
@@ -1293,6 +1332,9 @@ N.givePurse = (who, k, n) => {
 /* put one of an item in o's inventory (who = {o, pc}): the catalog item of that name, or a new plain one. A player gets a note */
 N.giveItem = (who, name, ch) => {
   const g = G(), o = who.o, it = (g.items || []).find(x => N.pvKey(x.name) === N.pvKey(name)), label = who.pc ? o.short || o.name : o.name;
+  /* a Unique item someone else holds is never moved by a chat line: the GM moves it from the Item catalog, which asks first */
+  if (it && it.uniq) { const h = N.uniqHolder(it); if (h && h.o === o) return {txt:`${label} already has ${it.name} (unique)`};
+    if (h) return {txt:`${it.name} is unique and ${h.label} has it. Give it from the Item catalog to move it`}; }
   if (!o.inv) o.inv = [];
   const nm = it ? it.name : name[0].toUpperCase() + name.slice(1), ex = o.inv.find(x => Array.isArray(x) && N.pvKey(x[0]) === N.pvKey(nm));
   let row = ex;
@@ -2422,7 +2464,8 @@ function act(v, a, el, e){
     /* the calendar's today in this chat follows (World > Calendar) */
     if (!day.u) g.calDates = {...g.calDates, [ch]:{...day, t:a.t}};
     push({ch, kind:'meta', by:'gm', text:N.NEXT_DAY_META, t:a.t + 1});
-    ui.nday = null; ui.sheet = null; ui.stick = true; toast(v, 'Next day posted.'); renderAll(); return; }
+    const done = nextDayRefresh(d, ch);
+    ui.nday = null; ui.sheet = null; ui.stick = true; toast(v, `Next day posted.${done ? ' ' + done : ''}`); renderAll(); return; }
   case 'grpPause': { const gr = gm && N.grpOf('grp-' + val); if (!gr) break; const on = !gr.paused;
     /* resuming an archived chat brings it back to the chat list too: only a paused chat stays archived */
     N.saveGroup(on ? {...gr, paused:true} : (({paused, archived, ...x}) => x)(gr), null);
@@ -2822,6 +2865,7 @@ function act(v, a, el, e){
   }
   case 'wdPartAdd': ui.wd.parts.push({id:uid('s'), h:'', text:'', to:'all', see:[], imgs:[]}); break;
   /* Jake: a set of pictures shown as a carousel, one at a time, with a label over all of them; each picture's caption is its sublabel */
+  case 'wdImgOut': { const n = +d.n, o = n < 0 ? ui.wd : ui.wd.parts[n], x = o?.imgs?.[+val]; if (x) { if (x.out) delete x.out; else x.out = true; } break; }
   case 'wdCar': { const n = +d.n, o = n < 0 ? ui.wd : ui.wd.parts[n]; if (o) o.car = o.car ? null : {l:''}; break; }
   /* the arrows loop (Jake, Nov 25): Next on the last picture goes back to the first, Previous on the first goes to the last */
   case 'carGo': { const s = el.closest('.wcar')?.querySelector('.wcar-s'); if (!s) return; const n = s.children.length, w = Math.max(1, s.clientWidth), i = Math.round(s.scrollLeft / w);
@@ -2880,9 +2924,9 @@ function act(v, a, el, e){
     /* the old GM notes now live as a GM-only section (sec:1), so the entry's secret goes; a section with only pictures stays */
     const parts = (w.parts || []).map(p => { const o = {id:p.id, h:(p.h || '').trim(), text:(p.text || '').trim(), to:p.to || 'all'};
       if (o.to === 'some') o.see = [...(p.see || [])]; if (p.sec) o.sec = 1;
-      const im = (p.imgs || []).map(x => { const y = {src:x.src}; if (x.cap?.trim()) y.cap = x.cap.trim(); return y; }); if (im.length) o.imgs = im; if (p.car && im.length > 1) o.car = {l:(p.car.l || '').trim()}; return o; }).filter(p => p.h || p.text || p.imgs);
+      const im = (p.imgs || []).map(x => { const y = {src:x.src}; if (x.cap?.trim()) y.cap = x.cap.trim(); if (x.out && p.car) y.out = true; return y; }); if (im.length) o.imgs = im; if (p.car && im.length > 1) o.car = {l:(p.car.l || '').trim()}; return o; }).filter(p => p.h || p.text || p.imgs);
     if (parts.length) en.parts = parts;
-    en.imgs = w.imgs.map(p => { const o = {src:p.src}; if (p.alt) o.alt = p.alt; if (p.cap?.trim()) o.cap = p.cap.trim(); return o; });
+    en.imgs = w.imgs.map(p => { const o = {src:p.src}; if (p.alt) o.alt = p.alt; if (p.cap?.trim()) o.cap = p.cap.trim(); if (p.out && w.car) o.out = true; return o; });
     if (w.car && en.imgs.length > 1) en.car = {l:(w.car.l || '').trim()};
     if (old) for (const p of N.wikiAllPics(old)) if (!N.wikiAllPics(en).some(x => samePic(x.src, p.src))) N.dropImg(p.src);
     const i = g.wiki.findIndex(x => x.id === en.id); if (i >= 0) g.wiki[i] = en; else g.wiki.push(en);
@@ -2977,12 +3021,15 @@ function act(v, a, el, e){
     ui.sheet = null; toast(v, `${old.short}’s card is empty again.`, () => { g.chars[val] = old; if (ox) g.pcx[val] = ox; }); renderAll(); return;
   }
   case 'invAdd': {
-    const c = invOwner(d, v), key = d.nd ? 'nd' : c.id, inp = v.root.querySelector(`#inv-${key}-${v.id}`), n = (inp?.value || '').trim(), q = ui.invQ || 1;
+    const c = invOwner(d, v), key = d.nd ? 'nd' : c.id, inp = v.root.querySelector(`#inv-${key}-${v.id}`), n = (inp?.value || '').trim(); let q = ui.invQ || 1;
     let note = (v.root.querySelector(`#invd-${key}-${v.id}`)?.value || '').trim();
     if (!n) { toast(v, 'Type an item name first.'); break; }
     if (!c.inv) c.inv = [];
     /* a name from the GM's item catalog brings its description and picture along */
     const cat = N.itemByName(n), ic = cat ? (cat.ic || N.itemKind(cat.kind)[2]) : null, icx = ic && ic !== 'bag' ? ic : null; /* same default picture the catalog shows (its kind's) */
+    /* Jake 2026-12-02: a Unique item goes through the catalog's give, which asks before taking it from whoever has it */
+    if (cat && cat.uniq && gm && !d.nd) { ui.itg = {id:cat.id, to:(d.c ? 'c:' : 'n:') + c.id, q:1, gear:false}; ui.uniqBack = {s:ui.sheet || null, a:ui.sheetArg};
+      const who = N.itemTo(ui.itg.to); if (!who || !uniqMove(v, cat, who, false)) return; ui.uniqBack = null; q = 1; }
     if (cat && !note) note = N.invNote(cat);
     const ex = c.inv.find(x => x[0].toLowerCase() === n.toLowerCase()); if (ex) { ex[1] += q; if (note) ex[2] = note; if (icx) ex[3] = icx; } else c.inv.push(icx ? [cat.name, q, note, icx] : note ? [cat ? cat.name : n, q, note] : [cat ? cat.name : n, q]);
     const nr = ex || c.inv[c.inv.length - 1]; if (cat) N.invSetX(nr, {it:cat.id, cl:N.itemClass(cat), k:N.itemKind(cat.kind)[0], sl:N.itemSlot(cat) || null, ...(N.itemSlot(cat) ? {w:1} : {}), ...(cat.ammo && N.invX(nr).am == null ? {am:N.AMMO_MAX} : {})});
@@ -3043,6 +3090,7 @@ function act(v, a, el, e){
   case 'itKind': ui.itK = val || ''; ui.itC = ''; break;
   case 'itCls': ui.itC = val || ''; break;
   case 'itdSilver': if (ui.itd) ui.itd.silver = ui.itd.silver ? 0 : 1; break;
+  case 'itdUniq': if (ui.itd) ui.itd.uniq = ui.itd.uniq ? 0 : 1; break;
   case 'itImport': {
     N.pickFiles('.json,application/json', false, ([f]) => {
       f.text().then(t => { const j = JSON.parse(t), list = Array.isArray(j) ? j : j.items; if (!Array.isArray(list)) throw new Error('no items');
@@ -3072,7 +3120,7 @@ function act(v, a, el, e){
     if (dup) { toast(v, `There is already an item called ${dup.name}.`); break; }
     /* fields this sheet doesn't show (Jake's rule flags from an items file) are kept as they were */
     const it = {...d, id:d.id || uid('it'), name, kind:N.itemKind(d.kind)[0], ic:d.ic && d.ic !== N.itemKind(d.kind)[2] ? d.ic : '', d:(d.d || '').trim(), gm:(d.gm || '').trim(), cls:(d.cls || '').trim(), disc:(d.disc || '').trim()};
-    for (const k of ['cls', 'disc', 'silver', 'pic', 'phx']) if (!it[k]) delete it[k];
+    for (const k of ['cls', 'disc', 'silver', 'pic', 'phx', 'uniq']) if (!it[k]) delete it[k];
     it.pv = (d.pv || []).map(p => ({id:p.id || uid('pv'), text:String(p.text || '').trim(), see:[...(p.see || [])]})).filter(p => p.text); if (!it.pv.length) delete it.pv;
     for (const [k] of N.ITEM_RATE) if (+d[k] > 0) it[k] = +d[k]; else delete it[k];
     N.ammoFix(it);
@@ -3094,7 +3142,8 @@ function act(v, a, el, e){
   case 'itgGear': if (ui.itg) ui.itg.gear = !ui.itg.gear; break;
   case 'itGiveGo': {
     const t = ui.itg, it = t && N.itemById(t.id), who = t && N.itemTo(t.to); if (!it || !who) break;
-    const o = who.o, q = Math.max(1, t.q || 1), note = N.invNote(it), ic = it.ic || N.itemKind(it.kind)[2];
+    if (it.uniq && !uniqMove(v, it, who, d.ok === '1')) return;
+    const o = who.o, q = it.uniq ? 1 : Math.max(1, t.q || 1), note = N.invNote(it), ic = it.ic || N.itemKind(it.kind)[2];
     if (!o.inv) o.inv = [];
     const ex = o.inv.find(x => x[0].toLowerCase() === it.name.toLowerCase());
     let row = ex;
@@ -3104,9 +3153,10 @@ function act(v, a, el, e){
     const gs = t.gear ? N.itemCardGears(it) : [];
     for (const [k] of gs) o[k] = +it[k];
     if (who.pc) sys(`${N.gmName()} gave ${o.short} ${it.name} ×${q}.${gs.length ? ` ${gs.map(([k, l]) => `${l} rating is now +${+it[k]}`).join(', ').replace(/^./, c => c.toUpperCase())}.` : ''}`, 'dm-' + o.player);
-    ui.sheet = 'items';
-    toast(v, `Gave ${it.name} ×${q} to ${who.label}.${who.pc ? ' They got a note.' : ''}`); renderAll(); return;
+    const back = ui.uniqBack; ui.uniqBack = null; ui.sheet = back ? back.s : 'items'; if (back) ui.sheetArg = back.a;
+    toast(v, `Gave ${it.name}${it.uniq ? '' : ` ×${q}`} to ${who.label}.${who.pc ? ' They got a note.' : ''}`); renderAll(); return;
   }
+  case 'uniqNo': { const back = ui.uniqBack; ui.uniqBack = null; ui.uniqAsk = null; ui.sheet = back ? back.s : 'itemGive'; if (back) ui.sheetArg = back.a; toast(v, 'Nothing changed.'); break; }
   case 'npcNew': openSheet(v, 'npcNew', d); break;
   /* crowds in a fight (Jake): one member's stats + how many (js/core.js N.tokFromCrowd) */
   case 'crowdNew': if (!gm) break; ui.crowd = {name:'', n:5, from:'', skills:{Fighting:1, Athletics:1}, gearAtk:0, gearRng:0, gearAmmo:0, gearDef:0, side:'foe', place:d.place === '1'}; openSheet(v, 'cbCrowd'); break;
@@ -4086,7 +4136,7 @@ function doInvoke(v, i, reroll){
     how = 'free';
     if (o.kind === 'cb') { const asp = g.combat.aspects[o.i]; asp.free--; if (asp.boost && asp.free <= 0) g.combat.aspects.splice(o.i, 1); }
     if (o.kind === 'zone') g.combat.zones.find(z => z.id === o.z).free--;
-    if (o.kind === 'card') { const ow = o.own && (o.own.c ? g.chars[o.own.c] : o.own.n ? g.npcs.find(y => y.id === o.own.n) : N.tokById(o.own.t)); if (ow) N.setAspFree(ow, o.t, N.aspFree(ow, o.t) - 1); }
+    if (o.kind === 'card') { const ow = o.own && (o.own.c ? g.chars[o.own.c] : o.own.n ? g.npcs.find(y => y.id === o.own.n) : N.tokById(o.own.t)); if (ow) { N.setAspFree(ow, o.t, N.aspFree(ow, o.t) - 1); N.autoAspTidy(ow, true); } }
   } else if (x.pay) { if ((x.pay.o.fp || 0) < 1) { toast(v, x.pay.o === N.charOf(v.role) ? 'No fate points left.' : `${x.pay.name} has no fate points left.`); return; } x.pay.o.fp--; how = 'fp'; N.purseNote(x.pay.o, 'fp', x.pay.o.fp + 1); }
   else if (!isGM(v)) { toast(v, 'No fate points left.'); return; }
   /* the invoke goes on the invoker's own roll (see N.invokeSides); by names them when that roll isn't theirs */
