@@ -275,6 +275,9 @@ N.setAspFree = (o, t, n) => { if (!o || !t) return; const f = o.afree = {...(o.a
 N.aspFreeTidy = o => { if (!o || !o.afree) return; const on = new Set([...(o.sasp || []), ...Object.values(o.cons || {})].filter(Boolean));
   for (const t of Object.keys(o.afree)) if (!on.has(t)) delete o.afree[t]; if (!Object.keys(o.afree).length) delete o.afree; };
 N.ALMOST = 'Almost there';
+/* Jake 2026-12-01: the gold a character's Resources skill refreshes to (on the card under Resources, and Next day's Refresh gold) */
+N.GOLD_REFRESH = [0, 2, 5, 8, 12, 16, 21, 26, 32];
+N.goldRefresh = lv => N.GOLD_REFRESH[clamp(Math.round(+lv || 0), 0, N.GOLD_REFRESH.length - 1)];
 N.setConDf = (o, k, st, n) => { const r = N.CON_DF[st]; if (!o || !r) return; const d = o.conDf = {...(o.conDf || {})}; d[k] = {...(d[k] || {}), [st]:clamp(Math.round(+n || 0), r[1], r[2])}; };
 /* Jake 2026-11-29: a filled plain slot is marked by the GM as Physical or Mental harm (o.conKind = {<slot>:'P'|'M'}).
    A slot meant for one kind only is that kind already. A consequence only moves into a slot that takes its kind:
@@ -303,11 +306,18 @@ const conAsp = (o, h, t) => { const u = h.u = h.u || {s:{}, a:{}}, had = (o.sasp
 const conDfAdd = (o, h, k, st, n) => { conTouch(o, h, k); const was = N.conDf(o, k, st); N.setConDf(o, k, st, was + n); return N.conDf(o, k, st) - was; };
 const conDfReset = (o, h, k, st) => { conTouch(o, h, k); N.setConDf(o, k, st, N.conDfBase(k, st)); };
 N.ALMOST_REC = 'Almost recovering'; N.HOLDING = 'Holding on';
+/* Jake 2026-12-01: the situation aspects a consequence roll gives (Almost there, Almost recovering, Holding on) go away on
+   their own once their free invokes are used up (spent = an invoke just used one), or once every consequence slot is empty.
+   "Almost healing" is how Jake wrote Almost recovering, so a card with that name typed on it goes the same way */
+N.AUTO_ASP = [N.ALMOST, N.ALMOST_REC, N.HOLDING, 'Almost healing'];
+N.autoAspTidy = (o, spent) => { if (!o || !o.sasp) return []; const empty = !Object.values(o.cons || {}).some(x => String(x || '').trim());
+  const gone = o.sasp.filter(t => N.AUTO_ASP.includes(t) && (empty || (spent && !N.aspFree(o, t)))); if (!gone.length) return [];
+  o.sasp = o.sasp.filter(t => !gone.includes(t)); for (const t of gone) N.setAspFree(o, t, 0); if (!o.sasp.length) delete o.sasp; return gone; };
 /* the kind of result a consequence roll was settled for, to see when an invoke or the GM's shifts changed it */
 N.healKind = (oc, st) => { const k = !oc || oc.k === 'tie' ? 'tie' : oc.k === 'fail' ? (st === 'stable' && oc.mis ? 'mis' : 'fail') : st === 'active' ? oc.k : 'ok'; return k; };
 /* Jake 2026-11-27/29: a consequence roll settles itself. h = the roll's record {c|n|t, k, v, st}; what it did is kept on h
    (res, to, u = the slots and aspects as they were) so it can be undone when the result changes.
-   Recovering (Attempt to heal): success moves it one slot down (a Mild one is gone), fail makes it 1 easier, tie gives Almost there.
+   Recovering (Attempt to heal): success moves it one slot down (a Mild one is gone), fail makes it 1 easier, tie makes it 1 easier and gives Almost there.
    Stable (Attempt to start recovery): success makes it Recovering at its first heal difficulty, tie gives Almost recovering,
    a miserable fail makes it Active again, a plain fail does nothing.
    Active (Attempt to prevent worsening): success +1 difficulty, with style +1 and Holding on, tie +2, fail moves it one slot up
@@ -323,7 +333,8 @@ N.healDo = (o, h, oc) => { const k = h.k, st = h.st || 'recovering', kd = N.heal
     else if (to[0] === '') { conTouch(o, h, k); conPut(o, k, ['', '', null, '']); h.res = 'healed'; }
     else { conMove(o, h, k, to[0], nst); h.res = res; } };
   if (st === 'recovering') {
-    if (kd === 'tie') { conAsp(o, h, N.ALMOST); h.res = 'tie'; }
+    /* Jake 2026-12-01: a tie also makes the next attempt 1 easier, like a fail, on top of Almost there */
+    if (kd === 'tie') { conAsp(o, h, N.ALMOST); h.d = -conDfAdd(o, h, k, 'recovering', -1); h.res = 'tie'; }
     else if (kd === 'fail') { h.d = -conDfAdd(o, h, k, 'recovering', -1); h.res = 'easier'; }
     else moveOr(-1, 'recovering', 'down');
   } else if (st === 'stable') {
@@ -359,7 +370,8 @@ N.healUndo = (o, h) => {
 N.healLine = r => { const h = r.heal || {}, v = h.v || 'The consequence', who = r.who || 'They', st = h.st || 'recovering';
   return {healed:`${v} is healed and gone.`, down:`${v} heals down to ${h.tl || 'a lighter slot'}.`,
     full:`${v} can’t move down: there is no free slot below it.`, easier:`Not healed yet. The next attempt is ${h.d ? '1 easier' : 'as easy as it gets'}.`,
-    tie:`A tie: ${v} stays as it is. ${who} gets “${h.asp || N.ALMOST}” with 1 free invoke.`,
+    tie:st === 'recovering' && h.u ? `A tie: ${v} is not healed yet, the next attempt is ${h.d ? '1 easier' : 'as easy as it gets'}. ${who} gets “${h.asp || N.ALMOST}” with 1 free invoke.`
+      : `A tie: ${v} stays as it is. ${who} gets “${h.asp || N.ALMOST}” with 1 free invoke.`,
     recover:`${v} is now Recovering, heal difficulty ${(n => n >= 0 ? '+' + n : '−' + -n)(N.conDfBase(h.k, 'recovering'))}.`,
     none:`${v} stays Stable. The difficulty stays the same.`,
     active:`A miserable fail: ${v} is Active again.`,
@@ -1090,6 +1102,12 @@ N.silverFoe = t => /vampire|werewolf|lycan/i.test(N.tokRace(t));
 /* who an item is given to: 'c:<char id>' (a player character) or 'n:<npc id>' */
 N.itemTo = to => { const [t, id] = String(to || '').split(/:(.*)/s); const o = t === 'c' ? N.G.chars[id] : t === 'n' ? N.G.npcs.find(x => x.id === id) : null;
   return o && (t === 'n' || o.built) ? {o, pc:t === 'c', label:t === 'c' ? o.short : o.name} : null; };
+/* Jake 2026-12-02: a Unique item (it.uniq) exists once. Who holds it now: {o, pc, label, i} for the first inventory row that is
+   that catalog item, on a player character or an NPC (null when nobody has it) */
+N.uniqHolder = it => { if (!it) return null; const g = N.G, is = r => Array.isArray(r) && N.rowItem(r)?.id === it.id;
+  for (const c of N.pcs()) { const i = (c.inv || []).findIndex(is); if (i >= 0) return {o:c, pc:true, label:c.short || c.name, i}; }
+  for (const n of g.npcs || []) { const i = (n.inv || []).findIndex(is); if (i >= 0) return {o:n, pc:false, label:n.name, i}; }
+  return null; };
 /* an item's ratings: the four a card has, plus Shield (a shield's rating; no card field yet) */
 N.ITEM_RATE = [...N.GEARK, ['shield','Shield','shieldU']];
 N.itemGears = it => N.ITEM_RATE.filter(([k]) => +it[k] > 0);

@@ -681,6 +681,7 @@ function rRoll(v, m){
   const canInv = isGM(v) || (r.whoKey === 'pc:' + (G().P[v.role]||{}).char && m.by === v.role);
   /* GM notes hold secret rolls, unless the fight itself is kept there (then its rolls are the fight's own and can be invoked on) */
   const secret = m.ch === 'gm' && N.fightCh() !== 'gm';
+  /* Jake 2026-12-01: the GM can invoke on them too (only the GM sees GM notes), e.g. from GM notes beside a character sheet */
   /* the GM's shifts on the result: roleplay rolls and custom events with a difficulty; an attack's result is changed on its result card */
   const seen = r.skill === 'Bonus' || skSeen(v, r.skill, r.whoKey, r.who), oppSeen = !r.vs?.name || !r.vs.skill || skSeen(v, r.vs.skill, null, r.vs.name);
   const canShift = isGM(v) && r.opp != null && !(isFightAct(m) && (r.target || r.action === 'Attack' || r.action === 'Defend'));
@@ -693,7 +694,7 @@ function rRoll(v, m){
     <div class="rb">${seen ? `<div class="dice${v.ui.fresh===m.id?' fresh':''}">${dice}</div>` : ''}${r.opp!=null ? `<div class="tot vs"><span class="n"><b>${sgn(tot)}</b><span>${ladderWord(tot)}</span></span><i>vs</i><span class="n opp"><b>${sgn(r.opp)}</b><span>${ladderWord(r.opp)}</span></span></div>` : `<div class="tot"><b>${sgn(tot)}</b><span>${ladderWord(tot)}</span></div>`}</div>
     ${r.oppDice && seen && oppSeen ? `<div class="oppd">${esc(r.vs?.name || 'The other side')} rolled <span class="od">${r.oppDice.map(d => `<span class="${d>0?'op':d<0?'om':'oz'}">${d>0?'+':d<0?'−':''}</span>`).join('')}</span> ${sgn(diceSum({dice:r.oppDice}))} on ${r.vs?.skill ? esc(r.vs.skill) + ' ' : ''}${oppSeen ? sgn(r.oppBase) : skHid}${r.invokes.some(i => i.opp) ? ` + ${2*r.invokes.filter(i => i.opp).length} invoked` : ''} = <b>${sgn(r.opp)}</b></div>` : ''}
     ${r.invokes.length ? `<div class="inv">${r.invokes.map(i => (i.opp ? `+2 to beat from “${esc(i.aspect)}”` : i.reroll ? `Rerolled with “${esc(i.aspect)}” (was ${sgn(i.was ? i.was.reduce((a,b)=>a+b,0) : 0)})` : `+2 from “${esc(i.aspect)}”`) + (i.by ? `, ${esc(i.by)}` : '')).join(' · ')}</div>` : ''}
-    <div class="rf">${seen ? `<span class="math">Dice ${sgn(diceSum(r))} · ${esc(r.skill)} ${seen ? sgn(N.skillPart(r)) : skHid}${r.gear?` · ${r.gearL || 'gear'} ${sgn(r.gear)}`:''}${r.dist?` · <span class="dist">distance −${r.dist}</span>`:''}${r.mod?` · <span class="${r.mod > 0 ? 'buf' : 'dist'}">${r.mod > 0 ? 'buff' : 'debuff'} ${sgn(r.mod)}</span>`:''}${N.plusInvokes(r)?` · invokes +${2*N.plusInvokes(r)}`:''}${r.shift?` · <span class="gsh ${r.shift > 0 ? 'buf' : 'dist'}">${esc(N.gmName())} ${sgn(r.shift)} shift${Math.abs(r.shift) === 1 ? '' : 's'}</span>`:''}</span>` : '<span class="math"></span>'}${o?`<span class="out ${o.k}${o.mis ? ' mis' : ''}">${o.t}${o.sh?` · ${o.sh>0?'+':'−'}${Math.abs(o.sh)}`:''}</span>`:''}${canShift ? `<button type="button" class="btn sm shbtn" data-a="shifts" data-id="${m.id}" style="--h:28px" title="Add or take away shifts from the result">${IC('swap')}Shifts</button>` : ''}${canInv && !secret ? `<button type="button" class="btn sm" data-a="invoke" data-id="${m.id}" style="--h:28px">${IC('cards')}Invoke</button>` : ''}</div>
+    <div class="rf">${seen ? `<span class="math">Dice ${sgn(diceSum(r))} · ${esc(r.skill)} ${seen ? sgn(N.skillPart(r)) : skHid}${r.gear?` · ${r.gearL || 'gear'} ${sgn(r.gear)}`:''}${r.dist?` · <span class="dist">distance −${r.dist}</span>`:''}${r.mod?` · <span class="${r.mod > 0 ? 'buf' : 'dist'}">${r.mod > 0 ? 'buff' : 'debuff'} ${sgn(r.mod)}</span>`:''}${N.plusInvokes(r)?` · invokes +${2*N.plusInvokes(r)}`:''}${r.shift?` · <span class="gsh ${r.shift > 0 ? 'buf' : 'dist'}">${esc(N.gmName())} ${sgn(r.shift)} shift${Math.abs(r.shift) === 1 ? '' : 's'}</span>`:''}</span>` : '<span class="math"></span>'}${o?`<span class="out ${o.k}${o.mis ? ' mis' : ''}">${o.t}${o.sh?` · ${o.sh>0?'+':'−'}${Math.abs(o.sh)}`:''}</span>`:''}${canShift ? `<button type="button" class="btn sm shbtn" data-a="shifts" data-id="${m.id}" style="--h:28px" title="Add or take away shifts from the result">${IC('swap')}Shifts</button>` : ''}${canInv && (!secret || isGM(v)) ? `<button type="button" class="btn sm" data-a="invoke" data-id="${m.id}" style="--h:28px">${IC('cards')}Invoke</button>` : ''}</div>
   </div>`;
 }
 /* GM only: the catalog items behind an attack's gear (N.atkItems) with the GM's notes on them. Built when shown,
@@ -1238,9 +1239,13 @@ function block(p){
 function wikiFigs(ps, car, alt){
   if (!ps.length) return '';
   const fig = x => `<figure class="wfig">${N.wikiImg(x.src, x.alt || x.cap || alt)}${x.cap ? `<figcaption>${N.emoText(N.marks(esc(x.cap)))}</figcaption>` : ''}</figure>`;
-  if (!car || ps.length < 2) return `<div class="wfigs${ps.length > 1 ? ' many' : ''}">${ps.map(fig).join('')}</div>`;
+  const figs = l => l.length ? `<div class="wfigs${l.length > 1 ? ' many' : ''}">${l.map(fig).join('')}</div>` : '';
+  /* Jake 2026-12-01: the GM can keep some pictures out of the carousel; they show on their own under it */
+  const inC = car ? ps.filter(x => !x.out) : [], apart = car ? ps.filter(x => x.out) : ps;
+  if (inC.length < 2) return figs(ps);
+  ps = inC;
   return `<div class="wcar">${car.l ? `<div class="wcar-l">${N.emoText(N.marks(esc(car.l)))}</div>` : ''}<div class="wcar-s">${ps.map(fig).join('')}</div>
-    <div class="wcar-n"><button type="button" class="ibtn sm" data-a="carGo" data-d="-1" aria-label="Previous picture">${IC('left')}</button><span class="wcar-d">${ps.map((x, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span><span class="wcar-c">1 / ${ps.length}</span><button type="button" class="ibtn sm" data-a="carGo" data-d="1" aria-label="Next picture">${IC('right')}</button></div></div>`;
+    <div class="wcar-n"><button type="button" class="ibtn sm" data-a="carGo" data-d="-1" aria-label="Previous picture">${IC('left')}</button><span class="wcar-d">${ps.map((x, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span><span class="wcar-c">1 / ${ps.length}</span><button type="button" class="ibtn sm" data-a="carGo" data-d="1" aria-label="Next picture">${IC('right')}</button></div></div>${figs(apart)}`;
 }
 function articleHtml(v, e){
   if (!e) return '';
@@ -1556,6 +1561,9 @@ N.freeDots = n => n ? `<span class="afdots" title="${n} free invoke${n > 1 ? 's'
 /* the +0 rung: "Everything else" opens to name those skills (every skill on the card at +0, plus each mundane skill the card
    doesn't list). Only the GM and the card's own player get here (others see a revealed card in knownBody), so nothing secret shows.
    Open or shut per card and per device (ui.sk0). btn draws one skill like the other rungs do. */
+/* under a player character's skill: its disciplines, and (Jake 2026-12-01) under Resources the gold refresh it gives */
+const pcSub = (c, n) => { const t = N.discOf(c, n).join(', '), gr = n === 'Resources' ? `Gold refresh = ${N.goldRefresh((c.skills || {}).Resources)}` : '';
+  return t || gr ? `<small style="color:var(--ink-3);font-weight:600">${esc([t, gr].filter(Boolean).join(' · '))}</small>` : ''; };
 function zeroRung(v, c, btn){
   const zs = N.revSkills(c).filter(([, x]) => x === 0).map(([n]) => n), open = !!(v.ui.sk0 || {})[c.id];
   return `<div class="rung r0"><span class="lv"><b>+0</b>Mediocre</span><span class="sks">${zs.length
@@ -1585,7 +1593,7 @@ N.sheetBody = function(v, c){
     ${wikiSec(v, c.id)}
     <section class="sec"><h3>Aspects</h3><div class="asps">${asps(N.pcAspects(c).map((a,i)=>[`Aspect ${i+1}`,a])) || '<p class="muted">None yet.</p>'}</div></section>
     ${sitAspSec(v, c, `data-c="${c.id}"`, gm)}
-    <section class="sec"><h3>Skills${canRoll?' · tap one to roll':''}</h3><div class="lad">${rungs.map(([x,ns]) => `<div class="rung${x < 0 ? ' neg' : ''}"><span class="lv"><b>${sgn(x)}</b>${ladderWord(x)}</span><span class="sks">${ns.map(n => canRoll ? `<button type="button" data-a="roll" data-skill="${esc(n)}" data-c="${c.id}">${esc(n)}${N.discOf(c, n).length?`<small style="color:var(--ink-3);font-weight:600">${esc(N.discOf(c, n).join(', '))}</small>`:''}${fateDie.replace('<svg','<svg style="width:14px;height:14px;color:var(--ink-4)"')}</button>` : `<button type="button" disabled>${esc(n)}${N.discOf(c, n).length?`<small style="color:var(--ink-3);font-weight:600">${esc(N.discOf(c, n).join(', '))}</small>`:''}</button>`).join('')}</span></div>`).join('')}${zeroRung(v, c, n => canRoll ? `<button type="button" data-a="roll" data-skill="${esc(n)}" data-c="${c.id}">${esc(n)}${N.discOf(c, n).length?`<small style="color:var(--ink-3);font-weight:600">${esc(N.discOf(c, n).join(', '))}</small>`:''}${fateDie.replace('<svg','<svg style="width:14px;height:14px;color:var(--ink-4)"')}</button>` : `<button type="button" disabled>${esc(n)}${N.discOf(c, n).length?`<small style="color:var(--ink-3);font-weight:600">${esc(N.discOf(c, n).join(', '))}</small>`:''}</button>`)}</div></section>
+    <section class="sec"><h3>Skills${canRoll?' · tap one to roll':''}</h3><div class="lad">${rungs.map(([x,ns]) => `<div class="rung${x < 0 ? ' neg' : ''}"><span class="lv"><b>${sgn(x)}</b>${ladderWord(x)}</span><span class="sks">${ns.map(n => canRoll ? `<button type="button" data-a="roll" data-skill="${esc(n)}" data-c="${c.id}">${esc(n)}${pcSub(c, n)}${fateDie.replace('<svg','<svg style="width:14px;height:14px;color:var(--ink-4)"')}</button>` : `<button type="button" disabled>${esc(n)}${pcSub(c, n)}</button>`).join('')}</span></div>`).join('')}${zeroRung(v, c, n => canRoll ? `<button type="button" data-a="roll" data-skill="${esc(n)}" data-c="${c.id}">${esc(n)}${pcSub(c, n)}${fateDie.replace('<svg','<svg style="width:14px;height:14px;color:var(--ink-4)"')}</button>` : `<button type="button" disabled>${esc(n)}${pcSub(c, n)}</button>`)}</div></section>
     <section class="sec"><h3>Stress</h3><div class="stress2">${[['phys','Physical','Strength'],['ment','Mental','Will']].map(([k,l,s]) => `<div class="trk"><span class="eyebrow">${l} <span style="letter-spacing:0;text-transform:none;font-weight:600">· from ${s}</span></span><div class="boxes">${c.stressV[k].map((x,i)=>`<button type="button" class="sbox${c.stress[k][i]?' on':''}" ${gm?`data-a="stress" data-c="${c.id}" data-k="${k}" data-i="${i}"`:'disabled'} aria-pressed="${!!c.stress[k][i]}" aria-label="${l} ${x}">${x}</button>`).join('')}</div></div>`).join('')}</div></section>
     <section class="sec"><h3>Consequences</h3><div class="cons">${N.consSlots(c.skills).map(sl => `<div class="con">${conLv(sl)}${gm?`<div class="con-v"><input class="inp" id="con-${sl.k}-${c.id}-${v.id}" data-i="con" data-c="${c.id}" data-k="${sl.k}" value="${esc(c.cons[sl.k]||'')}" placeholder="Empty">${c.cons[sl.k] ? N.conStEd(`data-c="${c.id}"`, sl, N.conSt(c, sl.k), c) : ''}</div>`:`<span class="slot${c.cons[sl.k]?' full':''}">${esc(c.cons[sl.k])||'Empty'}${N.conTag(N.conSt(c, sl.k))}${N.kindTag(c, sl.k)}${N.freeDots(N.aspFree(c, c.cons[sl.k]))}</span>`}</div>`).join('')}</div></section>
     <section class="sec"><h3>Weapons and armor</h3><p class="gearln">${IC('sword')}Melee weapon <b>${sgn(+c.gearAtk||0)}</b><span class="muted">Fighting, shifts added to a hit</span></p><p class="gearln">${IC('target')}Ranged weapon <b>${sgn(+c.gearRng||0)}</b><span class="muted">Shooting, added to the roll</span></p><p class="gearln">${IC('arrowR')}Ranged ammo <b>${sgn(+c.gearAmmo||0)}</b><span class="muted">Shooting, shifts added to a hit</span></p><p class="gearln">${IC('shieldU')}Armor <b>${sgn(+c.gearDef||0)}</b><span class="muted">shifts taken off a hit</span></p></section>
@@ -1704,14 +1712,26 @@ function invPage(v){
   return `<div class="scroll" data-sk="inv" style="min-height:0">${top}${invBody(v)}</div>`;
 }
 
+/* Jake 2026-12-01 (desktop): GM notes beside a character sheet. The GM notes chat keeps its own state in ui.gn (which chat,
+   draft, reply...); a press inside the panel swaps it in (N.gnSwap) so typing, sending, rolling and invoking work there as in
+   the chat tab, and a press on the sheet swaps it back. While it is out it is drawn with its own ids (v.id + 'g') */
+function gnSide(v){
+  const head = `<div class="gn-h">${IC('notes')}<span><b>GM notes</b><small>Only you see these</small></span><button type="button" class="ibtn" data-a="gnSide" aria-label="Close GM notes" title="Close GM notes">${IC('x')}</button></div>`;
+  const draw = () => chatView(v, true);
+  let chat = v.ui.gnIn ? draw() : N.gnOther(v, draw);
+  chat = chat.replace(/data-sk="([^"]+)"/g, 'data-sk="$1-gn"');
+  return `<aside class="gnside${v.ui.gnIn ? ' on' : ''}" aria-label="GM notes">${head}${chat}</aside>`;
+}
 function castPage(v){
   const g = G(), seg = v.ui.castSeg, ph = v.dev === 'phone';
   if (v.ui.castSel) {
     const c = g.chars[v.ui.castSel], n = g.npcs.find(x => x.id === v.ui.castSel);
     if (!c && !n) { v.ui.castSel = null; return castPage(v); }
     if (c && c.built && v.ui.heroStats === c.id) return heroStats(v, c, null);
-    return `<div class="scroll" data-sk="cast2" style="min-height:0"><div class="top ${ph?'ph':'dt'}" style="display:flex"><button type="button" class="ibtn" data-a="castBack" aria-label="Back">${IC('left')}</button><h1>${esc(c ? (c.built?c.name:pn(c)+'’s card') : n.name)}</h1>${n?`<button type="button" class="btn sm" data-a="voice" data-v="${esc(n.name)}" data-go="1">${IC('chatL')}Speak as</button>`:''}</div>
+    const gnBtn = N.gnCan(v) ? `<button type="button" class="btn sm gnbtn${v.ui.gnSide ? ' gold' : ''}" data-a="gnSide" aria-pressed="${!!v.ui.gnSide}" title="${v.ui.gnSide ? 'Hide GM notes' : 'Open GM notes beside this sheet'}">${IC('notes')}GM notes</button>` : '';
+    const main = `<div class="scroll" data-sk="cast2" style="min-height:0"><div class="top ${ph?'ph':'dt'}" style="display:flex"><button type="button" class="ibtn" data-a="castBack" aria-label="Back">${IC('left')}</button><h1>${esc(c ? (c.built?c.name:pn(c)+'’s card') : n.name)}</h1>${n?`<button type="button" class="btn sm" data-a="voice" data-v="${esc(n.name)}" data-go="1">${IC('chatL')}Speak as</button>`:''}${gnBtn}</div>
       <div class="sheetv">${c ? N.sheetBody(v, c) : npcBody(v, n)}</div></div>`;
+    return N.gnOn(v) ? `<div class="gnwrap"><div class="gn-main">${main}</div>${gnSide(v)}</div>` : main;
   }
   const pcs = N.pcs(), pending = N.MEMBERS.filter(m => m.role === 'pending').length;
   const q = (v.ui.npcQ || '').trim().toLowerCase();
