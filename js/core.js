@@ -107,13 +107,29 @@ const MARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient 
 Object.assign(N, {esc, fmt, blocks, inl, marks, xl, uid, clamp, sgn, IC, STAR, MARK});
 
 /* ---------- styles: whole looks picked under Profile > Style, each with a Night and a Day ----------
-   A new style is one entry here plus its own stylesheet scoped to .app[data-style="<id>"] (see css/parchment.css).
+   A new style is one entry here plus its own stylesheet scoped to .app[data-style="<id>"] (see css/gerleez.css).
    docs/THEMES.md has the rules and checks a style needs.
    The swatches only draw the little preview card in the picker. */
 const STYLES = [
   {id:'storybook', name:'Storybook', sub:'Starry indigo by night, green and gold by day',
     night:{bg:'#0b0e2a', card:'#232864', ink:'#efecff', acc:'#8c7cff', hi:'#f4c46e'},
     day:{bg:'#f1e9d0', card:'#fffcf2', ink:'#27301b', acc:'#5e8a2e', hi:'#d29b2a'}},
+  /* Black & White (css/plain.css) */
+  {id:'plain', name:'Black & White', sub:'Plain black or white pages, colour only in spots. Pick a colour pair',
+    night:{bg:'#000', card:'#1c1c1e', ink:'#fff', acc:'#0a84ff', hi:'#30d158'},
+    day:{bg:'#fff', card:'#f2f2f7', ink:'#000', acc:'#007aff', hi:'#248a3d'},
+    /* the first colour means tap here, the second means happening now */
+    pals:[{id:'bg', name:'Blue & green', a:'#007aff', b:'#34c759'}, {id:'op', name:'Purple & orange', a:'#8944e6', b:'#ff9500'}, {id:'pt', name:'Pink & teal', a:'#e6245c', b:'#1aa5b8'}]},
+  {id:'gerleez', name:'4-the-gerleez', sub:'Blush, peach and rose with plum ink. Flowers, sparkles and hearts',
+    night:{bg:'#292241', card:'#483b62', ink:'#fff0f0', acc:'#FF677D', hi:'#FFC3A0'},
+    day:{bg:'#ffe6e0', card:'#fff6f1', ink:'#392F5A', acc:'#a64e6d', hi:'#FFABAB'}}
+];
+N.STYLES = STYLES;
+/* Parked styles (Jack, 2026-12-02): only Storybook, Black & White and 4-the-gerleez are in use.
+   These five are locked away, not deleted. They are out of the picker, their stylesheets are not loaded,
+   and anyone who had one falls back to Storybook (styleOk). Leave them out of new work.
+   To bring one back: move its entry up into STYLES, and follow css/parked/README.md. */
+const PARKED_STYLES = [
   {id:'parchment', name:'Parchment & Wax', sub:'Papyrus, old ink and red sealing wax',
     night:{bg:'#1b130c url(art/ui/vellum-night.jpg) 0 0/180px', card:'#3b2d1f', ink:'#f0e2c4', acc:'#b8322b', hi:'#e0b263'},
     day:{bg:'#dcc79d url(art/ui/parchment.jpg) 0 0/180px', card:'#fbf4e1', ink:'#2a1c0f', acc:'#9b2320', hi:'#9a6a1c'}},
@@ -132,18 +148,9 @@ const STYLES = [
       {id:'garnet', name:'Garnet & Rose gold', a:'#2c0e14', b:'#e6a28c'}, {id:'ice', name:'Graphite & Ice', a:'#161e24', b:'#93cfe3'}]},
   {id:'lux', name:'Onyx & Gold', sub:'Smoked glass, brushed metal and black wood, with gold',
     night:{bg:'#0b0b0c url(art/ui/lux/ebony.jpg) 0 0/120px', card:'#2a2b2e', ink:'#f3f1ec', acc:'#d6b25e', hi:'#c9ccd0'},
-    day:{bg:'#e6e5e1 url(art/ui/lux/ash.jpg) 0 0/120px', card:'#ffffff', ink:'#141414', acc:'#a8802f', hi:'#8d9096'}},
-  {id:'gerleez', name:'4-the-gerleez', sub:'Blush, peach and rose with plum ink. Flowers, sparkles and hearts',
-    night:{bg:'#292241', card:'#483b62', ink:'#fff0f0', acc:'#FF677D', hi:'#FFC3A0'},
-    day:{bg:'#ffe6e0', card:'#fff6f1', ink:'#392F5A', acc:'#a64e6d', hi:'#FFABAB'}},
-  /* Black & White (css/plain.css) */
-  {id:'plain', name:'Black & White', sub:'Plain black or white pages, colour only in spots. Pick a colour pair',
-    night:{bg:'#000', card:'#1c1c1e', ink:'#fff', acc:'#0a84ff', hi:'#30d158'},
-    day:{bg:'#fff', card:'#f2f2f7', ink:'#000', acc:'#007aff', hi:'#248a3d'},
-    /* the first colour means tap here, the second means happening now */
-    pals:[{id:'bg', name:'Blue & green', a:'#007aff', b:'#34c759'}, {id:'op', name:'Purple & orange', a:'#8944e6', b:'#ff9500'}, {id:'pt', name:'Pink & teal', a:'#e6245c', b:'#1aa5b8'}]}
+    day:{bg:'#e6e5e1 url(art/ui/lux/ash.jpg) 0 0/120px', card:'#ffffff', ink:'#141414', acc:'#a8802f', hi:'#8d9096'}}
 ];
-N.STYLES = STYLES;
+N.PARKED_STYLES = PARKED_STYLES;
 N.styleOk = id => STYLES.some(s => s.id === id) ? id : 'storybook';
 /* The new layout (2026-11-14): one Actions menu for the GM, a tabbed side panel (js/newlayout.js, css/layout.css),
    and the Black & White theme that came with it (css/plain.css). Both are per device (localStorage norne-lay, norne-style).

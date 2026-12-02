@@ -29,7 +29,7 @@
   --shadow-2:0 24px 60px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(255,231,190,.14);
   --sky-art:radial-gradient(70% 50% at 50% -8%, rgba(255,190,110,.14), transparent 65%),
             radial-gradient(130% 95% at 50% 45%, transparent 55%, rgba(0,0,0,.5)),
-            url("../art/ui/oak/stripes-night.svg") 0 0/32px,
+            url("../../art/ui/oak/stripes-night.svg") 0 0/32px,
             linear-gradient(180deg, var(--sky-2), var(--sky-0));
   --engrave:#f0bd55;
   --c-p1:#7fb6ec; --c-p2:#f29ac4; --c-gm:#f0bd55; --c-npc:#eaa55c; --c-foe:#ff7f6e;
@@ -47,10 +47,10 @@
   --r-xs:4px; --r-sm:6px; --r-md:6px; --r-lg:8px; --r-xl:10px;
 
   /* the art, and the colours of Kenney's flat wood: a dark outline, a face and a shade */
-  --k-frame:url("../art/ui/oak/frame.svg");
-  --k-frame-plain:url("../art/ui/oak/frame-plain.svg");
-  --k-frame-iron:url("../art/ui/oak/frame-iron.svg");
-  --k-btn:url("../art/ui/oak/btn-wood.svg");
+  --k-frame:url("../../art/ui/oak/frame.svg");
+  --k-frame-plain:url("../../art/ui/oak/frame-plain.svg");
+  --k-frame-iron:url("../../art/ui/oak/frame-iron.svg");
+  --k-btn:url("../../art/ui/oak/btn-wood.svg");
   --k-wood:#b47b41; --k-wood-2:#a3703a; --k-wood-3:#6d4b27; --k-iron:#94afc6; --k-iron-3:#515f6b;
   --k-rim:#5c3f21; --k-hi:rgba(255,226,170,.07); --k-lo:rgba(0,0,0,.3);
   --k-tile:inset 0 0 0 1.5px var(--k-rim), inset 0 2px 0 var(--k-hi), inset 0 -3px 0 var(--k-lo);
@@ -78,14 +78,14 @@
   --shadow-2:0 24px 60px -24px rgba(40,50,60,.55), 0 0 0 1px rgba(109,75,39,.22);
   --sky-art:radial-gradient(80% 55% at 50% -10%, rgba(255,250,230,.55), transparent 65%),
             radial-gradient(130% 95% at 50% 45%, transparent 55%, rgba(40,60,80,.25)),
-            url("../art/ui/oak/stripes-day.svg") 0 0/32px,
+            url("../../art/ui/oak/stripes-day.svg") 0 0/32px,
             linear-gradient(180deg, var(--sky-2), var(--sky-0));
   --engrave:#a3703a;
   --c-p1:#2a5f9a; --c-p2:#a23a72; --c-gm:#8a5a10; --c-npc:#8e5414; --c-foe:#a63a2a;
   --c-p3:#2f6b2a; --c-p4:#9a5414; --c-p5:#5e3b9a; --c-p6:#16706b; --c-p7:#a32f2f; --c-p8:#5f6a12;
   --map-grade:saturate(.92) brightness(1) contrast(1.02);
   --map-tint:linear-gradient(180deg, rgba(255,240,200,.05), rgba(180,123,65,.1));
-  --k-btn:url("../art/ui/oak/btn-cream.svg");
+  --k-btn:url("../../art/ui/oak/btn-cream.svg");
   --k-rim:#c9a271; --k-hi:rgba(255,255,255,.65); --k-lo:rgba(109,75,39,.14);
   --k-bar:#f6e2b8;
   --k-page-bg:radial-gradient(120% 70% at 50% -5%, rgba(255,255,255,.5), transparent 60%), var(--page-solid);
@@ -160,13 +160,13 @@
 .app:where([data-style="oak"])[data-theme="day"] .btn{text-shadow:0 1px 0 rgba(255,255,255,.6)}
 .app:where([data-style="oak"]) .btn:active{box-shadow:none}
 .app:where([data-style="oak"]) .btn.primary,.app:where([data-style="oak"])[data-theme="day"] .btn.primary{color:#fff;text-shadow:0 1px 0 rgba(70,12,8,.55);
-  background:none;border-image:url("../art/ui/oak/btn-red.svg") 8 fill / 8px;box-shadow:none}
+  background:none;border-image:url("../../art/ui/oak/btn-red.svg") 8 fill / 8px;box-shadow:none}
 .app:where([data-style="oak"]) .btn.gold,.app:where([data-style="oak"])[data-theme="day"] .btn.gold{color:#2b1a04;text-shadow:0 1px 0 rgba(255,240,200,.6);
-  background:none;border-image:url("../art/ui/oak/btn-gold.svg") 8 fill / 8px;box-shadow:none}
-.app:where([data-style="oak"]) .btn.ghost{background:transparent;border-image:url("../art/ui/oak/btn-line.svg") 8 / 8px;box-shadow:none}
+  background:none;border-image:url("../../art/ui/oak/btn-gold.svg") 8 fill / 8px;box-shadow:none}
+.app:where([data-style="oak"]) .btn.ghost{background:transparent;border-image:url("../../art/ui/oak/btn-line.svg") 8 / 8px;box-shadow:none}
 .app:where([data-style="oak"]) .btn.ghost:hover{background:var(--accent-soft)}
-.app:where([data-style="oak"]) .btn.danger{color:var(--ember);background:var(--ember-soft);border-image:url("../art/ui/oak/btn-line.svg") 8 / 8px;box-shadow:none}
-.app:where([data-style="oak"]) .btn.on{color:#14191f;text-shadow:0 1px 0 rgba(255,255,255,.35);background:none;border-image:url("../art/ui/oak/btn-iron.svg") 8 fill / 8px}
+.app:where([data-style="oak"]) .btn.danger{color:var(--ember);background:var(--ember-soft);border-image:url("../../art/ui/oak/btn-line.svg") 8 / 8px;box-shadow:none}
+.app:where([data-style="oak"]) .btn.on{color:#14191f;text-shadow:0 1px 0 rgba(255,255,255,.35);background:none;border-image:url("../../art/ui/oak/btn-iron.svg") 8 fill / 8px}
 .app:where([data-style="oak"]) .btn .tag{color:#fff1d2;background:rgba(43,26,4,.45)}
 .app:where([data-style="oak"])[data-theme="day"] .btn:not(.primary) .tag{color:#3a2513;background:rgba(180,123,65,.25)}
 .app:where([data-style="oak"]) .ibtn,.app:where([data-style="oak"]) .ibtn.sm{border-radius:6px}
@@ -190,8 +190,8 @@
 
 /* ---------- portraits sit in wooden rings ---------- */
 .app:where([data-style="oak"]) .av{box-shadow:0 0 0 1.5px var(--k-wood-3),0 0 0 3.5px color-mix(in srgb,var(--c) 85%,transparent),0 3px 8px -3px rgba(0,0,0,.6);font-family:var(--k-title)}
-.app:where([data-style="oak"]) .av:has(>img):not(.sq)::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:url("../art/ui/oak/ring-thin.svg") center/100% 100% no-repeat}
-.app:where([data-style="oak"]) :is(.tok,.pc-hero,.hero-top,.tokcard .hd,.facegrid,.who-row,.pcrow,.ccard,.rt,.fr-prev) .av:has(>img):not(.sq)::after{background-image:url("../art/ui/oak/ring-wood.svg")}
+.app:where([data-style="oak"]) .av:has(>img):not(.sq)::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:url("../../art/ui/oak/ring-thin.svg") center/100% 100% no-repeat}
+.app:where([data-style="oak"]) :is(.tok,.pc-hero,.hero-top,.tokcard .hd,.facegrid,.who-row,.pcrow,.ccard,.rt,.fr-prev) .av:has(>img):not(.sq)::after{background-image:url("../../art/ui/oak/ring-wood.svg")}
 .app:where([data-style="oak"]) .av.narrav{background:radial-gradient(circle at 40% 35%,#7a5230,#4a3019);box-shadow:0 0 0 1.5px var(--k-wood-3),0 0 0 3.5px var(--k-wood)}
 .app:where([data-style="oak"]) .av.narrav svg{color:#ffd978}
 
@@ -209,22 +209,22 @@
 }
 .app:where([data-style="oak"]) .tabbar{background:var(--k-bar);border-top:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .app:where([data-style="oak"]) .tabbar::before{content:"";position:absolute;left:0;right:0;top:-4px;height:8px;pointer-events:none;
-  border-image:url("../art/ui/oak/btn-wood.svg") 8 fill / 4px 8px}
+  border-image:url("../../art/ui/oak/btn-wood.svg") 8 fill / 4px 8px}
 .app:where([data-style="oak"]) .tabbar button{font-weight:800}
 .app:where([data-style="oak"]) .tabbar .ti{border-radius:6px}
 .app:where([data-style="oak"]) .tabbar button[aria-current="page"] .ti,.app:where([data-style="oak"])[data-theme] .tabbar button[aria-current="page"] .ti{background:none;box-shadow:none;color:#fff;
-  border-image:url("../art/ui/oak/btn-red.svg") 8 fill / 8px}
+  border-image:url("../../art/ui/oak/btn-red.svg") 8 fill / 8px}
 .app:where([data-style="oak"]) .tabbar .fightdot{background:#d0584d;color:#fff;box-shadow:0 0 0 1.5px #6b2a24,0 0 0 3px var(--k-bar)}
 .app:where([data-style="oak"]) .top h1{font-family:var(--k-title);font-weight:600;font-size:21px}
 .app:where([data-style="oak"]) .top.ph{background:var(--k-bar)}
 .app:where([data-style="oak"]) .wi>.top.ph{background:none}
 .app:where([data-style="oak"]) .top.ph::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:8px;pointer-events:none;
-  border-image:url("../art/ui/oak/btn-wood.svg") 8 fill / 4px 8px}
+  border-image:url("../../art/ui/oak/btn-wood.svg") 8 fill / 4px 8px}
 
 /* wordmark: Kenney's gold star and a blackletter name */
 .app:where([data-style="oak"]) .mark svg,.app:where([data-style="oak"]) .gmark svg{visibility:hidden}
 .app:where([data-style="oak"]) .mark{position:relative}
-.app:where([data-style="oak"]) .mark::before{content:"";position:absolute;left:var(--mk-x,0px);top:50%;width:30px;height:30px;margin-top:-15px;background:url("../art/ui/oak/star.svg") center/contain no-repeat;
+.app:where([data-style="oak"]) .mark::before{content:"";position:absolute;left:var(--mk-x,0px);top:50%;width:30px;height:30px;margin-top:-15px;background:url("../../art/ui/oak/star.svg") center/contain no-repeat;
   filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));pointer-events:none}
 .app:where([data-style="oak"]) .nav .mark{--mk-x:8px}
 .app:where([data-style="oak"]) .mark b{font-family:var(--f-mark);font-weight:700;letter-spacing:.06em;color:var(--gold-tx);text-shadow:0 2px 0 rgba(0,0,0,.35)}
@@ -234,7 +234,7 @@
 .app:where([data-style="oak"]) .cchip{border-radius:6px;background:var(--raise);box-shadow:var(--k-tile)}
 .app:where([data-style="oak"]) .cchip .cic{border-radius:5px}
 .app:where([data-style="oak"]) .cchip[aria-current="true"],.app:where([data-style="oak"])[data-theme] .cchip[aria-current="true"]{color:#fff;background:none;box-shadow:none;
-  border-image:url("../art/ui/oak/btn-red.svg") 8 fill / 8px}
+  border-image:url("../../art/ui/oak/btn-red.svg") 8 fill / 8px}
 
 /* scene banner: the picture in a wooden frame with iron corners */
 .app:where([data-style="oak"]) .scene{border-radius:6px;box-shadow:0 14px 30px -18px rgba(0,0,0,.8)}
@@ -246,7 +246,7 @@
 .app:where([data-style="oak"]) .scene h2{font-family:var(--k-title);font-weight:600;letter-spacing:.005em}
 .app:where([data-style="oak"]) .scene .ctl .btn,.app:where([data-style="oak"])[data-theme] .scene .ctl .btn{background:none;border-image:var(--k-btn) 8 fill / 8px;color:var(--ink);
   backdrop-filter:none;-webkit-backdrop-filter:none}
-.app:where([data-style="oak"]) .scene.empty{background:url("../art/ui/oak/stripes-night.svg") 0 0/32px,var(--sunk)}
+.app:where([data-style="oak"]) .scene.empty{background:url("../../art/ui/oak/stripes-night.svg") 0 0/32px,var(--sunk)}
 .app:where([data-style="oak"])[data-theme="day"] .scene.empty{background:repeating-linear-gradient(135deg,transparent 0 10px,var(--line) 10px 11px),var(--sunk)}
 .app:where([data-style="oak"]) .scene.empty h2{font-size:17px}
 
@@ -262,12 +262,12 @@
 /* other speakers: a pane tinted with their colour inside a wooden rim, the lit edge just inside the wood */
 .app:where([data-style="oak"]){--say-top:18%; --say-bot:10%}
 .app:where([data-style="oak"])[data-theme="day"]{--say-top:16%; --say-bot:9%}
-.app:where([data-style="oak"]) .m.say:not(.mine) .bub{padding:8px 13px 9px 15px;border-image:url("../art/ui/oak/btn-line.svg") 8 / 8px;
+.app:where([data-style="oak"]) .m.say:not(.mine) .bub{padding:8px 13px 9px 15px;border-image:url("../../art/ui/oak/btn-line.svg") 8 / 8px;
   box-shadow:inset 7px 0 0 var(--spk),0 6px 14px -10px rgba(0,0,0,.7)}
 .app:where([data-style="oak"]) .m.say.npc:not(.mine) .bub{padding-left:17px;
   box-shadow:inset 7px 0 0 var(--spk),inset 9px 0 0 color-mix(in srgb,var(--spk) 20%,transparent),inset 11px 0 0 color-mix(in srgb,var(--spk) 55%,transparent),0 6px 14px -10px rgba(0,0,0,.7)}
 /* your own lines in character: a red plate */
-.app:where([data-style="oak"]) .m.say.mine .bub{padding:8px 13px 9px;color:#fff;background:none;border-image:url("../art/ui/oak/btn-red.svg") 8 fill / 8px;
+.app:where([data-style="oak"]) .m.say.mine .bub{padding:8px 13px 9px;color:#fff;background:none;border-image:url("../../art/ui/oak/btn-red.svg") 8 fill / 8px;
   box-shadow:0 6px 14px -10px rgba(80,10,5,.8);text-shadow:0 1px 0 rgba(70,12,8,.35)}
 .app:where([data-style="oak"]) .m.say.mine .bub em,.app:where([data-style="oak"]) .m.say.mine .bub .rpd{color:#fff3e6}
 .app:where([data-style="oak"]) .m.say.mine .bub .ed{color:rgba(255,240,225,.8)}
@@ -332,8 +332,8 @@
 .app:where([data-style="oak"]) .composer.ooc .box{background:color-mix(in srgb,var(--raise) 60%,transparent)}
 .app:where([data-style="oak"]) .composer textarea::placeholder{font-style:italic}
 .app:where([data-style="oak"]) .voice{border-radius:6px}
-.app:where([data-style="oak"]) .diceb{border-radius:50%;color:#2b1a04;background:url("../art/ui/oak/disc-gold.svg") center/100% 100% no-repeat;box-shadow:0 4px 8px -4px rgba(0,0,0,.6)}
-.app:where([data-style="oak"]) .sendb{border-radius:50%;color:#fff;background:url("../art/ui/oak/disc-red.svg") center/100% 100% no-repeat;box-shadow:0 4px 8px -4px rgba(0,0,0,.6)}
+.app:where([data-style="oak"]) .diceb{border-radius:50%;color:#2b1a04;background:url("../../art/ui/oak/disc-gold.svg") center/100% 100% no-repeat;box-shadow:0 4px 8px -4px rgba(0,0,0,.6)}
+.app:where([data-style="oak"]) .sendb{border-radius:50%;color:#fff;background:url("../../art/ui/oak/disc-red.svg") center/100% 100% no-repeat;box-shadow:0 4px 8px -4px rgba(0,0,0,.6)}
 .app:where([data-style="oak"]) .sendb svg{filter:drop-shadow(0 1px 0 rgba(70,12,8,.6))}
 .app:where([data-style="oak"]) .fightbar{border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--ember) 18%,transparent),transparent),var(--raise);box-shadow:var(--k-tile)}
 
@@ -343,7 +343,7 @@
 .app:where([data-style="oak"]) .sheet::before{z-index:7;width:44px;height:6px;top:5px;border-radius:3px;background:var(--k-iron);box-shadow:0 0 0 1.5px var(--k-iron-3)}
 .app:where([data-style="oak"]) .sheet .sh-h{position:relative;z-index:8;isolation:isolate}
 .app:where([data-style="oak"]) .sheet .sh-h::before{content:"";position:absolute;z-index:-1;left:-4px;right:-4px;top:15px;bottom:3px;pointer-events:none;
-  border-image:url("../art/ui/oak/ribbon.svg") 0 64 fill / 0 52px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+  border-image:url("../../art/ui/oak/ribbon.svg") 0 64 fill / 0 52px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 .app:where([data-style="oak"]) .sheet .sh-h .ttl{font-size:22px;color:#fff1d2;text-shadow:0 2px 0 rgba(70,14,10,.6)}
 .app:where([data-style="oak"]) .sheet .sh-h .ibtn{color:#fff1d2}
 .app:where([data-style="oak"]) .sheet .sh-h .ibtn:hover{background:rgba(0,0,0,.18)}
@@ -375,17 +375,17 @@
 .app:where([data-style="oak"]) .thumb{border-radius:6px;box-shadow:0 0 0 1.5px var(--k-wood-3),0 0 0 3.5px var(--k-wood)}
 .app:where([data-style="oak"]) .thumb::after{background:linear-gradient(0deg,rgba(24,16,10,.88),transparent 60%)}
 .app:where([data-style="oak"]) .thumb.on{box-shadow:0 0 0 1.5px var(--k-wood-3),0 0 0 4px var(--gold),0 0 16px -4px var(--gold)}
-.app:where([data-style="oak"]) .thumb .ck{border-radius:50%;background:url("../art/ui/oak/disc-gold.svg") center/100% 100%;color:#2b1a04}
+.app:where([data-style="oak"]) .thumb .ck{border-radius:50%;background:url("../../art/ui/oak/disc-gold.svg") center/100% 100%;color:#2b1a04}
 .app:where([data-style="oak"]) .thumb.up{box-shadow:inset 0 0 0 1.5px var(--line-3)}
 
 /* ---------- GM screen / hero ---------- */
-.app:where([data-style="oak"]) .coin{background:url("../art/ui/oak/disc-gold.svg") center/100% 100% no-repeat;box-shadow:0 2px 3px -1px rgba(0,0,0,.5)}
+.app:where([data-style="oak"]) .coin{background:url("../../art/ui/oak/disc-gold.svg") center/100% 100% no-repeat;box-shadow:0 2px 3px -1px rgba(0,0,0,.5)}
 .app:where([data-style="oak"]) .coin::after{display:none}
 .app:where([data-style="oak"]) .coin.off{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-3)}
 .app:where([data-style="oak"]) .coins .mini button,.app:where([data-style="oak"]) .inv .mini button{border-radius:4px}
 /* stress boxes: empty slots in the wood, a taken box is a red plate */
 .app:where([data-style="oak"]) .sbox{border-radius:4px;font-weight:900;background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--k-rim),inset 0 2px 2px -1px rgba(0,0,0,.3)}
-.app:where([data-style="oak"]) .sbox.on{color:#fff;background:none;border-image:url("../art/ui/oak/btn-red.svg") 8 fill / 6px;box-shadow:0 0 8px -3px #d0584d}
+.app:where([data-style="oak"]) .sbox.on{color:#fff;background:none;border-image:url("../../art/ui/oak/btn-red.svg") 8 fill / 6px;box-shadow:0 0 8px -3px #d0584d}
 .app:where([data-style="oak"]) .nb-st i{border-radius:2px}
 .app:where([data-style="oak"]) .nb-st i.on{background:#d0584d;box-shadow:0 0 0 1px #6b2a24}
 .app:where([data-style="oak"]) .scenecard{border-radius:6px;box-shadow:0 0 0 1.5px var(--k-wood-3),0 0 0 3.5px var(--k-wood)}
@@ -394,16 +394,16 @@
 .app:where([data-style="oak"]) .recent button,.app:where([data-style="oak"]) .voices button{border-radius:4px}
 .app:where([data-style="oak"]) .bigcta{border-radius:6px;background:linear-gradient(120deg,color-mix(in srgb,var(--ember) 20%,transparent),transparent 70%),var(--raise);
   border-image:var(--k-frame-plain) 16 / 12px;box-shadow:0 10px 24px -16px rgba(0,0,0,.8)}
-.app:where([data-style="oak"]) .bigcta .ic{border-radius:50%;color:#fff;background:url("../art/ui/oak/disc-red.svg") center/100% 100%}
+.app:where([data-style="oak"]) .bigcta .ic{border-radius:50%;color:#fff;background:url("../../art/ui/oak/disc-red.svg") center/100% 100%}
 .app:where([data-style="oak"]) .bigcta b{font-family:var(--k-title);font-weight:600;font-size:18px}
 .app:where([data-style="oak"]) .bigcta.scn{background:linear-gradient(120deg,color-mix(in srgb,var(--gold) 18%,transparent),transparent 70%),var(--raise)}
-.app:where([data-style="oak"]) .bigcta.scn .ic{color:#2b1a04;background:url("../art/ui/oak/disc-gold.svg") center/100% 100%}
+.app:where([data-style="oak"]) .bigcta.scn .ic{color:#2b1a04;background:url("../../art/ui/oak/disc-gold.svg") center/100% 100%}
 .app:where([data-style="oak"]) .tools button svg{color:var(--accent-tx)}
 .app:where([data-style="oak"])[data-theme="night"] .tools button svg{color:var(--gold-tx)}
 .app:where([data-style="oak"]) .quick-sk :is(button,span) i{border-radius:3px}
 .app:where([data-style="oak"]) .hero-top b,.app:where([data-style="oak"]) .tokcard .hd b,.app:where([data-style="oak"]) .ccard b,.app:where([data-style="oak"]) .prof b,.app:where([data-style="oak"]) .stunt b,.app:where([data-style="oak"]) .ent b{font-family:var(--k-title);font-weight:600;font-size:1.08em}
 .app:where([data-style="oak"]) .gmrow button[aria-pressed="true"],.app:where([data-style="oak"]) .gmtools button[aria-pressed="true"],.app:where([data-style="oak"]) .fight-tools button[aria-pressed="true"]{color:#fff;background:none;box-shadow:none;
-  border-image:url("../art/ui/oak/btn-red.svg") 8 fill / 8px}
+  border-image:url("../../art/ui/oak/btn-red.svg") 8 fill / 8px}
 .app:where([data-style="oak"]) .gmrow button[aria-pressed="true"] svg,.app:where([data-style="oak"]) .gmtools button[aria-pressed="true"] svg,.app:where([data-style="oak"]) .fight-tools button[aria-pressed="true"] svg{color:#fff}
 
 /* ---------- combat ---------- */
@@ -431,7 +431,7 @@
 .app:where([data-style="oak"])[data-theme="day"] .abtn svg{color:var(--accent-tx)}
 .app:where([data-style="oak"]) .abtn.atk svg{color:var(--ember)}
 .app:where([data-style="oak"]) .yourturn{border-radius:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 16%,var(--raise)),var(--raise));
-  border-image:url("../art/ui/oak/frame.svg") 16 / 14px;box-shadow:0 0 34px -14px var(--gold)}
+  border-image:url("../../art/ui/oak/frame.svg") 16 / 14px;box-shadow:0 0 34px -14px var(--gold)}
 .app:where([data-style="oak"]) .incoming{border-radius:6px;background:linear-gradient(90deg,var(--ember-soft),var(--raise));border-image:var(--k-frame-iron) 16 / 12px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ember) 50%,transparent)}
 .app:where([data-style="oak"]) .feed,.app:where([data-style="oak"]) .ffeed .ff-list,.app:where([data-style="oak"]) .tray{border-radius:6px}
 .app:where([data-style="oak"]) .resm{border-radius:6px;background:var(--raise);border-image:var(--k-frame) 16 / 12px;box-shadow:0 10px 22px -14px rgba(0,0,0,.7)}
@@ -449,7 +449,7 @@
 .app:where([data-style="oak"]) .ff .ffb{border-radius:4px}
 .app:where([data-style="oak"]) .ff .ffd i{background:#fff1d2;color:#3a2513;box-shadow:inset 0 0 0 1px #b47b41}
 .app:where([data-style="oak"]) .ff .ffd i.p{color:#2f6b2a}.app:where([data-style="oak"]) .ff .ffd i.m{color:#a8463d}
-.app:where([data-style="oak"]) .step.done .n{color:#fff;background:url("../art/ui/oak/disc-red.svg") center/100% 100%}
+.app:where([data-style="oak"]) .step.done .n{color:#fff;background:url("../../art/ui/oak/disc-red.svg") center/100% 100%}
 
 /* the fight log's roll rows, the phone roll lines and the GM banner: small boards, not framed cards */
 .app:where([data-style="oak"]) .ff.roll,.app:where([data-style="oak"]) .m.mine .ff.roll{border-image:none;box-shadow:var(--k-tile)}
@@ -460,7 +460,7 @@
 .app:where([data-style="oak"]) .gmban.alert{box-shadow:inset 0 0 0 2px var(--ember),inset 0 -3px 0 var(--k-lo)}
 .app:where([data-style="oak"]) .gmban .t small{color:var(--gold-tx)}
 .app:where([data-style="oak"]) .gmban.alert .t small{color:var(--ember)}
-.app:where([data-style="oak"]) .gmban .go{color:#fff;background:none;border-image:url("../art/ui/oak/btn-red.svg") 8 fill / 8px}
+.app:where([data-style="oak"]) .gmban .go{color:#fff;background:none;border-image:url("../../art/ui/oak/btn-red.svg") 8 fill / 8px}
 .app:where([data-style="oak"]) .dock.mine{border-radius:6px 6px 0 0}
 .app:where([data-style="oak"]) .rl .rlv,.app:where([data-style="oak"]) .sysm.fend b,.app:where([data-style="oak"]) .ff.end .fft b,.app:where([data-style="oak"]) .rcnt .rc-h svg{color:var(--gold-tx)}
 .app:where([data-style="oak"]) .rl .rld i{background:#fff1d2;color:#3a2513;box-shadow:inset 0 0 0 1px #b47b41}
@@ -517,14 +517,14 @@
 /* ---------- sign-in gate: a framed board under a ribbon ---------- */
 .app:where([data-style="oak"]) .gcard{position:relative;border-radius:8px;background:var(--k-page-bg);border-image:var(--k-frame) 16 / 18px;box-shadow:0 40px 80px -40px rgba(0,0,0,.9);backdrop-filter:none;-webkit-backdrop-filter:none}
 .app:where([data-style="oak"]) .gmark{position:relative}
-.app:where([data-style="oak"]) .gmark::before{content:"";position:absolute;inset:-4px;pointer-events:none;background:url("../art/ui/oak/star.svg") center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.app:where([data-style="oak"]) .gmark::before{content:"";position:absolute;inset:-4px;pointer-events:none;background:url("../../art/ui/oak/star.svg") center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
 .app:where([data-style="oak"]) .gcard h1{font-family:var(--f-mark);font-weight:700;letter-spacing:.06em;color:var(--gold-tx);text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .app:where([data-style="oak"])[data-theme="day"] .gcard h1{color:var(--ink);text-shadow:none}
 
 /* ---------- chat shelf ---------- */
 .app:where([data-style="oak"]) .shh .st{visibility:hidden}
 .app:where([data-style="oak"]) .shh{position:relative}
-.app:where([data-style="oak"]) .shh::before{content:"";position:absolute;pointer-events:none;left:9px;top:50%;width:16px;height:16px;margin-top:-8px;background:url("../art/ui/oak/star.svg") center/contain no-repeat}
+.app:where([data-style="oak"]) .shh::before{content:"";position:absolute;pointer-events:none;left:9px;top:50%;width:16px;height:16px;margin-top:-8px;background:url("../../art/ui/oak/star.svg") center/contain no-repeat}
 .app:where([data-style="oak"]) .shh h2{font-family:var(--k-title);font-weight:700;letter-spacing:.06em;font-size:17px;text-transform:none;color:var(--ink)}
 .app:where([data-style="oak"]) .shr{border-radius:6px}
 .app:where([data-style="oak"]) .shr[aria-current="true"],.app:where([data-style="oak"])[data-theme] .shr[aria-current="true"]{background:none;box-shadow:none;border-image:var(--k-btn) 8 fill / 8px}
@@ -566,7 +566,7 @@
 }
 /* the style picker itself */
 .app:where([data-style="oak"]) .stc .sw{border-radius:4px;box-shadow:0 0 0 1.5px var(--k-wood-3)}
-.app:where([data-style="oak"]) .stc .ck{border-radius:50%;background:url("../art/ui/oak/disc-red.svg") center/100% 100%;color:#fff}
+.app:where([data-style="oak"]) .stc .ck{border-radius:50%;background:url("../../art/ui/oak/disc-red.svg") center/100% 100%;color:#fff}
 /* message tools, reactions and reply quotes */
 .app:where([data-style="oak"]) .mtools{background:var(--page-solid)}
 .app:where([data-style="oak"]) .mtools button,.app:where([data-style="oak"]) .mtools .mdots{border-radius:4px}

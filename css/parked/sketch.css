@@ -31,7 +31,7 @@
   --scrim:rgba(0,0,0,.68);
   --shadow-1:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px -12px rgba(0,0,0,.8);
   --shadow-2:0 24px 60px -20px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.14);
-  --tex:url("../art/ui/sketch/paper-night.jpg");
+  --tex:url("../../art/ui/sketch/paper-night.jpg");
   --sky-art:radial-gradient(70% 50% at 50% -8%, rgba(255,255,255,.07), transparent 65%),
             radial-gradient(130% 95% at 50% 45%, transparent 55%, rgba(0,0,0,.6)),
             var(--tex) 0 0/512px auto, var(--sky-1);
@@ -60,16 +60,16 @@
   --f-mast:'UnifrakturMaguntia', 'IM Fell English', Georgia, serif;
 
   /* pencil art for this theme */
-  --k-frame:url("../art/ui/sketch/frame-night.png");
-  --k-btn:url("../art/ui/sketch/btn-night.png");
-  --k-dash:url("../art/ui/sketch/dash-night.png");
-  --k-blk:url("../art/ui/sketch/blk-chalk.png");
-  --k-blk-f:url("../art/ui/sketch/blk-chalk-framed.png");
-  --k-blk-inv:url("../art/ui/sketch/blk-ink.png");
+  --k-frame:url("../../art/ui/sketch/frame-night.png");
+  --k-btn:url("../../art/ui/sketch/btn-night.png");
+  --k-dash:url("../../art/ui/sketch/dash-night.png");
+  --k-blk:url("../../art/ui/sketch/blk-chalk.png");
+  --k-blk-f:url("../../art/ui/sketch/blk-chalk-framed.png");
+  --k-blk-inv:url("../../art/ui/sketch/blk-ink.png");
   --h:-night.png;
-  --k-h-diag:url("../art/ui/sketch/hatch-diag-night.png"); --k-h-anti:url("../art/ui/sketch/hatch-anti-night.png"); --k-h-horiz:url("../art/ui/sketch/hatch-horiz-night.png"); --k-h-vert:url("../art/ui/sketch/hatch-vert-night.png");
-  --k-h-cross:url("../art/ui/sketch/hatch-cross-night.png"); --k-h-dots:url("../art/ui/sketch/hatch-dots-night.png"); --k-h-loops:url("../art/ui/sketch/hatch-loops-night.png"); --k-h-grid:url("../art/ui/sketch/hatch-grid-night.png");
-  --k-h-waves:url("../art/ui/sketch/hatch-waves-night.png"); --k-h-dense:url("../art/ui/sketch/hatch-dense-night.png");
+  --k-h-diag:url("../../art/ui/sketch/hatch-diag-night.png"); --k-h-anti:url("../../art/ui/sketch/hatch-anti-night.png"); --k-h-horiz:url("../../art/ui/sketch/hatch-horiz-night.png"); --k-h-vert:url("../../art/ui/sketch/hatch-vert-night.png");
+  --k-h-cross:url("../../art/ui/sketch/hatch-cross-night.png"); --k-h-dots:url("../../art/ui/sketch/hatch-dots-night.png"); --k-h-loops:url("../../art/ui/sketch/hatch-loops-night.png"); --k-h-grid:url("../../art/ui/sketch/hatch-grid-night.png");
+  --k-h-waves:url("../../art/ui/sketch/hatch-waves-night.png"); --k-h-dense:url("../../art/ui/sketch/hatch-dense-night.png");
   /* the four-point star stays, drawn as a pencil asterisk */
   --star4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 2.5c.3 6 .1 12.6-.4 19M3 12.4c6.3-.5 12.6-.6 18.4.1M5.6 5.4c4.2 4.3 8.6 8.8 12.6 13.2M18.6 5.2c-4.4 4.4-8.8 8.9-13 13.5'/%3E%3C/svg%3E");
   font-synthesis-weight:none;
@@ -93,7 +93,7 @@
   --scrim:rgba(20,20,20,.38);
   --shadow-1:0 1px 0 rgba(255,255,255,.8) inset, 0 10px 26px -14px rgba(0,0,0,.4);
   --shadow-2:0 24px 60px -24px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.16);
-  --tex:url("../art/ui/sketch/paper-day.jpg");
+  --tex:url("../../art/ui/sketch/paper-day.jpg");
   --sky-art:radial-gradient(70% 50% at 50% -10%, rgba(255,255,255,.55), transparent 65%),
             radial-gradient(130% 95% at 50% 45%, transparent 52%, rgba(0,0,0,.16)),
             var(--tex) 0 0/512px auto, var(--sky-1);
@@ -108,15 +108,15 @@
   --glass-tint:rgba(255,255,255,.55); --glass-tint-2:rgba(255,255,255,.22); --glass-mine:rgba(40,40,40,.2); --glass-mine-2:rgba(40,40,40,.09); --glass-mine-rim:rgba(0,0,0,.55);
   --glass-sheen:rgba(255,255,255,.75); --glass-rim:rgba(255,255,255,.98); --glass-rim-2:rgba(255,255,255,.25); --glass-rim-3:rgba(0,0,0,.28);
   --glass-shadow:0 8px 18px -12px rgba(0,0,0,.4); --glass-filter:blur(6px) grayscale(1) brightness(1.04);
-  --k-frame:url("../art/ui/sketch/frame-day.png");
-  --k-btn:url("../art/ui/sketch/btn-day.png");
-  --k-dash:url("../art/ui/sketch/dash-day.png");
-  --k-blk:url("../art/ui/sketch/blk-ink.png");
-  --k-blk-f:url("../art/ui/sketch/blk-ink-framed.png");
-  --k-blk-inv:url("../art/ui/sketch/blk-chalk.png");
-  --k-h-diag:url("../art/ui/sketch/hatch-diag-day.png"); --k-h-anti:url("../art/ui/sketch/hatch-anti-day.png"); --k-h-horiz:url("../art/ui/sketch/hatch-horiz-day.png"); --k-h-vert:url("../art/ui/sketch/hatch-vert-day.png");
-  --k-h-cross:url("../art/ui/sketch/hatch-cross-day.png"); --k-h-dots:url("../art/ui/sketch/hatch-dots-day.png"); --k-h-loops:url("../art/ui/sketch/hatch-loops-day.png"); --k-h-grid:url("../art/ui/sketch/hatch-grid-day.png");
-  --k-h-waves:url("../art/ui/sketch/hatch-waves-day.png"); --k-h-dense:url("../art/ui/sketch/hatch-dense-day.png");
+  --k-frame:url("../../art/ui/sketch/frame-day.png");
+  --k-btn:url("../../art/ui/sketch/btn-day.png");
+  --k-dash:url("../../art/ui/sketch/dash-day.png");
+  --k-blk:url("../../art/ui/sketch/blk-ink.png");
+  --k-blk-f:url("../../art/ui/sketch/blk-ink-framed.png");
+  --k-blk-inv:url("../../art/ui/sketch/blk-chalk.png");
+  --k-h-diag:url("../../art/ui/sketch/hatch-diag-day.png"); --k-h-anti:url("../../art/ui/sketch/hatch-anti-day.png"); --k-h-horiz:url("../../art/ui/sketch/hatch-horiz-day.png"); --k-h-vert:url("../../art/ui/sketch/hatch-vert-day.png");
+  --k-h-cross:url("../../art/ui/sketch/hatch-cross-day.png"); --k-h-dots:url("../../art/ui/sketch/hatch-dots-day.png"); --k-h-loops:url("../../art/ui/sketch/hatch-loops-day.png"); --k-h-grid:url("../../art/ui/sketch/hatch-grid-day.png");
+  --k-h-waves:url("../../art/ui/sketch/hatch-waves-day.png"); --k-h-dense:url("../../art/ui/sketch/hatch-dense-day.png");
 }
 
 /* ---------- no colour, except green and red for success and failure ----------
@@ -214,7 +214,7 @@
 /* ---------- aspect cards: index cards, always light; free invokes are inked dots ---------- */
 .app:where([data-style="sketch"]) .icard{font-family:var(--f-hand);font-weight:700;font-size:1.12em;color:var(--card-ink);
   background:repeating-linear-gradient(180deg,transparent 0 15px,var(--card-line) 15px 16px) 0 18px/100% calc(100% - 18px) no-repeat,
-    linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)),url("../art/ui/sketch/paper-day.jpg") 0 0/320px auto,var(--card-paper);
+    linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)),url("../../art/ui/sketch/paper-day.jpg") 0 0/320px auto,var(--card-paper);
   box-shadow:0 0 0 1px rgba(0,0,0,.18),0 6px 12px -8px rgba(0,0,0,.6)}
 .app:where([data-style="sketch"]) .icard .k{font:700 10px/1.2 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:#4a4a4a}
 .app:where([data-style="sketch"]) .icard .fi i,.app:where([data-style="sketch"]) .icard .fib i{background:#161616;box-shadow:0 0 0 1.5px #fdfdfd,0 0 0 2.5px #161616}
@@ -251,16 +251,16 @@
 .app:where([data-style="sketch"])[data-theme="day"] .scene::before{background:linear-gradient(90deg,rgba(250,250,250,.95) 0%,rgba(250,250,250,.74) 55%,rgba(250,250,250,0) 100%)}
 .app:where([data-style="sketch"]) .scene h2{font-family:var(--f-title);font-weight:400;letter-spacing:.01em}
 .app:where([data-style="sketch"]) .scene .eyebrow{color:var(--ink-2)}
-.app:where([data-style="sketch"]) .scene .ctl .btn,.app:where([data-style="sketch"])[data-theme] .scene .ctl .btn{background:linear-gradient(rgba(16,16,16,.78),rgba(16,16,16,.78));color:#f3f3f3;border-image:url("../art/ui/sketch/btn-night.png") 14 / 7px}
-.app:where([data-style="sketch"])[data-theme="day"] .scene .ctl .btn{background:linear-gradient(rgba(252,252,252,.92),rgba(252,252,252,.92));color:#141414;border-image:url("../art/ui/sketch/btn-day.png") 14 / 7px}
+.app:where([data-style="sketch"]) .scene .ctl .btn,.app:where([data-style="sketch"])[data-theme] .scene .ctl .btn{background:linear-gradient(rgba(16,16,16,.78),rgba(16,16,16,.78));color:#f3f3f3;border-image:url("../../art/ui/sketch/btn-night.png") 14 / 7px}
+.app:where([data-style="sketch"])[data-theme="day"] .scene .ctl .btn{background:linear-gradient(rgba(252,252,252,.92),rgba(252,252,252,.92));color:#141414;border-image:url("../../art/ui/sketch/btn-day.png") 14 / 7px}
 .app:where([data-style="sketch"]) .scene .ctl .btn.primary,.app:where([data-style="sketch"])[data-theme] .scene .ctl .btn.primary{background:transparent;color:var(--accent-ink);border-image:var(--k-blk) 14 fill / 7px}
 .app:where([data-style="sketch"]) .scene.empty{background:var(--k-h-diag) 0 0/48px,var(--paper-bg)}
 .app:where([data-style="sketch"]) .scene.empty::before{display:none}
 
 /* messages */
 .app:where([data-style="sketch"]) .day-div{font-style:normal;font-weight:700;font-size:12.5px;line-height:1;font-family:var(--f-hand);font-size:17px;letter-spacing:.04em;text-transform:none;color:var(--ink-3)}
-.app:where([data-style="sketch"]) .day-div::before,.app:where([data-style="sketch"]) .day-div::after{height:5px;background:url("../art/ui/sketch/hatch-horiz-night.png") 0 0/48px;opacity:.9}
-.app:where([data-style="sketch"])[data-theme="day"] .day-div::before,.app:where([data-style="sketch"])[data-theme="day"] .day-div::after{background-image:url("../art/ui/sketch/hatch-horiz-day.png")}
+.app:where([data-style="sketch"]) .day-div::before,.app:where([data-style="sketch"]) .day-div::after{height:5px;background:url("../../art/ui/sketch/hatch-horiz-night.png") 0 0/48px;opacity:.9}
+.app:where([data-style="sketch"])[data-theme="day"] .day-div::before,.app:where([data-style="sketch"])[data-theme="day"] .day-div::after{background-image:url("../../art/ui/sketch/hatch-horiz-day.png")}
 .app:where([data-style="sketch"]) .m .who{font:700 13px/1 var(--f-ui)}
 .app:where([data-style="sketch"]) .m .who time{font:600 15px/1 var(--f-hand)}
 .app:where([data-style="sketch"]) .m .bub{font:400 15.5px/1.45 var(--f-ui);background:var(--paper-bg);box-shadow:0 0 0 1px var(--line-2),0 4px 10px -8px rgba(0,0,0,.6)}
@@ -318,8 +318,8 @@
 .app:where([data-style="sketch"]) .m.mine .roll{background:var(--k-h-diag) 0 0/48px,var(--paper-bg)}
 .app:where([data-style="sketch"]) .roll .tot b{font:400 34px/1 var(--f-mark);color:var(--ink);text-shadow:none}
 .app:where([data-style="sketch"]) .roll .tot span{font:700 11px/1 var(--f-ui);letter-spacing:.12em;text-transform:uppercase}
-.app:where([data-style="sketch"]) .roll .rf{border-top:0;background:url("../art/ui/sketch/hatch-horiz-night.png") 0 0/48px 6px repeat-x}
-.app:where([data-style="sketch"])[data-theme="day"] .roll .rf{background-image:url("../art/ui/sketch/hatch-horiz-day.png")}
+.app:where([data-style="sketch"]) .roll .rf{border-top:0;background:url("../../art/ui/sketch/hatch-horiz-night.png") 0 0/48px 6px repeat-x}
+.app:where([data-style="sketch"])[data-theme="day"] .roll .rf{background-image:url("../../art/ui/sketch/hatch-horiz-day.png")}
 .app:where([data-style="sketch"]) .roll .mini-tot{font-family:var(--f-mark);font-weight:400;color:var(--ink)}
 .app:where([data-style="sketch"]) .roll.secret,.app:where([data-style="sketch"]) .m.mine .roll.secret{border-image:var(--k-dash) 14 / 7px}
 .app:where([data-style="sketch"]) :is(.die,.ff .ffd i,.rl .rld i,.rfx .f,.roll .oppd .od span){color:var(--ink);background:var(--raise-2);box-shadow:inset 0 0 0 1.5px var(--ink),0 2px 4px -2px rgba(0,0,0,.5);font-family:var(--f-ui);font-weight:700}
@@ -411,8 +411,8 @@
 .app:where([data-style="sketch"]) .pc-hero{background:var(--k-h-diag) 0 0/48px,var(--paper-bg)}
 .app:where([data-style="sketch"]) .pc-hero h2{font-family:var(--f-title);font-weight:400}
 .app:where([data-style="sketch"]) .pc-hero.full::after{background:var(--ink);opacity:.06}
-.app:where([data-style="sketch"]) .sec>h3::after{height:5px;background:url("../art/ui/sketch/hatch-horiz-night.png") 0 0/48px;opacity:.9}
-.app:where([data-style="sketch"])[data-theme="day"] .sec>h3::after{background-image:url("../art/ui/sketch/hatch-horiz-day.png")}
+.app:where([data-style="sketch"]) .sec>h3::after{height:5px;background:url("../../art/ui/sketch/hatch-horiz-night.png") 0 0/48px;opacity:.9}
+.app:where([data-style="sketch"])[data-theme="day"] .sec>h3::after{background-image:url("../../art/ui/sketch/hatch-horiz-day.png")}
 .app:where([data-style="sketch"]) .lad .rung .lv b{font-family:var(--f-mark);font-weight:400;color:var(--ink)}
 .app:where([data-style="sketch"]) .con .slot{border-radius:2px}
 .app:where([data-style="sketch"]) .gmban{background:var(--k-h-cross) 0 0/48px,var(--paper-bg);box-shadow:inset 0 0 0 1.5px var(--ink)}
@@ -507,15 +507,15 @@
 .app:where([data-style="sketch"]) .article h1{font-family:var(--f-title);font-weight:400;letter-spacing:.01em}
 .app:where([data-style="sketch"]) .article .sum{font-family:var(--f-hand);font-size:20px;line-height:1.3;color:var(--ink-2)}
 .app:where([data-style="sketch"]) .article .rule{color:var(--ink)}
-.app:where([data-style="sketch"]) .article .rule::before,.app:where([data-style="sketch"]) .article .rule::after{height:5px;background:url("../art/ui/sketch/hatch-horiz-night.png") 0 0/48px}
-.app:where([data-style="sketch"])[data-theme="day"] .article .rule::before,.app:where([data-style="sketch"])[data-theme="day"] .article .rule::after{background-image:url("../art/ui/sketch/hatch-horiz-day.png")}
+.app:where([data-style="sketch"]) .article .rule::before,.app:where([data-style="sketch"]) .article .rule::after{height:5px;background:url("../../art/ui/sketch/hatch-horiz-night.png") 0 0/48px}
+.app:where([data-style="sketch"])[data-theme="day"] .article .rule::before,.app:where([data-style="sketch"])[data-theme="day"] .article .rule::after{background-image:url("../../art/ui/sketch/hatch-horiz-day.png")}
 .app:where([data-style="sketch"]) .article .b,.app:where([data-style="sketch"]) .article ul{font-family:var(--f-body);font-variation-settings:normal;font-size:16.5px}
 .app:where([data-style="sketch"]) .article h3{font:700 14px/1.3 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
 .app:where([data-style="sketch"]) .article ul li::marker{color:var(--ink)}
 .app:where([data-style="sketch"]) .secret{background:var(--k-h-cross) 0 0/48px,var(--paper-bg)}
 .app:where([data-style="sketch"]) .secret .seal{background:var(--ink);color:var(--accent-ink);box-shadow:0 0 0 2px var(--page-solid),0 0 0 3px var(--ink)}
 /* the newspaper stays newsprint: grey paper and black ink */
-.app:where([data-style="sketch"]) .paper{background:linear-gradient(rgba(255,255,255,.35),rgba(240,240,240,.35)),url("../art/ui/sketch/paper-day.jpg") 0 0/420px auto,#ececec;color:#191919;
+.app:where([data-style="sketch"]) .paper{background:linear-gradient(rgba(255,255,255,.35),rgba(240,240,240,.35)),url("../../art/ui/sketch/paper-day.jpg") 0 0/420px auto,#ececec;color:#191919;
   box-shadow:inset 0 0 50px rgba(0,0,0,.16),0 30px 60px -30px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.25)}
 .app:where([data-style="sketch"]) .paper :is(.strip,.pstories,.pnotices){border-color:#222}
 .app:where([data-style="sketch"]) .paper .pnotices{outline-color:#222}
