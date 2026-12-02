@@ -1119,6 +1119,7 @@ function input(v, el, ev){
     case 'plQ': v.ui.plQ = val; render(v); return;
     case 'sasp': { if (!isGM(v)) return; const o = conOwner(el.dataset); if (o && o.sasp) o.sasp[+el.dataset.x] = val; return; }
     case 'kdName': { if (!N.pn || !N.pn.on(v)) return; const d2 = N.pn.kd(v.role).dirs.find(x => x.id === el.dataset.k); if (d2) { d2.name = val.slice(0, 30) || d2.name; N.pn.kdSave(v.role); } return; }
+    case 'sa': N.sa.input(v, el); return;
     case 'pnQ': case 'pnDirName': case 'pnRenName': case 'pnTitle': case 'pnText': N.pn.input(v, el, i); return;
     case 'muDir': case 'muRen': case 'muVol': case 'muMyVol': case 'muSeek': N.mu.input(v, el, i); return;
     case 'ndLead': if (v.ui.nd) v.ui.nd.lead = val; return;
@@ -1237,6 +1238,7 @@ function input(v, el, ev){
 function change(v, el){
   const i = el.dataset.i, val = el.value;
   if (i === 'pnMove') { N.pn.change(v, el, i); return; }
+  if (i === 'sa') { N.sa.change(v, el); return; }
   if (i === 'whC') { const w = isGM(v) && curWheel(v), x = w && w.items.find(y => y.id === el.dataset.k), c = N.wheelCol(val); if (x && c) { x.c = c; v.ui.whCol = null; renderAll(); } return; }
   if (i === 'sasp' && isGM(v)) { const o = conOwner(el.dataset); if (o && o.sasp) { o.sasp = o.sasp.map(x => x.trim()).filter(Boolean); if (!o.sasp.length) delete o.sasp; } N.aspFreeTidy(o); renderAll(); return; }
   if (i === 'conDfN' && isGM(v)) { const o = conOwner(el.dataset), st = o && N.conSt(o, el.dataset.k); if (o && N.CON_DF[st]) { const n = parseInt(String(val).replace(/[−–]/g, '-'), 10); if (!isNaN(n)) N.setConDf(o, el.dataset.k, st, n); } renderAll(); return; }
@@ -2275,6 +2277,7 @@ function act(v, a, el, e){
   case 'rail': ui.rail = !v.root.querySelector('.page .rail'); try { localStorage.setItem('norne-rail', ui.rail ? '1' : '0'); } catch(e) {} break;
   case 'sheet': ui.pop = null; ui.invBack = null; openSheet(v, val, d); if (val === 'search') { render(v); const f = v.root.querySelector(`#cq-${v.id}`); if (f) { f.focus({preventScroll:true}); f.select(); } return; } break;
   case 'pn': N.pn.act(v, el); return;
+  case 'sa': N.sa.act(v, el); return;
   case 'mu': N.mu.act(v, el); return;
   case 'closeSheet': if (ui.sheet === 'scenePics') { ui.sheet = 'scene'; break; } if (!askTell(v)) { ui.sheet = null; ui.tellAsk = null; } break;
   /* the GM's answer to "Send notifications?" after revealing something */

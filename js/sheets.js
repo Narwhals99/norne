@@ -452,6 +452,8 @@ N.sheetHtml = function(v){
   /* personal notes (js/notes.js): the player's own folders and notes, private to them */
   /* music the GM plays in a chat (js/music.js) */
   case 'music': return N.mu ? sheet(N.mu.title(v), N.mu.html(v), '', {cls:'mu-sheet'}) : '';
+  /* State Affairs (js/statecraft.js): the GM's political and nation tool */
+  case 'state': return N.sa && gm ? sheet(N.sa.title(v), N.sa.html(v), `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`, {wide:true, cls:'sa-sheet'}) : '';
   case 'notes': return N.pn ? sheet(N.pn.title(v), N.pn.html(v, v.dev === 'desktop'), '', {wide:true, cls:'pn-sheet'}) : '';
   case 'search': {
     const q = v.ui.cq || '', all = v.ui.cqAll !== false;
