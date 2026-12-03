@@ -1791,5 +1791,6 @@ N.creditsHtml = () => `<div class="note">${IC('heart')}Everything here is free t
     ['Parchment & Wax textures','Papyrus, vellum and the wax seal were drawn for Norne','Free to use'],
     ['Sketchbook art','Drawing paper, black pastel paper, pencil frames, charcoal blocks and hatching were drawn for Norne','Free to use'],
     ['Twemoji','Flowers, sparkles, hearts and the bow in the 4-the-gerleez style · by Twitter and contributors (recoloured)','CC BY 4.0 · github.com/jdecked/twemoji'],
+    ['Quaternius models','Base bodies, the centaur’s horse, some hair and the Traveller clothes in the 3D character maker (reshaped and refitted) · by Quaternius','CC0 (public domain) · quaternius.com'],
   ].map(([a,b,c]) => `<div class="mem" style="grid-template-columns:1fr"><span><b>${a}</b><small>${b}</small><small style="display:block;color:var(--gold-tx)">${c}</small></span></div>`).join('')}</div>`;
 })();
