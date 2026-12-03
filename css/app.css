@@ -3972,3 +3972,9 @@
 .app .it a.inv-book svg{width:14px;height:14px;flex:none}
 .app .it a.inv-book.lk:not([data-a]){cursor:default}
 .app .itc-row .itc-q{display:grid;gap:6px}
+/* Jack 2026-12-03: a folded roll is just the skill and the final total with its result, "Spatial Magic   +4 (success)" */
+/* folded hides Jake's note, the event and why lines and the other side's dice too; they come back when it's opened */
+.app .roll.folded > .rnote,.app .roll.folded > .evt,.app .roll.folded > .oppd{display:none}
+.app .roll .mini-tot .mo{font:700 12px/1 var(--f-ui);font-style:normal;margin-left:2px;white-space:nowrap}
+.app .roll .mini-tot .mo.style{color:var(--gold-tx)}.app .roll .mini-tot .mo.succ{color:var(--jade)}.app .roll .mini-tot .mo.fail{color:var(--ember)}.app .roll .mini-tot .mo.tie{color:var(--ink-2)}
+.app .roll .mini-tot{white-space:nowrap}
