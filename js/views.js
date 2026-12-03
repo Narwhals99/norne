@@ -114,7 +114,7 @@ function chanIcon(v, c){
   if (c === 'table') return `<span class="cic">${IC('users')}</span>`;
   if (c === 'gm') return `<span class="cic">${IC('lock')}</span>`;
   if (c.startsWith('grp-') && N.grpOf(c)?.pic) return N.av({name:N.grpOf(c).name, portrait:N.grpOf(c).pic}, 24, 'grpav');
-  if (c.startsWith('grp-')) return `<span class="cic grp">${IC(N.grpOf(c)?.party ? 'banner' : 'whisper')}</span>`;
+  if (c.startsWith('grp-')) return `<span class="cic grp">${IC(N.grpOf(c)?.party || N.grpOf(c)?.was ? 'banner' : 'whisper')}</span>`;
   if (isGM(v)) return N.av(g.P[c.slice(3)] ? N.personObj(c.slice(3)) : {name:'?'}, 24);
   return N.av(N.personObj('gm'), 24);
 }
@@ -772,6 +772,7 @@ function composer(v){
   /* a party chat the GM paused: players read along but can't send; the GM sees why it's quiet and can resume */
   const paused = N.chPaused(v.ui.ch), grp = paused && v.ui.ch.slice(4);
   const arch = N.chArchived(v.ui.ch);
+  if (paused && !gm && N.grpOf(v.ui.ch)?.left) return `<div class="composer paused" role="status">${IC('lock')}<span><b>You’re no longer in this ${N.grpOf(v.ui.ch).was ? 'party' : 'chat'}</b><small>You can read what was said while you were here. Nothing new reaches you.</small></span></div>`;
   if (paused && !gm) return `<div class="composer paused" role="status">${IC(arch ? 'archive' : 'lock')}<span><b>${arch ? 'The GM archived this chat' : 'The GM paused this chat'}</b><small>${arch ? 'It’s kept under Archived chats. You can read it, but not send anything.' : 'You can read along. Sending opens again when they resume it.'}</small></span></div>`;
   return `${paused ? `<div class="pausebar" role="status">${IC(arch ? 'archive' : 'lock')}<span><b>${arch ? 'Chat archived' : 'Chat paused'}</b><small>${arch ? 'Hidden from the chat list, kept under Archived chats. Players can read it there.' : 'Players can read but not send.'}</small></span>${arch ? `<button type="button" class="btn sm" data-a="grpArchive" data-v="${esc(grp)}">${IC('archive')}Un-archive</button>` : N.canArchive(v.ui.ch) ? `<button type="button" class="btn sm" data-a="grpArchive" data-v="${esc(grp)}" title="Hide it from the chat list. Nothing is deleted.">${IC('archive')}Archive</button>` : ''}<button type="button" class="btn sm gold" data-a="grpPause" data-v="${esc(grp)}">${IC('play')}Resume</button></div>` : ''}<form class="composer${ooc?' ooc':''}" data-f="send" onsubmit="return false">
     ${re ? `<div class="replying">${IC('reply')}<span>Replying to <b>${esc(N.msgWho(re))}</b><small>${N.emoText(esc(N.plainText(N.msgSnip(re))))}</small></span><button type="button" class="ibtn sm" data-a="replyOff" aria-label="Stop replying">${IC('x')}</button></div>` : ''}

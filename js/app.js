@@ -1296,7 +1296,7 @@ N.conOwnerOf = conOwner;
 
 /* ---------------- chat ---------------- */
 /* a paused party or group chat (Jake) takes nothing from its players: no messages, pictures, GIFs or rolls */
-function hushed(v, ch){ if (isGM(v) || !N.chPaused(ch)) return false; toast(v, 'The GM paused this chat. You can read it, but not send anything until they resume it.'); render(v); return true; }
+function hushed(v, ch){ if (isGM(v) || !N.chPaused(ch)) return false; toast(v, N.grpOf(ch)?.left ? 'You’re no longer in this chat. You can read it, but not send anything.' : 'The GM paused this chat. You can read it, but not send anything until they resume it.'); render(v); return true; }
 /* [[Location]] marks in a Narrator line; links made with the Link button ([[wiki:id|…]], [[npc:…]]) are not marks */
 const WHERE_RE = /\[\[(?!(?:pc|npc|wiki):)([^\[\]|\n]+)\]\]/g;
 /* the place a {{Little Eundir, Prince City}} mark names, or null after telling the GM what went wrong */
@@ -2509,7 +2509,7 @@ function act(v, a, el, e){
     toast(v, on ? `${gr.name} is archived. Find it under Archived chats at the bottom of the chat list.` : `${gr.name} is back in the chat list. It is still paused.`); renderAll(); return; }
   case 'shArch': ui.shArch = !ui.shArch; break;
   case 'gdMeta': ui.gd.meta = val === '1'; break;
-  case 'gdHist': ui.gd.hist = val === '1'; break;
+  case 'gdHist': ui.gd.hist = val === 'b' ? 'back' : val === '1'; break;
   /* a group chat's picture in the chat list: small and kept in the group's own document, like a Meta picture */
   case 'gdPic': if (!gm) break; pickFramed(v, 'face', (img, f) => { if (ui.gd) { ui.gd.pic = N.withFrame(N.shrink(img, 360, 60000), f); render(v); } }); return;
   case 'gdPicFrame': if (gm && ui.gd?.pic) reframe(v, 'face', ui.gd.pic, nu => { if (ui.gd) { ui.gd.pic = nu; render(v); } }); return;
@@ -2522,7 +2522,7 @@ function act(v, a, el, e){
     /* a player is in one party at a time: putting them in this one takes them out of any other. A party whose
        players all come along (a Solo party) stays as their group chat with all its history, so the 1-on-1
        roleplay with the GM is never lost; from a bigger party only the players who move leave. */
-    const added = old ? seats.filter(s => !old.seats.includes(s)) : [], hist = d.hist !== false;
+    const added = old ? seats.filter(s => !old.seats.includes(s)) : [], hist = N.gdHistOf(d, added);
     /* the new party is saved first, with its players' cards in the same save (N.saveGroup), and only then do the old
        parties let go of them: a save cut off halfway leaves a card in two places, never in none */
     const others = gr.party ? g.groups.filter(x => x.party && x.id !== gr.id && x.seats.some(s => seats.includes(s))) : [];
@@ -2534,7 +2534,7 @@ function act(v, a, el, e){
       sys(`${N.namesOf(was)} joined the party ${name}. This chat stays open as a group chat.`, 'grp-' + o.id);
     }
     if (!old) sys(`${N.gmName()} made this group chat for ${N.namesOf(seats)}.`, 'grp-' + gr.id);
-    else if (added.length) sys(`${N.gmName()} added ${N.namesOf(added)} to the chat${hist ? '' : '. They see only what is said from here on'}.`, 'grp-' + gr.id);
+    else if (added.length) sys(`${N.gmName()} added ${N.namesOf(added)} to ${gr.party ? 'the party' : 'the chat'}${hist === 'back' ? '. They see what they read here before, the scene and what is said from here on' : hist ? '' : '. They see only what is said from here on'}.`, 'grp-' + gr.id);
     if (!old ? gr.meta : !!old.meta !== !!gr.meta) sys(gr.meta ? `${N.gmName()} made this chat Meta only: everyone shows as themselves, no characters and no fights.` : `${N.gmName()} turned Meta only off: characters can speak here again.`, 'grp-' + gr.id);
     close(); ui.tab = 'chat'; ui.ch = 'grp-' + gr.id; ui.shelf = false; toast(v, old ? 'Saved.' : `Made ${name}. Only ${N.namesOf(seats)} and you can read it.`); renderAll(); return;
   }
@@ -3817,7 +3817,7 @@ function openSheet(v, s, d={}){
   if (s === 'nextDay') { const last = [...g.msgs].reverse(), here = last.find(m => m.day && m.ch === ui.ch) || last.find(m => m.day);
     const nx = here && N.dayAfter(here.day); ui.nday = nx ? {...nx, u:false, from:true} : {w:0, d:1, m:0, y:here?.day?.y || '', u:!!here?.day?.u}; }
   if (s === 'cbBoost') { ui.cbBo = d.c || null; ui.cbBoOn = null; ui.cbBoName = ''; ui.cbBoLast = 2; }
-  if (s === 'grpEdit') { const gr = d.v && g.groups.find(x => x.id === d.v); ui.gd = gr ? {id:gr.id, name:gr.name, seats:[...gr.seats], party:!!gr.party, meta:!!gr.meta, pic:gr.pic || null, hist:true} : {id:null, name:'', seats:[], party:!!d.party, meta:false, pic:null, hist:true}; }
+  if (s === 'grpEdit') { const gr = d.v && g.groups.find(x => x.id === d.v); ui.gd = gr ? {id:gr.id, name:gr.name, seats:[...gr.seats], party:!!gr.party, meta:!!gr.meta, pic:gr.pic || null} : {id:null, name:'', seats:[], party:!!d.party, meta:false, pic:null}; }
   if (s === 'scene') {
     const ch = ui.ch === 'gm' ? 'table' : ui.ch;
     ui.sd = {ch, post:true, tab:g.recent.length ? 'recent' : 'pics', newAsp:'', castQ:'', oneName:'', oneSkill:'', oneRate:'2'};
