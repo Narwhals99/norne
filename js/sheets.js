@@ -47,7 +47,7 @@ const pName = s => G().P[s]?.name || 'A former player';
 /* the classes in Jake's weapon and armor list, in his order */
 const CLS_ORDER = ['Hand-to-hand enhancers','Small one-handed weapons','Standard one-handed weapons','Two-handed weapons','Thrown weapons','Standard ranged weapons','Crossbows','Standard ranged ammo','Worn armor','Shields'];
 /* Jake 2026-11-29: the subcategories (classes) of one item kind, as the catalog has them, in Jake's order */
-N.kindClasses = kind => { const k = N.itemKind(kind)[0]; return [...new Set((G().items || []).filter(it => N.itemKind(it.kind)[0] === k && it.cls).map(it => String(it.cls).trim()).filter(Boolean))]
+N.kindClasses = kind => { const k = N.itemKind(kind)[0]; return [...new Set(N.catItems().filter(it => N.itemKind(it.kind)[0] === k && it.cls).map(it => String(it.cls).trim()).filter(Boolean))]
   .sort((a, b) => (CLS_ORDER.indexOf(a) + 1 || 99) - (CLS_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b)); };
 const lockIc = IC('lock').replace('<svg','<svg style="width:13px;height:13px;display:inline;vertical-align:-2px;margin-right:4px"');
 /* who sees a wiki entry, map or edition: Everyone, single players, or (wiki and maps) only the GM */
@@ -777,7 +777,7 @@ N.sheetHtml = function(v){
   /* ---------------- the GM's item catalog: everything that exists in the world, ready to hand out ---------------- */
   case 'items': {
     if (!gm) return '';
-    const all = g.items || [], q = (v.ui.itQ || '').trim().toLowerCase(), k = v.ui.itK || '', cl = v.ui.itC || '';
+    const all = N.catItems(), q = (v.ui.itQ || '').trim().toLowerCase(), k = v.ui.itK || '', cl = v.ui.itC || '';
     const hit = it => !q || [it.name, it.d, it.gm, N.itemKind(it.kind)[1], N.itemPath(it)].some(x => String(x || '').toLowerCase().includes(q));
     const inK = it => !k || N.itemKind(it.kind)[0] === k;
     const list = all.filter(it => inK(it) && (!cl || (it.cls || '') === cl) && hit(it));
@@ -916,7 +916,7 @@ N.sheetHtml = function(v){
   }
   case 'craftMake': {
     const cr = gm && N.craftOf(arg); if (!cr) return '';
-    const c = esc(cr.ch), all = g.items || [], q = (v.ui.craftQs || '').trim().toLowerCase(), k = v.ui.craftK || '';
+    const c = esc(cr.ch), all = N.catItems(), q = (v.ui.craftQs || '').trim().toLowerCase(), k = v.ui.craftK || '';
     const hit = it => !q || [it.name, it.d, N.itemKind(it.kind)[1], N.itemPath(it)].some(x => String(x || '').toLowerCase().includes(q));
     const list = all.filter(it => (!k || N.itemKind(it.kind)[0] === k) && hit(it));
     const count = kk => all.filter(it => N.itemKind(it.kind)[0] === kk && hit(it)).length;
@@ -975,7 +975,7 @@ N.sheetHtml = function(v){
   }
   case 'shopAdd': {
     const sh = gm && N.shopOf(arg); if (!sh) return '';
-    const c = esc(sh.ch), all = g.items || [], q = (v.ui.shopQ || '').trim().toLowerCase(), k = v.ui.shopK || '';
+    const c = esc(sh.ch), all = N.catItems(), q = (v.ui.shopQ || '').trim().toLowerCase(), k = v.ui.shopK || '';
     const hit = it => !q || [it.name, it.d, N.itemKind(it.kind)[1], N.itemPath(it)].some(x => String(x || '').toLowerCase().includes(q));
     const list = all.filter(it => (!k || N.itemKind(it.kind)[0] === k) && hit(it));
     const count = kk => all.filter(it => N.itemKind(it.kind)[0] === kk && hit(it)).length;
@@ -1026,14 +1026,23 @@ N.sheetHtml = function(v){
   }
   case 'itemEd': {
     const d = v.ui.itd; if (!gm || !d) return '';
-    const all = g.items || [];
+    const all = N.catItems();
     const opts = key => [...new Set(all.map(x => x[key]).filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join('');
-    const body = `<label class="field"><span>Name</span><input class="inp" id="itn-${v.id}" data-i="itd" data-k="name" value="${esc(d.name)}" placeholder="e.g. Silver dagger" autocomplete="off"></label>
+    /* Jake, Dec 2: Edit on an inventory row opens this same sheet (d.row). A catalog item can change every copy or only this one */
+    const rw = d.row, wiki = [...(g.wiki || [])].sort((a, b) => a.title.localeCompare(b.title)), isBook = N.itemKind(d.kind)[0] === 'book';
+    const rowTop = rw ? `<div class="itc-row"><p class="itc-in">${IC('bag')}<span>In ${esc(rw.who)}’s inventory.${d.from ? '' : d.id ? ' Only this copy has these changes; the catalog doesn’t list it.' : ' Saving keeps everything here on this one item; the catalog doesn’t list it.'}</span></p>
+      ${d.from ? `<div><h4>Change</h4><div class="seg itc-scope"><button type="button" data-a="itdScope" data-v="all" aria-pressed="${d.scope === 'all'}">Every copy</button><button type="button" data-a="itdScope" data-v="one" aria-pressed="${d.scope === 'one'}">Only this one</button></div>
+        <small class="muted itc-scope-t">${d.scope === 'all' ? 'Changes the catalog item and every inventory that has it.' : `Changes only ${esc(rw.who)}’s. The catalog item and other copies stay as they are.`}</small></div>` : ''}
+      <label class="field itc-q"><span>How many</span><input class="inp" id="itq-${v.id}" data-i="itdQ" type="number" min="1" value="${esc(rw.q)}" inputmode="numeric"></label></div>` : '';
+    const book = isBook ? `<button type="button" class="wipe-ok itc-ok" data-a="itdWk" aria-pressed="${!!d.wkOn}"><span class="bx">${d.wkOn ? IC('check') : ''}</span><span><b>Connect to wiki</b> · players with the book get a link to the entry. Players who can’t read it see the link locked, and tapping it tells you in GM notes</span></button>
+      ${d.wkOn ? `<label class="field"><span>Wiki entry</span><select class="inp" id="itwk-${v.id}" data-i="itdWkSel"><option value="">Pick an entry</option>${wiki.map(e => `<option value="${esc(e.id)}"${d.wk === e.id ? ' selected' : ''}>${esc(e.title)}${e.gm ? ' (GM only)' : ''}</option>`).join('')}</select></label>` : ''}` : '';
+    const body = `${rowTop}<label class="field"><span>Name</span><input class="inp" id="itn-${v.id}" data-i="itd" data-k="name" value="${esc(d.name)}" placeholder="e.g. Silver dagger" autocomplete="off"></label>
       <div><h4>Kind</h4><div class="chips itc-chips" role="group" aria-label="Kind">${N.ITEMK.map(([kk, l, i2]) => `<button type="button" class="cchip" data-a="itdKind" data-v="${kk}" aria-current="${N.itemKind(d.kind)[0] === kk}">${IC(i2)}${l}</button>`).join('')}</div></div>
       <div class="itc-two"><label class="field"><span>Class · optional</span><input class="inp" id="itc-${v.id}" data-i="itd" data-k="cls" value="${esc(d.cls || '')}" list="itcl-${v.id}" placeholder="e.g. Small one-handed weapons" autocomplete="off"><datalist id="itcl-${v.id}">${opts('cls')}</datalist></label>
         <label class="field"><span>Discipline · optional</span><input class="inp" id="itdi-${v.id}" data-i="itd" data-k="disc" value="${esc(d.disc || '')}" list="itdl-${v.id}" placeholder="e.g. Swords & Blades" autocomplete="off"><datalist id="itdl-${v.id}">${opts('disc')}</datalist></label></div>
       <button type="button" class="wipe-ok itc-ok" data-a="itdSilver" aria-pressed="${!!d.silver}"><span class="bx">${d.silver ? IC('check') : ''}</span><span><b>Silver</b> · +1 shift on hits against vampires and werewolves</span></button>
       <button type="button" class="wipe-ok itc-ok" data-a="itdUniq" aria-pressed="${!!d.uniq}"><span class="bx">${d.uniq ? IC('check') : ''}</span><span><b>Unique</b> · there is only one. Giving it to someone while another inventory has it asks you first</span></button>
+      ${book}
       <div class="itc-picbox"><h4>Picture<small>${d.pic ? 'Players see it in stores and inventories' : 'Made from its name, what it does and its notes until you upload one'}</small></h4>
         <div class="itc-pic">${N.itemPic(d, 'big')}<div class="itc-pic-b"><button type="button" class="btn sm ${d.pic ? '' : 'primary'}" data-a="itdPic">${IC('upload')}${d.pic ? 'Change picture' : 'Upload a picture'}</button>
           ${d.pic ? `<button type="button" class="btn sm ghost" data-a="itdPicAdj">${IC('fit')}Adjust</button><button type="button" class="btn sm ghost" data-a="itdPicDel">${IC('trash')}Use the placeholder</button>` : `<button type="button" class="btn sm ghost" data-a="itdPh" title="The picture is made from the name, what it does and the notes. This picks the next shape those words point to">${IC('swap')}Try another picture</button>`}</div></div></div>
@@ -1047,8 +1056,8 @@ N.sheetHtml = function(v){
       <div><h4>Ratings</h4><p class="muted" style="margin:0 0 8px;font:600 12.5px/1.4 var(--f-ui)">Optional. The same ratings as on a card. When you give the item you can set them on the card too.</p>
         <div class="itc-gear">${N.ITEM_RATE.map(([kk, l]) => `<label class="field"><span>${l}</span>${N.gearSelect(`itg${kk}-${v.id}`, `data-i="itd" data-k="${kk}"`, d[kk])}</label>`).join('')}</div></div>
       <label class="field"><span>${lockIc}Your notes · only you see these</span><textarea class="inp" id="itdg-${v.id}" data-i="itd" data-k="gm" rows="3" placeholder="Where it is, who made it, rules for it…">${esc(d.gm || '')}</textarea></label>`;
-    return sheet(d.id ? `Edit ${esc(d.name || 'item')}` : 'New item', body,
-      `${d.id ? `<button type="button" class="btn danger" data-a="itDel" data-v="${esc(d.id)}" style="flex:0 0 auto">${IC('trash')}Delete</button>` : ''}<button type="button" class="btn ghost" data-a="sheet" data-v="items">Cancel</button><button type="button" class="btn primary" data-a="itSave" ${d.name.trim() ? '' : 'disabled'}>${IC('check')}${d.id ? 'Save' : 'Add item'}</button>`);
+    return sheet(d.id || rw ? `Edit ${esc(d.name || 'item')}` : 'New item', body,
+      `${d.id && !rw ? `<button type="button" class="btn danger" data-a="itDel" data-v="${esc(d.id)}" style="flex:0 0 auto">${IC('trash')}Delete</button>` : ''}<button type="button" class="btn ghost" data-a="${rw ? 'itRowBack' : 'sheet'}" data-v="items">Cancel</button><button type="button" class="btn primary" data-a="itSave" ${d.name.trim() ? '' : 'disabled'}>${IC('check')}${d.id || rw ? 'Save' : 'Add item'}</button>`);
   }
   case 'itemGive': {
     const t = v.ui.itg, it = t && N.itemById(t.id); if (!gm || !it) return '';
@@ -1480,6 +1489,7 @@ function npcEditor(v){
       ${N.nd.list().length ? `<label class="field"><span>Folder</span><select class="inp" id="ndf-${v.id}" data-i="nd" data-k="dir"><option value="">No folder</option>${N.nd.list().map(([id, name]) => `<option value="${esc(id)}" ${d.dir === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>` : ''}
     </div>
     <label class="deadck"><input type="checkbox" id="nddead-${v.id}" data-i="ndDead" ${d.dead ? 'checked' : ''}><span>${IC('skull')}Deceased</span><small>Off: players see nothing different. On: “Deceased” and a skull show by the name, for players you reveal Deceased to.</small></label>
+    <label class="deadck"><input type="checkbox" id="ndmin-${v.id}" data-i="ndMinion" ${d.minion ? 'checked' : ''}><span>${IC('users')}Minion</span><small>A repeated character (a guard, a cultist), not one unique person. Players who know the name find it under Minions in their Character list.</small></label>
     ${aliasEditor(v, d)}
     <div><h4>Kind</h4><div class="seg"><button type="button" data-a="ndType" data-v="supporting" aria-pressed="${d.type!=='nameless'}">Supporting</button><button type="button" data-a="ndType" data-v="nameless" aria-pressed="${d.type==='nameless'}">Nameless (one hit)</button></div></div>
     <div class="nd-side"><h4>Sidekick</h4><div class="seg"><button type="button" data-a="ndSide" data-v="" aria-pressed="${!d.side}">No</button><button type="button" data-a="ndSide" data-v="1" aria-pressed="${!!d.side}">Yes</button></div>

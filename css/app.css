@@ -2945,6 +2945,8 @@
 /* Jake: a chat portrait seen bigger (hold on a phone, click on a computer) */
 .app .msgs .m > .av:has(img),.app .pc-hero > .av:has(img){cursor:zoom-in;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .app .msgs .m > .av img{-webkit-touch-callout:none;pointer-events:none}
+/* Jake, Dec 2: on iPhone, holding a sheet's portrait opened Safari's Save picture menu over the big one. The finger now never lands on the picture itself */
+.app .pc-hero > .av img,.app .avpeek img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;pointer-events:none}
 .app .avpeek{position:fixed;z-index:90;display:grid;justify-items:center;gap:8px;pointer-events:none;animation:avpeek .16s cubic-bezier(.2,.9,.3,1.2) both}
 .app .avpeek .av.big{border-radius:22px;margin:0;visibility:visible;display:grid;
   box-shadow:0 0 0 3px var(--page-solid),0 0 0 5px color-mix(in srgb,var(--c) 85%,transparent),0 24px 50px -16px rgba(0,0,0,.85)}
@@ -3898,6 +3900,11 @@
 .app .sa-skh>span:first-child{flex:1;min-width:0;display:grid;gap:2px}
 .app .sa-skh b{font:800 14px/1.2 var(--f-ui);color:var(--ink)}
 .app .sa-skh small{font:600 12px/1.35 var(--f-ui);color:var(--ink-3)}
+.app .sa-skn{display:grid;gap:5px}
+.app .sa-skn .inp:first-child{font-weight:800}
+.app .sa-skn .inp:nth-child(2){font-size:12.5px;min-height:32px;padding-block:5px}
+.app .sa-date{margin:0;padding:9px 0 0;font:700 14.5px/1.35 var(--f-ui);color:var(--ink)}
+.app .sa-date .muted{font:600 12.5px/1.4 var(--f-ui)}
 .app .sa-bks{display:grid;gap:10px}
 .app .sa-bk{display:grid;gap:6px}
 .app .sa-bk h5{margin:0;font:800 13px/1.2 var(--f-ui);color:var(--ink-2)}
@@ -3953,3 +3960,15 @@
 .app .wcar + .wfigs{margin-top:-4px;margin-bottom:12px}
 .app .ndchk{display:grid;gap:8px}
 .app .ndchk h4{margin:0}
+
+/* Jake, Dec 2: the full item sheet opened from an inventory row, and a Book's wiki link on inventory rows */
+.app .itc-row{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:10px 12px;border-radius:12px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.app .itc-row>*{width:100%;min-width:0}
+.app .itc-row .itc-in{display:flex;align-items:center;gap:7px;margin:0;font:700 13.5px/1.35 var(--f-ui);color:var(--ink-2)}
+.app .itc-row .itc-in svg{width:16px;height:16px;flex:none}
+.app .itc-scope-t{display:block;margin-top:6px;font:600 12px/1.35 var(--f-ui)}
+.app .itc-q .inp{max-width:120px}
+.app .it a.inv-book{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font:700 12.5px/1.3 var(--f-ui);cursor:pointer}
+.app .it a.inv-book svg{width:14px;height:14px;flex:none}
+.app .it a.inv-book.lk:not([data-a]){cursor:default}
+.app .itc-row .itc-q{display:grid;gap:6px}
