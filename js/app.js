@@ -2226,6 +2226,8 @@ function act(v, a, el, e){
     if (a === 'iflDel') { ui.iflArm = x.id; break; }
     if (a === 'iflDelGo') { c.ifl = fl.filter(y => y !== x); if (!c.ifl.length) delete c.ifl; ui.iflArm = null; ui.iflEd = null; ui.invF = {...(ui.invF || {}), [c.id]:''}; toast(v, `Filter ${x.n} deleted.`, () => { c.ifl = [...(c.ifl || []), x]; renderAll(); }); renderAll(); return; }
     return; }
+  /* the 3D character maker, its own page (maker/, built from the character maker preview, 2026-12-03); My character's Figure button */
+  case 'makerOpen': location.href = 'maker/'; return;
   /* the toy figure maker test (js/figures.js): one player account, and the GM for NPC cards and fighters (val npc:<id> / tok:<id>) */
   case 'figOpen': close(); if (N.figOk && N.figOk()) { ui.figs = true; N.figOpen(v, val); } break;
   /* a random look for a fighter in the fight being set up (js/figures.js) */
