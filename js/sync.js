@@ -155,6 +155,7 @@ function applyMsgDocs(ids, removed){
   }
   G().msgs = [...local.values()].sort((a,b) => a.t - b.t || (a.id < b.id ? -1 : 1));
   N.invalidateScenes();
+  if (!isGM() && GROUPS_DONE) setGroups();
 }
 function listenMsgs(){
   const role = G().role;
@@ -214,6 +215,12 @@ function mergeChars(){
   /* the GM never loses a seated player's card just because its document moved (party made, changed, deleted or
      switched off): without this the card vanished here, ensureChars made a blank one and the save wrote the blank over it */
   if (isGM()) for (const s of N.seats()) { const id = g.P[s]?.char; if (id && !next[id] && prev[id]) next[id] = prev[id]; }
+  /* 2026-12-03 Sylvaris: a player moved in or out of a party has their card change documents (game/chars <-> parties/<id>).
+     Between the old one going and the new one arriving this device had no card at all, and Norne took that for "not let in
+     yet": the whole app was replaced by the "You're in… Sign out" screen, for as long as the GM's save took (minutes when
+     every message of the party was re-saved first, for good when the day's database allowance ran out halfway).
+     The card this device already shows stays until the moved copy arrives. */
+  else { const id = 'pc' + String(g.role).slice(1); if (isSeat(g.role) && !next[id] && prev[id]) next[id] = prev[id]; }
   /* 2026-11-28 Sylvaris: moved into a party, the copy to the new party never landed, so Norne made a blank card there
      while the real one sat in his old Solo chat's document. A seated card that is missing or blank (and not emptied on
      purpose with Delete card) comes back from any other document that still has the filled-in card; the next save puts
@@ -256,6 +263,20 @@ const PARTY_ON = new Set();
 /* the GM writes character cards only once it knows every party and has read every party's document,
    so a card is never written to the wrong place or made again from blank */
 const charsReady = () => LOADED.has('game/chars') && GROUPS_DONE && G().groups.filter(x => x.party).every(x => LOADED.has('parties/' + x.id));
+/* A player taken out of a party or group chat keeps the chat where it was, with everything said while they were in it,
+   and a line saying they left; nothing new reaches them (Jack, 2026-12-03). They can no longer read groups/<id>, so the
+   chat's name comes from that line (left: {s: seats taken out, n: name, p: it was a party, pic}). Such a chat is
+   read-only here (paused) and is not a party any more: no party cards, no fights, no typing line. */
+let REAL = [];
+function setGroups(){
+  const g = G(), role = g.role, left = new Map();
+  if (!isGM()) for (const m of g.msgs) if (m.left && typeof m.ch === 'string' && m.ch.startsWith('grp-') && (m.left.s || []).includes(role)) left.set(m.ch.slice(4), m);
+  /* the group goes a moment before its "left" line arrives: the chat this device had open stays put meanwhile */
+  if (!isGM()) { for (const x of HAD.values()) if (!REAL.some(y => y.id === x.id) && !left.has(x.id) && g.msgs.some(m => m.ch === 'grp-' + x.id)) left.set(x.id, {t:x.t, left:{n:x.name, t:x.t, p:x.party ? 1 : 0, pic:x.pic}});
+    for (const x of REAL) HAD.set(x.id, x); }
+  g.groups = [...REAL, ...[...left].filter(([id]) => !REAL.some(x => x.id === id)).map(([id, m]) => ({id, name:m.left.n || 'Group chat', seats:[role], t:m.left.t || m.t, paused:true, left:true, ...(m.left.p ? {was:true} : {}), ...(m.left.pic ? {pic:m.left.pic} : {})}))];
+}
+const HAD = new Map();
 function listenGroups(){
   const role = G().role, q = isGM() ? F.collection(db, 'groups') : F.query(F.collection(db, 'groups'), F.where('seats', 'array-contains', role));
   return new Promise(res => F.onSnapshot(q, MD, snap => {
@@ -263,9 +284,10 @@ function listenGroups(){
     if (snap.metadata.fromCache && !WARM && !SERVED.has('groups')) return;
     if (GROUPS_OK && !snap.docChanges().length) { res(); return; }
     GROUPS_OK = GROUPS_DONE = true;
-    G().groups = snap.docs.map(d => ({id:d.id, name:d.data().name || 'Group chat', seats:d.data().seats || [], t:d.data().t || 0, ...(d.data().party ? {party:true} : {}), ...(d.data().meta ? {meta:true} : {}), ...(d.data().paused ? {paused:true} : {}), ...(d.data().archived ? {archived:true} : {}), ...(d.data().pic ? {pic:d.data().pic} : {})}));
+    REAL = snap.docs.map(d => ({id:d.id, name:d.data().name || 'Group chat', seats:d.data().seats || [], t:d.data().t || 0, ...(d.data().party ? {party:true} : {}), ...(d.data().meta ? {meta:true} : {}), ...(d.data().paused ? {paused:true} : {}), ...(d.data().archived ? {archived:true} : {}), ...(d.data().pic ? {pic:d.data().pic} : {})}));
+    setGroups();
     /* the GM also keeps an eye on the card documents of group chats that are not parties (any card left behind there) */
-    for (const gr of G().groups) { listenFight(gr.id); if (gr.party || isGM()) listenParty(gr.id); }
+    for (const gr of REAL) { listenFight(gr.id); if (gr.party || isGM()) listenParty(gr.id); }
     /* a party this person is no longer in takes its cards with it (the GM keeps them as spares, see mergeChars) */
     let gone = false; for (const id of Object.keys(CH.party)) if (!G().groups.some(x => x.id === id && x.party)) { if (isGM() && G().groups.some(x => x.id === id)) CH.spare[id] = CH.party[id]; delete CH.party[id]; gone = true; }
     if (isGM()) for (const id of Object.keys(CH.spare)) { const gr = G().groups.find(x => x.id === id); if (!gr) { delete CH.spare[id]; continue; } if (gr.party && KNOWN.get('parties/' + id)) { CH.party[id] = {...KNOWN.get('parties/' + id).units}; delete CH.spare[id]; gone = true; } }
@@ -274,35 +296,69 @@ function listenGroups(){
 }
 /* the rules that guard groups/<id> have to be published before the GM can make one */
 N.groupsReady = () => GROUPS_OK;
-/* the GM saves a group. Members taken out lose the chat's history. Members added get it all when hist is on
-   (the default); with hist false they read only what is said from now on. Each old message keeps its own
-   readers, so someone let in without the history earlier still doesn't get it when another member is added with it. */
+/* the GM saves a group.
+   2026-12-03 (Sylvaris): this used to re-save EVERY message of the chat whenever someone was taken out or put back, one
+   save per message (1,857 for the real party). Each of those is sent again to every phone and computer that has Norne
+   open, so one move cost tens of thousands of reads, could use up the day's free database allowance on its own, and the
+   moved player's card was saved last, behind all of them. Now a move saves the group, the cards and one line of chat,
+   all in one batch, and touches no old message:
+   - someone taken out keeps the messages they could already read (each message lists its readers, aud) and gets nothing
+     new, because new messages list only the seats in the group when they are sent. Their card goes back to game/chars
+     in the same batch, and a line in the chat (left) lets their device keep the chat, read-only.
+   - someone put in reads from now on. hist 'back' (the default for someone who was in it before) also gives them the
+     chat's current scene; they still have what they read while they were in it, and never get what was said while they
+     were away. hist true gives every old message to them as well, in batches (the only case that re-saves messages).
+   Each old message keeps its own readers, so someone let in without the history never gets it by accident later. */
+const sceneMsgOf = ch => { let id = null; for (const m of G().msgs) if (m.ch === ch && m.kind === 'scene') id = m.scene ? m.id : null; return id; };
 N.saveGroup = (gr, before, hist = true) => {
   if (!isGM()) return;
   const g = G(), i = g.groups.findIndex(x => x.id === gr.id), wasParty = i >= 0 && !!g.groups[i].party; if (i < 0) g.groups.push(gr); else g.groups[i] = gr;
   /* a party gets its players' cards in the same save as the seat change, so a card can never be left behind by half a save
      (the group saved, the card copy lost to a closed tab or a full daily allowance). Only filled-in cards are copied */
-  const b = F.writeBatch(db), cards = {};
+  const b = F.writeBatch(db), cards = {}, home = {}, ch = 'grp-' + gr.id;
   b.set(dref('groups/' + gr.id), {name:gr.name, seats:gr.seats, t:gr.t || Date.now(), party:!!gr.party, meta:!!gr.meta, paused:!!gr.paused, archived:!!gr.archived, ...(gr.pic ? {pic:gr.pic} : {})});
   const coming = gr.party ? gr.seats.filter(s => !wasParty || !before || !before.includes(s)) : [];
-  for (const c of Object.values(g.chars || {})) if (c && c.built && coming.includes(c.player)) cards[c.id] = JSON.stringify(c);
+  /* players who stop being in this party and are in no other one: their cards go back to game/chars in this same save */
+  const going = wasParty ? (before || []).filter(s => (!gr.party || !gr.seats.includes(s)) && !g.groups.some(x => x.party && x.seats.includes(s))) : [];
+  for (const c of Object.values(g.chars || {})) if (c && c.built) { if (coming.includes(c.player)) cards[c.id] = JSON.stringify(c); else if (going.includes(c.player)) home[c.id] = JSON.stringify(c); }
   if (Object.keys(cards).length) {
     b.set(dref('parties/' + gr.id), cards, {merge:true});
     const k = KNOWN.get('parties/' + gr.id); if (k) { Object.assign(k.units, cards); CH.party[gr.id] = {...k.units}; }
   }
+  if (Object.keys(home).length && LOADED.has('game/chars')) {
+    b.set(dref('game/chars'), home, {merge:true});
+    const k = KNOWN.get('game/chars'); Object.assign(k.units, home); CH.base = {...k.units};
+  }
+  const out = before ? before.filter(s => !gr.seats.includes(s)) : [], added = before ? gr.seats.filter(s => !before.includes(s)) : [];
+  /* the line that tells everyone, and lets the ones taken out keep the chat: they are among its readers, in this same save */
+  if (out.length) {
+    const m = N.push({ch, kind:'sys', by:'gm', text:`${N.gmName()} took ${N.namesOf(out)} out of ${wasParty ? 'the party' : 'the chat'}. They keep what was said while they were here and get nothing new.`,
+      left:{s:out, n:gr.name, t:gr.t || 0, ...(wasParty ? {p:1} : {}), ...(gr.pic ? {pic:gr.pic} : {})}});
+    const aud = [...new Set([...gr.seats, ...out])], {roll, rx, ...rest} = m;
+    MKNOWN.set(m.id, JSON.stringify(m)); MDOCS.set(m.id, {...rest, aud, roll:null});
+    b.set(dref('msgs/' + m.id), {...rest, aud, roll:null});
+  }
+  /* someone put back sees the scene the chat is in */
+  const sc = added.length && hist === 'back' ? sceneMsgOf(ch) : null, sd = sc && MKNOWN.has(sc) && MDOCS.get(sc);
+  if (sd) { const aud = [...new Set([...(sd.aud || []).filter(s => s !== 'gm'), ...added])]; if (aud.join() !== (sd.aud || []).join()) { sd.aud = aud; b.update(dref('msgs/' + sc), {aud}); } }
   track(b.commit());
   if (gr.party || isGM()) listenParty(gr.id);
-  if (before && before.join() !== gr.seats.join()) {
-    const added = gr.seats.filter(s => !before.includes(s));
-    for (const m of g.msgs) if (m.ch === 'grp-' + gr.id && MKNOWN.has(m.id)) {
-      const was = MDOCS.get(m.id)?.aud || before, keep = was.filter(s => gr.seats.includes(s));
-      const aud = [...new Set([...keep, ...(hist ? added : [])])], now = aud.length ? aud : ['gm'];
+  if (added.length && hist === true) {
+    const ups = [];
+    for (const m of g.msgs) if (m.ch === ch && MKNOWN.has(m.id)) {
+      const d = MDOCS.get(m.id), was = d?.aud || before, now = [...new Set([...was.filter(s => s !== 'gm'), ...added])];
       if (now.join() === was.join()) continue;
-      const d = MDOCS.get(m.id); if (d) d.aud = now;
-      track(F.updateDoc(dref('msgs/' + m.id), {aud:now}));
+      if (d) d.aud = now; ups.push([m.id, now]);
     }
+    for (let n = 0; n < ups.length; n += 400) { const wb = F.writeBatch(db); for (const [id, aud] of ups.slice(n, n + 400)) wb.update(dref('msgs/' + id), {aud}); track(wb.commit()); }
   }
 };
+/* someone who was in this chat before: they wrote in it, or can still read some of it */
+N.wasInGroup = (id, seat) => G().msgs.some(m => m.ch === 'grp-' + id && (m.by === seat || (MDOCS.get(m.id)?.aud || []).includes(seat)));
+/* what the players added in the group sheet get. Someone coming back gets what they read before unless the GM picks
+   everything; someone new gets everything unless the GM picks from now on */
+N.gdHistOf = (d, add) => { const back = !!d.id && add.some(s => N.wasInGroup(d.id, s)); return back ? (d.hist === true ? true : 'back') : d.hist === false ? false : true; };
+N.msgCountOf = ch => { let n = 0; for (const m of G().msgs) if (m.ch === ch) n++; return n; };
 /* deleting a group deletes its messages and its fight document too */
 N.dropGroup = id => {
   if (!isGM()) return;
