@@ -2228,6 +2228,8 @@ function act(v, a, el, e){
     return; }
   /* the 3D character maker, its own page (maker/, built from the character maker preview, 2026-12-03); My character's Figure button */
   case 'makerOpen': location.href = 'maker/'; return;
+  /* the 3D fight areas, their own page (fight/, built from the fight areas preview, 2026-12-03); GM tools > 3D fight areas */
+  case 'fightAreas': location.href = 'fight/'; return;
   /* the toy figure maker test (js/figures.js): one player account, and the GM for NPC cards and fighters (val npc:<id> / tok:<id>) */
   case 'figOpen': close(); if (N.figOk && N.figOk()) { ui.figs = true; N.figOpen(v, val); } break;
   /* a random look for a fighter in the fight being set up (js/figures.js) */

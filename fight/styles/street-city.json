@@ -1,0 +1,184 @@
+{
+ "id": "street-city",
+ "theme": "street",
+ "title": "Prince City",
+ "notes": "Jake's 'Prince City' picture: pale stone arcades with blue tile friezes, tall arched windows, balconies, blue and gold banners, flowering vines, wet cobbles with puddles, and an arched bridge over the street with a domed palace beyond.",
+ "palette": {
+  "stone": "#b8aa92",
+  "stoneLight": "#dccfb4",
+  "stoneDark": "#8a7e6a",
+  "trim": "#5a4a36",
+  "door": "#5a3a24",
+  "roof": "#a8583a",
+  "road": "#948e86",
+  "pane": "#3a4652",
+  "paneHi": "#6a7a86",
+  "canvas": [
+   "#8a2228",
+   "#7a1e2a",
+   "#6e2a3a"
+  ]
+ },
+ "light": {
+  "day": {
+   "sun": "#ffe0b0",
+   "sunI": 2.6,
+   "elev": 30,
+   "az": 170,
+   "fog": "#e0d8c8",
+   "fogNear": 34,
+   "fogFar": 130,
+   "skyHorizon": "#f0e8d8",
+   "exposure": 0.95
+  },
+  "dusk": {
+   "az": 175,
+   "elev": 10
+  }
+ },
+ "times": [
+  "day",
+  "day",
+  "dusk",
+  "night"
+ ],
+ "shell": {
+  "backdrop": null,
+  "street": {
+   "lane": false,
+   "pavement": true,
+   "wet": true,
+   "end": "arch",
+   "puddles": 10,
+   "flags": "#c8bca8",
+   "strings": null
+  },
+  "far": null
+ },
+ "mixes": [
+  {
+   "name": "scholars' row",
+   "weight": 2,
+   "boost": {
+    "planter": 2,
+    "bench": 2,
+    "stall": 0.3
+   }
+  },
+  {
+   "name": "market arcade",
+   "weight": 1,
+   "boost": {
+    "stall": 2
+   }
+  }
+ ],
+ "pieces": [
+  {
+   "id": "townhouse",
+   "model": "townhouse",
+   "title": "Arcaded stone house",
+   "tags": [
+    "row"
+   ],
+   "rarity": "common",
+   "w": 7.2,
+   "r": 2.4,
+   "h": 13,
+   "variants": 5,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "halo": [
+    [
+     0,
+     2.16,
+     -0.8,
+     0.6,
+     1
+    ],
+    [
+     3.32,
+     2.66,
+     0.22,
+     0.55,
+     1
+    ],
+    [
+     -3.32,
+     2.66,
+     0.22,
+     0.55,
+     1
+    ]
+   ],
+   "haloColor": "#ffc070",
+   "source": "built by us (Streets refs) Prince City"
+  },
+  {
+   "id": "planter",
+   "model": "planter",
+   "title": "Flowering planter",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 4,
+   "r": 0.45,
+   "h": 1.2,
+   "variants": 3,
+   "add": true,
+   "source": "built by us (Streets refs) Prince City"
+  },
+  {
+   "id": "bench",
+   "model": "bench",
+   "title": "Stone bench",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "uncommon",
+   "cap": 2,
+   "r": 0.95,
+   "h": 0.6,
+   "variants": 1,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "source": "built by us (Streets refs) Prince City"
+  },
+  {
+   "id": "citystairs",
+   "model": "citystairs",
+   "title": "Steps up to an upper door",
+   "tags": [
+    "row"
+   ],
+   "rarity": "uncommon",
+   "cap": 1,
+   "w": 4.0,
+   "r": 2.0,
+   "h": 12.5,
+   "variants": 2,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "source": "built by us (Streets refs) Prince City"
+  }
+ ],
+ "remove": [
+  "cottage",
+  "well",
+  "hay",
+  "fence",
+  "vergetree"
+ ]
+}

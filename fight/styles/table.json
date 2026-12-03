@@ -1,0 +1,34 @@
+{
+ "notes": "Which style a fight gets from its map location. Real rows come from Jake's notes, as requests. A row can name one map location or a whole map folder; a blank theme means every theme there. Order of lookup: the fight's own pick, then a location row, then a folder row, then the default style.",
+ "rows": [
+  {
+   "location": "(example) Eastmarch woods",
+   "folder": null,
+   "theme": "forest",
+   "style": "wild-whitewoods",
+   "note": "(example) The east woods are aspens and always look like autumn"
+  },
+  {
+   "location": null,
+   "folder": "(example) The Ashlands",
+   "theme": "",
+   "style": "wild-whitewoods",
+   "note": "(example) whole map folder shares one look"
+  }
+ ],
+ "styles": {
+  "forest": [
+   "wild-pinelands",
+   "wild-whitewoods",
+   "wild-willow"
+  ],
+  "tavern": [
+   "tavern-inn"
+  ],
+  "street": [
+   "street-city",
+   "street-industrial",
+   "street-docks"
+  ]
+ }
+}

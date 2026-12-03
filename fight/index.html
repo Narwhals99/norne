@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Norne Fight Areas</title>
+<style>
+  :root {
+    --bg-top: #dcdfe3; --bg-bottom: #b4b8bf;
+    --ink: #24272c; --ink-soft: #4a4f57;
+    --chip: rgba(255, 255, 255, 0.86); --chip-on: #2a2e34; --chip-on-ink: #ffffff;
+    --bar: rgba(214, 217, 222, 0.94); --bar-clear: rgba(214, 217, 222, 0);
+    --title-ink: #ffffff; --title-shadow: rgba(0, 0, 0, 0.55);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg-top: #3b3f46; --bg-bottom: #1d2024; --ink: #eceef1; --ink-soft: #b5bac2;
+      --chip: rgba(58, 62, 70, 0.92); --chip-on: #eceef1; --chip-on-ink: #1d2024; --bar: rgba(29, 32, 36, 0.94); --bar-clear: rgba(29, 32, 36, 0); }
+  }
+  :root[data-theme="dark"] { --bg-top: #3b3f46; --bg-bottom: #1d2024; --ink: #eceef1; --ink-soft: #b5bac2;
+      --chip: rgba(58, 62, 70, 0.92); --chip-on: #eceef1; --chip-on-ink: #1d2024; --bar: rgba(29, 32, 36, 0.94); --bar-clear: rgba(29, 32, 36, 0); }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: radial-gradient(120% 85% at 50% 30%, var(--bg-top), var(--bg-bottom)); color: var(--ink);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 72% at 50% 46%, rgba(30, 18, 6, 0) 58%, rgba(30, 18, 6, 0.34) 100%); }
+  .title { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 16px; right: 16px; pointer-events: none; color: var(--title-ink); text-shadow: 0 1px 3px var(--title-shadow); }
+  .title h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.01em; }
+  .title p { margin: 3px 0 0; font-size: 12px; opacity: 0.92; }
+  .hud { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 0 calc(10px + env(safe-area-inset-bottom));
+         background: linear-gradient(to top, var(--bar) 72%, var(--bar-clear)); }
+  .panels { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .panel { grid-area: 1 / 1; align-self: end; min-width: 0; }
+  .panel.off { visibility: hidden; }
+  .row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px; scrollbar-width: none; align-items: center; }
+  .row::-webkit-scrollbar { display: none; }
+  .row > :first-child { margin-left: auto; } .row > :last-child { margin-right: auto; }
+  .label { flex: 0 0 auto; min-width: 3.9em; text-align: right; font-size: 11px; font-weight: 650; text-transform: uppercase;
+           letter-spacing: 0.06em; color: var(--ink-soft); padding-right: 2px; }
+  button { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 10px 14px; min-height: 40px;
+           font: 600 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--chip); color: var(--ink);
+           cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
+  button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); }
+  button:focus-visible { outline: 2px solid var(--chip-on); outline-offset: 2px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button small { font-weight: 500; opacity: 0.75; margin-left: 4px; font-size: 11px; }
+  .seed { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; min-height: 40px; background: var(--chip); border-radius: 999px; padding: 0 6px 0 14px;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); font: 600 14px/1 system-ui, sans-serif; }
+  .seed input { width: 6.5em; border: 0; background: transparent; color: var(--ink); font: 600 14px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .seed input:focus { outline: none; }
+  .note { flex: 0 0 auto; font-size: 12px; color: var(--ink-soft); max-width: 34em; white-space: normal; line-height: 1.3; }
+  .tabs { display: flex; justify-content: center; gap: 4px; width: min(520px, calc(100% - 32px)); box-sizing: border-box;
+          margin: 8px auto 0; padding: 4px; border-radius: 999px; background: var(--chip); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
+  .tabs button { flex: 1 1 0; max-width: 140px; box-shadow: none; background: transparent; }
+  .tabs button[aria-selected="true"] { background: var(--chip-on); color: var(--chip-on-ink); }
+  select { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 0 14px; min-height: 40px; font: 600 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--chip); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); max-width: 70vw; }
+  #kept { display: flex; gap: 8px; }
+  @media (max-width: 600px) {
+    .row { padding: 3px 16px; gap: 6px; }
+    button { min-height: 36px; padding: 8px 12px; font-size: 13px; }
+    .seed { min-height: 36px; font-size: 13px; } .seed input { font-size: 13px; width: 5.8em; }
+    select { min-height: 36px; font-size: 13px; padding: 0 10px; }
+    .tabs button { padding: 8px 4px; font-size: 12.5px; }
+  }
+  .banner { position: fixed; top: calc(58px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none;
+            padding: 7px 14px; border-radius: 999px; background: rgba(18, 20, 24, 0.62); color: #fff; font-size: 14px; font-weight: 650;
+            letter-spacing: 0.01em; white-space: nowrap; opacity: 0; transition: opacity 0.25s; backdrop-filter: blur(4px); }
+  .banner.on { opacity: 1; }
+  .word { position: fixed; left: 0; top: 0; pointer-events: none; font-size: 30px; font-weight: 800; color: #fff; white-space: nowrap;
+          text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 12px rgba(0, 0, 0, 0.5); opacity: 0; will-change: transform, opacity; }
+  .word.hit, .word.down { color: #ffd2c4; } .word.block { color: #cfe3ff; } .word.dodge { color: #e6f7d8; }
+  @media (max-width: 600px) { .word { font-size: 24px; } .banner { font-size: 13px; top: calc(86px + env(safe-area-inset-top)); } }
+  .back { position: fixed; z-index: 3; top: calc(10px + env(safe-area-inset-top)); right: 16px; min-height: 36px; padding: 8px 14px; font-size: 13px; }
+  .title { right: 150px; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--ink-soft); pointer-events: none; text-align: center; padding: 24px; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "../vendor/three.module.min.js", "three/addons/": "../maker/lib/" } }
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="3D fight area. Drag to look around, pinch or scroll to zoom."></canvas>
+<div id="vig"></div>
+<button type="button" class="back" onclick="location.href='../'">Back to Norne</button>
+<div class="title"><h1 id="title">Norne fight areas</h1><p id="info">loading…</p></div>
+<div id="status">Building the scene…</div>
+<div class="banner" id="banner" aria-live="polite"></div>
+<div class="word" id="word"></div>
+<div class="hud">
+  <div class="panels">
+    <div class="panel" id="panel-scene" data-tab="scene" role="tabpanel">
+      <div class="row" id="theme-row"><span class="label">Place</span></div>
+      <div class="row">
+        <span class="label">Seed</span>
+        <label class="seed" for="seed">#<input id="seed" inputmode="numeric" autocomplete="off" aria-label="Seed number"><button id="reroll" aria-label="Roll a new scene">Reroll</button></label>
+      </div>
+      <div class="row" id="time-row"><span class="label">Time</span></div>
+    </div>
+    <div class="panel off" id="panel-style" data-tab="style" role="tabpanel">
+      <div class="row" id="style-row"><span class="label">Style</span></div>
+      <div class="row"><span class="label">Map spot</span><select id="loc" aria-label="Map location of the fight (example rows)"></select></div>
+      <div class="row"><span class="note" id="style-note"></span></div>
+    </div>
+    <div class="panel off" id="panel-camera" data-tab="camera" role="tabpanel">
+      <div class="row" id="cam-row"><span class="label">Camera</span></div>
+      <div class="row"><span class="label">Show</span><button id="b-floor" aria-pressed="true">Zones</button><button id="b-crowd" aria-pressed="true">People</button><button id="b-wind" aria-pressed="true">Wind</button></div>
+      <div class="row"><span class="note">Picking a camera pauses the fight. Anything between the camera and the fighters, or that the camera passes close to, fades out.</span></div>
+    </div>
+    <div class="panel off" id="panel-fighters" data-tab="fighters" role="tabpanel">
+      <div class="row"><span class="label">Fight</span><button id="b-play" aria-pressed="true">Playing</button><button id="b-next">Next turn</button><button id="b-slow" aria-pressed="false">Slow motion</button></div>
+      <div class="row" id="zone-row"><span class="label">Zones</span></div>
+      <div class="row" id="count-row"><span class="label">Fighters</span></div>
+      <div class="row"><span class="note">Fighters come from the character maker with its moves (on guard, run, attacks, reactions). Pause the fight to look around freely.</span></div>
+    </div>
+    <div class="panel off" id="panel-keep" data-tab="keep" role="tabpanel">
+      <div class="row"><span class="label">This scene</span><button id="b-keep">Keep it</button><span class="note" id="keep-note"></span></div>
+      <div class="row" id="kept-row"><span class="label">Kept</span><span class="note" id="kept-empty">Nothing kept yet</span></div>
+      <div class="row"><span class="note">A kept scene is stored as its piece list, so it loads exactly the same even after the kit grows.</span></div>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="scene" aria-selected="true">Scene</button>
+    <button role="tab" data-tab="style" aria-selected="false">Style</button>
+    <button role="tab" data-tab="camera" aria-selected="false">Camera</button>
+    <button role="tab" data-tab="fighters" aria-selected="false">Fighters</button>
+    <button role="tab" data-tab="keep" aria-selected="false">Keep</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { generate, resolveKit, resolveStyleId, sceneHooks, zonePoints, FLOOR, planHash } from './js/generate.js';
+import { buildScene, makeUniforms } from './js/scene.js';
+import { autoZones, zoneSpots, zoneMarks, zoneRoute } from './js/zones.js';
+import { loadPeople, crowdPick, makeCrowd } from './js/crowd.js';
+import { loadFighterData, makeFighter } from './js/fighters.js';
+import { makeDirector } from './js/fight.js';
+
+const params = new URLSearchParams(location.search);
+const phone = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 || params.has('phone');
+const THEMES = [['forest', 'Wilderness'], ['tavern', 'Tavern or inn'], ['street', 'Streets'], ['cave', 'Cave'], ['road', 'Road']];
+const READY = { forest: true, tavern: true, street: true };
+const TIMES = [['seed', 'From seed'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']];
+const CAMS = [['wide', 'Neutral'], ['left', 'Left side'], ['right', 'Right side'], ['top', 'Overhead']];
+const ZONES = { 1: [[0, 0, 1, 1]], 2: [[0, 0, 0.5, 1], [0.5, 0, 1, 1]], 3: [[0, 0, 1 / 3, 1], [1 / 3, 0, 2 / 3, 1], [2 / 3, 0, 1, 1]] };
+const STYLE_NAMES = { default: 'Default' };
+
+const state = {
+  theme: 'forest', stylePick: params.get('style') || 'auto', loc: params.get('loc') || '',
+  seed: params.has('seed') ? Number(params.get('seed')) >>> 0 : (Date.now() % 100000),
+  time: params.get('time') || 'seed', cam: params.get('cam') || 'wide', zones: Number(params.get('zones') || 2), fighters: Number(params.get('fighters') || 2),
+  floor: params.get('floor') !== '0', crowd: params.get('crowd') !== '0', wind: true, play: params.get('play') !== '0', slow: params.has('slow'), tab: params.get('tab') || 'scene', kept: null,
+};
+
+// ---- data ----
+const getJSON = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+const [TABLE, ROSTER, PEOPLE] = await Promise.all([getJSON('styles/table.json'), getJSON('fighters/roster.json'), getJSON('npc/people.json')]);
+const KITS = {}, STYLES = {};
+await Promise.all(Object.keys(READY).map(async (t) => {
+  KITS[t] = await getJSON('kits/' + t + '.json');
+  for (const sid of TABLE.styles[t] || []) { STYLES[sid] = await getJSON('styles/' + sid + '.json'); STYLE_NAMES[sid] = STYLES[sid].title; }
+}));
+if (params.get('theme') && READY[params.get('theme')]) state.theme = params.get('theme');
+
+// ---- renderer ----
+const canvas = document.getElementById('c');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone || (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') }); }
+catch (e) { document.getElementById('status').textContent = '3D is not available on this device. In the app, the chat\'s normal background picture shows here instead.'; throw e; }
+let pxCap = phone ? 1.5 : 2;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pxCap));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+// painterly grade on top of ACES: a little more colour, warm highlights, cool lifted shadows (Jake's reference art)
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+  `vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+  c = mix( vec3( l ), c, 1.16 ); c *= mix( vec3( 0.97, 0.98, 1.04 ), vec3( 1.05, 1.0, 0.92 ), smoothstep( 0.15, 0.85, l ) );
+  c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.18 ); return clamp( c, 0.0, 1.0 ); }`);
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.3, 400);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minPolarAngle = 0.12; controls.maxPolarAngle = 1.42; controls.minDistance = 4; controls.maxDistance = 42;
+controls.enablePan = false;
+const pmrem = new THREE.PMREMGenerator(renderer);
+const U = makeUniforms();
+
+// ---- state of the shown scene ----
+let built = null, plan = null, K = null, envRT = null, marks = null;
+const fighterGroup = new THREE.Group(); scene.add(fighterGroup);
+let fighterList = [];
+
+function styleId() { return resolveStyleId({ pick: state.stylePick, location: state.loc || null, folder: state.loc || null, theme: state.theme }, TABLE); }
+function rebuild(fromKept) {
+  const t0 = performance.now();
+  const sid = fromKept ? fromKept.style : styleId();
+  K = resolveKit(KITS[state.theme], STYLES[sid] || null);
+  if (fromKept) {
+    plan = Object.assign({}, fromKept); Object.assign(plan, sceneHooks(plan, K)); plan.ms = 0;
+  } else {
+    plan = generate(KITS[state.theme], STYLES[sid] || null, state.seed, { time: state.time === 'seed' ? undefined : state.time });
+  }
+  if (built) { scene.remove(built.root); built.dispose(); }
+  if (marks) { scene.remove(marks); marks = null; }
+  built = buildScene(plan, K, { phone, U });
+  scene.add(built.root);
+  scene.fog = built.fog;
+  if (envRT) envRT.dispose();
+  envRT = pmrem.fromScene(built.envScene(), 0.02);
+  scene.environment = envRT.texture;
+  renderer.toneMappingExposure = built.L.exposure || 1;
+  makeZones();
+  wideCache = null;
+  if (director) director.reset();
+  built.ms = +(performance.now() - t0).toFixed(0);
+  fadeState = new Map(); holdUntil.clear(); haveLastCam = false;
+  if (FG) placeFighters();
+  placeCrowd();
+  info(); syncUI();
+  if (!fromKept) state.kept = null;
+  document.getElementById('status').textContent = '';
+}
+
+// ---- fighters (exported from the character maker with their moves, see tools/bake-anim.js) ----
+async function loadAllFighters() {
+  const list = ROSTER.fighters;
+  const data = await Promise.all(list.map((f) => loadFighterData('fighters/a-' + f.id + '.json')));
+  return Object.fromEntries(list.map((f, i) => { const F = makeFighter(data[i], U); return [f.id, { F, title: f.title, id: f.id }]; }));
+}
+let FG = null, slots = [], director = null;
+// zones: Jake only picks how many; they are grown into the open ground of the generated scene (js/zones.js)
+let Z = null;
+function makeZones() {
+  if (marks) { scene.remove(marks); marks = null; }
+  if (!built) return;
+  const boxes = [...built.fadeIndex.values()].filter((f) => f.box).map((f) => ({ min: f.box.min, max: f.box.max, local: f.local, m: f.m }));
+  Z = autoZones(boxes, state.zones, plan.seed, K.zones || {}); window.__zones = Z;
+  if (state.floor) { marks = zoneMarks(Z, built.ground); scene.add(marks); }
+}
+function placeFighters() {
+  if (!FG) return;
+  fighterGroup.clear();
+  if (!Z) makeZones();
+  let A, B;   // team A (left) and team B (right) positions, inside the zones
+  const n = state.zones;
+  if (n === 1) { const s = zoneSpots(Z, 0, 4).sort((a, b) => a[0] - b[0]); A = state.fighters === 2 ? [s[0]] : [s[0], s[1]]; B = state.fighters === 2 ? [s[s.length - 1]] : [s[3], s[2]]; if (state.fighters === 2) { const t = zoneSpots(Z, 0, 2).sort((a, b) => a[0] - b[0]); A = [t[0]]; B = [t[1]]; } }
+  else if (n === 2) { A = zoneSpots(Z, 0, 2, -1); B = zoneSpots(Z, 1, 2, 1); }
+  else if (n === 3) { A = zoneSpots(Z, 0, 2, -1); B = [zoneSpots(Z, 1, 1)[0], zoneSpots(Z, 2, 1)[0]]; }
+  else { A = [zoneSpots(Z, 0, 1)[0], zoneSpots(Z, 1, 1)[0]]; B = [zoneSpots(Z, 3, 1)[0], zoneSpots(Z, 2, 1)[0]]; }
+  const teams = state.fighters === 2 ? [[['rogue', A[0]]], [['knight', B[0]]]] : [[['rogue', A[0]], ['elf', A[1]]], [['knight', B[0]], ['dwarf', B[1]]]];
+  slots = []; fighterList = [];
+  teams.forEach((team, ti) => {
+    const foes = teams[1 - ti];
+    const fx = foes.reduce((s, f) => s + f[1][0], 0) / foes.length, fz = foes.reduce((s, f) => s + f[1][1], 0) / foes.length;
+    for (const [id, [x, z]] of team) {
+      const { F, title } = FG[id];
+      const yaw = Math.atan2(fx - x, fz - z) * 0.72;   // turned a little toward the camera so faces read
+      F.root.position.set(x, 0, z); F.root.rotation.y = yaw;
+      fighterGroup.add(F.root); fighterGroup.add(F.objRoot);
+      const s = { F, id, title, team: ti, home: new THREE.Vector3(x, 0, z), homeYaw: yaw, yaw, yawGoal: yaw };
+      slots.push(s); fighterList.push(F.root);
+      F.play('guard', { fade: 0, at: (x * 1.7 + z + 10) % 3 });
+    }
+  });
+  wideCache = null;
+  director = makeDirector({ camera, scene, slots, widePose, floor: FLOOR, label: showWord, banner: showBanner,
+    route: (a, b) => (Z ? zoneRoute(Z, a, b, crowd && crowd.keepOff) : null), onReact: (o) => { if (crowd) crowd.react(o); } });
+  director.cam.pos.copy(camera.position); director.cam.tgt.copy(controls.target);
+  if (params.has('turn')) director.turn = Number(params.get('turn')) - 1;   // tests: start at this turn
+  setPlay(state.play);
+}
+// ---- the crowd (people from the character maker, npc/): drinkers in a tavern, passers-by and onlookers in a street ----
+let crowd = null, crowdGen = 0, crowdReady = Promise.resolve();
+function placeCrowd() {
+  const gen = ++crowdGen;
+  if (crowd) { scene.remove(crowd.group); crowd.dispose(); crowd = null; }
+  if (!K.crowd || !state.crowd || !built || !Z) return (crowdReady = Promise.resolve());
+  const ids = crowdPick(K, plan.seed, PEOPLE.people.length, phone);
+  crowdReady = loadPeople(PEOPLE.people, ids).then((data) => {
+    if (gen !== crowdGen) return;
+    const boxes = [...built.fadeIndex.values()].filter((f) => f.box).map((f) => ({ min: f.box.min, max: f.box.max, local: f.local, m: f.m }));
+    crowd = makeCrowd({ K, plan, built, Z, people: data, U, phone, boxes });
+    if (crowd) { scene.add(crowd.group); window.__crowd = crowd; }
+    info();
+  }).catch((e) => console.warn('crowd', e));
+  return crowdReady;
+}
+// people right in front of the camera step out of the picture (the close shots pass near them)
+const _cv = new THREE.Vector3(), _cf = new THREE.Vector3();
+function crowdFade() {
+  if (!crowd) return;
+  camera.getWorldDirection(_cf);
+  for (const m of crowd.members) {
+    const P = m.F.root.position; _cv.set(P.x, P.y + m.F.height * 0.6, P.z).sub(camera.position);
+    const d = _cv.length(), ahead = _cv.dot(_cf);
+    const lateral = Math.sqrt(Math.max(0, d * d - ahead * ahead));
+    const hide = d < 1.1 || (ahead > 0 && ahead < 3.2 && lateral < 0.55 + ahead * 0.12 && director && state.play && director.phase !== 'wide' && director.phase !== 'start');
+    m.F.root.visible = m.F.objRoot.visible = !hide;
+  }
+}
+// the wide shot as a pose (camera position + look target), from the generator's wide camera, fitted to the screen
+let wideCache = null;
+function widePose() {
+  if (wideCache) return wideCache;
+  const m = camMark('wide'), p0 = camera.position.clone(), q0 = camera.quaternion.clone();
+  const d = fitDistance(m.target, m.dir, m.side);
+  camera.position.copy(p0); camera.quaternion.copy(q0); camera.updateMatrixWorld();
+  wideCache = { pos: new THREE.Vector3(m.target[0] + m.dir[0] * d, m.target[1] + m.dir[1] * d, m.target[2] + m.dir[2] * d), tgt: new THREE.Vector3(...m.target) };
+  return wideCache;
+}
+function setPlay(on) {
+  state.play = on; controls.enabled = !on;
+  if (on && director) { director.cam.pos.copy(camera.position); director.cam.tgt.copy(controls.target); camAnim = null; }
+  const b = document.getElementById('b-play'); if (b) { b.textContent = on ? 'Playing' : 'Paused'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+}
+// on-screen words: whose turn it is, and what happened (hit, blocked, dodged, knocked down)
+let bannerT = null;
+function showBanner(text) {
+  const el = document.getElementById('banner');
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('on'), 2600);
+}
+let wordOn = null;
+function showWord(w, slot) { wordOn = { w, slot }; const el = document.getElementById('word'); el.textContent = w.text; el.className = 'word ' + w.kind; }
+function placeWord() {
+  const el = document.getElementById('word');
+  if (!wordOn) { el.style.opacity = '0'; return; }
+  const { w, slot } = wordOn, t = w.t;
+  if (t > 1.6) { wordOn = null; el.style.opacity = '0'; return; }
+  const p = slot.F.root.position.clone(); p.y += slot.F.height + 0.25 + t * 0.25;
+  p.project(camera);
+  const x = (p.x * 0.5 + 0.5) * canvas.clientWidth, y = (-p.y * 0.5 + 0.5) * canvas.clientHeight;
+  const pop = t < 0.15 ? 0.6 + 0.4 * (t / 0.15) * 1.15 : 1;
+  el.style.opacity = String(t < 0.1 ? t / 0.1 : t > 1.2 ? 1 - (t - 1.2) / 0.4 : 1);
+  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${pop.toFixed(3)})`;
+}
+
+// ---- camera marks (from the generator's hooks), fitted to the screen ----
+const tmpV = new THREE.Vector3();
+function hudFrac() { const h = document.querySelector('.hud').getBoundingClientRect().height; return h / Math.max(1, canvas.clientHeight); }
+// a camera mark, with its portrait variant on tall screens (a kit can give one, e.g. a street shot closer and lower)
+function camMark(name) { const m = plan.cams[name]; if (!m) return m; const port = canvas.clientWidth < canvas.clientHeight; return port && m.portrait ? Object.assign({}, m, m.portrait) : m; }
+function fitDistance(target, dir, sideP) {
+  const pts = [];
+  for (const x of [-FLOOR.hx, FLOOR.hx]) for (const z of [-FLOOR.hz, FLOOR.hz]) for (const y of [0, 2]) pts.push(new THREE.Vector3(x, y, z));
+  const lo = -1 + 2 * hudFrac() + 0.05, hi = 0.62, side = canvas.clientWidth < canvas.clientHeight ? (sideP || 1.45) : 0.86;   // portrait: show the middle of the floor, its ends run off the sides
+  const ok = (d) => {
+    camera.position.set(target[0] + dir[0] * d, target[1] + dir[1] * d, target[2] + dir[2] * d);
+    camera.lookAt(target[0], target[1], target[2]); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    for (const p of pts) { tmpV.copy(p).project(camera); if (Math.abs(tmpV.x) > side || tmpV.y < lo || tmpV.y > hi || tmpV.z > 1) return false; }
+    return true;
+  };
+  let a = 4, b = 70; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (ok(m)) b = m; else a = m; }
+  return b;
+}
+let camAnim = null;
+function goCam(name, snap) {
+  state.cam = name;
+  const m = camMark(name); if (!m) return;
+  viewOffset();
+  // keep the frame centred on the floor in the space above the control bar
+  const target = m.target.slice();
+  const d = fitDistance(target, m.dir, m.side);
+  const to = new THREE.Vector3(target[0] + m.dir[0] * d, target[1] + m.dir[1] * d, target[2] + m.dir[2] * d);
+  const tt = new THREE.Vector3(...target);
+  // fog scales with the camera distance so a far (portrait) camera does not wash the scene out
+  if (scene.fog && built) { const extra = Math.max(0, d - 13); scene.fog.near = built.L.fogNear + extra; scene.fog.far = built.L.fogFar + extra; }
+  // shift the look target down so the floor sits above the HUD
+  if (snap) { camera.position.copy(to); controls.target.copy(tt); camAnim = null; }
+  else camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: to, t1: tt, k: 0 };
+  // centre the floor in the visible band (above the bar) with a view offset
+  syncUI();
+}
+function viewOffset() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, f = hudFrac();
+  camera.aspect = w / h;
+  // shift the projection centre up by half the bar so "centre" means the middle of the visible part
+  camera.setViewOffset(w, h, 0, h * f * 0.5 * 0.85, w, h);
+  camera.updateProjectionMatrix();
+}
+
+// ---- fade: tall pieces between the camera and the fighters fade out (camera hook demo) ----
+let fadeState = new Map();
+const ray = { a: new THREE.Vector3(), b: new THREE.Vector3() };
+function segBox(a, b, box) {
+  let t0 = 0, t1 = 1; const A = [a.x, a.y, a.z], B = [b.x, b.y, b.z];
+  for (let k = 0; k < 3; k++) { const d = B[k] - A[k], lo = box[k], hi = box[k + 3];
+    if (Math.abs(d) < 1e-9) { if (A[k] < lo || A[k] > hi) return false; continue; }
+    let ta = (lo - A[k]) / d, tb = (hi - A[k]) / d; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false; }
+  return true;
+}
+// What fades, every frame:
+//  1. anything the camera is inside or about to touch (its box within 1.2 m of the camera now, or of where the camera will be
+//     a third of a second from now): this is what stops a passing camera slicing through eaves, gutters and roofs;
+//  2. anything tall standing between the camera and a fighter's chest or head;
+//  3. fadeable trees inside the picture in front of the floor (the old forest rule);
+//  4. room kits: whole walls the camera is outside of.
+// A piece that was hidden stays hidden for 0.6 s after its last hit, so a camera skimming an edge doesn't make it flicker,
+// and fades go out fast (about 0.15 s) and come back slowly (about 0.4 s).
+const camVel = new THREE.Vector3(), lastCam = new THREE.Vector3(), ahead = new THREE.Vector3(), lookTmp = [];
+let haveLastCam = false;
+const holdUntil = new Map();
+const NEAR = 1.2, AHEAD = 0.33, HOLD = 0.6;
+function boxArr(b, shrink) { return [b.min.x + shrink, b.min.y, b.min.z + shrink, b.max.x - shrink, b.max.y, b.max.z - shrink]; }
+function updateFades(dt) {
+  if (!plan || !built) return;
+  const now = performance.now() / 1000;
+  if (haveLastCam && dt > 0) camVel.subVectors(camera.position, lastCam).divideScalar(Math.max(dt, 1 / 120)).clampLength(0, 40);
+  lastCam.copy(camera.position); haveLastCam = true;
+  ahead.copy(camera.position).addScaledVector(camVel, AHEAD);
+  const looks = lookTmp; looks.length = 0;
+  if (fighterList.length) for (const g of fighterList) { looks.push(g.position.clone().setY(1.2), g.position.clone().setY(1.7)); }
+  else looks.push(controls.target.clone());
+  const hit = (i) => holdUntil.set(i, now + HOLD);
+  const fadeable = new Set(plan.fadeable);
+  for (const [i, fi] of built.fadeIndex) {
+    const bx = fi.box; if (!bx) continue;
+    if (bx.distanceToPoint(camera.position) < NEAR || bx.distanceToPoint(ahead) < NEAR) { hit(i); continue; }
+    if (bx.max.y - bx.min.y < 1.6) continue;
+    const arr = boxArr(bx, 0.15);
+    let blocked = false;
+    for (const p of looks) if (segBox(camera.position, p, arr)) { blocked = true; break; }
+    if (!blocked && fadeable.has(i)) {   // fadeable trees in the picture, in front of the floor
+      const c = tmpV.set((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, (bx.min.z + bx.max.z) / 2);
+      const dc = camera.position.distanceTo(c), df = camera.position.distanceTo(controls.target);
+      if (dc < df - 3.5) { c.project(camera); if (Math.abs(c.x) < 1.15 && Math.abs(c.y) < 1.15 && c.z < 1) blocked = true; }
+    }
+    if (blocked) hit(i);
+  }
+  const hid = built.update ? built.update(camera) : null;
+  const wallSide = new Map(built.wallItems || []);
+  const dirty = new Set();
+  for (const [i, fi] of built.fadeIndex) {
+    const goal = (holdUntil.get(i) || 0) > now || (hid && wallSide.has(i) && hid[wallSide.get(i)]) ? 1 : 0;
+    const cur = fadeState.get(i) || 0;
+    if (cur === goal) continue;
+    const rate = goal > cur ? 7 : 2.5;
+    const nx = cur + Math.sign(goal - cur) * Math.min(Math.abs(goal - cur), dt * rate);
+    fadeState.set(i, nx); fi.fade.setX(fi.inst, nx); dirty.add(fi.fade);
+  }
+  for (const a of dirty) a.needsUpdate = true;
+}
+
+// ---- UI ----
+function btn(row, label, pressed, on, disabled) {
+  const b = document.createElement('button'); b.innerHTML = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  if (disabled) b.disabled = true; b.addEventListener('click', on); document.getElementById(row).appendChild(b); return b;
+}
+function clearRow(id) { const r = document.getElementById(id); [...r.querySelectorAll('button')].forEach((b) => b.remove()); }
+function syncUI() {
+  clearRow('theme-row'); for (const [id, n] of THEMES) btn('theme-row', READY[id] ? n : n + '<small>soon</small>', state.theme === id, () => { if (state.theme === id) return; state.theme = id; state.stylePick = 'auto'; rebuild(); goCam(state.cam, true); }, !READY[id]);
+  clearRow('time-row'); for (const [id, n] of TIMES) btn('time-row', n + (id === 'seed' && plan ? '<small>' + plan.time + '</small>' : ''), state.time === id, () => { state.time = id; rebuild(); });
+  clearRow('style-row');
+  const autoName = STYLE_NAMES[styleId()] || styleId();
+  btn('style-row', 'Auto<small>' + (state.stylePick === 'auto' ? autoName : 'from map spot') + '</small>', state.stylePick === 'auto', () => { state.stylePick = 'auto'; rebuild(); });
+  for (const sid of ['default', ...(TABLE.styles[state.theme] || [])]) btn('style-row', sid === 'default' ? (KITS[state.theme].defaultTitle || 'Default') : (STYLE_NAMES[sid] || sid), state.stylePick === sid, () => { state.stylePick = sid; rebuild(); });
+  const sid = plan ? plan.style : 'default';
+  document.getElementById('style-note').textContent = sid === 'default'
+    ? 'Default ' + KITS[state.theme].title.toLowerCase() + '. Pick a style here, or set a map spot: the style table maps a location (or a whole map folder) to a style. Rows here are examples until Jake sends real ones.'
+    : (STYLES[sid] && STYLES[sid].notes) || '';
+  clearRow('cam-row'); for (const [id, n] of CAMS) btn('cam-row', n, state.cam === id && !state.play, () => { setPlay(false); goCam(id); });
+  clearRow('zone-row'); for (const z of [1, 2, 3, 4]) btn('zone-row', z + (z === 1 ? ' zone' : ' zones'), state.zones === z, () => { state.zones = z; makeZones(); placeFighters(); if (director) director.reset(); syncUI(); });
+  clearRow('count-row'); for (const n of [2, 4]) btn('count-row', String(n), state.fighters === n, () => { state.fighters = n; placeFighters(); syncUI(); });
+  document.getElementById('b-floor').setAttribute('aria-pressed', state.floor ? 'true' : 'false');
+  document.getElementById('b-crowd').setAttribute('aria-pressed', state.crowd ? 'true' : 'false');
+  document.getElementById('b-wind').setAttribute('aria-pressed', state.wind ? 'true' : 'false');
+  document.getElementById('seed').value = String(state.seed);
+  for (const t of document.querySelectorAll('.tabs button')) t.setAttribute('aria-selected', t.dataset.tab === state.tab ? 'true' : 'false');
+  for (const p of document.querySelectorAll('.panel')) p.classList.toggle('off', p.dataset.tab !== state.tab);
+  // kept list
+  clearRow('kept-row');
+  const kept = loadKept();
+  document.getElementById('kept-empty').hidden = kept.length > 0;
+  kept.slice(-6).reverse().forEach((k) => btn('kept-row', '#' + k.seed + '<small>' + (STYLE_NAMES[k.style] || k.style) + ' · ' + k.time + '</small>', state.kept === k.key, () => { state.kept = k.key; state.seed = k.seed; rebuild(k); goCam(state.cam, true); }));
+}
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.tab = b.dataset.tab; syncUI(); });
+document.getElementById('reroll').addEventListener('click', (e) => { e.preventDefault(); state.seed = (Math.floor(Math.random() * 99999) + 1); rebuild(); goCam(state.cam, true); });
+document.getElementById('seed').addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(/\D/g, '')); if (Number.isFinite(v)) { state.seed = v >>> 0; rebuild(); goCam(state.cam, true); } });
+document.getElementById('b-crowd').addEventListener('click', () => { state.crowd = !state.crowd; placeCrowd(); syncUI(); });
+document.getElementById('b-floor').addEventListener('click', () => { state.floor = !state.floor; if (marks) { scene.remove(marks); marks = null; } if (state.floor && Z) { marks = zoneMarks(Z, built.ground); scene.add(marks); } syncUI(); });
+document.getElementById('b-play').addEventListener('click', () => { setPlay(!state.play); syncUI(); });
+document.getElementById('b-next').addEventListener('click', () => { if (director) { if (!state.play) setPlay(true); director.phase = 'wide'; director.pt = 99; if (!director.T) { director.phase = 'start'; } } });
+document.getElementById('b-slow').addEventListener('click', () => { state.slow = !state.slow; document.getElementById('b-slow').setAttribute('aria-pressed', state.slow ? 'true' : 'false'); });
+document.getElementById('b-wind').addEventListener('click', () => { state.wind = !state.wind; U.uWind.value = state.wind ? 1 : 0; syncUI(); });
+// location dropdown from the style table
+{
+  const sel = document.getElementById('loc');
+  const opts = [['', 'No map spot']];
+  for (const r of TABLE.rows) { if (r.location) opts.push([r.location, r.location]); if (r.folder) opts.push([r.folder, r.folder + ' (map folder)']); }
+  for (const [v, n] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = n; sel.appendChild(o); }
+  sel.value = state.loc;
+  sel.addEventListener('change', () => { state.loc = sel.value; rebuild(); });
+}
+// keep
+function loadKept() { try { return JSON.parse(localStorage.getItem('norne-fight-kept') || '[]'); } catch (e) { return []; } }
+document.getElementById('b-keep').addEventListener('click', () => {
+  const rec = { theme: plan.theme, style: plan.style, seed: plan.seed, kitVersion: plan.kitVersion, gen: plan.gen, time: plan.time, pieces: plan.pieces };
+  rec.key = planHash(plan);
+  const bytes = JSON.stringify(rec).length;
+  const list = loadKept().filter((k) => k.key !== rec.key); list.push(rec);
+  try { localStorage.setItem('norne-fight-kept', JSON.stringify(list.slice(-12))); } catch (e) {}
+  state.kept = rec.key;
+  document.getElementById('keep-note').textContent = 'Kept #' + rec.seed + ': ' + rec.pieces.length + ' pieces, ' + (bytes / 1024).toFixed(1) + ' KB saved.';
+  syncUI();
+});
+
+// ---- info line, frame rate ----
+let fps = 0, frames = 0, fpsT = performance.now(), lowFor = 0, lowered = 0;
+function info() {
+  if (!plan) return;
+  const r = renderer.info.render;
+  const parts = [KITS[state.theme].title, STYLE_NAMES[plan.style] || plan.style, '#' + plan.seed, plan.time, plan.cams && plan.cams.wide && plan.cams.wide.angle != null ? 'angle ' + (plan.cams.wide.angle > 0 ? '+' : '') + plan.cams.wide.angle + '°' : '', plan.pieces.length + ' pieces',
+    Math.round(r.triangles / 1000) + 'k tris', r.calls + ' draws', 'built in ' + (built ? built.ms : 0) + ' ms', fps && !params.has('shot') ? fps + ' fps' : ''];
+  if (lowered) parts.push(lowered > 1 ? 'lite mode' : 'reduced');
+  document.getElementById('info').textContent = parts.filter(Boolean).join(' · ');
+  window.__fight = { plan, hash: planHash(plan), tris: r.triangles, calls: r.calls, fps, buildMs: built ? built.ms : 0, genMs: plan.ms, phone };
+}
+
+// ---- loop ----
+const clock = new THREE.Clock();
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  viewOffset();
+}
+let lastW = 0, lastH = 0;
+function tick() {
+  requestAnimationFrame(tick);
+  let dt = Math.min(clock.getDelta(), 0.1);
+  if (typeof window.__dt === 'number') dt = window.__dt;          // fixed steps for screenshots
+  const fdt = dt * (state.slow ? 0.3 : 1);
+  if (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; resize(); wideCache = null; if (plan && !state.play) goCam(state.cam, true); }
+  U.uTime.value = typeof window.__time === 'number' ? window.__time : U.uTime.value + dt;
+  if (camAnim) {
+    camAnim.k = Math.min(1, camAnim.k + dt / 0.8); const s = camAnim.k * camAnim.k * (3 - 2 * camAnim.k);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, s); controls.target.lerpVectors(camAnim.t0, camAnim.t1, s);
+    if (camAnim.k >= 1) camAnim = null;
+  }
+  if (director && state.play && plan) {
+    director.update(fdt);
+    camera.position.copy(director.cam.pos); controls.target.copy(director.cam.tgt); camera.lookAt(director.cam.tgt);
+    if (scene.fog && built) { const extra = Math.max(0, camera.position.distanceTo(tmpV.set(0, 1, 0)) - 13); scene.fog.near = built.L.fogNear + extra; scene.fog.far = built.L.fogFar + extra; }
+  } else controls.update();
+  for (const s of slots) s.F.update(fdt);
+  if (crowd) { crowd.update(fdt); crowdFade(); }
+  placeWord();
+  updateFades(dt);
+  renderer.render(scene, camera);
+  frames++;
+  const now = performance.now();
+  if (now - fpsT > 1000) {
+    fps = Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now;
+    // if the frame rate stays low, lower the resolution, then drop to soft shadows off
+    if (!params.has('shot') && fps < 24) { lowFor++; if (lowFor >= 3 && lowered < 2) { lowered++; lowFor = 0;
+      if (lowered === 1) { pxCap = 1; renderer.setPixelRatio(1); resize(); }
+      else { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } } }
+    else lowFor = 0;
+    info();
+  }
+}
+controls.addEventListener('start', () => { camAnim = null; });
+
+state.tab = THEMES && state.tab;
+rebuild();
+resize();
+goCam(state.cam, true);
+tick();
+FG = await loadAllFighters();
+placeFighters();
+await crowdReady;
+info();
+window.__fightScene = scene;
+window.__ready = true;
+window.__api = { rebuild, goCam, state, camera, controls, scene, get director() { return director; }, get slots() { return slots; }, setPlay, generate: (seed, time) => generate(KITS[state.theme], null, seed, { time }), get plan() { return plan; }, KITS, STYLES, setSeed(s) { state.seed = s; rebuild(); goCam(state.cam, true); } };
+</script>
+</body>
+</html>

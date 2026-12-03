@@ -1,0 +1,873 @@
+{
+ "id": "forest",
+ "title": "Wilderness",
+ "version": 2,
+ "notes": "First kit. Every piece is built by us in code (js/pieces-forest.js), no downloads. r = footprint radius (spacing check), h = height, crown/crownY = leaf box for camera blockers. Version 2 (2026-12-03): restyled toward Jake's reference art (Pinelands, Whitewoods, Willow cave): golden light, sun shafts, glow halos, distant mountains, and new pieces (tall pine, aspen, willow, mossy boulder, cave mouth, brook, lupins, red shrub). The three looks are styles in styles/wild-*.json.",
+ "times": [
+  "day",
+  "day",
+  "day",
+  "dusk",
+  "night"
+ ],
+ "mixes": [
+  {
+   "name": "mixed wood",
+   "weight": 3
+  },
+  {
+   "name": "leafy grove",
+   "weight": 2,
+   "boost": {
+    "oak": 2.5,
+    "beech": 2,
+    "pine": 0.3
+   }
+  },
+  {
+   "name": "pinewood",
+   "weight": 2,
+   "boost": {
+    "pine": 4,
+    "oak": 0.3,
+    "beech": 0.4,
+    "bush": 0.5,
+    "fern": 1.8
+   }
+  },
+  {
+   "name": "old forest",
+   "weight": 1,
+   "boost": {
+    "beech": 3,
+    "deadtree": 3,
+    "roots": 3,
+    "boulder": 2,
+    "fallentree": 2
+   },
+   "spacing": 0.85,
+   "gaps": 0.4
+  },
+  {
+   "name": "thin woods",
+   "weight": 1,
+   "spacing": 1.35,
+   "gaps": 1.8,
+   "counts": {
+    "mid-props": 1.3,
+    "near-props": 1.2
+   }
+  }
+ ],
+ "palette": {
+  "bark": "#6e5844",
+  "barkDark": "#4a3a2c",
+  "pineBark": "#5e4636",
+  "beechBark": "#8d8a80",
+  "deadBark": "#7a6c5c",
+  "leaf": [
+   "#5d8a3a",
+   "#6f9a42",
+   "#4f7a34"
+  ],
+  "pine": [
+   "#3f6a3e",
+   "#355e3a"
+  ],
+  "leafLight": "#a4c46a",
+  "grass": [
+   "#6f9447",
+   "#7da150",
+   "#5f8a3f"
+  ],
+  "grassDry": "#a3a05a",
+  "dirt": "#8a7052",
+  "litter": "#9a6e3e",
+  "rock": "#8f8c84",
+  "rockDark": "#6c6a64",
+  "moss": "#5f7f37",
+  "mushCap": "#b8432f",
+  "mushStem": "#e8dcc4",
+  "glow": "#6fe6ff",
+  "flower": [
+   "#f2e6a0",
+   "#e7a3c0",
+   "#d9e4f5"
+  ],
+  "berry": "#b3263a",
+  "stone": "#a29d90",
+  "candle": "#ffd38a",
+  "far": [
+   "#4a6a48",
+   "#3f5c44"
+  ],
+  "redBark": "#7a4a33",
+  "willow": "#9fb33e",
+  "willowTip": "#d9e07a",
+  "lupine": [
+   "#8a5cc4",
+   "#a77bd8",
+   "#6f4fb0"
+  ],
+  "shrub": [
+   "#b4442a",
+   "#c9622c",
+   "#a8382a"
+  ],
+  "water": "#86a3ab",
+  "foam": "#eef4f2"
+ },
+ "light": {
+  "day": {
+   "sun": "#ffe3b3",
+   "sunI": 3.3,
+   "elev": 38,
+   "az": -38,
+   "hemiSky": "#cfe2ee",
+   "hemiGround": "#55663a",
+   "hemiI": 0.72,
+   "skyTop": "#86b4dc",
+   "skyHorizon": "#e2ebe0",
+   "fog": "#cbd8c9",
+   "fogNear": 22,
+   "fogFar": 70,
+   "dapple": 0.55,
+   "env": 0.55,
+   "glow": 0,
+   "exposure": 1.0,
+   "shafts": 0.7
+  },
+  "dusk": {
+   "sun": "#ffad73",
+   "sunI": 2.1,
+   "elev": 13,
+   "az": -72,
+   "hemiSky": "#8a8fb8",
+   "hemiGround": "#4a3c34",
+   "hemiI": 0.7,
+   "skyTop": "#45557f",
+   "skyHorizon": "#f2a36e",
+   "fog": "#b48f7e",
+   "fogNear": 18,
+   "fogFar": 60,
+   "dapple": 0.4,
+   "env": 0.45,
+   "glow": 0.35,
+   "exposure": 1.0,
+   "shafts": 0.9
+  },
+  "night": {
+   "sun": "#a8bfff",
+   "sunI": 1.6,
+   "elev": 44,
+   "az": 28,
+   "hemiSky": "#4d6496",
+   "hemiGround": "#1a2420",
+   "hemiI": 0.95,
+   "skyTop": "#081022",
+   "skyHorizon": "#22305a",
+   "fog": "#16213a",
+   "fogNear": 14,
+   "fogFar": 50,
+   "dapple": 0.3,
+   "env": 0.35,
+   "glow": 1,
+   "exposure": 1.3,
+   "fireflies": 80
+  }
+ },
+ "shell": {
+  "ground": "forest",
+  "far": {
+   "count": 120,
+   "r0": 13,
+   "r1": 34
+  },
+  "cover": {
+   "grass": 900,
+   "grassPhone": 450
+  },
+  "canopy": 7
+ },
+ "slots": [
+  {
+   "name": "tree-ring",
+   "kind": "ring",
+   "tag": "tree",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "band": [
+    1.6,
+    3.4
+   ],
+   "spacing": [
+    2.3,
+    3.8
+   ],
+   "gap": 0.22
+  },
+  {
+   "name": "tree-depth",
+   "kind": "ring",
+   "tag": "tree",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "band": [
+    4.6,
+    7.8
+   ],
+   "spacing": [
+    2.2,
+    3.6
+   ],
+   "gap": 0.1
+  },
+  {
+   "name": "feature",
+   "kind": "scatter",
+   "tag": "feature",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "count": [
+    1,
+    1
+   ],
+   "band": [
+    1.8,
+    5.5
+   ],
+   "face": "in",
+   "jitter": 25
+  },
+  {
+   "name": "mid-props",
+   "kind": "scatter",
+   "tag": "mid",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "count": [
+    6,
+    10
+   ],
+   "band": [
+    1.5,
+    7
+   ]
+  },
+  {
+   "name": "near-props",
+   "kind": "scatter",
+   "tag": "near",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "count": [
+    6,
+    10
+   ],
+   "band": [
+    0.25,
+    1.6
+   ]
+  },
+  {
+   "name": "front-low",
+   "kind": "scatter",
+   "tag": "low",
+   "sides": [
+    "front",
+    "left",
+    "right"
+   ],
+   "count": [
+    3,
+    6
+   ],
+   "band": [
+    0.3,
+    3.5
+   ]
+  },
+  {
+   "name": "clutter",
+   "kind": "scatter",
+   "tag": "clutter",
+   "sides": [
+    "back",
+    "left",
+    "right",
+    "front"
+   ],
+   "count": [
+    26,
+    40
+   ],
+   "band": [
+    0.15,
+    5.5
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "id": "oak",
+   "model": "oak",
+   "title": "Oak",
+   "tags": [
+    "tree",
+    "fadeable"
+   ],
+   "rarity": "common",
+   "cap": 12,
+   "r": 0.45,
+   "h": 8.0,
+   "crown": 2.7,
+   "crownY": 3.0,
+   "variants": 3,
+   "scale": [
+    0.85,
+    1.15
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "pine",
+   "model": "pine",
+   "title": "Pine",
+   "tags": [
+    "tree",
+    "fadeable"
+   ],
+   "rarity": "common",
+   "cap": 10,
+   "r": 0.35,
+   "h": 9.5,
+   "crown": 2.1,
+   "crownY": 1.4,
+   "variants": 3,
+   "scale": [
+    0.85,
+    1.2
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "beech",
+   "model": "beech",
+   "title": "Tall beech",
+   "tags": [
+    "tree",
+    "fadeable"
+   ],
+   "rarity": "uncommon",
+   "cap": 4,
+   "r": 0.4,
+   "h": 10.5,
+   "crown": 2.6,
+   "crownY": 5.0,
+   "variants": 2,
+   "scale": [
+    0.9,
+    1.1
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "deadtree",
+   "model": "deadtree",
+   "title": "Dead tree",
+   "tags": [
+    "tree",
+    "fadeable"
+   ],
+   "rarity": "uncommon",
+   "cap": 1,
+   "r": 0.35,
+   "h": 6.5,
+   "crown": 2.2,
+   "crownY": 2.0,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "sapling",
+   "model": "sapling",
+   "title": "Sapling",
+   "tags": [
+    "tree",
+    "mid"
+   ],
+   "rarity": "common",
+   "cap": 5,
+   "r": 0.25,
+   "h": 2.8,
+   "crown": 0.9,
+   "crownY": 1.2,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "gianttree",
+   "model": "gianttree",
+   "title": "Giant tree",
+   "tags": [
+    "feature",
+    "fadeable"
+   ],
+   "rarity": "rare",
+   "cap": 1,
+   "r": 1.7,
+   "h": 15,
+   "crown": 6,
+   "crownY": 5,
+   "variants": 1,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "shrine",
+   "model": "shrine",
+   "title": "Ruined shrine",
+   "tags": [
+    "feature"
+   ],
+   "rarity": "rare",
+   "cap": 1,
+   "r": 1.7,
+   "h": 3.4,
+   "variants": 1,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "light": {
+    "color": "#ffb85c",
+    "intensity": 6,
+    "distance": 7,
+    "y": 0.9,
+    "night": true,
+    "dusk": true
+   },
+   "source": "built by us"
+  },
+  {
+   "id": "standing",
+   "model": "standing",
+   "title": "Standing stone",
+   "tags": [
+    "feature"
+   ],
+   "rarity": "rare",
+   "cap": 1,
+   "r": 0.9,
+   "h": 3.6,
+   "variants": 1,
+   "light": {
+    "color": "#7fe8ff",
+    "intensity": 5,
+    "distance": 6,
+    "y": 1.6,
+    "night": true
+   },
+   "source": "built by us"
+  },
+  {
+   "id": "outcrop",
+   "model": "outcrop",
+   "title": "Rock outcrop",
+   "tags": [
+    "feature",
+    "mid"
+   ],
+   "rarity": "common",
+   "cap": 2,
+   "r": 1.5,
+   "h": 2.2,
+   "variants": 3,
+   "source": "built by us"
+  },
+  {
+   "id": "fallentree",
+   "model": "fallentree",
+   "title": "Fallen tree",
+   "tags": [
+    "feature"
+   ],
+   "rarity": "uncommon",
+   "cap": 1,
+   "r": 2.4,
+   "h": 1.6,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "bush",
+   "model": "bush",
+   "title": "Bush",
+   "tags": [
+    "mid",
+    "near"
+   ],
+   "rarity": "common",
+   "cap": 10,
+   "r": 0.75,
+   "h": 1.15,
+   "variants": 3,
+   "scale": [
+    0.8,
+    1.25
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "berrybush",
+   "model": "berrybush",
+   "title": "Berry bush",
+   "tags": [
+    "mid",
+    "near"
+   ],
+   "rarity": "uncommon",
+   "cap": 3,
+   "r": 0.7,
+   "h": 1.05,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "fern",
+   "model": "fern",
+   "title": "Ferns",
+   "tags": [
+    "mid",
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 12,
+   "r": 0.6,
+   "h": 0.8,
+   "variants": 2,
+   "scale": [
+    0.8,
+    1.3
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "tallgrass",
+   "model": "tallgrass",
+   "title": "Tall grass",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 10,
+   "r": 0.4,
+   "h": 0.7,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "rocks",
+   "model": "rocks",
+   "title": "Rocks",
+   "tags": [
+    "mid",
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 8,
+   "r": 0.6,
+   "h": 0.55,
+   "variants": 3,
+   "source": "built by us"
+  },
+  {
+   "id": "boulder",
+   "model": "boulder",
+   "title": "Mossy boulder",
+   "tags": [
+    "mid",
+    "feature"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 1.0,
+   "h": 1.5,
+   "variants": 2,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "log",
+   "model": "log",
+   "title": "Fallen log",
+   "tags": [
+    "mid",
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 1.35,
+   "h": 0.6,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "hollowlog",
+   "model": "hollowlog",
+   "title": "Hollow log",
+   "tags": [
+    "mid",
+    "near"
+   ],
+   "rarity": "uncommon",
+   "cap": 1,
+   "r": 1.45,
+   "h": 0.85,
+   "variants": 1,
+   "source": "built by us"
+  },
+  {
+   "id": "stump",
+   "model": "stump",
+   "title": "Stump",
+   "tags": [
+    "mid",
+    "near",
+    "low"
+   ],
+   "rarity": "uncommon",
+   "cap": 3,
+   "r": 0.55,
+   "h": 0.65,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "roots",
+   "model": "roots",
+   "title": "Thick roots",
+   "tags": [
+    "mid",
+    "near"
+   ],
+   "rarity": "uncommon",
+   "cap": 2,
+   "r": 0.9,
+   "h": 0.55,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "mushrooms",
+   "model": "mushrooms",
+   "title": "Mushrooms",
+   "tags": [
+    "near",
+    "low",
+    "mid"
+   ],
+   "rarity": "uncommon",
+   "cap": 4,
+   "r": 0.35,
+   "h": 0.35,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "glowshrooms",
+   "model": "glowshrooms",
+   "title": "Glow caps",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "uncommon",
+   "cap": 2,
+   "r": 0.35,
+   "h": 0.3,
+   "variants": 1,
+   "source": "built by us"
+  },
+  {
+   "id": "flowers",
+   "model": "flowers",
+   "title": "Wildflowers",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 6,
+   "r": 0.45,
+   "h": 0.35,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "pebbles",
+   "model": "pebbles",
+   "title": "Pebbles",
+   "tags": [
+    "clutter"
+   ],
+   "rarity": "common",
+   "clutter": true,
+   "r": 0.25,
+   "h": 0.1,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "twigs",
+   "model": "twigs",
+   "title": "Twigs",
+   "tags": [
+    "clutter"
+   ],
+   "rarity": "common",
+   "clutter": true,
+   "r": 0.35,
+   "h": 0.06,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "leafpile",
+   "model": "leafpile",
+   "title": "Leaf drift",
+   "tags": [
+    "clutter"
+   ],
+   "rarity": "common",
+   "clutter": true,
+   "r": 0.45,
+   "h": 0.08,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "tinyshroom",
+   "model": "tinyshroom",
+   "title": "Toadstool",
+   "tags": [
+    "clutter"
+   ],
+   "rarity": "uncommon",
+   "clutter": true,
+   "r": 0.15,
+   "h": 0.16,
+   "variants": 1,
+   "source": "built by us"
+  },
+  {
+   "id": "clover",
+   "model": "clover",
+   "title": "Clover tuft",
+   "tags": [
+    "clutter"
+   ],
+   "rarity": "common",
+   "clutter": true,
+   "r": 0.25,
+   "h": 0.12,
+   "variants": 1,
+   "source": "built by us"
+  },
+  {
+   "id": "mossboulder",
+   "model": "mossboulder",
+   "title": "Moss-capped boulder",
+   "tags": [
+    "mid",
+    "feature",
+    "near"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 1.2,
+   "h": 1.8,
+   "variants": 3,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "source": "built by us (Jake's Pinelands / Willow cave refs)"
+  },
+  {
+   "id": "lupine",
+   "model": "lupine",
+   "title": "Lupins",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "uncommon",
+   "cap": 5,
+   "r": 0.4,
+   "h": 0.7,
+   "variants": 2,
+   "source": "built by us (Willow cave ref)"
+  },
+  {
+   "id": "brook",
+   "model": "brook",
+   "title": "Brook",
+   "tags": [
+    "feature"
+   ],
+   "rarity": "rare",
+   "cap": 1,
+   "r": 1.6,
+   "h": 0.4,
+   "variants": 2,
+   "source": "built by us (Pinelands ref)"
+  },
+  {
+   "id": "willow",
+   "model": "willow",
+   "title": "Weeping willow",
+   "tags": [
+    "feature",
+    "fadeable"
+   ],
+   "rarity": "rare",
+   "cap": 1,
+   "r": 0.7,
+   "h": 8.5,
+   "crown": 3.6,
+   "crownY": 2.0,
+   "variants": 2,
+   "scale": [
+    0.9,
+    1.1
+   ],
+   "source": "built by us (Willow cave ref)"
+  }
+ ]
+}

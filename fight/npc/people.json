@@ -1,0 +1,825 @@
+{
+ "notes": "Crowd people made by npc/make-people.mjs (seeded). Bake: node tools/bake-anim.js all npc/people.json",
+ "people": [
+  {
+   "id": "p01",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=sunny&hair=shaggy&brow=4&skin=2&eye=1&outfit=traveller&weight=-0.49&muscle=0.49&height=67",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p02",
+   "title": "human female",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=female&lod&face=fc-inquisitor&female_hair=bun-updo&brow=0&skin=4&eye=3&outfit=farmer&weight=-0.07&muscle=0.15&height=71&mood=Happy",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p03",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=sunny&hair=shaggy&brow=3&skin=3&eye=0&outfit=rogue&weight=0.67&muscle=0.11&height=67&mood=Happy",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p04",
+   "title": "dwarf male",
+   "race": "dwarf",
+   "weapon": "mug",
+   "query": "body=male&lod&race=dwarf&face=hero&hair=undercut&beard=trimmed&brow=2&skin=7&eye=1&outfit=farmer&weight=0.36&muscle=-0.01&height=56&mood=Sad",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p05",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=sunny&hair=warrior-tail&beard=trimmed&brow=2&skin=6&eye=3&outfit=traveller&weight=-0.17&muscle=-0.39&height=68&mood=Cocky",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p06",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=noble&hair=warrior-tail&beard=stubble&brow=4&skin=3&eye=2&outfit=mage&weight=0.86&muscle=-0.55&height=64&mood=Sad",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p07",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=hawk-noble&hair=short-crop&beard=goatee&brow=4&skin=1&eye=2&outfit=mage&weight=0.13&muscle=-0.18&height=68&mood=Cocky",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p08",
+   "title": "goblin female",
+   "race": "goblin",
+   "weapon": "mug",
+   "query": "body=female&lod&race=goblin&face=fc-rose&female_hair=braid-long&brow=1&eye=1&outfit=rogue&weight=-0.41&muscle=0.06&height=45&mood=Happy",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p09",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=stern-veteran&hair=shaggy&beard=van-dyke&brow=2&skin=4&eye=4&outfit=farmer&weight=-0.69&muscle=0.20&height=66",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p10",
+   "title": "dwarf female",
+   "race": "dwarf",
+   "weapon": "mug",
+   "query": "body=female&lod&race=dwarf&face=fc-inquisitor&female_hair=braid-long&brow=0&skin=1&eye=1&outfit=fancy&weight=0.54&muscle=0.50&height=51&mood=Cocky",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p11",
+   "title": "human female",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=female&lod&face=fc-warden&female_hair=ponytail-high&brow=2&skin=7&eye=1&outfit=rogue&weight=-0.25&muscle=0.31&height=67&mood=Sly",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p12",
+   "title": "human female",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=female&lod&face=fc-veteran&female_hair=long-straight&brow=3&skin=1&eye=2&outfit=mage&weight=1.00&muscle=-0.04&height=69&mood=Happy",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p13",
+   "title": "fishfolk male",
+   "race": "fishfolk",
+   "weapon": "mug",
+   "query": "body=male&lod&race=fishfolk&face=sunny&eye=0&outfit=rogue&weight=0.01&muscle=0.73&height=67&mood=Happy",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p14",
+   "title": "satyr female",
+   "race": "satyr",
+   "weapon": "mug",
+   "query": "body=female&lod&race=satyr&face=fc-veteran&female_hair=ponytail-high&brow=0&eye=0&outfit=farmer&weight=-0.16&muscle=0.67&height=66&mood=Happy",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p15",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=hawk-noble&hair=long-curly&beard=full&brow=4&skin=6&eye=0&outfit=rogue&weight=0.23&muscle=-0.31&height=67",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p16",
+   "title": "dwarf male",
+   "race": "dwarf",
+   "weapon": "mug",
+   "query": "body=male&lod&race=dwarf&face=lad&hair=undercut&beard=stubble&brow=1&skin=5&eye=0&outfit=fancy&weight=0.36&muscle=-0.02&height=55",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p17",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=stern-veteran&hair=buzz-cut&brow=4&skin=4&eye=3&outfit=rogue&weight=-0.42&muscle=-0.23&height=67&mood=Sad",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p18",
+   "title": "human female",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=female&lod&face=fc-bright&female_hair=ponytail-high&brow=1&skin=7&eye=2&outfit=traveller&weight=0.29&muscle=0.63&height=74&mood=Sad",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p19",
+   "title": "human male",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=male&lod&face=noble&hair=none&beard=stubble&brow=1&skin=3&eye=2&outfit=traveller&weight=-0.67&muscle=0.38&height=62",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  },
+  {
+   "id": "p20",
+   "title": "human female",
+   "race": "human",
+   "weapon": "mug",
+   "query": "body=female&lod&face=fc-matron&female_hair=wavy-shoulder&brow=3&skin=4&eye=0&outfit=traveller&weight=0.21&muscle=0.18&height=73",
+   "clips": [
+    {
+     "name": "idle",
+     "fps": 8
+    },
+    {
+     "name": "cheer",
+     "fps": 12
+    },
+    {
+     "name": "sitsip",
+     "fps": 8
+    },
+    {
+     "name": "sit",
+     "fps": 6
+    },
+    {
+     "name": "walk",
+     "fps": 20
+    },
+    {
+     "name": "walkl",
+     "fps": 20
+    },
+    {
+     "name": "walkr",
+     "fps": 20
+    },
+    {
+     "name": "watch",
+     "fps": 6
+    }
+   ]
+  }
+ ]
+}
