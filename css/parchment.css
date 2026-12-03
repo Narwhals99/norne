@@ -24,7 +24,7 @@
   --scrim:rgba(8,5,2,.64);
   --shadow-1:0 1px 0 rgba(255,230,190,.05) inset, 0 10px 30px -12px rgba(0,0,0,.7);
   --shadow-2:0 24px 60px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(236,210,160,.16);
-  --tex:url("../../art/ui/vellum-night.jpg");
+  --tex:url("../art/ui/vellum-night.jpg");
   --sky-art:radial-gradient(60% 45% at 50% -6%, rgba(255,184,96,.17), transparent 65%),
             radial-gradient(130% 95% at 50% 45%, transparent 55%, rgba(0,0,0,.55)),
             var(--tex) 0 0/640px auto, var(--sky-0);
@@ -70,7 +70,7 @@
   --scrim:rgba(50,30,8,.36);
   --shadow-1:0 1px 0 rgba(255,250,235,.7) inset, 0 10px 26px -14px rgba(80,50,15,.5);
   --shadow-2:0 24px 60px -24px rgba(70,40,10,.55), 0 0 0 1px rgba(78,48,20,.2);
-  --tex:url("../../art/ui/parchment.jpg");
+  --tex:url("../art/ui/parchment.jpg");
   --sky-art:radial-gradient(70% 50% at 50% -10%, rgba(255,246,214,.5), transparent 65%),
             radial-gradient(130% 95% at 50% 45%, transparent 52%, rgba(112,62,16,.38)),
             var(--tex) 0 0/640px auto, var(--sky-1);
@@ -150,7 +150,7 @@
     linear-gradient(rgba(255,250,232,.55),rgba(250,240,214,.55)),var(--tex) 0 0/420px auto,var(--card-paper);
   box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 0 0 1px rgba(90,55,20,.18),0 6px 12px -8px rgba(0,0,0,.65)}
 .app:where([data-style="parchment"])[data-theme="day"] .icard{background:repeating-linear-gradient(180deg,transparent 0 15px,var(--card-line) 15px 16px) 0 18px/100% calc(100% - 18px) no-repeat,
-    linear-gradient(rgba(255,252,240,.7),rgba(255,250,236,.7)),url("../../art/ui/parchment.jpg") 0 0/420px auto,var(--card-paper)}
+    linear-gradient(rgba(255,252,240,.7),rgba(255,250,236,.7)),url("../art/ui/parchment.jpg") 0 0/420px auto,var(--card-paper)}
 .app:where([data-style="parchment"]) .icard .k{font-family:'Alegreya SC','Alegreya',serif;letter-spacing:.12em;text-transform:lowercase;font-size:10px;color:#8b5a2b}
 .app:where([data-style="parchment"]) .icard .fi i,.app:where([data-style="parchment"]) .icard .fib i{border-radius:48% 52% 45% 55% / 55% 45% 53% 47%;background:radial-gradient(circle at 35% 30%,var(--wax-hi),var(--wax) 55%,var(--wax-lo));
   box-shadow:0 1px 2px rgba(40,0,0,.6),inset 0 0 0 2px rgba(90,10,8,.35)}
@@ -174,7 +174,7 @@
 .app:where([data-style="parchment"]) .mark{color:var(--ink)}
 .app:where([data-style="parchment"]) .mark svg,.app:where([data-style="parchment"]) .gmark svg{visibility:hidden}
 .app:where([data-style="parchment"]) .mark{position:relative}
-.app:where([data-style="parchment"]) .mark::before{content:"";position:absolute;left:var(--mk-x,0px);top:50%;width:34px;height:34px;margin-top:-17px;background:url("../../art/ui/seal.svg") center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));pointer-events:none}
+.app:where([data-style="parchment"]) .mark::before{content:"";position:absolute;left:var(--mk-x,0px);top:50%;width:34px;height:34px;margin-top:-17px;background:url("../art/ui/seal.svg") center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));pointer-events:none}
 .app:where([data-style="parchment"]) .nav .mark{--mk-x:6px}
 .app:where([data-style="parchment"]) .mark b{font-family:var(--f-mark);font-weight:400;letter-spacing:.08em;color:var(--ink);text-shadow:none}
 .app:where([data-style="parchment"])[data-theme="night"] .mark b{color:var(--gold-tx);text-shadow:0 0 14px rgba(224,178,99,.18)}
@@ -213,10 +213,10 @@
 .app:where([data-style="parchment"]) .m .bub .rpd{font-family:var(--f-body);font-size:1.04em}
 .app:where([data-style="parchment"]) .m .bub .rpd em{font-size:1em}
 .app:where([data-style="parchment"]) .m.mine .bub,.app:where([data-style="parchment"]) .m.mine.cont .bub{border-radius:10px 3px 3px 10px;color:#2a1c0f;
-  background:linear-gradient(rgba(250,240,214,.6),rgba(240,226,192,.6)),url("../../art/ui/parchment.jpg") 0 0/420px auto,#efe0bb;
+  background:linear-gradient(rgba(250,240,214,.6),rgba(240,226,192,.6)),url("../art/ui/parchment.jpg") 0 0/420px auto,#efe0bb;
   box-shadow:inset -3px 0 0 var(--wax),0 0 0 1px rgba(255,230,180,.25),0 6px 14px -8px rgba(0,0,0,.8)}
 .app:where([data-style="parchment"])[data-theme="day"] .m.mine .bub,.app:where([data-style="parchment"])[data-theme="day"] .m.mine.cont .bub{color:#fbefd8;
-  background:linear-gradient(rgba(84,52,24,.86),rgba(64,38,16,.9)),url("../../art/ui/parchment.jpg") 0 0/420px auto,#4a2e14;
+  background:linear-gradient(rgba(84,52,24,.86),rgba(64,38,16,.9)),url("../art/ui/parchment.jpg") 0 0/420px auto,#4a2e14;
   box-shadow:inset -3px 0 0 var(--wax),0 0 0 1px rgba(40,20,5,.35),0 6px 14px -8px rgba(60,30,5,.7)}
 .app:where([data-style="parchment"]) .m.mine .bub em{color:#5c4128}
 .app:where([data-style="parchment"]) .m.mine .bub .rpd{color:#5c4128}
@@ -452,9 +452,9 @@
 .app:where([data-style="parchment"]) .wfig{border-radius:4px}
 .app:where([data-style="parchment"]) .wfig img{filter:sepia(.2)}
 .app:where([data-style="parchment"]) .secret{border-radius:6px;background:repeating-linear-gradient(135deg,transparent 0 12px,var(--accent-soft) 12px 13px),var(--paper-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
-.app:where([data-style="parchment"]) .secret .seal{width:40px;height:40px;left:10px;top:9px;background:url("../../art/ui/seal.svg") center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.app:where([data-style="parchment"]) .secret .seal{width:40px;height:40px;left:10px;top:9px;background:url("../art/ui/seal.svg") center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .app:where([data-style="parchment"]) .secret .seal svg{visibility:hidden}
-.app:where([data-style="parchment"]) .paper{border-radius:2px;background:linear-gradient(rgba(250,242,222,.5),rgba(240,228,198,.5)),url("../../art/ui/parchment.jpg") 0 0/520px auto,#ece0c0;
+.app:where([data-style="parchment"]) .paper{border-radius:2px;background:linear-gradient(rgba(250,242,222,.5),rgba(240,228,198,.5)),url("../art/ui/parchment.jpg") 0 0/520px auto,#ece0c0;
   box-shadow:inset 0 0 50px rgba(120,70,20,.28),0 30px 60px -30px rgba(0,0,0,.9),0 0 0 1px rgba(60,35,10,.25)}
 /* the paper is always light, so its story and notice headlines keep the dark day ink at night too (the article gold was unreadable on it) */
 .app:where([data-style="parchment"]) .article .paper h3{color:#9b2320}
@@ -474,7 +474,7 @@
 /* ---------- sign-in gate ---------- */
 .app:where([data-style="parchment"]) .gcard{border-radius:6px;background:var(--page-bg);box-shadow:inset 0 0 0 1px var(--line-3),0 40px 80px -40px rgba(0,0,0,.9);outline:1px solid var(--line-2);outline-offset:-7px}
 .app:where([data-style="parchment"]) .gmark{position:relative}
-.app:where([data-style="parchment"]) .gmark::before{content:"";position:absolute;inset:-8px;pointer-events:none;background:url("../../art/ui/seal.svg") center/contain no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+.app:where([data-style="parchment"]) .gmark::before{content:"";position:absolute;inset:-8px;pointer-events:none;background:url("../art/ui/seal.svg") center/contain no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
 .app:where([data-style="parchment"]) .gcard h1{font-family:var(--f-mark);font-weight:400;letter-spacing:.08em;color:var(--ink);text-shadow:none}
 .app:where([data-style="parchment"])[data-theme="night"] .gcard h1{color:var(--gold-tx)}
 
@@ -528,7 +528,7 @@
 .app:where([data-style="parchment"])[data-theme="day"] .scene .ctl .btn{background:linear-gradient(rgba(250,243,226,.9),rgba(250,243,226,.9)) padding-box,linear-gradient(180deg,var(--line-3),var(--line)) border-box;color:var(--ink)}
 /* aspect cards are always light paper, also by candlelight */
 .app:where([data-style="parchment"]) .icard{background:repeating-linear-gradient(180deg,transparent 0 15px,var(--card-line) 15px 16px) 0 18px/100% calc(100% - 18px) no-repeat,
-    linear-gradient(rgba(255,250,232,.5),rgba(250,240,214,.5)),url("../../art/ui/parchment.jpg") 0 0/420px auto,var(--card-paper)}
+    linear-gradient(rgba(255,250,232,.5),rgba(250,240,214,.5)),url("../art/ui/parchment.jpg") 0 0/420px auto,var(--card-paper)}
 .app:where([data-style="parchment"]) .icard.add{background:transparent}
 /* the fight log's little dice need an edge on paper */
 .app:where([data-style="parchment"]) .ff .ffd i{box-shadow:inset 0 0 0 1px rgba(90,55,20,.35)}
