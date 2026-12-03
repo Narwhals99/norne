@@ -681,7 +681,7 @@ function bind(v){
     const t = e.touches[0]; bh = {x:t.clientX, y:t.clientY, tm:setTimeout(() => { bh = null; bigShow(im); try { navigator.vibrate?.(8); } catch(err) {} }, 380)}; }, {passive:true});
   root.addEventListener('touchmove', e => { if (!bh) return; const t = e.touches[0]; if (Math.hypot(t.clientX - bh.x, t.clientY - bh.y) > 8) { clearTimeout(bh.tm); bh = null; } }, {passive:true});
   root.addEventListener('touchend', () => { if (bh) { clearTimeout(bh.tm); bh = null; } }, {passive:true});
-  root.addEventListener('contextmenu', e => { if (e.target.closest?.(BIGP) && TOUCH.matches) e.preventDefault(); });
+  root.addEventListener('contextmenu', e => { if ((e.target.closest?.(BIGP) || e.target.closest?.(PEEK) || e.target.closest?.('.avpeek')) && TOUCH.matches) e.preventDefault(); });
   root.addEventListener('click', e => { if (TOUCH.matches || Date.now() - pkTouch < 700) return; const im = e.target.closest?.(BIGP); if (im && !e.target.closest('a,button')) bigShow(im); });
   addEventListener('keydown', e => { if (e.key === 'Escape') bigHide(); });
   /* a carousel's dots and count follow its scrolling (and render() puts them back after a redraw, see carSync) */
@@ -1147,6 +1147,7 @@ function input(v, el, ev){
     case 'itd': { const d = v.ui.itd; if (!d) return; d[k] = N.ITEM_RATE.some(([x]) => x === k) ? +val || 0 : val;
       if (k === 'name') { const b = v.root.querySelector('[data-a="itSave"]'); if (b) b.disabled = !val.trim(); } return; }
     case 'itdPv': { const p = (v.ui.itd?.pv || []).find(x => x.id === k); if (p) p.text = val; return; }
+    case 'itdQ': if (v.ui.itd?.row) v.ui.itd.row.q = val; return;
     case 'itg': { const t = v.ui.itg; if (!t) return;
       if (k === 'q') { const n = val.replace(/[^0-9]/g, '').slice(0, 4); if (n !== val) el.value = n; t.q = Math.max(1, parseInt(n, 10) || 1); return; }
       t.to = val; render(v); return; }
@@ -1239,6 +1240,7 @@ function change(v, el){
   const i = el.dataset.i, val = el.value;
   if (i === 'pnMove') { N.pn.change(v, el, i); return; }
   if (i === 'sa') { N.sa.change(v, el); return; }
+  if (i === 'itdWkSel') { if (v.ui.itd) v.ui.itd.wk = val || null; render(v); return; }
   if (i === 'whC') { const w = isGM(v) && curWheel(v), x = w && w.items.find(y => y.id === el.dataset.k), c = N.wheelCol(val); if (x && c) { x.c = c; v.ui.whCol = null; renderAll(); } return; }
   if (i === 'sasp' && isGM(v)) { const o = conOwner(el.dataset); if (o && o.sasp) { o.sasp = o.sasp.map(x => x.trim()).filter(Boolean); if (!o.sasp.length) delete o.sasp; } N.aspFreeTidy(o); renderAll(); return; }
   if (i === 'conDfN' && isGM(v)) { const o = conOwner(el.dataset), st = o && N.conSt(o, el.dataset.k); if (o && N.CON_DF[st]) { const n = parseInt(String(val).replace(/[−–]/g, '-'), 10); if (!isNaN(n)) N.setConDf(o, el.dataset.k, st, n); } renderAll(); return; }
@@ -1279,6 +1281,7 @@ function change(v, el){
   /* Deceased (Jake, Nov 25): on the NPC sheet itself (saves at once) and in the NPC editor */
   if (i === 'npcDead' && isGM(v)) { const n = G().npcs.find(x => x.id === el.dataset.n); if (n) { if (el.checked) n.dead = true; else delete n.dead; toast(v, el.checked ? `${n.name} marked deceased.` : `${n.name} is no longer marked deceased.`); renderAll(); } }
   if (i === 'ndDead' && v.ui.nd) { v.ui.nd.dead = el.checked; render(v); }
+  if (i === 'ndMinion' && v.ui.nd) { v.ui.nd.minion = el.checked; render(v); }
   if (i === 'memName') { N.renameMember(el.dataset.v, val); toast(v, 'Name saved.'); render(v); }
   if (i === 'sdAspOn') { const a = v.ui.sd.aspects[+el.dataset.n]; if (a) { if (val) a.on = val; else delete a.on; } render(v); }
   if (/^nday(U|W|D|M|RF|RG|CC)$/.test(i) && v.ui.nday) { const d = v.ui.nday, k = i.slice(4);
@@ -1333,7 +1336,7 @@ N.givePurse = (who, k, n) => {
 };
 /* put one of an item in o's inventory (who = {o, pc}): the catalog item of that name, or a new plain one. A player gets a note */
 N.giveItem = (who, name, ch) => {
-  const g = G(), o = who.o, it = (g.items || []).find(x => N.pvKey(x.name) === N.pvKey(name)), label = who.pc ? o.short || o.name : o.name;
+  const g = G(), o = who.o, it = N.catItems().find(x => N.pvKey(x.name) === N.pvKey(name)), label = who.pc ? o.short || o.name : o.name;
   /* a Unique item someone else holds is never moved by a chat line: the GM moves it from the Item catalog, which asks first */
   if (it && it.uniq) { const h = N.uniqHolder(it); if (h && h.o === o) return {txt:`${label} already has ${it.name} (unique)`};
     if (h) return {txt:`${it.name} is unique and ${h.label} has it. Give it from the Item catalog to move it`}; }
@@ -1365,6 +1368,7 @@ const meetNames = text => [...new Set([...text.matchAll(/<<([^<>]+)>>/g)].map(x 
 /* ##Time of day## and --Scene name-- (Jake): the words sit right inside the marks, so "wait -- no --" stays a dash */
 const TOD_RE = /##(?=\S)([^#\n]*\S)##/g, NAME_RE = /--(?=[^\s-])([^\n]*?[^\s-])--/g;
 /* any Narrator mark with ~ right after it: done quietly, not shown in the line (Jake, Nov 27) */
+const END_RE = /--endscene--/;
 const QUIET_RE = /(\[\[(?!(?:pc|npc|wiki):)[^\[\]|\n]+\]\]|\{\{[^{}]+\}\}|\$\$[^$\n]+\$\$|<<[^<>]+>>|\^\^(?=\S)[^\^\n]*\S\^\^|--(?=[^\s-])(?:(?!--)[^\n])*?[^\s-]--|##(?=\S)[^#\n]*\S##)~/g;
 const todFind = w => { const k = String(w || '').toLowerCase().replace(/[^a-z]/g, ''); return k ? N.TODS.find(t => t[0] === k || t[1].toLowerCase().replace(/[^a-z]/g, '') === k) || null : null; };
 const titleCase = w => String(w || '').trim().replace(/\s+/g, ' ').slice(0, 80).replace(/(^|[\s(\-"“'])(\p{L})/gu, (x, a, b) => a + b.toUpperCase());
@@ -1412,6 +1416,8 @@ function send(v, opt = {}){
   else m = {kind:'rp', as:g.P[v.role].name};
   if (!devCommand && v.ui.reply && g.msgs.some(x => x.id === v.ui.reply && x.ch === ch)) m.re = v.ui.reply;
   const narr = gm && m.kind === 'rp' && m.as === 'Narrator';
+  /* Jake, Dec 2: --endscene-- in a Narrator line ends the scene. It reads "The scene has ended." in the line; --endscene--~ ends it silently */
+  if (narr && END_RE.test(text) && !g.scenes[ch]) { toast(v, 'There’s no scene to end in this chat.'); render(v); return; }
   if (narr && !g.scenes[ch] && !opt.again && (/\{\{[^{}]+\}\}|<<[^<>]+>>|\$\$[^$\n]+\$\$/.test(text) || [...text.matchAll(WHERE_RE)].length || [...text.matchAll(TOD_RE)].length || [...text.matchAll(NAME_RE)].length)) { sceneFirst(v, ch, text); return; }
   /* Jake (Nov 27): a Narrator mark ending in ~ ($$Drunk, Sylvaris$$~, --New friends--~) does its job but leaves no words in the
      line. The mark is fenced with \u0002…\u0003 here, every mark below is read as usual, and the fenced bits are cut before
@@ -1434,7 +1440,8 @@ function send(v, opt = {}){
     let gi = 0; text = text.replace(ITEM_RE, (x, w) => { const gx = gifts[gi++]; if (gx && gx.purse) return gx.show; const i = w.lastIndexOf(','); return (i > 0 ? w.slice(0, i) : w).trim().replace(/\s+/g, ' '); });
   }
   /* Jake: ##evening## sets the scene's time of day, --hitting the road-- renames the scene ("Hitting The Road"); the line keeps the words */
-  let tod = null, sname = null;
+  let tod = null, sname = null, endSc = null;
+  if (narr && g.scenes[ch] && END_RE.test(text)) { endSc = {quiet:!text.replace(/\u0002[^\u0003]*\u0003/g, '').includes('--endscene--')}; text = text.replace(/--endscene--/g, 'The scene has ended.'); }
   if (narr && g.scenes[ch] && text.search(TOD_RE) >= 0) { const ws = [...text.matchAll(TOD_RE)].map(x => x[1]), t = todFind(ws[ws.length - 1]);
     if (!t) { toast(v, `“${ws[ws.length - 1].trim()}” isn’t a time of day. Use one of: ${N.TODS.map(x => x[1]).join(', ')}.`); render(v); return; }
     tod = t[0]; text = text.replace(TOD_RE, (x, w) => w.trim()); }
@@ -1482,6 +1489,7 @@ function send(v, opt = {}){
   if (move) sceneMove(v, ch, move);
   if (where) sceneWhere(v, ch, where);
   if (asps.length) { const cards = asps.filter(a => a.card && cardAsp(v, ch, a)); if (asps.length > cards.length) sceneAsp(v, ch, asps.filter(a => !cards.includes(a))); }
+  if (endSc && g.scenes[ch]) endScene(v, ch, endSc.quiet);
   if (meet.length) {
     const added = [];
     for (const name of meet) { const n = g.npcs.find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -3119,7 +3127,22 @@ function act(v, a, el, e){
     return;
   }
   case 'itNew': ui.itd = {id:null, name:'', kind:ui.itK || 'weapon', ic:'', d:'', gm:'', gearAtk:0, gearRng:0, gearAmmo:0, gearDef:0}; ui.sheet = 'itemEd'; break;
-  case 'itEdit': { const it = N.itemById(val); if (!it) break; ui.itd = {ic:'', d:'', gm:'', ...JSON.parse(JSON.stringify(it))}; ui.sheet = 'itemEd'; break; }
+  case 'itEdit': { const it = N.itemById(val); if (!it) break; ui.itd = {ic:'', d:'', gm:'', ...JSON.parse(JSON.stringify(it))}; ui.itd.wkOn = !!ui.itd.wk; ui.sheet = 'itemEd'; break; }
+  /* Jake, Dec 2: Edit on an inventory row opens the catalog's full item sheet for that row. A row from the catalog can change
+     every copy (the catalog item) or only this one (a solo item kept off the catalog); a hand-made row becomes a solo item */
+  case 'invFull': { if (!gm) break; const c = invOwner(d, v), row = c?.inv?.[+d.i]; if (!row) break;
+    const x = N.invX(row), it = N.rowItem(row), k = N.rowKind(row);
+    const base = it ? JSON.parse(JSON.stringify(it)) : {id:null, name:row[0], kind:k, ic:row[3] && row[3] !== 'bag' && row[3] !== N.itemKind(k)[2] ? row[3] : '', d:row[2] || '', gm:'', ...(x.pic ? {pic:x.pic} : {})};
+    ui.itd = {ic:'', d:'', gm:'', ...base, wkOn:!!base.wk, from:it && !it.solo ? it.id : null, scope:it && !it.solo ? 'all' : 'one',
+      row:{c:d.c || null, n:d.n || null, i:+d.i, q:row[1], who:c.short || c.name, back:ui.sheet ? {s:ui.sheet, a:ui.sheetArg} : null}};
+    ui.pop = null; ui.sheet = 'itemEd'; break; }
+  case 'itdScope': if (ui.itd?.row && ui.itd.from) ui.itd.scope = val === 'one' ? 'one' : 'all'; break;
+  case 'itRowBack': { const b = ui.itd?.row?.back; ui.itd = null; ui.sheet = b ? b.s : null; if (b) ui.sheetArg = b.a; break; }
+  case 'itdWk': if (ui.itd) ui.itd.wkOn = !ui.itd.wkOn; break;
+  /* a player taps a Book's locked wiki link on their own card: the GM gets "<name> wants to read <book>" in GM notes (as Lore checks do) */
+  case 'bookAsk': { if (gm || N.seeAs) break; const c = N.charOf(v.role), nm = String(val || '').trim().slice(0, 120); if (!c || !nm || !(c.inv || []).some(r => r[0] === nm)) break;
+    c.lore = [...(c.lore || []), {id:uid('lr'), a:nm, book:1, t:Date.now()}].slice(-20); ui.bookSent = {...(ui.bookSent || {}), [N.pvKey(nm)]:1};
+    toast(v, `Asked ${N.gmName()} to read ${nm}.`); renderAll(); return; }
   case 'itdKind': if (ui.itd) ui.itd.kind = val; break;
   /* notes on the item for some players only (Jake): add one, pick its players, remove it */
   case 'itdPvAdd': if (ui.itd) { if (!ui.itd.pv) ui.itd.pv = []; ui.itd.pv.push({id:uid('pv'), text:'', see:[]}); } break;
@@ -3136,10 +3159,14 @@ function act(v, a, el, e){
   case 'itSave': {
     const d = ui.itd, name = (d?.name || '').trim(); if (!name) break;
     if (!g.items) g.items = [];
-    const dup = g.items.find(x => x.id !== d.id && x.name.toLowerCase() === name.toLowerCase());
+    const rw = d.row, solo = !!rw && d.scope === 'one';
+    const dup = !solo && N.catItems().find(x => x.id !== d.id && x.name.toLowerCase() === name.toLowerCase());
     if (dup) { toast(v, `There is already an item called ${dup.name}.`); break; }
     /* fields this sheet doesn't show (Jake's rule flags from an items file) are kept as they were */
-    const it = {...d, id:d.id || uid('it'), name, kind:N.itemKind(d.kind)[0], ic:d.ic && d.ic !== N.itemKind(d.kind)[2] ? d.ic : '', d:(d.d || '').trim(), gm:(d.gm || '').trim(), cls:(d.cls || '').trim(), disc:(d.disc || '').trim()};
+    const it = {...d, id:solo ? (d.id && N.itemById(d.id)?.solo ? d.id : uid('it')) : d.id || uid('it'), name, kind:N.itemKind(d.kind)[0], ic:d.ic && d.ic !== N.itemKind(d.kind)[2] ? d.ic : '', d:(d.d || '').trim(), gm:(d.gm || '').trim(), cls:(d.cls || '').trim(), disc:(d.disc || '').trim()};
+    for (const k of ['row', 'scope', 'from', 'wkOn']) delete it[k];
+    if (solo) it.solo = 1; else delete it.solo;
+    if (!(it.kind === 'book' && d.wkOn && it.wk && g.wiki.some(e => e.id === it.wk))) delete it.wk;
     for (const k of ['cls', 'disc', 'silver', 'pic', 'phx', 'uniq']) if (!it[k]) delete it[k];
     it.pv = (d.pv || []).map(p => ({id:p.id || uid('pv'), text:String(p.text || '').trim(), see:[...(p.see || [])]})).filter(p => p.text); if (!it.pv.length) delete it.pv;
     for (const [k] of N.ITEM_RATE) if (+d[k] > 0) it[k] = +d[k]; else delete it[k];
@@ -3147,7 +3174,8 @@ function act(v, a, el, e){
     const at = g.items.findIndex(x => x.id === it.id), was = at >= 0 ? g.items[at].name : null; if (at >= 0) g.items[at] = it; else g.items.push(it);
     g.items.sort((a, b) => a.name.localeCompare(b.name));
     /* Jake: the copies already in inventories follow the edit */
-    const synced = at >= 0 ? N.itemSync(it, was) : 0;
+    const synced = at >= 0 && !solo ? N.itemSync(it, was) : 0;
+    if (rw) { itRowSave(v, it, rw, solo); return; }
     ui.itd = null; ui.sheet = 'items'; if (ui.itK && ui.itK !== it.kind) ui.itK = it.kind;
     toast(v, at >= 0 ? `Saved ${name}.${synced ? ` Updated it in ${synced} inventor${synced === 1 ? 'y' : 'ies'}.` : ''}` : `Added ${name} to the catalog.`); renderAll(); return;
   }
@@ -3415,12 +3443,7 @@ function act(v, a, el, e){
     renderAll(); return; }
   /* ending a scene takes its banner down and lets its one-off NPCs and NPC list go (Undo brings them back) */
   case 'sdEnd': { const ch = val || ui.sd?.ch; if (!ch || !g.scenes[ch]) { ui.sheet = null; break; }
-    const undoStress = clearStress(ch);
-    const cast = g.casts[ch], once = g.extras[ch], pk = g.cpics && g.cpics[ch]; delete g.casts[ch]; delete g.extras[ch]; if (pk) delete g.cpics[ch];
-    const title = g.scenes[ch].title, m = push({ch, kind:'scene', by:'gm', scene:null, quiet:true});
-    /* Jake: the log shows where a scene ended, like it shows where one started */
-    const note = push({ch, kind:'sys', by:'gm', text:title ? `Scene ended: ${title}.` : 'Scene ended.', sceneEnd:true, sceneTitle:title || ''}); ui.sheet = null;
-    toast(v, 'Scene ended. Stress boxes cleared.', () => { N.delMsg(note.id); N.delMsg(m.id); if (cast) g.casts[ch] = cast; if (once) g.extras[ch] = once; if (pk) g.cpics[ch] = pk; undoStress(); N.renderAll(); }); renderAll(); return; }
+    ui.sheet = null; endScene(v, ch, false); renderAll(); return; }
   /* fight */
   case 'cbBegin': if (N.metaOnly(val || ui.ch)) { toast(v, `No ${d.k ? d.k + 's' : 'fights'} in ${ (val || ui.ch) === 'table' ? 'Everyone' : N.chName(val || ui.ch, 'gm')}, it’s Meta only. Open a chat that isn’t Meta only to begin one.`); break; } N.cbBegin(val || ui.ch, d.k); close(); ui.tab = 'chat'; ui.ch = N.fightCh(); ui.fightOpen = true; ui.fightPane = 'fight'; ui.cbTool = 'zone'; ui.tokSel = null; renderAll(); return;
   case 'openFight': close(); ui.tab = 'chat'; ui.ch = val || N.fightCh(); focusFight(v); ui.fightOpen = true; ui.fightPane = 'fight'; break;
@@ -3602,7 +3625,7 @@ function act(v, a, el, e){
     const kind = N.itemKind(f.kind)[0], dd = String(f.d || '').trim().slice(0, 300), gn = String(f.gm || '').trim().slice(0, 600), price = Math.min(N.GOLD_MAX, parseInt(f.price, 10) || 0), cls = N.kindClasses(kind).includes(f.cls) ? f.cls : '';
     let x;
     if (f.cat) { if (!g.items) g.items = [];
-      const dup = g.items.find(y => y.name.toLowerCase() === name.toLowerCase()); if (dup) { toast(v, `There is already an item called ${dup.name} in the catalog. Add it from the catalog instead.`); break; }
+      const dup = N.catItems().find(y => y.name.toLowerCase() === name.toLowerCase()); if (dup) { toast(v, `There is already an item called ${dup.name} in the catalog. Add it from the catalog instead.`); break; }
       const it = N.ammoFix({id:uid('it'), name, kind, ic:'', d:dd, ...(gn ? {gm:gn} : {}), ...(cls ? {cls} : {})}); g.items.push(it); x = N.shopItem(it); if (cls && dd) x.d = dd; }
     /* Jake 2026-11-29: GM notes on a store-only item stay on the GM's copy of the store (gm/shops); N.shopOut leaves them out */
     else { const look = {name, kind, d:dd, ...(cls ? {cls} : {})}; x = {k:uid('si'), it:'', name, kind, ic:'', ...(N.itemLook ? {ph:N.itemLook(look)} : {}), d:dd, ...(gn ? {gm:gn} : {}), path:cls, ...(cls ? {cls} : {}), gears:[], price:0, n:1, own:1}; }
@@ -4022,7 +4045,7 @@ N.loreNotes = () => {
   for (const c of Object.values(g.chars || {})) {
     if (!Array.isArray(c.lore) || !c.lore.length) continue;
     for (const r of c.lore) if (r && r.id && !g.msgs.some(m => m.lore === r.id))
-      push({ch:'gm', kind:'meta', by:c.player || 'gm', text:`${c.name || c.short || 'A player'} is requesting a Lore check on ${r.a || 'an entry'}.`, lore:r.id});
+      push({ch:'gm', kind:'meta', by:c.player || 'gm', text:r.book ? `${c.name || c.short || 'A player'} wants to read ${r.a || 'a book'}.` : `${c.name || c.short || 'A player'} is requesting a Lore check on ${r.a || 'an entry'}.`, lore:r.id});
     delete c.lore; any = true;
   }
   if (any) renderAll();
@@ -4083,6 +4106,34 @@ function savePc(v){
   renderAll();
 }
 /* items belong to a player's character (data-c) or an NPC (data-n) */
+/* the full item sheet saved from an inventory row (Jake, Dec 2): write the row from the item, its count, re-rate the card */
+function itRowSave(v, it, rw, solo){
+  const g = G(), ui = v.ui, c = invOwner(rw, v), row = c?.inv?.[rw.i];
+  if (row) {
+    const q = parseInt(rw.q, 10), x = N.invX(row), sl = N.itemSlot(it);
+    if (q > 0) row[1] = q;
+    if (solo || x.it !== it.id) { row[0] = it.name; while (row.length < 3) row.push(''); row[2] = N.invNote(it); row[3] = it.ic || N.itemKind(it.kind)[2];
+      N.invSetX(row, {it:it.id, cl:N.itemClass(it), k:N.itemKind(it.kind)[0], sl:sl || null, pic:it.pic || null, ph:N.itemLook ? N.itemLook(it) : null, wk:N.itemWk(it), w:sl ? 1 : 0,
+        ...(sl ? {} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})}); }
+    if (x.eq || x.eq2) N.applyGear(c);
+    if (c.player) sys(`${N.gmName()} changed ${it.name} in ${c.short}’s inventory.`, 'dm-' + c.player);
+  }
+  /* solo items nobody holds any more are dropped */
+  const held = new Set(N.invOwners().flatMap(o => (o.inv || []).map(r => N.invX(r).it)).filter(Boolean));
+  g.items = g.items.filter(x => !x.solo || held.has(x.id));
+  const b = rw.back; ui.itd = null; ui.sheet = b ? b.s : null; if (b) ui.sheetArg = b.a;
+  toast(v, `Saved ${it.name}${solo ? ` for ${rw.who} only` : ''}.`); renderAll();
+}
+/* end the scene in chat ch: its banner, one-off NPCs, NPC list and stress go (Undo brings them back).
+   quiet (--endscene--~, Jake Dec 2): no "Scene ended" line in the log either */
+function endScene(v, ch, quiet){
+  const g = G(), undoStress = clearStress(ch);
+  const cast = g.casts[ch], once = g.extras[ch], pk = g.cpics && g.cpics[ch]; delete g.casts[ch]; delete g.extras[ch]; if (pk) delete g.cpics[ch];
+  const title = g.scenes[ch].title, m = push({ch, kind:'scene', by:'gm', scene:null, quiet:true});
+  /* Jake: the log shows where a scene ended, like it shows where one started */
+  const note = quiet ? null : push({ch, kind:'sys', by:'gm', text:title ? `Scene ended: ${title}.` : 'Scene ended.', sceneEnd:true, sceneTitle:title || ''});
+  toast(v, 'Scene ended. Stress boxes cleared.', () => { if (note) N.delMsg(note.id); N.delMsg(m.id); if (cast) g.casts[ch] = cast; if (once) g.extras[ch] = once; if (pk) g.cpics[ch] = pk; undoStress(); N.renderAll(); });
+}
 const invOwner = (d, v) => d.nd ? v.ui.nd : d.c ? G().chars[d.c] : G().npcs.find(x => x.id === d.n);
 /* disciplines only for skills still on the card */
 const keepDisc = d => Object.fromEntries(Object.keys(d.skills).map(k => [k, N.discOf(d, k)]).filter(([k, x]) => x.length && (N.DISC[k] || []).length));
@@ -4107,7 +4158,7 @@ function saveNpc(v){
   const base = {name:d.name.trim(), race:d.race.trim(), nat:(d.nat || '').trim(), job:d.job.trim(), hc:'', trouble:'', aspects:d.aspects.map(a => (a||'').trim()).filter(Boolean), type:d.type, portrait:d.portrait || null, age:(d.age || '').trim(),
     skills:{...d.skills}, disc:keepDisc(d), stunts:d.stunts.filter(s => s[0].trim()), magic:d.magic || '', bio:d.bio || '', notes:d.notes || '', refresh:d.refresh, fp:d.fp, gearAtk:+d.gearAtk || 0, gearDef:+d.gearDef || 0, gearRng:+d.gearRng || 0, gearAmmo:+d.gearAmmo || 0,
     inv:(d.inv || []).map(x => [...x]), dir:N.nd.byId(d.dir) ? d.dir : null, side:!!(d.side && d.lead), lead:d.side && d.lead ? d.lead : '', pics:(d.pics || []).filter(p => p && p !== d.portrait).slice(0, 8),
-    al:N.alClean(d.al), dead:!!d.dead};
+    al:N.alClean(d.al), dead:!!d.dead, minion:!!d.minion};
   if (d.copyOf && !old) base.gold = +d.gold || 0;
   let n; const was = old ? old.name : null;
   if (old) {

@@ -1030,7 +1030,21 @@ N.properWord = (w, phrase) => {
 };
 N.itemKind = k => N.ITEMK.find(x => x[0] === k) || N.ITEMK[N.ITEMK.length - 1];
 N.itemById = id => (N.G.items || []).find(x => x.id === id) || null;
-N.itemByName = n => { const k = String(n || '').trim().toLowerCase(); return k ? (N.G.items || []).find(x => x.name.toLowerCase() === k) || null : null; };
+N.itemByName = n => { const k = String(n || '').trim().toLowerCase(); return k ? N.catItems().find(x => x.name.toLowerCase() === k) || null : null; };
+/* the catalog proper. An item the GM changed for one inventory only (Jake, Dec 2: "Only this one" on an inventory row's Edit)
+   is kept with the items as solo:1, so the row keeps its ratings, picture and notes, but it never shows in the catalog,
+   stores, crafting or the Add box, and is never found by name */
+N.catItems = () => (N.G.items || []).filter(x => !x.solo);
+/* a Book connected to a wiki entry (Jake, Dec 2): the entry's id, written on every inventory copy (x.wk) for players' devices */
+N.itemWk = it => it && N.itemKind(it.kind)[0] === 'book' && it.wk ? it.wk : null;
+/* the book's link on an inventory row: the entry when this screen can read it, otherwise greyed with a lock. A player tapping
+   the locked one on their own card asks the GM (a line in GM notes); the title of an entry they can't read never shows */
+N.bookLink = (v, row, c) => { const wk = N.invX(row).wk; if (!wk) return '';
+  const g = N.G, e = (g.wiki || []).find(x => x.id === wk), b = IC('spellbook').replace('<svg', '<svg aria-hidden="true"');
+  if (e && N.wikiCan(e)) return `<a class="wl inv-book" data-a="wiki" data-v="${esc(e.id)}">${b}Read: ${esc(e.title)}</a>`;
+  if (g.role === 'gm') return '';
+  const mine = c && c.player && c.player === v.role, sent = mine && (v.ui.bookSent || {})[N.pvKey(row[0])];
+  return `<a class="wl lk inv-book" ${mine && !sent ? `data-a="bookAsk" data-v="${esc(row[0])}"` : ''} role="button" tabindex="0" title="Outside your knowledge">${IC('lock')}${sent ? `Asked ${esc(N.gmName())} to read it` : `Read ${esc(row[0])}`}</a>`; };
 /* ---------- equipped gear (Jake's weapon and armor rules) ----------
    An inventory row is [name, qty, note, icon, x]; x = {eq:1 equipped, eq2:1 second dual-wield weapon, am:ammo 0..4, w:1 weapon or armor}.
    Players' devices have no catalog, so what they need to see (equipped, ammo, weapon) lives on the row itself.
@@ -1133,7 +1147,7 @@ N.importItems = list => {
   for (const raw of list) {
     const name = String(raw?.name || '').trim(); if (!name) continue;
     const it = {...raw, name, kind:N.itemKind(raw.kind)[0]}; delete it.o;
-    const at = g.items.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+    const at = g.items.findIndex(x => !x.solo && x.name.toLowerCase() === name.toLowerCase());
     if (at >= 0) { const was = g.items[at].name; it.id = g.items[at].id; g.items[at] = it; rep++; N.itemSync(it, was); } else { it.id = N.uid('it'); g.items.push(it); add++; }
   }
   g.items.sort((a, b) => a.name.localeCompare(b.name)); return {add, rep};
@@ -1169,12 +1183,12 @@ N.invOwners = () => [...Object.values(N.G.chars || {}), ...(N.G.npcs || [])];
 /* GM device, before saving: tag rows that match a catalog item with its id and class (only writes when something differs) */
 N.invTagAll = () => {
   const items = N.G.items || []; if (!items.length) return;
-  const byId = new Map(items.map(x => [x.id, x])), byName = new Map(items.map(x => [N.pvKey(x.name), x]));
+  const byId = new Map(items.map(x => [x.id, x])), byName = new Map(N.catItems().map(x => [N.pvKey(x.name), x]));
   for (const o of N.invOwners()) for (const row of o.inv || []) {
     if (!Array.isArray(row)) continue;
     const x = N.invX(row), it = (x.it && byId.get(x.it)) || byName.get(N.pvKey(row[0])); if (!it) continue;
-    const cl = N.itemClass(it), k = N.itemKind(it.kind)[0], sl = N.itemSlot(it) || null, pic = it.pic || null, ph = N.itemLook ? N.itemLook(it) : null;
-    if (x.it !== it.id || x.cl !== cl || x.k !== k || (x.sl || null) !== sl || (x.pic || null) !== pic || (x.ph || null) !== ph) N.invSetX(row, {it:it.id, cl, k, sl, pic, ph});
+    const cl = N.itemClass(it), k = N.itemKind(it.kind)[0], sl = N.itemSlot(it) || null, pic = it.pic || null, ph = N.itemLook ? N.itemLook(it) : null, wk = N.itemWk(it);
+    if (x.it !== it.id || x.cl !== cl || x.k !== k || (x.sl || null) !== sl || (x.pic || null) !== pic || (x.ph || null) !== ph || (x.wk || null) !== wk) N.invSetX(row, {it:it.id, cl, k, sl, pic, ph, wk});
     /* an ammo item made before its 0..4 count existed (Jake): its copies start full */
     if (it.ammo && N.invX(row).am == null) N.invSetX(row, {am:N.AMMO_MAX});
   }
@@ -1192,7 +1206,7 @@ N.itemSync = (it, oldName) => {
       if (linked ? x.it !== it.id : !keys.has(N.pvKey(row[0]))) continue;
       hit = true; if (x.eq || x.eq2) eq = true;
       row[0] = it.name; while (row.length < 3) row.push(''); row[2] = N.invNote(it); row[3] = ic;
-      N.invSetX(row, {it:it.id, cl:N.itemClass(it), k:N.itemKind(it.kind)[0], sl:sl || null, pic:it.pic || null, ph:N.itemLook ? N.itemLook(it) : null, w:sl ? 1 : 0, ...(sl ? {} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})});
+      N.invSetX(row, {it:it.id, cl:N.itemClass(it), k:N.itemKind(it.kind)[0], sl:sl || null, pic:it.pic || null, ph:N.itemLook ? N.itemLook(it) : null, wk:N.itemWk(it), w:sl ? 1 : 0, ...(sl ? {} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})});
     }
     if (hit) { n++; if (eq) N.applyGear(o); }
   }
@@ -1341,6 +1355,8 @@ N.revealed = (c, pc, keys0) => {
   const gr = N.GEARK.filter(([k]) => has('g:' + k)).map(([k]) => [k, +c[k] || 0]); if (gr.length) r.gear = gr;
   const it = (c.inv || []).filter(([n]) => has('it:' + n)).map(row => { const [n, q, d, ic] = row, cl = N.rowClass(row); return [n, q, d || '', ic || 'bag', ...(cl ? [cl] : [])]; }); if (it.length) r.inv = it;
   if (!pc && has('dead') && c.dead) r.dead = 1;
+  /* Minion (Jake, Dec 2): a kind of character, not a secret, so it travels with the name */
+  if (!pc && c.minion) r.minion = 1;
   if (has('bio') && c.bio) r.bio = c.bio;
   if (pc && has('people') && c.people) r.people = c.people;
   const mt = N.metOf(keys); if (mt) r.met = mt;
