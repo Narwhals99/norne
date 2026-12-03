@@ -120,6 +120,9 @@ const STYLES = [
     day:{bg:'#fff', card:'#f2f2f7', ink:'#000', acc:'#007aff', hi:'#248a3d'},
     /* the first colour means tap here, the second means happening now */
     pals:[{id:'bg', name:'Blue & green', a:'#007aff', b:'#34c759'}, {id:'op', name:'Purple & orange', a:'#8944e6', b:'#ff9500'}, {id:'pt', name:'Pink & teal', a:'#e6245c', b:'#1aa5b8'}]},
+  {id:'horizon', name:'Red Horizon', sub:'Black sky over a red horizon, rose and steel, with a halftone screen',
+    night:{bg:'linear-gradient(180deg,#0b0b0b 25%,#7A2621 75%,#D7585E)', card:'#1d1a1b', ink:'#f1eef0', acc:'#D7585E', hi:'#EEB0BD'},
+    day:{bg:'linear-gradient(180deg,#f2f2f4,#d3d5da 70%,#EEB0BD)', card:'#f8f7f8', ink:'#0b0b0b', acc:'#7A2621', hi:'#D7585E'}},
   {id:'gerleez', name:'4-the-gerleez', sub:'Blush, peach and rose with plum ink. Flowers, sparkles and hearts',
     night:{bg:'#292241', card:'#483b62', ink:'#fff0f0', acc:'#FF677D', hi:'#FFC3A0'},
     day:{bg:'#ffe6e0', card:'#fff6f1', ink:'#392F5A', acc:'#a64e6d', hi:'#FFABAB'}},

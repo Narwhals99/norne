@@ -1,0 +1,221 @@
+/* =====================================================================
+   NORNE — Red Horizon style: a look, nothing else.
+   Picked under Profile > Style. Every rule here only applies while the app has data-style="horizon",
+   and :where() keeps each selector exactly as specific as the app.css rule it reskins.
+   Jack's palette (2026-12-02, "--gradient-red-horizon"): black #0b0b0b, oxblood #7A2621, horizon red #D7585E,
+   rose #EEB0BD and steel #C2C6CD, with a halftone screen (14px at 45 degrees).
+   Night = a black sky over a red horizon, rose glow at the bottom, a halftone dot screen over it; steel-grey ink.
+   Day = pale steel paper with black ink and oxblood, the same dots very faint, a rose glow at the foot.
+   The dots live only on the backdrop and on pictures, never under text, so reading stays clean.
+   Fonts: Inter Tight (titles, light; interface), JetBrains Mono (labels, times, numbers).
+   ===================================================================== */
+
+.app:where([data-style="horizon"]){
+  /* ---- Night: black sky, red horizon ---- */
+  --h-black:#0b0b0b; --h-oxblood:#7A2621; --h-red:#D7585E; --h-rose:#EEB0BD; --h-steel:#C2C6CD; --h-flare:#e8464d;
+  /* the halftone screen: a dot lattice turned 45 degrees, 14px between dots along the diagonal */
+  --h-dots:radial-gradient(circle, rgba(0,0,0,.42) 0 1.1px, transparent 1.6px) 0 0/9px 9px,
+           radial-gradient(circle, rgba(0,0,0,.42) 0 1.1px, transparent 1.6px) 4.5px 4.5px/9px 9px;
+  --sky-0:#0b0b0b; --sky-1:#2a1414; --sky-2:#7A2621;
+  --page:rgba(17,15,16,.9); --page-solid:#131112;
+  --raise:#1d1a1b; --raise-2:#282223; --sunk:#0e0d0d;
+  --line:rgba(194,198,205,.1); --line-2:rgba(194,198,205,.2); --line-3:rgba(215,88,94,.45);
+  --ink:#f1eef0; --ink-2:#C2C6CD; --ink-3:#a7abb3; --ink-4:#92969e;
+  --accent:#D7585E; --accent-2:#7A2621; --accent-3:#5e1c19; --accent-ink:#0b0b0b;
+  --accent-soft:rgba(215,88,94,.16); --accent-glow:rgba(232,70,77,.42);
+  --gold:#EEB0BD; --gold-2:#D7585E; --gold-3:#7A2621; --gold-ink:#0b0b0b; --gold-soft:rgba(238,176,189,.14);
+  --ember:#e8464d; --ember-soft:rgba(232,70,77,.18); --jade:#9cc9a4; --jade-soft:rgba(156,201,164,.14);
+  --link:#f2a6b2;
+  --gold-tx:#f2b6c2; --accent-tx:#ee8a90; --ember-ink:#0b0b0b;
+  --card-paper:#eceaec; --card-ink:#0b0b0b; --card-rule:#7A2621; --card-line:rgba(122,38,33,.18);
+  --scrim:rgba(5,5,5,.72);
+  --shadow-1:0 1px 0 rgba(194,198,205,.05) inset, 0 10px 30px -12px rgba(0,0,0,.85);
+  --shadow-2:0 24px 60px -20px rgba(0,0,0,.92), 0 0 0 1px rgba(194,198,205,.1);
+  --sky-art:var(--h-dots),
+            radial-gradient(130% 50% at 50% 115%, rgba(238,176,189,.45), transparent 60%),
+            radial-gradient(90% 40% at 50% 85%, rgba(215,88,94,.45), transparent 70%),
+            linear-gradient(180deg, #0b0b0b 0%, #0b0b0b 22%, #3a1512 50%, #7A2621 78%, #b84a4f 100%);
+  --engrave:#D7585E;
+  --c-p1:#f2a6b2; --c-p2:#e6c3a3; --c-gm:#C2C6CD; --c-npc:#a7abb3; --c-foe:#ff6a6f;
+  --c-p3:#9cc9a4; --c-p4:#a9b8ee; --c-p5:#e8a3d6; --c-p6:#8fd1d0; --c-p7:#f2c86e; --c-p8:#c9a7e6;
+  --map-grade:saturate(.7) brightness(.62) contrast(1.08);
+  --map-tint:linear-gradient(180deg, rgba(11,11,11,.42), rgba(122,38,33,.32));
+  --say-top:18%; --say-bot:9%;
+  /* Meta glass: steel smoke for others, horizon red for you */
+  --glass-tint:rgba(28,25,26,.78); --glass-tint-2:rgba(22,20,21,.7); --glass-mine:rgba(110,32,30,.82); --glass-mine-2:rgba(80,24,22,.78); --glass-mine-rim:rgba(242,166,178,.8);
+  --glass-sheen:rgba(255,240,242,.12); --glass-rim:rgba(255,240,242,.45); --glass-rim-2:rgba(255,240,242,.05); --glass-rim-3:rgba(232,70,77,.35);
+  --glass-shadow:0 8px 22px -12px rgba(0,0,0,.85); --glass-filter:blur(6px) saturate(140%);
+
+  --f-mark:'Inter Tight', 'Hanken Grotesk', system-ui, sans-serif;
+  --f-display:'Inter Tight', 'Hanken Grotesk', system-ui, sans-serif;
+  --f-ui:'Inter Tight', 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+  --f-mono:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* a sun setting on the horizon wherever the app draws its four-point star */
+  --star4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 14a7.5 7.5 0 0 1 15 0z M1.5 15.4h21v1.8h-21z M5 18.8h14v1.6H5z M8.5 21.8h7v1.4h-7z'/%3E%3C/svg%3E");
+  accent-color:var(--h-red);
+}
+.app:where([data-style="horizon"])[data-theme="day"]{
+  /* ---- Day: pale steel paper, rose dawn ---- */
+  --h-dots:radial-gradient(circle, rgba(122,38,33,.07) 0 1.1px, transparent 1.6px) 0 0/9px 9px,
+           radial-gradient(circle, rgba(122,38,33,.07) 0 1.1px, transparent 1.6px) 4.5px 4.5px/9px 9px;
+  --sky-0:#C2C6CD; --sky-1:#e3e4e8; --sky-2:#f2f2f4;
+  --page:rgba(248,247,248,.93); --page-solid:#f8f7f8;
+  --raise:#efedef; --raise-2:#e4e3e7; --sunk:#e6e5e9;
+  --line:rgba(30,20,22,.12); --line-2:rgba(30,20,22,.22); --line-3:rgba(122,38,33,.45);
+  --ink:#0b0b0b; --ink-2:#231c1d; --ink-3:#4a4043; --ink-4:#574c4f;
+  --accent:#7A2621; --accent-2:#7A2621; --accent-3:#5e1c19; --accent-ink:#f8f7f8;
+  --accent-soft:rgba(122,38,33,.1); --accent-glow:rgba(122,38,33,.32);
+  --gold:#D7585E; --gold-2:#b5606e; --gold-3:#7A2621; --gold-ink:#0b0b0b; --gold-soft:rgba(238,176,189,.35);
+  --ember:#a8262c; --ember-soft:rgba(168,38,44,.12); --jade:#3f6b4a; --jade-soft:rgba(63,107,74,.12);
+  --link:#7A2621;
+  --gold-tx:#8f2e28; --accent-tx:#7A2621; --ember-ink:#f8f7f8;
+  --card-paper:#fbfbfc; --card-ink:#0b0b0b; --card-rule:#7A2621; --card-line:rgba(122,38,33,.16);
+  --scrim:rgba(11,11,11,.36);
+  --shadow-1:0 1px 0 rgba(255,255,255,.7) inset, 0 10px 26px -14px rgba(30,20,22,.35);
+  --shadow-2:0 24px 60px -24px rgba(30,20,22,.45), 0 0 0 1px rgba(30,20,22,.12);
+  --sky-art:var(--h-dots),
+            radial-gradient(120% 40% at 50% 112%, rgba(238,176,189,.75), transparent 62%),
+            linear-gradient(180deg, #f2f2f4 0%, #e3e4e8 55%, #d3d5da 80%, #e7c3cb 100%);
+  --engrave:#7A2621;
+  --c-p1:#8f2e28; --c-p2:#7a5a2c; --c-gm:#231c1d; --c-npc:#574c4f; --c-foe:#a8262c;
+  --c-p3:#3f6b4a; --c-p4:#3f4f8c; --c-p5:#8c3a63; --c-p6:#2f6b6a; --c-p7:#7d5d10; --c-p8:#5e3f8a;
+  --map-grade:saturate(.9) brightness(1);
+  --map-tint:linear-gradient(180deg, rgba(194,198,205,.1), rgba(238,176,189,.16));
+  --say-top:13%; --say-bot:6%;
+  --glass-tint:rgba(255,255,255,.55); --glass-tint-2:rgba(255,255,255,.3); --glass-mine:rgba(238,176,189,.55); --glass-mine-2:rgba(215,88,94,.2); --glass-mine-rim:rgba(122,38,33,.6);
+  --glass-sheen:rgba(255,255,255,.7); --glass-rim:rgba(255,255,255,.95); --glass-rim-2:rgba(255,255,255,.25); --glass-rim-3:rgba(122,38,33,.3);
+  --glass-shadow:0 8px 20px -12px rgba(30,20,22,.35); --glass-filter:blur(6px) saturate(150%) brightness(1.04);
+}
+
+/* ---------- base ---------- */
+.app:where([data-style="horizon"]) .stars{display:none}
+.app:where([data-style="horizon"]) ::selection{background:rgba(232,70,77,.35)}
+.app:where([data-style="horizon"]) :focus-visible{outline-color:var(--h-flare)}
+.app:where([data-style="horizon"]) .scroll{scrollbar-color:var(--line-3) transparent}
+.app:where([data-style="horizon"]) .scroll::-webkit-scrollbar-thumb{background:var(--line-3)}
+/* labels, times and numbers in monospace, like the swatch card */
+.app:where([data-style="horizon"]) .eyebrow{font-family:var(--f-mono);font-weight:600;letter-spacing:.12em}
+.app:where([data-style="horizon"]) :is(.m .tm,.time,.when,.ts){font-family:var(--f-mono);letter-spacing:0}
+.app:where([data-style="horizon"]) .ttl{font-weight:500;letter-spacing:-.01em}
+.app:where([data-style="horizon"]) h1,.app:where([data-style="horizon"]) h2{font-weight:400;letter-spacing:-.015em}
+.app:where([data-style="horizon"]) .star4{background:var(--h-red)}
+.app:where([data-style="horizon"])[data-theme="day"] .star4{background:var(--h-oxblood)}
+.app:where([data-style="horizon"]) .spark::after{background:var(--h-flare);filter:drop-shadow(0 0 4px rgba(232,70,77,.6))}
+
+/* ---------- buttons: square-ish, horizon red by night, oxblood by day ---------- */
+.app:where([data-style="horizon"]){--r-xs:4px;--r-sm:6px;--r-md:9px;--r-lg:12px;--r-xl:16px}
+.app:where([data-style="horizon"]) .btn{font-weight:600;box-shadow:0 1px 0 rgba(194,198,205,.06) inset,0 4px 12px -6px rgba(6,4,10,.6)}
+.app:where([data-style="horizon"])[data-theme="day"] .btn{box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 4px 12px -7px rgba(30,20,22,.35)}
+.app:where([data-style="horizon"]) .btn.primary{color:#0b0b0b;
+  background:linear-gradient(180deg,#e27479,#D7585E) padding-box,linear-gradient(180deg,#eceaec,#7A2621) border-box;
+  box-shadow:inset 0 1px 0 rgba(255,240,242,.5),0 8px 22px -10px var(--accent-glow)}
+.app:where([data-style="horizon"])[data-theme="day"] .btn.primary{color:#f7f6f7;
+  background:linear-gradient(180deg,#8f2e28,#7A2621 60%,#5e1c19) padding-box,linear-gradient(180deg,#D7585E,#2a1414) border-box;
+  box-shadow:inset 0 1px 0 rgba(194,198,205,.35),0 8px 22px -10px rgba(122,38,33,.55)}
+.app:where([data-style="horizon"]) .btn.gold,.app:where([data-style="horizon"])[data-theme="day"] .btn.gold{color:#0b0b0b;
+  background:linear-gradient(180deg,#f6c8d1,#EEB0BD) padding-box,linear-gradient(180deg,#fbe6ea,#b5606e) border-box;
+  box-shadow:inset 0 1px 0 #fbe6ea,0 10px 24px -10px rgba(232,70,77,.55)}
+.app:where([data-style="horizon"]) .btn.ghost,.app:where([data-style="horizon"])[data-theme="day"] .btn.ghost{background:transparent;border-color:var(--line-3);box-shadow:none}
+.app:where([data-style="horizon"]) .btn.danger,.app:where([data-style="horizon"])[data-theme="day"] .btn.danger{box-shadow:none}
+.app:where([data-style="horizon"]) .ibtn.solid{background:var(--raise)}
+.app:where([data-style="horizon"]) .badge{color:var(--ember-ink)}
+.app:where([data-style="horizon"]) .badge.gold{color:#0b0b0b}
+.app:where([data-style="horizon"]) .tag{font-family:var(--f-mono);font-weight:600;letter-spacing:.02em}
+.app:where([data-style="horizon"]) .toggle[aria-pressed="true"] .sw::after{background:#f7f6f7}
+
+.app:where([data-style="horizon"]) :is(.gmtools,.gmrow,.fight-tools) button[aria-pressed="true"]{background:var(--h-red);color:#0b0b0b}
+.app:where([data-style="horizon"]) :is(.gmrow,.fight-tools) button[aria-pressed="true"] svg{color:#0b0b0b}
+.app:where([data-style="horizon"])[data-theme="day"] :is(.gmtools,.gmrow,.fight-tools) button[aria-pressed="true"]{background:var(--h-oxblood);color:#f7f6f7}
+.app:where([data-style="horizon"])[data-theme="day"] :is(.gmrow,.fight-tools) button[aria-pressed="true"] svg{color:#f7f6f7}
+.app:where([data-style="horizon"]) .gmban .go,.app:where([data-style="horizon"]) .bigcta .ic,.app:where([data-style="horizon"]) .tabbar .fightdot,.app:where([data-style="horizon"]) .modeseg .nb{color:var(--ember-ink)}
+.app:where([data-style="horizon"]) .gmban .t small{color:var(--gold-tx)}
+
+/* ---------- shell: the wordmark glows like the horizon; the star becomes a setting sun ---------- */
+.app:where([data-style="horizon"]) .tabbar button{font-weight:600}
+.app:where([data-style="horizon"]) .tabbar button[aria-current="page"] .ti{color:var(--accent-tx)}
+.app:where([data-style="horizon"]) .mark b{font-family:var(--f-mark);font-weight:300;letter-spacing:.06em}
+.app:where([data-style="horizon"])[data-theme="night"] .mark b{color:#eceaec;text-shadow:0 0 18px rgba(232,70,77,.45)}
+.app:where([data-style="horizon"])[data-theme="day"] .mark b{color:#0b0b0b;text-shadow:none}
+.app:where([data-style="horizon"]) :is(.mark,.gmark){position:relative}
+.app:where([data-style="horizon"]) :is(.mark,.gmark) svg{visibility:hidden}
+.app:where([data-style="horizon"]) .mark::before{content:"";position:absolute;left:var(--mk-x,0px);top:50%;width:26px;height:26px;margin-top:-13px;pointer-events:none;
+  background:linear-gradient(180deg,#e8464d,#7A2621);-webkit-mask:var(--star4) center/contain no-repeat;mask:var(--star4) center/contain no-repeat;filter:drop-shadow(0 0 6px rgba(232,70,77,.5))}
+.app:where([data-style="horizon"]) .gmark::before{content:"";position:absolute;left:50%;top:50%;width:60px;height:60px;translate:-50% -50%;pointer-events:none;
+  background:linear-gradient(180deg,#e8464d,#7A2621);-webkit-mask:var(--star4) center/contain no-repeat;mask:var(--star4) center/contain no-repeat;filter:drop-shadow(0 0 14px rgba(232,70,77,.5))}
+.app:where([data-style="horizon"]) .coin{background:radial-gradient(circle at 35% 30%,#fbe6ea,#EEB0BD 55%,#b5606e)}
+.app:where([data-style="horizon"]) .coin::after{box-shadow:inset 0 0 0 1px rgba(122,38,33,.5)}
+.app:where([data-style="horizon"]) .secret .seal{background:radial-gradient(circle at 35% 30%,#e8464d,#7A2621);color:#f7f6f7}
+
+/* ---------- avatars: pale ring with a red halo ---------- */
+.app:where([data-style="horizon"]) .av{background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--c) 70%,#eceaec),color-mix(in srgb,var(--c) 45%,#0b0b0b) 80%);
+  box-shadow:0 0 0 2px var(--page-solid),0 0 0 3.5px color-mix(in srgb,var(--c) 80%,transparent),0 4px 10px -4px rgba(6,4,10,.6)}
+.app:where([data-style="horizon"])[data-theme="night"] .av{color:#0b0b0b;text-shadow:0 1px 0 rgba(255,240,242,.3)}
+.app:where([data-style="horizon"])[data-theme="day"] .av{color:#f7f6f7;text-shadow:0 1px 2px rgba(11,11,11,.5)}
+.app:where([data-style="horizon"]) .av.narrav{background:radial-gradient(circle at 35% 30%,#D7585E,#7A2621 60%,#2a1414);box-shadow:0 0 0 2px var(--page-solid),0 0 0 3.5px #D7585E}
+.app:where([data-style="horizon"]) .av.narrav svg{color:#eceaec}
+
+/* ---------- aspect cards: pale slips with an oxblood rule ---------- */
+.app:where([data-style="horizon"]) .icard{box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 0 0 1px rgba(122,38,33,.3),0 6px 14px -8px rgba(6,4,10,.6)}
+.app:where([data-style="horizon"]) .icard .k{color:#7A2621;font-family:var(--f-mono)}
+.app:where([data-style="horizon"]) .icard .fi i,.app:where([data-style="horizon"]) .icard .fib i{background:#7A2621}
+.app:where([data-style="horizon"]) .icard .fib em{color:#7A2621}
+.app:where([data-style="horizon"]) .icard.add{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-2)}
+
+/* ---------- chat ---------- */
+.app:where([data-style="horizon"]) .m .bub em,.app:where([data-style="horizon"]) .m .bub .rpd{font-style:italic;font-weight:300}
+/* your own lines: deep oxblood with pale ink, both themes */
+.app:where([data-style="horizon"])[data-theme] .m.mine:not(.ooc) .bub{color:#f7f6f7;background:linear-gradient(180deg,#8f2e28,#7A2621 55%,#5e1c19);
+  box-shadow:inset 0 1px 0 rgba(242,166,178,.35),0 6px 16px -10px rgba(232,70,77,.55)}
+.app:where([data-style="horizon"])[data-theme] .m.mine:not(.ooc) .bub :is(em,.rpd){color:#f6d9de}
+.app:where([data-style="horizon"])[data-theme] .m.mine:not(.ooc) .bub .ed{color:rgba(247,246,247,.75)}
+.app:where([data-style="horizon"]) .sendb{color:#0b0b0b;background:linear-gradient(180deg,#e27479,#D7585E)}
+.app:where([data-style="horizon"])[data-theme="day"] .sendb{color:#f7f6f7;background:linear-gradient(180deg,#8f2e28,#7A2621)}
+.app:where([data-style="horizon"]) .diceb{color:#0b0b0b;background:radial-gradient(circle at 35% 25%,#fbe6ea,#EEB0BD 55%,#D7585E);
+  box-shadow:inset 0 1px 0 #fbe6ea,inset 0 -3px 6px rgba(122,38,33,.35),0 6px 14px -6px rgba(232,70,77,.6)}
+.app:where([data-style="horizon"]) .narr::before{background:linear-gradient(180deg,#e8464d,#7A2621 60%,transparent)}
+
+/* pictures under text: black glaze by night, pale glaze by day, plus the halftone screen on top of the picture */
+.app:where([data-style="horizon"]) .scene::before{background:var(--h-dots),linear-gradient(90deg,rgba(11,11,11,.93) 0%,rgba(30,20,22,.66) 55%,rgba(30,20,22,0) 100%),linear-gradient(0deg,rgba(11,11,11,.55),transparent 70%)}
+.app:where([data-style="horizon"])[data-theme="day"] .scene::before{background:var(--h-dots),linear-gradient(90deg,rgba(247,246,247,.95) 0%,rgba(247,246,247,.74) 55%,rgba(247,246,247,0) 100%)}
+.app:where([data-style="horizon"])[data-theme="day"] .scene .ctl .btn{background:linear-gradient(rgba(247,246,247,.88),rgba(247,246,247,.88)) padding-box,linear-gradient(180deg,var(--line-3),var(--line)) border-box}
+.app:where([data-style="horizon"]) .scene .eyebrow{color:var(--accent-tx)}
+.app:where([data-style="horizon"]) .thumb::after{background:linear-gradient(0deg,rgba(11,11,11,.9),transparent 60%)}
+.app:where([data-style="horizon"]) .scenecard::after{background:linear-gradient(0deg,rgba(11,11,11,.92),rgba(11,11,11,.1) 75%)}
+.app:where([data-style="horizon"]) .fightcard::before{background:var(--h-dots),linear-gradient(180deg,rgba(30,20,22,.5),rgba(11,11,11,.95) 62%)}
+.app:where([data-style="horizon"])[data-theme="day"] .fightcard::before{background:linear-gradient(180deg,rgba(247,246,247,.45),rgba(247,246,247,.97) 50%)}
+@container dev (max-width: 759px){
+  .app:where([data-style="horizon"]) .msgs .fightcard::before{background:linear-gradient(90deg,rgba(11,11,11,.94) 45%,rgba(11,11,11,.6))}
+  .app:where([data-style="horizon"])[data-theme="day"] .msgs .fightcard::before{background:linear-gradient(90deg,rgba(247,246,247,.97) 45%,rgba(247,246,247,.7))}
+}
+
+/* ---------- dice and outcomes: pale for blank, horizon red for +, oxblood for − ---------- */
+.app:where([data-style="horizon"]) .die{background:linear-gradient(160deg,#f3f2f4,#eceaec);color:#0b0b0b;font-family:var(--f-mono);box-shadow:inset 0 -3px 0 rgba(122,38,33,.22),inset 0 1px 0 #fff,0 3px 6px -2px rgba(6,4,10,.6)}
+.app:where([data-style="horizon"]) .die.p{background:linear-gradient(160deg,#e88a8f,#D7585E);color:#0b0b0b}
+.app:where([data-style="horizon"]) .die.m{background:linear-gradient(160deg,#8f2e28,#5e1c19);color:#f7f6f7}
+.app:where([data-style="horizon"]) .die.z{color:transparent}
+.app:where([data-style="horizon"]) :is(.ff .ffd i,.rl .rld i,.roll .oppd .od span){background:#f3f2f4;color:#0b0b0b}
+.app:where([data-style="horizon"]) :is(.ff .ffd i.p,.rl .rld i.p,.oppd .od span.op){background:#D7585E;color:#0b0b0b}
+.app:where([data-style="horizon"]) :is(.ff .ffd i.m,.rl .rld i.m,.oppd .od span.om){background:#7A2621;color:#f7f6f7}
+.app:where([data-style="horizon"]) .rfx .f{background:linear-gradient(145deg,#f3f2f4,#eceaec);color:#0b0b0b}
+.app:where([data-style="horizon"]) .rfx .f.p{background:linear-gradient(145deg,#e88a8f,#D7585E);color:#0b0b0b}
+.app:where([data-style="horizon"]) .rfx .f.m{background:linear-gradient(145deg,#8f2e28,#5e1c19);color:#f7f6f7}
+.app:where([data-style="horizon"]) .out.style{color:#0b0b0b;background:#EEB0BD}
+.app:where([data-style="horizon"])[data-theme="day"] :is(.die,.ff .ffd i,.rl .rld i,.roll .oppd .od span,.rfx .f){box-shadow:inset 0 0 0 1px rgba(122,38,33,.38),0 2px 5px -2px rgba(30,20,22,.4)}
+
+/* ---------- board and map ---------- */
+.app:where([data-style="horizon"]) .tok .nm{background:rgba(11,11,11,.85);color:#f1eef0}
+.app:where([data-style="horizon"])[data-theme="day"] .tok .nm{background:rgba(247,246,247,.94);color:var(--ink)}
+.app:where([data-style="horizon"]) .zone .tok.now .nm,.app:where([data-style="horizon"]) .zone .tok.now.me .nm{background:#EEB0BD;color:#0b0b0b}
+.app:where([data-style="horizon"]) .tok .ji{color:#0b0b0b}
+.app:where([data-style="horizon"]) .pin .pl{background:rgba(11,11,11,.9);color:#f1eef0}
+.app:where([data-style="horizon"]) .pin.party .pm{box-shadow:0 0 0 2px #eceaec,0 0 22px 4px var(--accent-glow)}
+.app:where([data-style="horizon"]) .beacon .bd{background:radial-gradient(circle at 38% 34%,#f2a6b2,#e8464d 55%,#7A2621);box-shadow:0 0 0 2.5px #eceaec,0 0 14px 4px rgba(232,70,77,.7)}
+.app:where([data-style="horizon"]) .beacon::before,.app:where([data-style="horizon"]) .beacon::after{border-color:#e8464d}
+.app:where([data-style="horizon"]) .beacon .bl{background:#7A2621;color:#f7f6f7}
+.app:where([data-style="horizon"]) .cchip .bdot{background:#e8464d;box-shadow:0 0 0 2px #eceaec}
+.app:where([data-style="horizon"]) .swdim{background:rgba(11,11,11,.34)}
+.app:where([data-style="horizon"])[data-theme="day"] .swdim{background:rgba(30,20,22,.1)}
+.app:where([data-style="horizon"]) .fr-win{box-shadow:0 0 0 2px #EEB0BD,0 0 0 9999px rgba(11,11,11,.64)}
+/* the fight board wears the halftone screen too */
+.app:where([data-style="horizon"]) .board{position:relative}
+.app:where([data-style="horizon"]) .board::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:var(--h-dots);mix-blend-mode:multiply;opacity:.55}
