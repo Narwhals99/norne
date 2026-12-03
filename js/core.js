@@ -122,17 +122,17 @@ const STYLES = [
     pals:[{id:'bg', name:'Blue & green', a:'#007aff', b:'#34c759'}, {id:'op', name:'Purple & orange', a:'#8944e6', b:'#ff9500'}, {id:'pt', name:'Pink & teal', a:'#e6245c', b:'#1aa5b8'}]},
   {id:'gerleez', name:'4-the-gerleez', sub:'Blush, peach and rose with plum ink. Flowers, sparkles and hearts',
     night:{bg:'#292241', card:'#483b62', ink:'#fff0f0', acc:'#FF677D', hi:'#FFC3A0'},
-    day:{bg:'#ffe6e0', card:'#fff6f1', ink:'#392F5A', acc:'#a64e6d', hi:'#FFABAB'}}
+    day:{bg:'#ffe6e0', card:'#fff6f1', ink:'#392F5A', acc:'#a64e6d', hi:'#FFABAB'}},
+  {id:'parchment', name:'Parchment & Wax', sub:'Papyrus, old ink and red sealing wax',
+    night:{bg:'#1b130c url(art/ui/vellum-night.jpg) 0 0/180px', card:'#3b2d1f', ink:'#f0e2c4', acc:'#b8322b', hi:'#e0b263'},
+    day:{bg:'#dcc79d url(art/ui/parchment.jpg) 0 0/180px', card:'#fbf4e1', ink:'#2a1c0f', acc:'#9b2320', hi:'#9a6a1c'}}
 ];
 N.STYLES = STYLES;
-/* Parked styles (Jack, 2026-12-02): only Storybook, Black & White and 4-the-gerleez are in use.
-   These five are locked away, not deleted. They are out of the picker, their stylesheets are not loaded,
+/* Parked styles (Jack, 2026-12-02): only Storybook, Black & White, 4-the-gerleez and Parchment & Wax
+   (back 2026-12-03) are in use. These four are locked away, not deleted. They are out of the picker, their stylesheets are not loaded,
    and anyone who had one falls back to Storybook (styleOk). Leave them out of new work.
    To bring one back: move its entry up into STYLES, and follow css/parked/README.md. */
 const PARKED_STYLES = [
-  {id:'parchment', name:'Parchment & Wax', sub:'Papyrus, old ink and red sealing wax',
-    night:{bg:'#1b130c url(art/ui/vellum-night.jpg) 0 0/180px', card:'#3b2d1f', ink:'#f0e2c4', acc:'#b8322b', hi:'#e0b263'},
-    day:{bg:'#dcc79d url(art/ui/parchment.jpg) 0 0/180px', card:'#fbf4e1', ink:'#2a1c0f', acc:'#9b2320', hi:'#9a6a1c'}},
   {id:'oak', name:'Oak & Iron', sub:'Wooden frames, iron corners and red ribbons',
     night:{bg:'#1e2733 url(art/ui/oak/stripes-night.svg) 0 0/24px', card:'#3a2919', ink:'#fff1d2', acc:'#b5483f', hi:'#f0bd55'},
     day:{bg:'#aabdcc url(art/ui/oak/stripes-day.svg) 0 0/24px', card:'#fff1d2', ink:'#3a2513', acc:'#c6594f', hi:'#d9a03a'}},

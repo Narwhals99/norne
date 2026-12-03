@@ -1,17 +1,17 @@
 # Styles and themes: the design guide
 
 Everything we have learned about Norne's looks, in one place, so a new look can be built right the first time.
-Read it before you add a style, change a colour, or build any new screen (new screens have to work in every look in use: Storybook, Black & White and 4-the-gerleez).
+Read it before you add a style, change a colour, or build any new screen (new screens have to work in every look in use: Storybook, Black & White, 4-the-gerleez and Parchment & Wax).
 
 **Words used here**
 
-- A **style** is a whole look that people pick under Profile > **Style**. Since 2026-12-02 there are exactly three:
-  *Storybook* (the default), *Black & White* (`plain`, three colour pairs) and *4-the-gerleez*.
-- A **theme** is **Night** or **Day** (Profile > **Appearance**). Every style has both, so there are six looks today.
+- A **style** is a whole look that people pick under Profile > **Style**. Since 2026-12-03 there are exactly four:
+  *Storybook* (the default), *Black & White* (`plain`, three colour pairs), *4-the-gerleez* and *Parchment & Wax*.
+- A **theme** is **Night** or **Day** (Profile > **Appearance**). Every style has both, so there are eight looks today.
 
-> **Parked styles (Jack, 2026-12-02).** *Parchment & Wax*, *Oak & Iron*, *Sketchbook*, *Liquid* and *Onyx & Gold* are parked:
+> **Parked styles (Jack, 2026-12-02; Parchment came back 2026-12-03).** *Oak & Iron*, *Sketchbook*, *Liquid* and *Onyx & Gold* are parked:
 > out of the picker, not loaded, kept in `css/parked/` and `N.PARKED_STYLES` so they can come back (`css/parked/README.md`).
-> **Leave them out of all new work.** New screens and changes only need to look right in the three kept styles.
+> **Leave them out of all new work.** New screens and changes must look right in the four kept styles, Parchment included.
 > The sections below that describe a parked style (2.7, 2.8, 2.10, 2.11, parts of 4 and 10) are kept as lessons, not as styles to maintain.
 
 - Both are saved per device in `localStorage` (`norne-style`, `norne-theme`), like the text size (`norne-fz`).
@@ -29,7 +29,7 @@ These came straight from Jack. They are not up for debate inside a theme PR.
 2. **The default stays exactly as it is.** Adding a style must leave Storybook pixel-identical (we checked 14 screens when
    Parchment went in; do the same). A new look is an *extra* choice in the Style picker, never a replacement.
 3. **Night and Day, phone and desktop, every time.** A style is not done until all four (look × device) are designed.
-   Any screen change is checked in the three kept styles only: Storybook, Black & White and 4-the-gerleez (parked ones are skipped).
+   Any screen change is checked in the four kept styles only: Storybook, Black & White, 4-the-gerleez and Parchment & Wax (parked ones are skipped).
 4. **Show Jack screenshots before merging**, phone *and* desktop, for every look you touched (house rule for every UI change).
    Jack merges by saying "merge".
 5. **Your own messages are on the right, everyone else's on the left**, like every messaging app.
@@ -407,7 +407,7 @@ in Parchment, the GM desk's stress labels in Storybook Day. Fix these the next t
 
 ## 8. Changing an existing look, or building any new screen
 
-- A change to a shared surface (glass, bubbles, buttons) must be designed and screenshotted for **every kept style (Storybook, Black & White, 4-the-gerleez) × Night/Day**,
+- A change to a shared surface (glass, bubbles, buttons) must be designed and screenshotted for **every kept style (Storybook, Black & White, 4-the-gerleez, Parchment & Wax) × Night/Day**,
   not just the one you're looking at.
 - New UI: use the tokens (section 3), `--gold-tx`/`--accent-tx` for text, `--ember-ink` on ember, no hex colours in inline
   styles, px font sizes. Then check it in all four looks; if a style needs a special touch for it, put that rule in the
@@ -456,3 +456,4 @@ Quirk: the kit's `roll` screen does not open the roll sheet for a player (`role=
 - **2026-11-07** 4-the-gerleez: Jack sent a five-colour palette (blush, peach, rose, dusty rose, plum) as the only colours allowed.
   Plum velvet by night, blush paper by day, recoloured Twemoji flowers, sparkles, hearts and a bow; Cherry Bomb One, Fredoka, Playpen Sans.
 - 2026-12-02: Jack parked every style except Storybook, Black & White and 4-the-gerleez. Parchment & Wax, Oak & Iron, Sketchbook, Liquid and Onyx & Gold moved to `css/parked/` and `N.PARKED_STYLES`; their fonts and page colours left `index.html`. Restore steps in `css/parked/README.md`.
+- 2026-12-03: Jack brought Parchment & Wax back (`css/parchment.css`, `STYLES`, its fonts and page colours). New work must cover it again.
