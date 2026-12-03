@@ -1,0 +1,353 @@
+{
+ "id": "street-docks",
+ "theme": "street",
+ "title": "Drinkhold docks",
+ "notes": "Jake's 'Drinkhold' picture: dark jettied timber houses with warm windows and lanterns along a quay, tattered awnings, a timber crane and moored boats on the water, strings of lanterns, and the town climbing a hill to a castle beyond.",
+ "palette": {
+  "timber": "#2e2218",
+  "planks": "#4a3a2e",
+  "shingle": "#3e3630",
+  "stoneDark": "#4a463e",
+  "door": "#3a2a1e",
+  "road": "#7e786e",
+  "canvas": [
+   "#6a2a22",
+   "#5a4a32",
+   "#3a4a3a"
+  ],
+  "water": "#16222a",
+  "bunting": [
+   "#7a2a22",
+   "#c8b890",
+   "#5a3a2a"
+  ]
+ },
+ "light": {
+  "day": {
+   "sun": "#f0e0c0",
+   "sunI": 2.4,
+   "elev": 30,
+   "hemiSky": "#b8c4cc",
+   "skyTop": "#7a96b0",
+   "skyHorizon": "#d0d4cc",
+   "fog": "#a8aca8",
+   "fogNear": 30,
+   "fogFar": 150,
+   "exposure": 1.0,
+   "glow": 0.25,
+   "pal": {
+    "pane": "#c88a48",
+    "paneHi": "#e8b070"
+   }
+  },
+  "night": {
+   "fogFar": 80
+  }
+ },
+ "times": [
+  "night",
+  "night",
+  "dusk",
+  "day"
+ ],
+ "shell": {
+  "backdrop": null,
+  "street": {
+   "lane": false,
+   "pavement": true,
+   "wet": true,
+   "water": "front",
+   "end": "hilltown",
+   "puddles": 6,
+   "flags": "#7a746a",
+   "strings": {
+    "kind": "mixed",
+    "y": 6.0
+   }
+  },
+  "far": null
+ },
+ "slots": [
+  {
+   "name": "back-row",
+   "kind": "line",
+   "tag": "dockrow",
+   "side": "back",
+   "from": -27,
+   "to": 27,
+   "dist": [
+    3.0,
+    3.0
+   ],
+   "gap": 0.06,
+   "spacing": [
+    0,
+    0.25
+   ],
+   "skip": [
+    1.2,
+    2.4
+   ],
+   "start": 0.6,
+   "wall": true,
+   "junction": true
+  },
+  {
+   "name": "side-street",
+   "kind": "junction",
+   "tag": "dockrow",
+   "dist": [
+    0.3,
+    0.3
+   ],
+   "depth": 6.5,
+   "gap": 0.04,
+   "spacing": [
+    0,
+    0.2
+   ],
+   "skip": [
+    1,
+    2
+   ],
+   "start": 0.2
+  },
+  {
+   "name": "back-lamps",
+   "kind": "line",
+   "tag": "lamp",
+   "side": "back",
+   "from": -24,
+   "to": 24,
+   "dist": [
+    1.9,
+    1.9
+   ],
+   "gap": 0.15,
+   "spacing": [
+    6,
+    9
+   ],
+   "skip": [
+    2,
+    4
+   ],
+   "start": 2,
+   "wall": true,
+   "junction": true
+  },
+  {
+   "name": "quayside",
+   "kind": "line",
+   "tag": "quay",
+   "side": "front",
+   "from": -25,
+   "to": 25,
+   "dist": [
+    1.3,
+    1.5
+   ],
+   "gap": 0.25,
+   "spacing": [
+    2,
+    4
+   ],
+   "skip": [
+    1,
+    3
+   ],
+   "start": 1,
+   "wall": true
+  },
+  {
+   "name": "near-props",
+   "kind": "scatter",
+   "tag": "near",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "count": [
+    3,
+    6
+   ],
+   "band": [
+    0.4,
+    1.3
+   ]
+  },
+  {
+   "name": "street-props",
+   "kind": "scatter",
+   "tag": "back",
+   "sides": [
+    "left",
+    "right"
+   ],
+   "count": [
+    2,
+    4
+   ],
+   "band": [
+    1.5,
+    8
+   ]
+  }
+ ],
+ "mixes": [
+  {
+   "name": "busy quay",
+   "weight": 2,
+   "boost": {
+    "crates": 2,
+    "barrels": 2
+   }
+  },
+  {
+   "name": "fog on the water",
+   "weight": 1
+  }
+ ],
+ "pieces": [
+  {
+   "id": "dockhouse",
+   "model": "dockhouse",
+   "title": "Jettied timber house",
+   "tags": [
+    "dockrow"
+   ],
+   "rarity": "common",
+   "w": 5.8,
+   "r": 2.4,
+   "h": 11,
+   "variants": 5,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "halo": [
+    [
+     2.2,
+     2.16,
+     0.68,
+     0.7,
+     1
+    ]
+   ],
+   "haloColor": "#ffb860",
+   "light": {
+    "color": "#ffb35c",
+    "intensity": 3,
+    "distance": 6,
+    "x": 2.2,
+    "y": 2.2,
+    "z": 0.9,
+    "night": true,
+    "dusk": true
+   },
+   "source": "built by us (Streets refs) Drinkhold"
+  },
+  {
+   "id": "mooring",
+   "model": "mooring",
+   "title": "Bollards and rope",
+   "tags": [
+    "quay",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 5,
+   "w": 1.8,
+   "r": 0.8,
+   "h": 1.0,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "source": "built by us (Streets refs) Drinkhold"
+  },
+  {
+   "id": "crane",
+   "model": "crane",
+   "title": "Dock crane",
+   "tags": [
+    "quay"
+   ],
+   "rarity": "uncommon",
+   "cap": 1,
+   "w": 1.6,
+   "r": 0.8,
+   "h": 6.6,
+   "variants": 1,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "source": "built by us (Streets refs) Drinkhold"
+  },
+  {
+   "id": "tent",
+   "model": "tent",
+   "title": "Market tent",
+   "tags": [
+    "near",
+    "back"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 1.6,
+   "h": 2.7,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "source": "built by us (Streets refs) Drinkhold"
+  },
+  {
+   "id": "quaytable",
+   "model": "quaytable",
+   "title": "Quayside table",
+   "tags": [
+    "quay",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "w": 1.8,
+   "r": 1.0,
+   "h": 1.1,
+   "variants": 2,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "halo": [
+    [
+     0,
+     1.03,
+     0,
+     0.5,
+     1
+    ]
+   ],
+   "haloColor": "#ffb860",
+   "source": "built by us (Streets refs) Drinkhold"
+  }
+ ],
+ "remove": [
+  "cottage",
+  "well",
+  "stall",
+  "fence",
+  "vergetree",
+  "flowerbed"
+ ]
+}

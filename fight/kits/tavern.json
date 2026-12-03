@@ -1,0 +1,838 @@
+{
+ "id": "tavern",
+ "title": "Tavern or inn",
+ "version": 2,
+ "notes": "Second kit, from Jake's 'Tavern' and 'Inn' pictures. A room shell (js/shell-room.js: floor, three walls, timber framing, beams, a gallery, iron candle wheels) with pieces built in code (js/pieces-tavern.js). The fourth side stays open for the camera. Wall pieces stand along the walls (line slots) and face the floor. Version 2 (2026-12-03): a busy room has tables on the fight floor too (inside slots), the zones grow round them, and a crowd of maker people fills it (npc/).",
+ "times": [
+  "night",
+  "night",
+  "dusk",
+  "day"
+ ],
+ "mixes": [
+  {
+   "name": "busy taproom",
+   "weight": 3
+  },
+  {
+   "name": "feast hall",
+   "weight": 2,
+   "boost": {
+    "longtable": 3,
+    "roundtable": 0.4,
+    "banner": 2
+   },
+   "counts": {
+    "floor-tables": 0.8
+   }
+  },
+  {
+   "name": "quiet corner",
+   "weight": 1,
+   "boost": {
+    "roundtable": 2,
+    "chairs": 2,
+    "barrels": 0.5
+   },
+   "counts": {
+    "mid-props": 0.8,
+    "floor-tables": 0.7
+   }
+  },
+  {
+   "name": "cellar end",
+   "weight": 1,
+   "boost": {
+    "barrels": 3,
+    "crates": 3,
+    "cask": 4
+   }
+  }
+ ],
+ "rules": {
+  "wallGap": 0.4,
+  "tallFrontZ": 3.5
+ },
+ "palette": {
+  "wood": "#6b4a30",
+  "woodDark": "#3e2a1c",
+  "woodLight": "#8f6842",
+  "iron": "#2b2724",
+  "brass": "#b89040",
+  "pewter": "#8e8c86",
+  "wax": "#efe2c2",
+  "flame": "#ffd27a",
+  "fire": "#ff7a2a",
+  "glass": [
+   "#3f6a3a",
+   "#6a3a22",
+   "#2f4a5e",
+   "#8a6a2a",
+   "#5a2a3a"
+  ],
+  "food": [
+   "#b8742e",
+   "#d9a64e",
+   "#8a3a22",
+   "#c8b070"
+  ],
+  "lampGlass": "#ffcf80",
+  "pane": "#dfe9f0",
+  "paneHi": "#fff6dc",
+  "gold": "#d4a548",
+  "banner": [
+   "#8a2a22",
+   "#7a2420",
+   "#6e2a3a"
+  ],
+  "rug": [
+   "#7a2a22",
+   "#6a2a3a",
+   "#2e3a5a"
+  ],
+  "carpet": "#7a2422",
+  "herbs": [
+   "#7a8a3a",
+   "#8a7a3a",
+   "#6a7a4a"
+  ],
+  "sack": "#b89a6a",
+  "books": [
+   "#6a2a22",
+   "#2a3a5a",
+   "#3a5a2a",
+   "#7a6a3a"
+  ],
+  "paint": [
+   "#5a6a3a",
+   "#9ab8d0",
+   "#6a5a3a",
+   "#e8b070",
+   "#3a4a5a",
+   "#c8d8e0"
+  ],
+  "floor": "#7a5636",
+  "plaster": "#bba98a",
+  "wain": "#4a3424",
+  "flags": "#8a8070",
+  "wallStone": "#857b6c",
+  "stone": "#8a8378",
+  "candle": "#ffd38a"
+ },
+ "light": {
+  "day": {
+   "sun": "#fff0d8",
+   "sunI": 1.9,
+   "elev": 55,
+   "az": 25,
+   "hemiSky": "#f0e2c8",
+   "hemiGround": "#3a2416",
+   "hemiI": 0.7,
+   "skyTop": "#1a120c",
+   "skyHorizon": "#2a1c12",
+   "fog": "#3a3026",
+   "fogNear": 16,
+   "fogFar": 48,
+   "dapple": 0,
+   "env": 0.25,
+   "glow": 0.9,
+   "exposure": 1.2,
+   "halo": 0.6,
+   "windowBeams": 1.4,
+   "beamColor": "#fff1cc",
+   "lampK": 0.7,
+   "pal": {
+    "pane": "#dfe9f0",
+    "paneHi": "#fff6dc"
+   }
+  },
+  "dusk": {
+   "sun": "#ffd2a0",
+   "sunI": 1.4,
+   "elev": 55,
+   "az": 25,
+   "hemiSky": "#d8b894",
+   "hemiGround": "#2a1a10",
+   "hemiI": 0.55,
+   "skyTop": "#140c08",
+   "skyHorizon": "#20140c",
+   "fog": "#30200f",
+   "fogNear": 14,
+   "fogFar": 44,
+   "dapple": 0,
+   "env": 0.22,
+   "glow": 1,
+   "exposure": 1.25,
+   "halo": 0.85,
+   "windowBeams": 0.6,
+   "beamColor": "#ffb070",
+   "lampK": 1,
+   "pal": {
+    "pane": "#e8a070",
+    "paneHi": "#ffd08a"
+   }
+  },
+  "night": {
+   "sun": "#ffd6a8",
+   "sunI": 1.4,
+   "elev": 62,
+   "az": 15,
+   "hemiSky": "#b89a7a",
+   "hemiGround": "#1a0f08",
+   "hemiI": 0.55,
+   "skyTop": "#0c0806",
+   "skyHorizon": "#140e0a",
+   "fog": "#1e1610",
+   "fogNear": 12,
+   "fogFar": 40,
+   "dapple": 0,
+   "env": 0.18,
+   "glow": 1,
+   "exposure": 1.4,
+   "halo": 1,
+   "windowBeams": 0,
+   "lampK": 1.25,
+   "pal": {
+    "pane": "#26345a",
+    "paneHi": "#3c4c78"
+   }
+  }
+ },
+ "shell": {
+  "kind": "room",
+  "room": {
+   "gallery": true,
+   "wall": "plaster",
+   "floor": "planks"
+  },
+  "lights": [
+   4,
+   7
+  ],
+  "lampColor": "#ffcf8f",
+  "lampI": 10
+ },
+ "slots": [
+  {
+   "name": "floor-tables",
+   "kind": "scatter",
+   "tag": "floortable",
+   "inside": true,
+   "inset": 0.9,
+   "aisle": 1.5,
+   "count": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "floor-bits",
+   "kind": "scatter",
+   "tag": "floorbits",
+   "inside": true,
+   "inset": 0.5,
+   "aisle": 1.2,
+   "count": [
+    0,
+    2
+   ]
+  },
+  {
+   "name": "back-wall",
+   "kind": "line",
+   "tag": "wall",
+   "side": "back",
+   "from": -8.6,
+   "to": 8.6,
+   "dist": [
+    5,
+    5
+   ],
+   "gap": 0.12,
+   "spacing": [
+    0.1,
+    0.7
+   ],
+   "skip": [
+    0.6,
+    1.4
+   ],
+   "start": 0.8
+  },
+  {
+   "name": "left-wall",
+   "kind": "line",
+   "tag": "sidewall",
+   "side": "left",
+   "from": -7.2,
+   "to": 5.4,
+   "dist": [
+    4.5,
+    4.5
+   ],
+   "gap": 0.15,
+   "spacing": [
+    0.1,
+    0.8
+   ],
+   "skip": [
+    0.6,
+    1.4
+   ],
+   "start": 0.6
+  },
+  {
+   "name": "right-wall",
+   "kind": "line",
+   "tag": "sidewall",
+   "side": "right",
+   "from": -7.2,
+   "to": 5.4,
+   "dist": [
+    4.5,
+    4.5
+   ],
+   "gap": 0.15,
+   "spacing": [
+    0.1,
+    0.8
+   ],
+   "skip": [
+    0.6,
+    1.4
+   ],
+   "start": 0.6
+  },
+  {
+   "name": "posts",
+   "kind": "ring",
+   "tag": "post",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "band": [
+    0.7,
+    1.3
+   ],
+   "spacing": [
+    4.0,
+    5.5
+   ],
+   "gap": 0.25
+  },
+  {
+   "name": "rugs",
+   "kind": "scatter",
+   "tag": "rug",
+   "sides": [
+    "back",
+    "left",
+    "right",
+    "front"
+   ],
+   "count": [
+    0,
+    2
+   ],
+   "band": [
+    0.3,
+    2.2
+   ]
+  },
+  {
+   "name": "mid-props",
+   "kind": "scatter",
+   "tag": "mid",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "count": [
+    5,
+    8
+   ],
+   "band": [
+    0.5,
+    3.4
+   ]
+  },
+  {
+   "name": "near-props",
+   "kind": "scatter",
+   "tag": "near",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "count": [
+    3,
+    6
+   ],
+   "band": [
+    0.15,
+    1.4
+   ]
+  },
+  {
+   "name": "front-low",
+   "kind": "scatter",
+   "tag": "low",
+   "sides": [
+    "front",
+    "left",
+    "right"
+   ],
+   "count": [
+    2,
+    3
+   ],
+   "band": [
+    0.8,
+    3.2
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "id": "bar",
+   "model": "bar",
+   "title": "Bar with bottle shelves",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "common",
+   "cap": 1,
+   "w": 4.4,
+   "r": 1.8,
+   "h": 2.9,
+   "variants": 2,
+   "scale": [
+    1,
+    1
+   ],
+   "light": {
+    "color": "#ffb35c",
+    "intensity": 3,
+    "distance": 5,
+    "x": -1.6,
+    "y": 1.6,
+    "z": 1.5,
+    "always": true
+   },
+   "halo": [
+    [
+     -1.75,
+     1.3,
+     1.5,
+     0.6,
+     1
+    ]
+   ],
+   "haloColor": "#ffc070",
+   "source": "built by us (Tavern + Inn refs)"
+  },
+  {
+   "id": "fireplace",
+   "model": "fireplace",
+   "title": "Stone fireplace",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "common",
+   "cap": 1,
+   "w": 3.8,
+   "r": 1.5,
+   "h": 5.4,
+   "variants": 2,
+   "scale": [
+    1,
+    1
+   ],
+   "light": {
+    "color": "#ff9a4a",
+    "intensity": 16,
+    "distance": 12,
+    "y": 0.9,
+    "z": 1.3,
+    "always": true,
+    "decay": 1.4
+   },
+   "halo": [
+    [
+     0,
+     0.7,
+     0.5,
+     2.4,
+     1
+    ],
+    [
+     0,
+     0.45,
+     0.6,
+     1.2,
+     1
+    ]
+   ],
+   "haloColor": "#ff9440",
+   "source": "built by us (Tavern + Inn refs)"
+  },
+  {
+   "id": "shelves",
+   "model": "shelves",
+   "title": "Shelves",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "w": 2.4,
+   "r": 0.6,
+   "h": 2.3,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "window",
+   "model": "window",
+   "title": "Leaded window",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "common",
+   "cap": 6,
+   "w": 2.3,
+   "r": 0.5,
+   "h": 3.4,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "beam": [
+    2.1,
+    1.2
+   ],
+   "source": "built by us (Inn ref)"
+  },
+  {
+   "id": "banner",
+   "model": "banner",
+   "title": "Red banner",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "common",
+   "cap": 4,
+   "w": 1.4,
+   "r": 0.3,
+   "h": 4.7,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Tavern + Inn refs)"
+  },
+  {
+   "id": "cask",
+   "model": "cask",
+   "title": "Great cask and kegs",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "uncommon",
+   "cap": 1,
+   "w": 3.2,
+   "r": 1.4,
+   "h": 1.8,
+   "variants": 2,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us"
+  },
+  {
+   "id": "door",
+   "model": "door",
+   "title": "Heavy door",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "uncommon",
+   "cap": 2,
+   "w": 2.1,
+   "r": 0.6,
+   "h": 2.7,
+   "variants": 2,
+   "scale": [
+    1,
+    1
+   ],
+   "light": {
+    "color": "#ffb35c",
+    "intensity": 3,
+    "distance": 5,
+    "x": 0.9,
+    "y": 2.0,
+    "z": 0.5,
+    "always": true
+   },
+   "halo": [
+    [
+     0.9,
+     1.95,
+     0.32,
+     0.55,
+     1
+    ]
+   ],
+   "haloColor": "#ffc070",
+   "source": "built by us"
+  },
+  {
+   "id": "painting",
+   "model": "painting",
+   "title": "Painting and sconce",
+   "tags": [
+    "wall",
+    "sidewall"
+   ],
+   "rarity": "uncommon",
+   "cap": 3,
+   "w": 2.0,
+   "r": 0.3,
+   "h": 2.8,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Inn ref)"
+  },
+  {
+   "id": "stairs",
+   "model": "stairs",
+   "title": "Stairs to the gallery",
+   "tags": [
+    "sidewall"
+   ],
+   "rarity": "uncommon",
+   "cap": 1,
+   "w": 5.0,
+   "r": 1.2,
+   "h": 3.3,
+   "variants": 2,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Inn ref)"
+  },
+  {
+   "id": "post",
+   "model": "post",
+   "title": "Timber post",
+   "tags": [
+    "post"
+   ],
+   "rarity": "common",
+   "cap": 6,
+   "r": 0.3,
+   "h": 4.9,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "halo": [
+    [
+     0,
+     2.56,
+     0.25,
+     0.5,
+     1
+    ]
+   ],
+   "haloColor": "#ffc070",
+   "source": "built by us"
+  },
+  {
+   "id": "roundtable",
+   "model": "roundtable",
+   "title": "Round table",
+   "tags": [
+    "mid",
+    "low",
+    "floortable"
+   ],
+   "rarity": "common",
+   "cap": 9,
+   "r": 1.25,
+   "h": 1.0,
+   "variants": 4,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "halo": [
+    [
+     0.05,
+     0.95,
+     0,
+     0.3,
+     1
+    ]
+   ],
+   "haloColor": "#ffc070",
+   "source": "built by us (Tavern + Inn refs)"
+  },
+  {
+   "id": "longtable",
+   "model": "longtable",
+   "title": "Long table and benches",
+   "tags": [
+    "mid",
+    "low",
+    "floortable"
+   ],
+   "rarity": "common",
+   "cap": 6,
+   "r": 1.6,
+   "h": 1.0,
+   "variants": 4,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "source": "built by us (Tavern ref)"
+  },
+  {
+   "id": "barrels",
+   "model": "barrels",
+   "title": "Barrels",
+   "tags": [
+    "mid",
+    "near",
+    "floorbits"
+   ],
+   "rarity": "common",
+   "cap": 4,
+   "r": 0.85,
+   "h": 1.4,
+   "variants": 3,
+   "source": "built by us"
+  },
+  {
+   "id": "crates",
+   "model": "crates",
+   "title": "Crates",
+   "tags": [
+    "mid",
+    "near"
+   ],
+   "rarity": "uncommon",
+   "cap": 3,
+   "r": 0.85,
+   "h": 1.3,
+   "variants": 3,
+   "source": "built by us"
+  },
+  {
+   "id": "chairs",
+   "model": "chairs",
+   "title": "Chairs",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 5,
+   "r": 0.6,
+   "h": 1.0,
+   "variants": 4,
+   "source": "built by us"
+  },
+  {
+   "id": "stoolsrow",
+   "model": "stoolsrow",
+   "title": "Stools",
+   "tags": [
+    "near",
+    "low",
+    "floorbits"
+   ],
+   "rarity": "uncommon",
+   "cap": 3,
+   "r": 0.7,
+   "h": 0.55,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "hay",
+   "model": "hay",
+   "title": "Sacks",
+   "tags": [
+    "near"
+   ],
+   "rarity": "uncommon",
+   "cap": 2,
+   "r": 0.6,
+   "h": 0.7,
+   "variants": 2,
+   "source": "built by us"
+  },
+  {
+   "id": "rug",
+   "model": "rug",
+   "title": "Rug",
+   "tags": [
+    "rug"
+   ],
+   "rarity": "common",
+   "under": true,
+   "cap": 2,
+   "r": 1.1,
+   "h": 0.02,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Inn ref)"
+  }
+ ],
+ "cams": {
+  "wide": {
+   "yaw": [
+    -18,
+    18
+   ]
+  }
+ },
+ "crowd": {
+  "kind": "tavern",
+  "phone": 7,
+  "desktop": 14,
+  "seated": 0.45
+ },
+ "zones": {
+  "clear": 0.25
+ }
+}

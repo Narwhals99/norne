@@ -1,0 +1,103 @@
+{
+ "id": "street-industrial",
+ "theme": "street",
+ "title": "Mill district",
+ "notes": "Jake's 'Generic industrial area' picture: tall soot-stained stone mills with rows of small windows, hoist beams and chains, timber loading canopies, iron lamps, red gear banners, crates and carts on wet cobbles, and a great mill with smokestacks closing the end of the street.",
+ "palette": {
+  "stone": "#8a8072",
+  "stoneLight": "#a89c88",
+  "stoneDark": "#5a5248",
+  "trim": "#3a3430",
+  "slate": "#4a4440",
+  "road": "#8a847a",
+  "bannerCol": [
+   "#8a2420"
+  ],
+  "gold": "#c89a40",
+  "pane": "#2a3038",
+  "paneHi": "#46525a"
+ },
+ "light": {
+  "day": {
+   "sun": "#ffe2b8",
+   "sunI": 2.8,
+   "elev": 34,
+   "az": -30,
+   "hemiSky": "#c8ccd0",
+   "skyTop": "#8aa4bc",
+   "skyHorizon": "#d8d4c8",
+   "fog": "#b8b0a2",
+   "fogNear": 22,
+   "fogFar": 90,
+   "exposure": 1.0
+  },
+  "dusk": {
+   "fog": "#a07e6a"
+  }
+ },
+ "times": [
+  "day",
+  "dusk",
+  "dusk",
+  "night"
+ ],
+ "shell": {
+  "backdrop": null,
+  "street": {
+   "lane": false,
+   "pavement": true,
+   "wet": true,
+   "end": "factory",
+   "puddles": 8,
+   "flags": "#8a8274",
+   "strings": null
+  },
+  "far": null
+ },
+ "mixes": [
+  {
+   "name": "loading day",
+   "weight": 2,
+   "boost": {
+    "crates": 3,
+    "cart": 2
+   }
+  },
+  {
+   "name": "shift change",
+   "weight": 1,
+   "boost": {
+    "barrels": 2
+   }
+  }
+ ],
+ "pieces": [
+  {
+   "id": "mill",
+   "model": "mill",
+   "title": "Stone mill",
+   "tags": [
+    "row"
+   ],
+   "rarity": "common",
+   "w": 7.4,
+   "r": 2.4,
+   "h": 15,
+   "variants": 5,
+   "scale": [
+    1,
+    1
+   ],
+   "add": true,
+   "source": "built by us (Streets refs) industrial"
+  }
+ ],
+ "remove": [
+  "cottage",
+  "well",
+  "stall",
+  "fence",
+  "vergetree",
+  "flowerbed"
+ ]
+}

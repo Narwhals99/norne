@@ -1,0 +1,72 @@
+{
+ "id": "tavern-inn",
+ "theme": "tavern",
+ "title": "Inn",
+ "notes": "Jake's 'Inn' picture: brighter and warmer than the taproom, lime-washed walls, stone flag floor with rugs, round tables, carpeted stairs to the gallery, paintings and window light.",
+ "palette": {
+  "plaster": "#d6c29a",
+  "flags": "#9a8e78",
+  "wain": "#5e4028",
+  "banner": [
+   "#8a2a22",
+   "#7a2420"
+  ],
+  "rug": [
+   "#7a2a22",
+   "#8a3a2a",
+   "#5a2a3a"
+  ]
+ },
+ "light": {
+  "day": {
+   "hemiI": 0.75,
+   "exposure": 1.3,
+   "windowBeams": 1.3,
+   "fogFar": 60
+  },
+  "dusk": {
+   "hemiI": 0.6,
+   "exposure": 1.3
+  },
+  "night": {
+   "hemiI": 0.5,
+   "exposure": 1.4
+  }
+ },
+ "times": [
+  "day",
+  "dusk",
+  "night"
+ ],
+ "shell": {
+  "room": {
+   "gallery": true,
+   "wall": "plaster",
+   "floor": "flags"
+  }
+ },
+ "mixes": [
+  {
+   "name": "inn hall",
+   "weight": 3,
+   "boost": {
+    "roundtable": 2,
+    "longtable": 0.4,
+    "painting": 2.5,
+    "window": 1.6,
+    "stairs": 4,
+    "rug": 2
+   }
+  },
+  {
+   "name": "guest parlour",
+   "weight": 1,
+   "boost": {
+    "roundtable": 2,
+    "chairs": 2,
+    "shelves": 2,
+    "painting": 3
+   }
+  }
+ ]
+}

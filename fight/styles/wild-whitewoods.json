@@ -1,0 +1,133 @@
+{
+ "id": "wild-whitewoods",
+ "theme": "forest",
+ "title": "Whitewoods",
+ "notes": "Jake's 'Whitewoods' picture: white aspens with black eyes and gold leaves, red shrubs, grey boulders, a trail, a snowy peak, bright autumn sun. Replaces the old 'Autumn birchwood' sample.",
+ "palette": {
+  "leaf": [
+   "#e8b52a",
+   "#f2c83a",
+   "#d99e22",
+   "#c8b03a"
+  ],
+  "leafLight": "#fff08a",
+  "grass": [
+   "#a6a24a",
+   "#b4aa50",
+   "#8f9a44"
+  ],
+  "grassDry": "#c9b25a",
+  "litter": "#c88a2c",
+  "moss": "#8a8a3e",
+  "rock": "#8a857c",
+  "berry": "#a8382a",
+  "far": [
+   "#d8a82e",
+   "#3f5a3c"
+  ],
+  "flower": [
+   "#f2d24a",
+   "#e8e0b0"
+  ]
+ },
+ "light": {
+  "day": {
+   "sun": "#fff0c8",
+   "sunI": 3.5,
+   "elev": 42,
+   "az": -30,
+   "hemiSky": "#c6dcf0",
+   "hemiGround": "#7a6a36",
+   "skyTop": "#4f8fd8",
+   "skyHorizon": "#e8eef4",
+   "fog": "#e2dcc4",
+   "fogNear": 14,
+   "fogFar": 70,
+   "dapple": 0.65,
+   "shafts": 0.6
+  },
+  "dusk": {
+   "skyHorizon": "#f29a5e",
+   "fog": "#bc8f6e"
+  }
+ },
+ "shell": {
+  "backdrop": "mountains",
+  "path": true,
+  "far": {
+   "kinds": [
+    "birch",
+    "birch",
+    "pine"
+   ],
+   "count": 150
+  }
+ },
+ "remove": [
+  "oak",
+  "pine",
+  "beech"
+ ],
+ "pieces": [
+  {
+   "id": "aspen",
+   "model": "aspen",
+   "title": "Aspen",
+   "tags": [
+    "tree",
+    "fadeable"
+   ],
+   "rarity": "common",
+   "cap": 18,
+   "r": 0.3,
+   "h": 11,
+   "crown": 1.8,
+   "crownY": 5.5,
+   "variants": 3,
+   "scale": [
+    0.85,
+    1.15
+   ],
+   "add": true,
+   "source": "built by us (Whitewoods ref)"
+  },
+  {
+   "id": "redshrub",
+   "model": "redshrub",
+   "title": "Red shrub",
+   "tags": [
+    "mid",
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 6,
+   "r": 0.6,
+   "h": 0.8,
+   "variants": 2,
+   "add": true,
+   "source": "built by us (Whitewoods ref)"
+  }
+ ],
+ "mixes": [
+  {
+   "name": "aspen stand",
+   "weight": 3
+  },
+  {
+   "name": "scrubby slope",
+   "weight": 2,
+   "boost": {
+    "redshrub": 2.5,
+    "boulder": 2,
+    "mossboulder": 0.5
+   }
+  },
+  {
+   "name": "thin aspens",
+   "weight": 1,
+   "spacing": 1.3,
+   "gaps": 1.6
+  }
+ ]
+}

@@ -196,6 +196,7 @@ function actionList(v){
       ['state', 'State Affairs', 'A ruled city: skills, resources, money, diplomacy, army', 'crown', 'sheet', 'state', ''],
       ['items', 'Item catalog', '', 'items', 'sheet', 'items', ''],
       ['piclib', 'Picture library', 'Your uploaded pictures, in folders', 'image', 'picLib', '', ''],
+      ['fight3d', '3D fight areas', 'Random tavern, street and wilderness fight scenes', 'swords', 'fightAreas', '', ''],
       ['players', waiting ? `Players · ${waiting} waiting` : 'Players', 'Let people in, rename or remove them', 'userplus', 'sheet', 'players', ''],
       ['emoji', 'Emoji and GIFs', '', 'smile', 'sheet', 'emoji', ''],
       ['export', 'Export the log', '', 'export', 'sheet', 'export', ''],

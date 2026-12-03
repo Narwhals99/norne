@@ -1,0 +1,131 @@
+{
+ "id": "wild-willow",
+ "theme": "forest",
+ "title": "Willow cave",
+ "notes": "Jake's 'Willow cave' picture: gnarled weeping willows with yellow-green curtains, a mossy rock mound with a dark cave mouth, lupins, ferns, golden haze.",
+ "palette": {
+  "leaf": [
+   "#8fa63a",
+   "#a2b444",
+   "#7a9636"
+  ],
+  "leafLight": "#e2e47e",
+  "willow": "#87983a",
+  "willowTip": "#c4cc5e",
+  "grass": [
+   "#6a8a36",
+   "#7a9a3c",
+   "#5e7f32"
+  ],
+  "grassDry": "#a6984a",
+  "litter": "#9a7a3a",
+  "moss": "#7a9a34",
+  "rock": "#9a958a",
+  "bark": "#5a4a38",
+  "far": [
+   "#8a9a42",
+   "#5e7a3a"
+  ]
+ },
+ "light": {
+  "day": {
+   "sun": "#ffe09a",
+   "sunI": 3.3,
+   "elev": 24,
+   "az": -150,
+   "hemiSky": "#d6dcae",
+   "hemiGround": "#4e5a2a",
+   "skyTop": "#b8c890",
+   "skyHorizon": "#f2e6b0",
+   "fog": "#d8d2a2",
+   "fogNear": 12,
+   "fogFar": 60,
+   "dapple": 0.8,
+   "shafts": 1.3,
+   "exposure": 1.05
+  },
+  "dusk": {
+   "fog": "#c2a072",
+   "shafts": 1.4
+  }
+ },
+ "shell": {
+  "far": {
+   "kinds": [
+    "willow",
+    "round"
+   ],
+   "count": 130
+  }
+ },
+ "remove": [
+  "pine",
+  "oak",
+  "beech",
+  "deadtree",
+  "willow"
+ ],
+ "pieces": [
+  {
+   "id": "willowtree",
+   "model": "willow",
+   "title": "Weeping willow",
+   "tags": [
+    "tree",
+    "fadeable"
+   ],
+   "rarity": "common",
+   "cap": 8,
+   "r": 0.7,
+   "h": 8.5,
+   "crown": 3.6,
+   "crownY": 2.0,
+   "variants": 3,
+   "scale": [
+    0.85,
+    1.1
+   ],
+   "add": true,
+   "source": "built by us (Willow cave ref)"
+  },
+  {
+   "id": "cavemound",
+   "model": "cavemound",
+   "title": "Cave mouth",
+   "tags": [
+    "feature"
+   ],
+   "rarity": "common",
+   "cap": 1,
+   "r": 2.6,
+   "h": 4.2,
+   "variants": 2,
+   "scale": [
+    0.95,
+    1.1
+   ],
+   "add": true,
+   "source": "built by us (Willow cave ref)"
+  }
+ ],
+ "mixes": [
+  {
+   "name": "willow hollow",
+   "weight": 3,
+   "boost": {
+    "cavemound": 30,
+    "lupine": 2.5,
+    "fern": 1.5
+   }
+  },
+  {
+   "name": "open glade",
+   "weight": 1,
+   "spacing": 1.2,
+   "boost": {
+    "lupine": 3,
+    "flowers": 2
+   }
+  }
+ ]
+}

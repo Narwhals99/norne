@@ -1,0 +1,681 @@
+{
+ "id": "street",
+ "title": "Streets",
+ "defaultTitle": "Village",
+ "version": 1,
+ "notes": "Third kit, from Jake's four street pictures (Generic village, Prince City, Generic industrial area, Drinkhold). A street shell (js/shell-street.js: road, puddles, pavements or grass verges, the far end of the street, strings of lanterns or bunting, quay and water for the docks) with house fronts and props built in code (js/pieces-street.js). House fronts stand in two rows (line slots) facing the street; the fight floor is the middle of the street. The default look is the village; styles give Prince City, the mill district and the Drinkhold docks.",
+ "times": [
+  "day",
+  "day",
+  "dusk",
+  "night"
+ ],
+ "mixes": [
+  {
+   "name": "market day",
+   "weight": 3,
+   "boost": {
+    "stall": 2.5,
+    "cart": 1.5
+   }
+  },
+  {
+   "name": "quiet lane",
+   "weight": 2,
+   "boost": {
+    "stall": 0.4,
+    "barrels": 1.5
+   },
+   "counts": {
+    "near-props": 0.7
+   }
+  },
+  {
+   "name": "delivery",
+   "weight": 1,
+   "boost": {
+    "cart": 3,
+    "crates": 2,
+    "hay": 2
+   }
+  }
+ ],
+ "rules": {
+  "wallGap": 0.6,
+  "tallFrontZ": 3.5
+ },
+ "palette": {
+  "plaster": "#e4d8bc",
+  "stone": "#9a9080",
+  "stoneLight": "#c8bca4",
+  "stoneDark": "#6a6256",
+  "timber": "#4a3424",
+  "trim": "#4a3424",
+  "door": "#5a3c26",
+  "shutter": "#5a6a4a",
+  "thatch": "#a07c4a",
+  "roof": "#8a5a3a",
+  "slate": "#4e545c",
+  "shingle": "#5a4a3c",
+  "chimney": "#7a6a5a",
+  "planks": "#5a4636",
+  "pane": "#2e3a44",
+  "paneHi": "#5a6a74",
+  "lampGlass": "#ffcf80",
+  "iron": "#2b2724",
+  "ironLight": "#6a6e72",
+  "gold": "#d4a548",
+  "tile": "#2f4f9a",
+  "tileDark": "#1e3466",
+  "bannerCol": [
+   "#2a3c7a",
+   "#26326a",
+   "#7a2420"
+  ],
+  "ivy": "#567a32",
+  "blossom": [
+   "#c45aa8",
+   "#9a5ac8",
+   "#e8d0e8",
+   "#d84a6a"
+  ],
+  "wood": "#6b4a30",
+  "woodDark": "#3e2a1c",
+  "woodLight": "#8f6842",
+  "brass": "#b89040",
+  "sack": "#b89a6a",
+  "crate": "#8a6a44",
+  "canvas": [
+   "#8a2a22",
+   "#a8643a",
+   "#6a5a3a"
+  ],
+  "produce": [
+   "#c8402a",
+   "#e0a030",
+   "#8ab040",
+   "#d86a2a",
+   "#a83a4a"
+  ],
+  "terracotta": "#b0623e",
+  "dome": "#8aa0b8",
+  "brick": "#8a4a34",
+  "road": "#b8ada0",
+  "dirt": "#7a6448",
+  "grass": [
+   "#5a6a34",
+   "#6a7a3a"
+  ],
+  "puddle": "#1c2026",
+  "water": "#1e2a30",
+  "quay": "#6a6458",
+  "boat": "#5a3a24",
+  "bunting": [
+   "#a83a2a",
+   "#d8b04a",
+   "#3a5a8a"
+  ],
+  "herbs": [
+   "#7a8a3a",
+   "#8a7a3a"
+  ],
+  "pewter": "#8e8c86",
+  "barkDark": "#4a3a2c",
+  "far": [
+   "#4a6a48",
+   "#3f5c44"
+  ],
+  "redBark": "#7a4a33",
+  "lupine": [
+   "#7a5ac8",
+   "#9a6ad8",
+   "#c87ad0"
+  ],
+  "bark": "#5a4636",
+  "leaf": [
+   "#4e7a34",
+   "#5a8038",
+   "#46703a"
+  ]
+ },
+ "light": {
+  "day": {
+   "sun": "#ffe6bf",
+   "sunI": 3.2,
+   "elev": 36,
+   "az": -35,
+   "hemiSky": "#cfe0ee",
+   "hemiGround": "#6a5a44",
+   "hemiI": 0.75,
+   "skyTop": "#7fb0dc",
+   "skyHorizon": "#e6ece4",
+   "fog": "#cfd8d6",
+   "fogNear": 45,
+   "fogFar": 160,
+   "dapple": 0,
+   "env": 0.6,
+   "glow": 0,
+   "exposure": 1.0
+  },
+  "dusk": {
+   "sun": "#ffac70",
+   "sunI": 2.3,
+   "elev": 11,
+   "az": -20,
+   "hemiSky": "#8a8fb8",
+   "hemiGround": "#4a3c34",
+   "hemiI": 0.75,
+   "skyTop": "#44557f",
+   "skyHorizon": "#f2a36e",
+   "fog": "#b8907c",
+   "fogNear": 34,
+   "fogFar": 130,
+   "dapple": 0,
+   "env": 0.5,
+   "glow": 0.5,
+   "exposure": 1.05,
+   "pal": {
+    "pane": "#d89a50",
+    "paneHi": "#ffd08a"
+   }
+  },
+  "night": {
+   "sun": "#a8bfff",
+   "sunI": 1.1,
+   "elev": 48,
+   "az": 30,
+   "hemiSky": "#4d6496",
+   "hemiGround": "#1e1a18",
+   "hemiI": 0.85,
+   "skyTop": "#081022",
+   "skyHorizon": "#22305a",
+   "fog": "#141c30",
+   "fogNear": 22,
+   "fogFar": 100,
+   "dapple": 0,
+   "env": 0.35,
+   "glow": 1,
+   "exposure": 1.35,
+   "lampK": 1.2,
+   "pal": {
+    "pane": "#e8a050",
+    "paneHi": "#ffd890"
+   }
+  }
+ },
+ "shell": {
+  "kind": "street",
+  "lights": [
+   3,
+   6
+  ],
+  "pieceTex": "masonry",
+  "backdrop": "mountains",
+  "mountains": {},
+  "street": {
+   "lane": true,
+   "pavement": false,
+   "end": "church",
+   "puddles": 3,
+   "strings": {
+    "kind": "bunting",
+    "y": 6.0
+   },
+   "fronts": 7.0,
+   "kerb": 5.6
+  },
+  "far": {
+   "count": 90,
+   "r0": 20,
+   "r1": 42,
+   "kinds": [
+    "round",
+    "pine"
+   ]
+  }
+ },
+ "slots": [
+  {
+   "name": "back-row",
+   "kind": "line",
+   "tag": "row",
+   "side": "back",
+   "from": -27,
+   "to": 27,
+   "dist": [
+    3.0,
+    3.0
+   ],
+   "gap": 0.06,
+   "spacing": [
+    0,
+    0.25
+   ],
+   "skip": [
+    1.2,
+    2.4
+   ],
+   "start": 0.6,
+   "wall": true,
+   "junction": true
+  },
+  {
+   "name": "side-street",
+   "kind": "junction",
+   "tag": "row",
+   "dist": [
+    0.3,
+    0.3
+   ],
+   "depth": 6.5,
+   "gap": 0.04,
+   "spacing": [
+    0,
+    0.2
+   ],
+   "skip": [
+    1,
+    2
+   ],
+   "start": 0.2
+  },
+  {
+   "name": "front-row",
+   "kind": "line",
+   "tag": "row",
+   "side": "front",
+   "from": -27,
+   "to": 27,
+   "dist": [
+    3.0,
+    3.0
+   ],
+   "gap": 0.06,
+   "spacing": [
+    0,
+    0.25
+   ],
+   "skip": [
+    1.2,
+    2.4
+   ],
+   "start": 0.6,
+   "wall": true
+  },
+  {
+   "name": "back-lamps",
+   "kind": "line",
+   "tag": "lamp",
+   "side": "back",
+   "from": -24,
+   "to": 24,
+   "dist": [
+    1.9,
+    1.9
+   ],
+   "gap": 0.15,
+   "spacing": [
+    6,
+    9
+   ],
+   "skip": [
+    2,
+    4
+   ],
+   "start": 2,
+   "wall": true,
+   "junction": true
+  },
+  {
+   "name": "front-lamps",
+   "kind": "line",
+   "tag": "lamp",
+   "side": "front",
+   "from": -24,
+   "to": 24,
+   "dist": [
+    1.9,
+    1.9
+   ],
+   "gap": 0.15,
+   "spacing": [
+    6,
+    9
+   ],
+   "skip": [
+    2,
+    4
+   ],
+   "start": 2,
+   "wall": true
+  },
+  {
+   "name": "verge-trees",
+   "kind": "scatter",
+   "tag": "verge",
+   "sides": [
+    "back"
+   ],
+   "count": [
+    1,
+    2
+   ],
+   "band": [
+    1.2,
+    1.9
+   ],
+   "clearJunction": true
+  },
+  {
+   "name": "near-props",
+   "kind": "scatter",
+   "tag": "near",
+   "sides": [
+    "back",
+    "left",
+    "right"
+   ],
+   "count": [
+    4,
+    7
+   ],
+   "band": [
+    0.4,
+    1.3
+   ]
+  },
+  {
+   "name": "street-props",
+   "kind": "scatter",
+   "tag": "back",
+   "sides": [
+    "left",
+    "right"
+   ],
+   "count": [
+    2,
+    4
+   ],
+   "band": [
+    1.5,
+    8
+   ]
+  },
+  {
+   "name": "front-low",
+   "kind": "scatter",
+   "tag": "low",
+   "sides": [
+    "front",
+    "left",
+    "right"
+   ],
+   "count": [
+    1,
+    3
+   ],
+   "band": [
+    0.5,
+    1.2
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "id": "cottage",
+   "model": "cottage",
+   "title": "Timber-framed thatched house",
+   "tags": [
+    "row"
+   ],
+   "rarity": "common",
+   "w": 6.0,
+   "r": 2.4,
+   "h": 9.0,
+   "variants": 5,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Streets refs) village"
+  },
+  {
+   "id": "lamppost",
+   "model": "lamppost",
+   "title": "Iron street lamp",
+   "tags": [
+    "lamp"
+   ],
+   "rarity": "common",
+   "w": 0.6,
+   "r": 0.3,
+   "h": 4.2,
+   "variants": 1,
+   "scale": [
+    1,
+    1
+   ],
+   "light": {
+    "color": "#ffbe6a",
+    "intensity": 8,
+    "distance": 11,
+    "y": 3.7,
+    "night": true,
+    "dusk": true
+   },
+   "halo": [
+    [
+     0,
+     3.71,
+     0,
+     1.1,
+     0.4
+    ]
+   ],
+   "haloColor": "#ffc070",
+   "source": "built by us (Streets refs)"
+  },
+  {
+   "id": "stall",
+   "model": "stall",
+   "title": "Market stall",
+   "tags": [
+    "near"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 1.4,
+   "h": 2.5,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Streets refs) village"
+  },
+  {
+   "id": "cart",
+   "model": "cart",
+   "title": "Handcart with sacks",
+   "tags": [
+    "near",
+    "back"
+   ],
+   "rarity": "common",
+   "cap": 2,
+   "r": 1.5,
+   "h": 1.3,
+   "variants": 3,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "source": "built by us (Streets refs)"
+  },
+  {
+   "id": "well",
+   "model": "well",
+   "title": "Village well",
+   "tags": [
+    "near",
+    "back"
+   ],
+   "rarity": "rare",
+   "cap": 1,
+   "r": 1.1,
+   "h": 2.6,
+   "variants": 1,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Streets refs) village"
+  },
+  {
+   "id": "barrels",
+   "model": "barrels",
+   "title": "Barrels",
+   "tags": [
+    "near",
+    "back"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 0.85,
+   "h": 1.4,
+   "variants": 3,
+   "source": "shared with the tavern kit"
+  },
+  {
+   "id": "crates",
+   "model": "crates",
+   "title": "Crates",
+   "tags": [
+    "near",
+    "back"
+   ],
+   "rarity": "uncommon",
+   "cap": 3,
+   "r": 0.85,
+   "h": 1.3,
+   "variants": 3,
+   "source": "shared with the tavern kit"
+  },
+  {
+   "id": "hay",
+   "model": "hay",
+   "title": "Sacks",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "uncommon",
+   "cap": 2,
+   "r": 0.6,
+   "h": 0.7,
+   "variants": 2,
+   "source": "shared with the tavern kit"
+  },
+  {
+   "id": "fence",
+   "model": "fence",
+   "title": "Fence and lupines",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 1.6,
+   "h": 1.1,
+   "variants": 3,
+   "scale": [
+    1,
+    1
+   ],
+   "source": "built by us (Streets refs) village"
+  },
+  {
+   "id": "flowerbed",
+   "model": "flowerbed",
+   "title": "Flower barrel",
+   "tags": [
+    "near",
+    "low"
+   ],
+   "rarity": "common",
+   "cap": 3,
+   "r": 0.45,
+   "h": 0.9,
+   "variants": 3,
+   "source": "built by us (Streets refs)"
+  },
+  {
+   "id": "vergetree",
+   "model": "vergetree",
+   "title": "Verge tree",
+   "tags": [
+    "verge"
+   ],
+   "rarity": "common",
+   "cap": 2,
+   "r": 0.6,
+   "h": 7.5,
+   "variants": 3,
+   "scale": [
+    0.9,
+    1.1
+   ],
+   "source": "built by us (Streets refs) village"
+  }
+ ],
+ "cams": {
+  "wide": {
+   "dir": [
+    0,
+    0.2,
+    1
+   ],
+   "target": [
+    0,
+    2.9,
+    -2.6
+   ],
+   "portrait": {
+    "dir": [
+     0,
+     0.14,
+     1
+    ],
+    "side": 2.0,
+    "target": [
+     0,
+     3.0,
+     -2.6
+    ]
+   },
+   "yaw": [
+    -24,
+    24
+   ]
+  }
+ },
+ "junction": {
+  "width": 8,
+  "range": [
+   -5,
+   5
+  ],
+  "len": 18,
+  "far": 40
+ },
+ "crowd": {
+  "kind": "street",
+  "phone": 7,
+  "desktop": 13,
+  "watchers": 0.4
+ },
+ "zones": {
+  "square": true
+ }
+}

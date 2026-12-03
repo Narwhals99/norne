@@ -1,0 +1,128 @@
+{
+ "id": "wild-pinelands",
+ "theme": "forest",
+ "title": "Pinelands",
+ "notes": "Jake's 'Pinelands' picture: tall old pines with thick red-brown bark, mossy boulders, ferns, a brook, a dirt trail, snowy peaks beyond, golden afternoon sun in shafts.",
+ "palette": {
+  "pine": [
+   "#2f5a34",
+   "#3a6a3a",
+   "#28502f"
+  ],
+  "leaf": [
+   "#4f7f35",
+   "#5d8c3c"
+  ],
+  "leafLight": "#b6cf6a",
+  "grass": [
+   "#5d8a3a",
+   "#6f9842",
+   "#52803a"
+  ],
+  "grassDry": "#a69a52",
+  "dirt": "#8c6440",
+  "litter": "#9b6236",
+  "moss": "#6b8f35",
+  "rock": "#8d8a82",
+  "far": [
+   "#3a5a40",
+   "#2c4a36"
+  ],
+  "redBark": "#6a4634"
+ },
+ "light": {
+  "day": {
+   "sun": "#ffd9a0",
+   "sunI": 3.6,
+   "elev": 30,
+   "az": -55,
+   "hemiSky": "#bcd6ea",
+   "hemiGround": "#4c5a30",
+   "skyTop": "#5f9ad6",
+   "skyHorizon": "#e6eef0",
+   "fog": "#b9cbd2",
+   "fogNear": 12,
+   "fogFar": 62,
+   "dapple": 0.75,
+   "shafts": 1.1
+  },
+  "dusk": {
+   "shafts": 1.2,
+   "fogFar": 80
+  }
+ },
+ "shell": {
+  "backdrop": "mountains",
+  "path": true,
+  "far": {
+   "kinds": [
+    "tallpine"
+   ],
+   "count": 220
+  }
+ },
+ "remove": [
+  "oak",
+  "beech",
+  "birch"
+ ],
+ "pieces": [
+  {
+   "id": "tallpine",
+   "model": "tallpine",
+   "title": "Tall old pine",
+   "tags": [
+    "tree",
+    "fadeable"
+   ],
+   "rarity": "common",
+   "cap": 14,
+   "r": 0.6,
+   "h": 17,
+   "crown": 2.6,
+   "crownY": 6.5,
+   "variants": 3,
+   "scale": [
+    0.85,
+    1.15
+   ],
+   "source": "built by us (Pinelands ref)",
+   "add": true
+  }
+ ],
+ "mixes": [
+  {
+   "name": "old pines",
+   "weight": 3,
+   "boost": {
+    "pine": 0.15
+   }
+  },
+  {
+   "name": "brook bend",
+   "weight": 2,
+   "boost": {
+    "brook": 40,
+    "mossboulder": 2,
+    "pine": 0.15
+   }
+  },
+  {
+   "name": "boulder slope",
+   "weight": 1,
+   "boost": {
+    "mossboulder": 3,
+    "outcrop": 2,
+    "fern": 2,
+    "pine": 0.2
+   }
+  },
+  {
+   "name": "young pines",
+   "weight": 1,
+   "boost": {
+    "pine": 1.5
+   }
+  }
+ ]
+}

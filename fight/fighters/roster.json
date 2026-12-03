@@ -1,0 +1,9 @@
+{
+  "notes": "Fighters exported from the character maker by tools/bake-anim.js (maker query = the character's maker settings). Re-run after any maker change: node tools/bake-anim.js <id|all>.",
+  "fighters": [
+    { "id": "rogue",  "title": "Rogue",  "side": "a", "weapon": "sword",      "query": "body=male&outfit=rogue&lod" },
+    { "id": "elf",    "title": "Elf archer", "side": "a", "weapon": "shortbow", "query": "body=female&race=elf&outfit=rogue&lod&female_hair=braid-long&brow=4" },
+    { "id": "knight", "title": "Knight", "side": "b", "weapon": "shortsword", "query": "body=female&outfit=steel-armor&lod&female_hair=ponytail-high&brow=3" },
+    { "id": "dwarf",  "title": "Dwarf",  "side": "b", "weapon": "battleaxe",  "query": "body=male&race=dwarf&outfit=traveller&beard=braided&lod" }
+  ]
+}
