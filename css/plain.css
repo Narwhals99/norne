@@ -248,3 +248,20 @@
 .app[data-style="plain"][data-nl] .m.ooc.mine .bub{background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--nla) 85%,transparent)}
 .app[data-style="plain"][data-nl] .m.ooc .bub::before{color:var(--nlb)}
 .app[data-style="plain"][data-nl] .m.ooc.mine .bub::before{color:var(--nla)}
+/* the newspaper (Jack, 2026-12-03): the look strips every background picture, which took the paper's cream gradient with it
+   and left the dark ink on a black page at Night. Here the paper is a flat sheet in the look's own colours instead:
+   a dark grey sheet with white ink at Night, a white sheet with black ink by Day, a hairline edge, no tilt, no shadow,
+   grey pictures. The old newspaper fonts stay, so it still reads as a paper */
+.app[data-style="plain"] .paper{background:var(--raise);color:var(--ink);rotate:none;border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line-2)}
+.app[data-style="plain"][data-theme="day"] .paper{background:#fff}
+.app[data-style="plain"] .paper h3, .app[data-style="plain"] .article .paper h3, .app[data-style="plain"] .paper .hl, .app[data-style="plain"] .paper .mast{color:var(--ink)}
+.app[data-style="plain"] .paper .psub, .app[data-style="plain"] .paper .pfig figcaption, .app[data-style="plain"] .paper .soon{color:var(--ink-2)}
+.app[data-style="plain"] .paper .ph{color:var(--ink-4)}
+.app[data-style="plain"] .paper .strip{border-color:var(--ink-3);color:var(--ink-2)}
+.app[data-style="plain"] .paper .pstories{border-top-color:var(--line-3)}
+.app[data-style="plain"] .paper .psech::before, .app[data-style="plain"] .paper .psech::after{border-top-color:var(--ink-3)}
+.app[data-style="plain"] .paper .pnotices{border-color:var(--ink-3);outline-color:var(--ink-3)}
+.app[data-style="plain"] .paper .pnotices li::marker{color:var(--ink-3)}
+.app[data-style="plain"] .paper .pfig img{filter:grayscale(1) contrast(1.05);box-shadow:0 0 0 1px var(--line-3)}
+.app[data-style="plain"] .paper .pfig .wfr{box-shadow:0 0 0 1px var(--line-3)}
+.app[data-style="plain"] .paper .pfig .wfr img{box-shadow:none}
