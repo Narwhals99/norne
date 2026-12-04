@@ -4,11 +4,17 @@ const N = window.N, {esc, IC, sgn, ladderWord} = N;
 const G = () => N.G;
 const isGM = v => v.role === 'gm';
 /* Jake: the GM's note on a roll, to remember what it was for. Only the GM sees it, unless they pick players to show it to */
-function rnoteFields(v, t, see, ch, ti, sa){
+function rnoteFields(v, t, see, ch, ti, sa, o, oi, osa){
   const seats = N.chSeats(ch === 'gm' ? 'table' : ch) || N.seats(), all = seats.length ? seats : N.seats();
+  const picks = (l, a, k) => all.length ? `<div class="forwho rnsee">${all.map(st => `<button type="button" data-a="${a}" data-v="${st}"${k ? ` data-k="${k}"` : ''} aria-pressed="${l.includes(st)}">${N.av(N.personObj(st), 28)}${esc(N.personObj(st).name)}</button>`).join('')}</div>` : '';
+  const whoLine = l => `<p class="muted rnwho">${l.length ? 'Only the players you picked see it, under the roll.' : 'No one picked: only you see it.'}</p>`;
+  /* Jake 2026-12-03: what happens on a tie, a miserable fail or a success with style. Each is its own note, shown to whoever
+     the GM picks (or only him). Left empty, it doesn't show on the roll at all */
+  const outs = o ? `<div class="rnouts"><h4>What happens on…<small>Optional. Empty ones don’t show on the roll.</small></h4>${N.RN_OUT.map(([k, l, ph]) => { const x = o[k] || {t:'', see:[]};
+    return `<div class="rnout${(x.t || '').trim() ? ' set' : ''}"><label class="field"><span>${IC(k === 'mf' ? 'warn' : k === 'sws' ? 'star' : 'swap')}${l}</span><textarea class="inp" id="${oi}-${k}-${v.id}" data-i="${oi}" data-k="${k}" rows="2" placeholder="${ph}">${esc(x.t || '')}</textarea></label>
+      ${(x.t || '').trim() && all.length ? `<div class="rnout-see"><small>Show to</small>${picks(x.see || [], osa, k)}</div>` : ''}</div>`; }).join('')}</div>` : '';
   return `<div class="rnbox"><label class="field"><span>${IC('lock')}GM note (optional)</span><textarea class="inp" id="${ti}-${v.id}" data-i="${ti}" rows="2" placeholder="e.g. Checking if the guard spots the forged seal">${esc(t)}</textarea></label>
-    ${all.length ? `<h4>Show the note to</h4><div class="forwho rnsee">${all.map(st => `<button type="button" data-a="${sa}" data-v="${st}" aria-pressed="${see.includes(st)}">${N.av(N.personObj(st), 28)}${esc(N.personObj(st).name)}</button>`).join('')}</div>
-    <p class="muted" style="margin:6px 0 0;font:600 12.5px/1.4 var(--f-ui)">${see.length ? 'Only the players you picked see it, under the roll.' : 'No one picked: only you see it.'}</p>` : ''}</div>`;
+    ${all.length ? `<h4>Show the note to</h4>${picks(see, sa)}${whoLine(see)}` : ''}${outs}</div>`;
 }
 N.rnoteFields = rnoteFields;
 /* editing a scene can copy it, as it stands in the window, to another roleplay chat (Jake): a party, group or solo chat */
@@ -21,12 +27,12 @@ const sdKit = ch => { const f = N.fightIn(ch), sh = N.shopOf(ch), out = [];
 /* Jake: scene drafts, built ahead of time and started later in any chat. A fold at the top of the scene window lists them */
 function sdDraftsHtml(d){
   const L = G().sdrafts || [], cur = d.draft && L.find(x => x.id === d.draft);
-  const from = cur ? `<div class="sddraft-on">${IC('scroll')}<span><b>From the draft “${esc(cur.title)}”</b><small>Pick who it’s for below, then start it. Update draft saves changes back to the draft. The draft stays until you delete it.</small></span><button type="button" class="btn sm ghost" data-a="sdDraftNew">Start blank</button></div>` : '';
+  const from = cur ? `<div class="sddraft-on">${IC('scroll')}<span><b>From the draft “${esc(cur.title)}”</b><small>Pick who it’s for below, then start it. Update draft saves changes back to the draft. The draft stays until you delete it.</small></span><span class="sddraft-btns"><button type="button" class="btn sm ghost" data-a="sdDraftNew">Start blank</button><button type="button" class="btn sm ghost sddel" data-a="sdDraftDel" data-v="${esc(cur.id)}" aria-label="Delete the draft ${esc(cur.title)}" title="Delete this draft">${IC('trash')}<span class="only-dt">Delete draft</span></button></span></div>` : '';
   if (!L.length) return from;
   const open = !!d.drafts || (!cur && !d.touched && !G().scenes[d.ch]);
   const row = x => { const n = (x.cast || []).length + (x.extras || []).length, a = (x.aspects || []).length, bits = [x.where, a ? `${a} aspect${a === 1 ? '' : 's'}` : '', n ? `${n} NPC${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
     return `<div class="sddraft${d.draft === x.id ? ' on' : ''}"><i class="fpic" style="${x.place || x.art ? N.sceneArt(x) : ''};${x.place ? 'background-size:420% auto' : ''}">${x.art || x.place ? N.scenePic(x) : IC('image')}</i><span><b>${esc(x.title)}</b><small>${esc(bits || 'No picture or aspects yet')}${x.art || x.place ? '' : ' · needs a picture'}</small></span>
-      <button type="button" class="btn sm${d.draft === x.id ? '' : ' primary'}" data-a="sdDraftLoad" data-v="${esc(x.id)}" ${d.draft === x.id ? 'disabled' : ''}>${d.draft === x.id ? 'Loaded' : 'Use'}</button><button type="button" class="xb" data-a="sdDraftDel" data-v="${esc(x.id)}" aria-label="Delete the draft ${esc(x.title)}">${IC('x')}</button></div>`; };
+      <button type="button" class="btn sm${d.draft === x.id ? '' : ' primary'}" data-a="sdDraftLoad" data-v="${esc(x.id)}" ${d.draft === x.id ? 'disabled' : ''}>${d.draft === x.id ? 'Loaded' : 'Use'}</button><button type="button" class="btn sm ghost sddel" data-a="sdDraftDel" data-v="${esc(x.id)}" aria-label="Delete the draft ${esc(x.title)}" title="Delete this draft">${IC('trash')}<span class="only-dt">Delete</span></button></div>`; };
   return `${from}<div class="sddrafts"><button type="button" class="sddrafts-h" data-a="sdDrafts" aria-expanded="${open}">${IC('scroll')}<span><b>Scene drafts · ${L.length}</b><small>Scenes you built ahead of time. Use one, pick the chat, start it.</small></span>${IC(open ? 'caret' : 'right')}</button>
     ${open ? `<div class="sddraft-list">${L.map(row).join('')}</div>` : ''}</div>`;
 }
@@ -199,7 +205,7 @@ N.sheetHtml = function(v){
       ${fightAtk && !other ? N.atkNotes(v, tokOfWho, r.skill) : ''}
       ${distHtml}
       ${modHtml}
-      ${gm ? rnoteFields(v, r.gmNote || '', r.noteSee || [], v.ui.ch, 'rollNote', 'rollNoteSee') : ''}
+      ${gm ? rnoteFields(v, r.gmNote || '', r.noteSee || [], v.ui.ch, 'rollNote', 'rollNoteSee', r.oNotes || {}, 'rollONote', 'rollONoteSee') : ''}
       ${gm ? `<button type="button" class="toggle" data-a="rollSecret" aria-pressed="${!!r.secret}">${IC('eyeoff')}<span>Secret roll<small>${ev ? 'Only you see it, in your fight log. Players don’t.' : 'Only you see it, in GM notes.'}</small></span><span class="sw"></span></button>` : ''}
       <p class="rollsum">4 Fate dice + ${other ? 'bonus' : esc(r.skill)} ${sgn(bonus)}.${fg.roll ? ` Ranged weapon +${fg.roll} goes on the roll.` : ''}${fg.hit ? ` A hit gets +${fg.hit} shifts from the ${fg.hitL}.` : ''}${dist ? ` Distance −${dist} comes off the roll.` : ''}${mod ? ` ${mod > 0 ? `Buff +${mod} goes on` : `Debuff −${-mod} comes off`} the roll.` : ''} After you see the roll you can invoke aspects for +2 or a reroll.</p>`;
     const dis = r.action === 'attack' && inFight && !r.target;
@@ -212,7 +218,7 @@ N.sheetHtml = function(v){
   /* the GM's note on a roll already in the chat: add, change or take it off */
   case 'rnote': {
     const d = v.ui.rn, m = d && g.msgs.find(x => x.id === d.id); if (!m || !isGM(v)) return '';
-    return sheet('GM note on the roll', `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${esc(m.roll.who)} · ${esc(m.roll.skill)} · ${esc(m.roll.action)}</p>${rnoteFields(v, d.t, d.see, m.ch, 'rnText', 'rnSee')}`,
+    return sheet('GM note on the roll', `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${esc(m.roll.who)} · ${esc(m.roll.skill)} · ${esc(m.roll.action)}</p>${rnoteFields(v, d.t, d.see, m.ch, 'rnText', 'rnSee', d.o || (d.o = {}), 'rnOText', 'rnOSee')}`,
       `${g.rnotes?.[m.id] ? `<button type="button" class="btn danger" data-a="rnDel" style="flex:0 0 auto">${IC('trash')}Remove</button>` : ''}<button type="button" class="btn primary lg" data-a="rnSave">${IC('check')}Save note</button>`);
   }
   /* ---------------- invoke ---------------- */
@@ -268,7 +274,7 @@ N.sheetHtml = function(v){
       ${x.event && x.event !== true ? `<div class="note">${IC('magic')}<span>${esc(x.event)}</span></div>` : ''}
       ${x.why ? `<div class="note why">${IC('heart')}<span>${esc(x.why)}</span></div>` : ''}
       ${R.aspect ? `<div class="note">${IC('advantage')}<span>Creating “${esc(R.aspect)}”${R.aspOn && !R.aspOn.startsWith('tok:') ? ` on ${esc(R.aspOn)}` : ''}</span></div>` : ''}
-      ${(gm ? (g.rnotes || {})[a.id]?.t : (g.rnMine || {})[a.id]) ? `<div class="rnote${gm ? ' gm' : ''}">${IC(gm ? 'lock' : 'scroll')}<span><small>${gm ? 'Your GM note' : `Note from ${gmName}`}</small>${N.emoText(N.marks(esc(gm ? g.rnotes[a.id].t : g.rnMine[a.id])))}</span></div>` : ''}
+      ${N.rnoteRow(v, a, true)}
       <p class="rollsum">4 Fate dice + ${esc(x.skill)} ${sgn(sk)}${x.bonus !== sk ? `, ${sgn(x.bonus)} with everything above` : ''}. After you see the roll you can invoke aspects for +2 or a reroll.</p>`;
     return sheet('Roll the dice', body, `<button type="button" class="btn gold lg" data-a="askRoll" data-id="${a.id}">${N.fateDie}${gm ? 'Roll for them' : 'Roll'} ${esc(x.skill)} ${sgn(x.bonus)}</button>`, {lead:pc ? N.av(pc, 36) : '', cls:'asksheet'});
   }
@@ -382,7 +388,7 @@ N.sheetHtml = function(v){
             if (!dirs.length) return `<div class="forwho sdcast" role="group" aria-label="NPCs in this scene">${shown.map(chip).join('') || '<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">No NPC by that name.</p>'}</div>`;
             const loose = shown.filter(n => !dirOf(n)), open = d.dirOpen || {};
             return `${loose.length ? `<div class="forwho sdcast" role="group" aria-label="NPCs not in a folder">${loose.map(chip).join('')}</div>` : ''}<div class="sddirs">${dirs.map(([id, , depth]) => {
-              const dir = N.nd.byId(id), here = shown.filter(n => dirOf(n) === id), all = N.nd.npcs(id).map(n => n.name.trim()).filter(Boolean), on = all.filter(n => d.cast.includes(n)).length, isOpen = q || open[id];
+              const dir = N.nd.byId(id), here = (() => { const l = shown.filter(n => dirOf(n) === id), o = N.nd.sort(l.map(N.npcByName).filter(Boolean)); return l.sort((a, b) => o.indexOf(N.npcByName(a)) - o.indexOf(N.npcByName(b))); })(), all = N.nd.npcs(id).map(n => n.name.trim()).filter(Boolean), on = all.filter(n => d.cast.includes(n)).length, isOpen = q || open[id];
               return `<div class="sddir" style="--dd:${depth}"><div class="sddir-h"><button type="button" class="sddir-t" data-a="sdDirTog" data-v="${esc(id)}" aria-expanded="${!!isOpen}">${IC('folder')}<span><b>${esc(dir.name)}</b><small>${on ? `${on} of ${all.length} here` : `${all.length} ${all.length === 1 ? 'NPC' : 'NPCs'}`}</small></span>${IC(isOpen ? 'caret' : 'right')}</button><button type="button" class="btn sm ghost" data-a="sdCastDir" data-v="${esc(id)}">${on === all.length ? 'Unpick all' : `Pick all ${all.length}`}</button></div>
                 ${isOpen && here.length ? `<div class="forwho sdcast" role="group" aria-label="NPCs in ${esc(dir.name)}">${here.map(chip).join('')}</div>` : ''}</div>`; }).join('')}</div>`; })()}
           ${sdPicsHtml(d)}
@@ -1146,7 +1152,10 @@ N.sheetHtml = function(v){
       <div class="gif-link"><input class="inp" id="gk-${v.id}" data-i="gifKey" value="${esc(v.ui.gifKeyD ?? g.gifKey ?? '')}" placeholder="GIPHY API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn sm primary" data-a="gifKeySave">${IC('check')}Save</button></div></div>`;
     return sheet('Emoji and GIFs', `${gifKey}<h4 style="margin:6px 0 -6px">Custom emoji</h4><p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">Your own little pictures for reactions and messages. Everyone at the table can use them. A small square picture with a clear background works best. Animated GIF or WebP emoji (like Discord’s) keep moving.</p>
       ${add}
-      ${list.length ? `<div class="emo-list">${list.map(x => `<div class="emo-it"><img src="${esc(N.emoSrc(x))}" alt=""><b>:${esc(x.n)}:</b>${x.a ? '<small class="emo-mv" title="Animated">GIF</small>' : ''}<button type="button" class="ibtn sm" data-a="emoDel" data-v="${esc(x.n)}" aria-label="Remove :${esc(x.n)}:">${IC('trash')}</button></div>`).join('')}</div>` : '<div class="note">' + IC('info') + 'No custom emoji yet.</div>'}
+      ${list.length > 1 ? `<div class="row emo-ordrow"><button type="button" class="btn sm ${v.ui.emoOrd ? 'primary' : 'ghost'}" data-a="emoOrd" aria-pressed="${!!v.ui.emoOrd}">${IC(v.ui.emoOrd ? 'check' : 'swap')}${v.ui.emoOrd ? 'Done' : 'Change the order'}</button>${v.ui.emoOrd ? '<small class="muted">The emoji button lists them in this order.</small>' : ''}</div>` : ''}
+      ${list.length ? `<div class="emo-list${v.ui.emoOrd ? ' ord' : ''}">${list.map((x, i) => `<div class="emo-it"><img src="${esc(N.emoSrc(x))}" alt=""><b>:${esc(x.n)}:</b>${x.a ? '<small class="emo-mv" title="Animated">GIF</small>' : ''}${v.ui.emoOrd
+        ? `<span class="emo-mvbtn"><button type="button" class="ibtn sm" data-a="emoMove" data-v="${esc(x.n)}" data-d="-1" aria-label="Move :${esc(x.n)}: earlier" title="Earlier" ${i ? '' : 'disabled'}>${IC('left')}</button><button type="button" class="ibtn sm" data-a="emoMove" data-v="${esc(x.n)}" data-d="1" aria-label="Move :${esc(x.n)}: later" title="Later" ${i < list.length - 1 ? '' : 'disabled'}>${IC('right')}</button></span>`
+        : `<button type="button" class="ibtn sm" data-a="emoDel" data-v="${esc(x.n)}" aria-label="Remove :${esc(x.n)}:">${IC('trash')}</button>`}</div>`).join('')}</div>` : '<div class="note">' + IC('info') + 'No custom emoji yet.</div>'}
       ${full ? `<div class="note">${IC('info')}That’s the most Norne can keep (80). Remove one to add another.</div>` : ''}`,
       `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`);
   }

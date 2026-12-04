@@ -235,6 +235,20 @@ function outcome(r){
   if (sh < 3) return {k:'succ', t:'Success', sh};
   return {k:'style', t:'With style', sh};
 }
+/* Jake 2026-12-03: a roll's GM notes. Besides the main note, one for each of three outcomes, each shown to whoever the GM picks.
+   G.rnotes[roll msg id] = {t, see, o:{tie|mf|sws:{t, see}}}; a player gets only what was picked for them (sync.js rnFor) */
+N.RN_OUT = [['tie', 'On tie', 'e.g. The guard hesitates and asks for a second paper'], ['mf', 'On miserable fail', 'e.g. The seal cracks in his hand'], ['sws', 'On success with style', 'e.g. He waves you through and points out the captain']];
+/* the entry to keep, or null when everything is empty */
+N.rnEntry = (t, see, o) => { const x = {t:(t || '').trim(), see:[...(see || [])]}, oo = {};
+  for (const [k] of N.RN_OUT) { const y = o && o[k]; if (y && (y.t || '').trim()) oo[k] = {t:y.t.trim(), see:[...(y.see || [])]}; }
+  if (Object.keys(oo).length) x.o = oo; return x.t || x.o ? x : null; };
+/* what one player sees of an entry: a plain string when it's only the main note (as before), else {t?, tie?, mf?, sws?} */
+N.rnFor = (n, st) => { if (!n) return null; const out = {};
+  if (n.t && (n.see || []).includes(st)) out.t = n.t;
+  for (const [k, y] of Object.entries(n.o || {})) if (y && y.t && (y.see || []).includes(st)) out[k] = y.t;
+  const ks = Object.keys(out); return !ks.length ? null : ks.length === 1 && out.t ? out.t : out; };
+/* the outcome key a roll landed on, for lighting up its note */
+N.rnHit = r => { const o = r && outcome(r); return !o ? null : o.k === 'tie' ? 'tie' : o.mis ? 'mf' : o.k === 'style' ? 'sws' : null; };
 /* Fate dice from the browser's secure random source (crypto.getRandomValues), not Math.random.
    A byte is 0..255; 255 is thrown away so the 255 left split evenly into three faces (85 each).
    getRandomValues is captured at load, so swapping it out later from the console changes nothing. */
@@ -497,12 +511,15 @@ N.defMap = gm => { const ms = N.G.maps.filter(m => gm || m.vis !== false); retur
 N.nd = {
   byId: id => (N.G.npcDirs || []).find(d => d.id === id) || null,
   of: n => (n && N.nd.byId(n.dir)) ? n.dir : null,
-  kids: id => (N.G.npcDirs || []).filter(d => (N.nd.byId(d.in) ? d.in : null) === (id || null)).sort((a, b) => a.name.localeCompare(b.name)),
+  /* Jake 2026-12-03: the GM's own order (d.o, set by Arrange on the Cast page), else A-Z */
+  kids: id => (N.G.npcDirs || []).filter(d => (N.nd.byId(d.in) ? d.in : null) === (id || null)).sort((a, b) => ((a.o ?? 1e9) - (b.o ?? 1e9)) || a.name.localeCompare(b.name)),
   path: id => { const out = []; for (let d = N.nd.byId(id), n = 0; d && n < 20; d = N.nd.byId(d.in), n++) out.unshift(d); return out; },
   name: id => N.nd.path(id).map(d => d.name).join(' › '),
   tree: id => [id, ...N.nd.kids(id).flatMap(d => N.nd.tree(d.id))],
   /* the NPC cards in the folder or any folder inside it */
   npcs: id => { const ids = new Set(N.nd.tree(id)); return N.G.npcs.filter(n => ids.has(N.nd.of(n))); },
+  /* the NPCs in one folder's own list in the GM's order (n.ord, set by Arrange), else A-Z */
+  sort: l => [...l].sort((a, b) => ((a.ord ?? 1e9) - (b.ord ?? 1e9)) || a.name.localeCompare(b.name)),
   /* every folder as [id, "Drinkhold › The Copper Tankard", depth], for pickers */
   list: skip => { const out = [], walk = (id, d) => { for (const k of N.nd.kids(id)) { if (k.id === skip) continue; out.push([k.id, N.nd.name(k.id), d]); walk(k.id, d + 1); } }; walk(null, 0); return out; },
 };

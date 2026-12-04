@@ -165,3 +165,21 @@
 .app .mu-ord{display:flex;gap:4px;flex:none}
 .app .mu-ord .mu-c{width:32px;height:32px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
 .app .mu-ord .mu-c:disabled{opacity:.35}
+/* Jake 2026-12-03: Only me, stop per player, Arrange folders, folders shown to players, a player's Minstrel */
+.app .mu-dt small svg{display:inline-block;width:12px!important;height:12px!important;vertical-align:-2px;margin:0 2px 0 0!important;color:var(--ink-3)!important;transform:none!important}
+.app .mu-dt small{white-space:normal}
+.app .mu-dir.arr .mu-dh{padding-right:6px}
+.app .mu-last{font:600 11.5px/1.2 var(--f-ui);flex:none;padding-right:8px}
+.app .mu-arr{align-items:center;gap:10px;flex-wrap:wrap}
+.app .mu-arr small{font:600 12.5px/1.3 var(--f-ui)}
+.app .mu-pcs{display:grid;gap:6px;padding:8px;border-radius:10px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.app .mu-pcs > small{font:700 12px/1.3 var(--f-ui);color:var(--ink-3)}
+.app .mu-stops{gap:6px;flex-wrap:wrap}
+.app .mu-minst{display:grid;gap:8px}
+.app .mu-minst h4{margin:0;display:grid;gap:2px}
+.app .mu-minst h4 small{font:600 12px/1.35 var(--f-ui);color:var(--ink-3);text-transform:none;letter-spacing:0}
+.app .mu-minst .mu-c[disabled],.app .mu-minst .btn[disabled]{opacity:.45}
+/* a narrow window: the folder name keeps its room, Play folder / Shuffle drop under it */
+.app .mu-dh{flex-wrap:wrap}
+.app .mu-dt{flex:1 1 190px}
+.app .mu-dplay{margin-left:auto}

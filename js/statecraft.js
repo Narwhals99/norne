@@ -40,7 +40,7 @@ const BANK = [['in', 'In-house', 'What the state produces by itself', 'e.g. Grai
   ['trd', 'From trade', 'Got from other independent states by trade', 'e.g. Rift crystal', 'Which state']];
 const TERR = ['Held', 'Contested', 'Claimed', 'Lost'];
 const TGRP = [['bor', 'Boroughs', 'The city’s own districts', 'e.g. Old Harbour', 'Add a borough'], ['oth', 'Other holdings', 'Towns, lands, dependencies, tributaries, protectorates', 'e.g. Pal Nor', 'Add a holding']];
-const STANCE = ['Holding', 'Ally', 'Friendly', 'Neutral', 'Wary', 'Hostile', 'At war'];
+const STANCE = ['Holding', 'Ally', 'Friendly', 'Cooperative', 'Neutral', 'Wary', 'Hostile', 'At war'];
 const LINE = ['Domestic', 'International'];
 const FORCE = ['Army', 'Watch', 'Guard', 'Navy', 'Militia', 'Mercenaries', 'Spies', 'Other'];
 const TABS = [['ov', 'Overview', 'castle'], ['sk', 'Skills', 'star'], ['rs', 'Resources', 'coins'], ['dp', 'Diplomacy', 'wax'], ['mil', 'Military', 'swords'], ['act', 'Actions', 'scroll'], ['ev', 'Events', 'herald']];

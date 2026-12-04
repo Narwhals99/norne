@@ -1186,6 +1186,9 @@ function input(v, el, ev){
     case 'rollEv': v.ui.roll.evText = val; return;
     case 'rollNote': v.ui.roll.gmNote = val; return;
     case 'rnText': if (v.ui.rn) v.ui.rn.t = val; return;
+    case 'rollONote': case 'rnOText': { const o = i === 'rnOText' ? v.ui.rn?.o : (v.ui.roll.oNotes || (v.ui.roll.oNotes = {})); if (!o) return; const x = o[k] || (o[k] = {t:'', see:[]}), had = !!(x.t || '').trim(); x.t = val;
+      /* the Show to row appears once there's something written, so draw again then (keeping the caret) */
+      if (had !== !!val.trim()) { const pos = el.selectionStart; render(v); const e2 = v.root.querySelector('#' + el.id); if (e2) { e2.focus(); try { e2.setSelectionRange(pos, pos); } catch(e) {} } } return; }
     case 'invName': v.ui.invName = val; return;
     case 'rollOther': v.ui.roll.otherName = val; return;
     /* picking a country clears the city under it, and so on down */
@@ -1618,7 +1621,7 @@ function doRoll(v){
   if (roll.heal && roll.heal.res === 'pick' && isGM(v)) { v.ui.conPick = m.id; setTimeout(() => { if (v.ui.conPick === m.id) { v.ui.sheet = 'conPick'; v.ui.sheetArg = m.id; render(v); } }, 60); }
   if (isGM(v) && who.portrait) m.pt = who.key && who.key.startsWith('npc:') ? N.npcFace(who.name, ch) || who.portrait : who.portrait;
   /* the GM's note stays in the GM's own data (gm/misc rnotes); players picked for it get only the words, in their only/<seat> */
-  if (isGM(v) && (r.gmNote || '').trim()) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = {t:r.gmNote.trim(), see:[...(r.noteSee || [])]}; }
+  if (isGM(v)) { const rn = N.rnEntry(r.gmNote, r.noteSee, r.oNotes); if (rn) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = rn; } }
   if (v.dev === 'phone' && !fight) { v._rfx = {id:m.id, at:Date.now(), own:true}; setTimeout(() => render(v), N.RFX_MS + 60); }
   v.ui.fresh = m.id; v.ui.sheet = null; v.ui.targeting = null; v.ui.stick = true;
   if (fight) { if (secret) g.combat.acted = true; else afterFightRoll(v, r, m); }
@@ -1663,7 +1666,7 @@ function sendAsk(v, r, roll, ch, seat){
   x.ask = seat; x.askR = Object.fromEntries(ASK_KEEP.filter(k => r[k] != null && r[k] !== '' && r[k] !== false).map(k => [k, r[k]]));
   const m = push({ch, kind:'ask', by:'gm', roll:x, text:`${x.who} is asked to roll ${x.skill}.`});
   if (who0(x)) m.pt = who0(x);
-  if ((r.gmNote || '').trim()) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = {t:r.gmNote.trim(), see:[...(r.noteSee || [])]}; }
+  { const rn = N.rnEntry(r.gmNote, r.noteSee, r.oNotes); if (rn) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = rn; } }
   v.ui.sheet = null; v.ui.targeting = null; v.ui.stick = true;
   toast(v, `Sent to ${N.personObj(seat).name || 'the player'} to roll.`);
   renderAll();
@@ -2579,7 +2582,10 @@ function act(v, a, el, e){
     if (!day.u) g.calDates = {...g.calDates, [ch]:{...day, t:a.t}};
     push({ch, kind:'meta', by:'gm', text:N.NEXT_DAY_META, t:a.t + 1});
     const done = nextDayRefresh(d, ch);
-    ui.nday = null; ui.sheet = null; ui.stick = true; toast(v, `Next day posted.${done ? ' ' + done : ''}`); renderAll(); return; }
+    /* Jake 2026-12-03: a scene still running in this chat moves to the new day (its When), like the GM editing it by hand */
+    const sc = g.scenes[ch] && g.msgs.find(x => x.id === g.scenes[ch].msg && x.kind === 'scene' && x.scene), sy = day.u ? null : (String(day.y || '').trim() || !g.calYear ? day : {...day, y:g.calYear});
+    if (sc) { sc.scene = {...sc.scene, date:sy ? N.dayLine(sy) : ''}; N.invalidateScenes(); }
+    ui.nday = null; ui.sheet = null; ui.stick = true; toast(v, `Next day posted.${sc ? ' The scene’s date moved to the new day.' : ''}${done ? ' ' + done : ''}`); renderAll(); return; }
   case 'grpPause': { const gr = gm && N.grpOf('grp-' + val); if (!gr) break; const on = !gr.paused;
     /* resuming an archived chat brings it back to the chat list too: only a paused chat stays archived */
     N.saveGroup(on ? {...gr, paused:true} : (({paused, archived, ...x}) => x)(gr), null);
@@ -2696,6 +2702,10 @@ function act(v, a, el, e){
       N.frameEdit(v, {url:img.src, kind:'emoji', save:'Use this picture', onSave:f => { ui.emoNew = {d:N.shrinkEmoji(N.cropToFrame(img, f)), n:''}; named(); }});
     }); return; }
   case 'emoCancel': ui.emoNew = null; break;
+  /* Jake 2026-12-03: the GM puts his emoji in the order the emoji button shows them */
+  case 'emoOrd': ui.emoOrd = !ui.emoOrd; break;
+  case 'emoMove': { if (!gm) break; const i = g.emoji.findIndex(x => x.n === val), j = i + (+d.d || 0); if (i < 0 || j < 0 || j >= g.emoji.length) break;
+    [g.emoji[i], g.emoji[j]] = [g.emoji[j], g.emoji[i]]; renderAll(); return; }
   case 'emoSave': { const e = ui.emoNew, n = N.emoName(e?.n); if (!gm || !e || !n || g.emoji.some(x => x.n === n)) break;
     /* animated ones are too big to share one document with the rest, so each goes in the picture store, readable by everyone */
     g.emoji.push({id:n, n, d:e.anim ? N.storeImg(e.d, true) : e.d, ...(e.anim ? {a:1} : {})}); ui.emoNew = null; toast(v, `Added :${n}:. Everyone can use it now.`); renderAll(); return; }
@@ -2809,6 +2819,12 @@ function act(v, a, el, e){
   }
   /* NPC folders on the Cast page: open one, make, rename, move or delete one (GM only, like the NPCs) */
   case 'npcDirGo': ui.npcDir = N.nd.byId(val) ? val : null; ui.npcQ = ''; break;
+  /* Jake 2026-12-03: Arrange on the Cast page: NPC folders (d.o among their siblings) and the NPCs in one folder (n.ord) */
+  case 'npcOrd': ui.npcOrd = !ui.npcOrd; break;
+  case 'ndMove': { if (!gm) break; const x = N.nd.byId(val); if (!x) break; const l = N.nd.kids(N.nd.byId(x.in) ? x.in : null), i = l.indexOf(x), j = i + (+d.d || 0); if (j < 0 || j >= l.length) break;
+    [l[i], l[j]] = [l[j], l[i]]; l.forEach((y, k) => { y.o = k; }); renderAll(); return; }
+  case 'npcMove': { if (!gm) break; const x = g.npcs.find(n => n.id === val); if (!x) break; const l = N.nd.sort(g.npcs.filter(n => N.nd.of(n) === N.nd.of(x))), i = l.indexOf(x), j = i + (+d.d || 0); if (j < 0 || j >= l.length) break;
+    [l[i], l[j]] = [l[j], l[i]]; l.forEach((y, k) => { y.ord = k; }); renderAll(); return; }
   case 'nfOpen': { const dir = N.nd.byId(val); ui.nf = dir ? {id:dir.id, name:dir.name, in:N.nd.byId(dir.in) ? dir.in : ''} : {id:null, name:'', in:N.nd.byId(ui.npcDir) ? ui.npcDir : ''}; ui.sheet = 'npcDir'; ui.sheetArg = null; break; }
   case 'nfSave': {
     const nf = ui.nf, name = (nf?.name || '').trim(); if (!name) break;
@@ -3424,12 +3440,15 @@ function act(v, a, el, e){
   case 'rollVsNpc': { const r = ui.roll; r.vsNpc = val || null; const n = N.vsFind(v, r, r.vsNpc); if (n && r.vsSkill) r.opp = n.skills[r.vsSkill] || 0; break; }
   case 'rollPassive': ui.roll.passive = ui.roll.passive === false; break;
   case 'rollSecret': ui.roll.secret = !ui.roll.secret; break;
+  /* Jake 2026-12-03: the outcome notes (tie, miserable fail, with style) and who each is shown to */
+  case 'rollONoteSee': case 'rnOSee': { const o = a === 'rnOSee' ? ui.rn?.o : (ui.roll.oNotes || (ui.roll.oNotes = {})); if (!o) break; const x = o[d.k] || (o[d.k] = {t:'', see:[]}), l = x.see || (x.see = []), i = l.indexOf(val); if (i < 0) l.push(val); else l.splice(i, 1); break; }
   case 'rollNoteSee': { const l = ui.roll.noteSee || (ui.roll.noteSee = []), i = l.indexOf(val); if (i < 0) l.push(val); else l.splice(i, 1); break; }
-  case 'rnOpen': { if (!gm) break; const n = (g.rnotes || {})[val]; ui.pop = null; ui.rn = {id:val, t:n?.t || '', see:[...(n?.see || [])]}; ui.sheet = 'rnote'; break; }
+  case 'rnOpen': { if (!gm) break; const n = (g.rnotes || {})[val]; ui.pop = null; ui.rn = {id:val, t:n?.t || '', see:[...(n?.see || [])], o:JSON.parse(JSON.stringify(n?.o || {}))}; ui.sheet = 'rnote'; break; }
   case 'rnSee': { const l = ui.rn?.see; if (!l) break; const i = l.indexOf(val); if (i < 0) l.push(val); else l.splice(i, 1); break; }
   case 'rnSave': { const d = ui.rn; if (!gm || !d) break; g.rnotes = g.rnotes || {};
-    if (d.t.trim()) g.rnotes[d.id] = {t:d.t.trim(), see:[...d.see]}; else delete g.rnotes[d.id];
-    ui.sheet = null; ui.rn = null; toast(v, d.t.trim() ? (d.see.length ? 'Note saved. The players you picked see it.' : 'Note saved. Only you see it.') : 'Note removed.'); renderAll(); return; }
+    const rn = N.rnEntry(d.t, d.see, d.o); if (rn) g.rnotes[d.id] = rn; else delete g.rnotes[d.id];
+    const shown = rn && ((rn.t && rn.see.length) || Object.values(rn.o || {}).some(y => y.see.length));
+    ui.sheet = null; ui.rn = null; toast(v, rn ? (shown ? 'Notes saved. The players you picked see theirs.' : 'Notes saved. Only you see them.') : 'Notes removed.'); renderAll(); return; }
   case 'rnDel': if (gm && ui.rn) { delete (g.rnotes || {})[ui.rn.id]; ui.sheet = null; ui.rn = null; toast(v, 'Note removed.'); renderAll(); return; } break;
   case 'rollBonus': ui.roll.otherBonus = clamp((+ui.roll.otherBonus || 0) + (+d.d), -4, 10); break;
   case 'doRoll': doRoll(v); return;
@@ -3513,7 +3532,7 @@ function act(v, a, el, e){
     s.loc = {...(x.loc || {c:'', t:'', n:''})};
     toast(v, `Draft loaded: ${x.title}. Pick who it’s for, then start it.`); break; }
   case 'sdDraftDel': { const L = g.sdrafts || [], i = L.findIndex(y => y.id === val); if (i < 0) break;
-    const [x] = L.splice(i, 1); if (ui.sd && ui.sd.draft === x.id) ui.sd.draft = null;
+    const [x] = L.splice(i, 1); if (ui.sd && ui.sd.draft === x.id) { ui.sd.draft = null; if (ui.sd.drafts === false) ui.sd.drafts = true; }
     toast(v, `Draft deleted: ${x.title}`, () => { (g.sdrafts || (g.sdrafts = [])).splice(i, 0, x); N.renderAll(); }); renderAll(); return; }
   case 'sdDrafts': ui.sd.drafts = !ui.sd.drafts; break;
   case 'sdDraftNew': sdLoad(ui.sd, 'new'); break;
