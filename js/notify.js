@@ -133,6 +133,7 @@ N.toggleNotify = v => {
 function line(m){
   const who = N.msgPerson(m).name;
   if (m.kind === 'roll') { const r = m.roll || {}; return `${(N.metaOnly(m.ch) && m.by !== 'gm' ? who : r.who) || who} rolled ${N.sgn(N.rollTotal(r))}${r.skill ? ' on ' + r.skill : ''}`; }
+  if (m.kind === 'ask') { const r = m.roll || {}; return `${N.gmName()} asks ${r.who || 'you'} to roll ${r.skill || 'the dice'}`; }
   if (m.kind === 'news') { const i = G().news?.issues?.find(i => i.id === m.nid) || {}; return `${i.paper || 'The paper'}${i.no ? ' issue #' + i.no : ''} has been delivered!`; }
   if (m.kind === 'combat') return `${who} just started a combat!`;
   if (m.kind === 'scene') return m.scene?.title ? `New scene: ${m.scene.title}` : '';

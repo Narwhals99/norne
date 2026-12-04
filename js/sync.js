@@ -742,6 +742,7 @@ const FIGHT_ON = new Map();
 N.fightBlocked = ch => { const s = N.chKey(ch); return !!s && isGM() && !LOADED.has('fights/' + s); };
 const queueSync = () => { clearTimeout(_sq); _sq = setTimeout(syncNow, 250); };
 N.syncNow = syncNow;
+N.queueSync = queueSync;
 
 /* ---------- applying what arrives ---------- */
 let GC = null, SC = {}; const PF = {}, SRC = {}, PSH = {};

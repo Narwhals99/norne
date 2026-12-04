@@ -203,7 +203,11 @@ N.sheetHtml = function(v){
       ${gm ? `<button type="button" class="toggle" data-a="rollSecret" aria-pressed="${!!r.secret}">${IC('eyeoff')}<span>Secret roll<small>${ev ? 'Only you see it, in your fight log. Players don’t.' : 'Only you see it, in GM notes.'}</small></span><span class="sw"></span></button>` : ''}
       <p class="rollsum">4 Fate dice + ${other ? 'bonus' : esc(r.skill)} ${sgn(bonus)}.${fg.roll ? ` Ranged weapon +${fg.roll} goes on the roll.` : ''}${fg.hit ? ` A hit gets +${fg.hit} shifts from the ${fg.hitL}.` : ''}${dist ? ` Distance −${dist} comes off the roll.` : ''}${mod ? ` ${mod > 0 ? `Buff +${mod} goes on` : `Debuff −${-mod} comes off`} the roll.` : ''} After you see the roll you can invoke aspects for +2 or a reroll.</p>`;
     const dis = r.action === 'attack' && inFight && !r.target;
-    return sheet(ev ? 'Custom event' : 'Roll the dice', body, `<button type="button" class="btn gold lg" data-a="doRoll" ${dis?'disabled':''}>${N.fateDie}Roll ${other ? '' : esc(r.skill) + ' '}${sgn(bonus + fg.roll - dist + mod)}</button>`, {lead:other ? '' : N.av(who,36)});
+    /* Jake 2026-12-02: not secret and for a player's character: the player rolls it, from a pop-up (N.rollAskTo) */
+    const askTo = N.rollAskTo(v);
+    const btn = askTo ? `<button type="button" class="btn gold lg" data-a="doRoll" ${dis?'disabled':''}>${IC('send')}Send to player<small class="ask-to">${esc(N.personObj(askTo).name)} rolls ${esc(r.skill)} ${sgn(bonus + fg.roll - dist + mod)}</small></button>`
+      : `<button type="button" class="btn gold lg" data-a="doRoll" ${dis?'disabled':''}>${N.fateDie}Roll ${other ? '' : esc(r.skill) + ' '}${sgn(bonus + fg.roll - dist + mod)}</button>`;
+    return sheet(ev ? 'Custom event' : 'Roll the dice', body, btn, {lead:other ? '' : N.av(who,36)});
   }
   /* the GM's note on a roll already in the chat: add, change or take it off */
   case 'rnote': {
@@ -235,6 +239,39 @@ N.sheetHtml = function(v){
     return sheet('Invoke an aspect', body + modRow, addAsp + addBoost);
   }
   /* ---------------- Jake 2026-11-29: a consequence that heals down or worsens and fits more than one slot: the GM picks ---------------- */
+  /* ---------------- Jake 2026-12-02: the GM sent this roll to the player: everything the GM set up, and Roll ---------------- */
+  case 'askRoll': {
+    const a = g.msgs.find(x => x.id === arg), x = a && a.kind === 'ask' && a.roll;
+    if (!x) return sheet('Roll the dice', '<div class="quiet"><div class="art"></div><p>This roll is gone.</p></div>');
+    const pc = (x.whoKey || '').startsWith('pc:') && g.chars[x.whoKey.slice(3)], gmName = esc(N.gmName());
+    const mineAsk = x.ask === v.role, me = gm ? esc(x.who) : 'You';
+    if (x.done) return sheet('Roll the dice', `<div class="quiet"><div class="art"></div><p>${gm ? `${esc(x.who)} has rolled it.` : 'You rolled this one.'} The roll is in the chat.</p></div>`);
+    if (!gm && !mineAsk) return sheet('Roll the dice', `<div class="quiet"><div class="art"></div><p>This roll is for ${esc(x.who)}.</p></div>`);
+    const R = x.askR || {}, sk = N.skillPart ? N.skillPart(x) : x.bonus;
+    const line = (ic, label, val, cls) => `<div class="ask-ln${cls ? ' ' + cls : ''}">${IC(ic)}<span>${label}</span><b>${val}</b></div>`;
+    const vsSeen = !x.vs || !x.vs.skill || !x.vs.name || gm || N.skSeen(v, x.vs.skill, null, x.vs.name);
+    const against = x.contest ? line('flag', 'Contest', 'Highest roll this round wins')
+      : x.opp != null ? line('target', `Against${x.vs && x.vs.name ? ` ${esc(x.vs.name)}’s` : ''}${x.vs && x.vs.skill ? ` ${esc(x.vs.skill)}` : ' a difficulty of'}`, `${vsSeen || !x.vs?.name ? sgn(x.opp) + ' ' + esc(ladderWord(x.opp)) : '?'}`)
+      + (x.oppRoll ? `<p class="ask-sub">${x.vs && x.vs.name ? esc(x.vs.name) : 'The other side'} rolls 4 Fate dice on top of that when you roll.</p>` : '')
+      : x.action === 'Attack' && x.target ? line('defend', 'Against', `${esc(x.target)}’s defense roll`) : line('target', 'Against', 'No difficulty set');
+    const body = `
+      <p class="ask-lead">${gm ? `Waiting for ${esc(x.who)}’s player to roll this. You can roll it for them if they’re away.` : `${gmName} wants you to roll. Everything is set up; you just roll the dice.`}</p>
+      <div class="ask-card">
+        ${line(N.ACTIONS.find(y => y[0] === x.action)?.[1] || 'dice', 'Action', esc(x.action || 'Roll'))}
+        ${x.target && x.action !== 'Attack' ? line('target', 'At', esc(x.target)) : x.target ? line('attack', 'Target', esc(x.target)) : ''}
+        ${line('star', 'Skill', `${esc(x.skill)} ${sgn(sk)}`)}
+        ${against}
+        ${x.gear ? line('sword', esc(x.gearL || 'Gear'), sgn(x.gear), 'buf') : ''}
+        ${x.dist ? line('run', `Distance${x.distZ ? ` (${esc(x.distZ)})` : ''}`, '−' + x.dist, 'deb') : ''}
+        ${x.mod ? line(x.mod > 0 ? 'plus' : 'minus', x.mod > 0 ? 'Buff' : 'Debuff', sgn(x.mod), x.mod > 0 ? 'buf' : 'deb') : ''}
+      </div>
+      ${x.event && x.event !== true ? `<div class="note">${IC('magic')}<span>${esc(x.event)}</span></div>` : ''}
+      ${x.why ? `<div class="note why">${IC('heart')}<span>${esc(x.why)}</span></div>` : ''}
+      ${R.aspect ? `<div class="note">${IC('advantage')}<span>Creating “${esc(R.aspect)}”${R.aspOn && !R.aspOn.startsWith('tok:') ? ` on ${esc(R.aspOn)}` : ''}</span></div>` : ''}
+      ${(gm ? (g.rnotes || {})[a.id]?.t : (g.rnMine || {})[a.id]) ? `<div class="rnote${gm ? ' gm' : ''}">${IC(gm ? 'lock' : 'scroll')}<span><small>${gm ? 'Your GM note' : `Note from ${gmName}`}</small>${N.emoText(N.marks(esc(gm ? g.rnotes[a.id].t : g.rnMine[a.id])))}</span></div>` : ''}
+      <p class="rollsum">4 Fate dice + ${esc(x.skill)} ${sgn(sk)}${x.bonus !== sk ? `, ${sgn(x.bonus)} with everything above` : ''}. After you see the roll you can invoke aspects for +2 or a reroll.</p>`;
+    return sheet('Roll the dice', body, `<button type="button" class="btn gold lg" data-a="askRoll" data-id="${a.id}">${N.fateDie}${gm ? 'Roll for them' : 'Roll'} ${esc(x.skill)} ${sgn(x.bonus)}</button>`, {lead:pc ? N.av(pc, 36) : '', cls:'asksheet'});
+  }
   case 'conPick': {
     if (!gm) return ''; const m = g.msgs.find(x => x.id === arg), h = m && m.roll && m.roll.heal; if (!h || h.res !== 'pick') return '';
     const o = N.conOwnerOf(h), up = h.dir > 0;
