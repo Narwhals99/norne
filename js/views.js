@@ -131,6 +131,7 @@ function chanLast(v, c){
     if (m.ch !== c || m.fc || (m.kind === 'scene' && (m.quiet || !m.scene))) continue;
     if (m.kind === 'scene') return 'New scene: ' + m.scene.title;
     if (m.kind === 'roll') return `${m.by !== 'gm' && N.metaOnly(m.ch) ? N.metaName(m.by) : m.roll.who} rolled`;
+    if (m.kind === 'ask') { if (m.roll && m.roll.done) continue; return `${m.roll ? m.roll.who : 'Someone'} is asked to roll`; }
     if (m.kind === 'fight' || m.kind === 'combat') return 'A fight';
     if (m.kind === 'pic') return `${isMe(v, m) ? 'You' : metaObj(m).name} sent a picture`;
     if (m.kind === 'news') return 'New edition of the paper';
@@ -458,7 +459,7 @@ N.isAction = isAction; N.isFightAct = isFightAct; N.hhmm = hhmm; N.timeTag = tim
 N.MSGWIN = 150;
 N.msgWin = v => (v.ui.more || {})[v.ui.ch] || N.MSGWIN;
 function renderMsgs(v, side){
-  const g = G(), out1 = actionsOut(v, side), ms = g.msgs.filter(m => m.ch === v.ui.ch && !(m.kind === 'scene' && (m.quiet || !m.scene)) && !m.fc && !(out1 && isAction(m)) && !(v.dev === 'phone' && isFightAct(m)));
+  const g = G(), out1 = actionsOut(v, side), ms = g.msgs.filter(m => m.ch === v.ui.ch && !(m.kind === 'scene' && (m.quiet || !m.scene)) && !(m.kind === 'ask' && (!m.roll || m.roll.done)) && !m.fc && !(out1 && isAction(m)) && !(v.dev === 'phone' && isFightAct(m)));
   if (!ms.length) return `<div class="quiet"><div class="art"></div><p>${v.ui.ch.startsWith('dm-') ? 'Nothing here yet. Anything said here stays between you two.' : v.ui.ch.startsWith('grp-') ? 'Nothing here yet. Only the people in this group see what’s said here.' : 'Nothing here yet.'}</p></div>`;
   let out = '', prev = null, firstNarr = true;
   /* only the newest roll in a chat starts open; a roll someone opened or closed by hand stays that way */
@@ -559,6 +560,8 @@ function rMsg(v, m, prev, firstNarr){
   if (m.kind === 'note') return `<div class="m mine gmv"><div class="body"><div class="who" style="--who:var(--ink-3)">${IC('lock').replace('<svg','<svg style="width:12px;height:12px"')}Note to self ${time}</div><div class="bub" style="background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)">${txt}</div></div></div>`;
   if (m.kind === 'fight' || m.kind === 'combat') return fightCard(v, m);
   if (m.kind === 'news') return `<div class="fightcard" style="box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent),0 18px 40px -18px rgba(0,0,0,.9)"><div class="in" style="padding-top:18px;grid-template-columns:auto 1fr;align-items:center"><div class="herald" style="all:unset;display:contents"><span class="np" style="width:54px;height:66px;border-radius:4px;background:#efe6cc;rotate:-4deg;display:grid;place-items:center;font:400 12px/1 var(--f-mast);color:#2a2418;box-shadow:0 6px 14px -6px rgba(0,0,0,.7)">News</span></div><div style="display:grid;gap:6px"><span class="eyebrow" style="color:var(--gold-tx)">${IC('newsL')}New edition</span><h3 style="font-size:18px">${esc(m.text)}</h3><div class="row"><button type="button" class="btn sm gold" data-a="readNews" data-id="${esc(m.nid||'')}">Read it</button></div></div></div></div>`;
+  /* Jake 2026-12-02: a roll the GM sent to a player, waiting for them. Once rolled the roll itself takes its place */
+  if (m.kind === 'ask') return askCard(v, m);
   m = N.metaRoll(m);
   if (m.kind === 'roll' && v.dev === 'phone') { const rn = rnoteRow(v, m); return rn ? `<div class="rlwrap">${rollLine(v, m)}<div class="rlnote">${rn}</div></div>` : rollLine(v, m); }
   if (m.kind === 'roll') {
@@ -676,6 +679,15 @@ function rnoteRow(v, m){
     return `<button type="button" class="rnote gm" data-a="rnOpen" data-v="${m.id}">${IC('lock')}<span><small>GM note · ${who ? 'shown to ' + esc(who) : 'only you'}</small>${N.emoText(N.marks(esc(n.t)))}</span>${IC('pen')}</button>`; }
   const t = (g.rnMine || {})[m.id]; if (!t) return '';
   return `<div class="rnote">${IC('scroll')}<span><small>Note from ${esc(N.gmName())}</small>${N.emoText(N.marks(esc(t)))}</span></div>`;
+}
+function askCard(v, m){
+  const x = m.roll || {}; if (x.done) return '';
+  const g = G(), mine = x.ask === v.role, gm = isGM(v), pc = (x.whoKey || '').startsWith('pc:') && g.chars[x.whoKey.slice(3)];
+  const s = pc ? {name:pc.short, portrait:pc.built ? pc.portrait : null, color:pc.color} : {name:x.who, color:'var(--c-npc)'};
+  const what = `${esc(x.skill)} ${sgn(x.bonus)}${x.opp != null && !x.contest ? ` against ${sgn(x.opp)}` : ''}`;
+  return `<div class="m askroll${mine ? ' mine' : ''}">${N.av(s, 32)}<div class="body"><div class="who" style="--who:${s.color}">${esc(x.who)}<span class="tag gold">Roll</span></div>
+    <div class="askr-card"><span class="askr-ic">${N.fateDie}</span><span class="askr-tx"><b>${mine ? `${esc(N.gmName())} wants you to roll` : gm ? `Waiting for ${esc(x.who)} to roll` : `${esc(N.gmName())} asked ${esc(x.who)} to roll`}</b><small>${esc(x.action || 'Roll')} · ${what}</small></span>
+    ${mine ? `<button type="button" class="btn sm gold" data-a="askOpen" data-id="${m.id}">${N.fateDie}Roll</button>` : gm ? `<button type="button" class="btn sm" data-a="askOpen" data-id="${m.id}">Open</button>` : ''}</div></div></div>`;
 }
 function rRoll(v, m){
   const r = m.roll, tot = rollTotal(r), o = outcome(r), fold = v.ui.folded.has(m.id) ? v.ui.folded.get(m.id) : m.id !== v._lastRoll;
@@ -1617,10 +1629,13 @@ const noteBox = (v, c, k, edit, ph) => edit ? `<textarea class="inp" id="cn-${k}
   : c[k] ? `<p style="margin:0;white-space:pre-line">${N.emoText(N.linkText(c[k]))}</p>` : '<p class="muted">Nothing yet.</p>';
 /* the items the GM hands out; only the GM changes them */
 function invList(v, c, gm, owner){
-  const {own, key, rowHtml} = invRows(v, c, gm, owner);
-  const rows = (c.inv || []).map((r, i) => [r, i]), wpn = rows.filter(([r]) => N.isWeaponRow(r)), rest = rows.filter(([r]) => !N.isWeaponRow(r));
-  const list = rs => rs.map(([r, i]) => rowHtml(r, i)).join('');
-  return `${wpn.length ? `<div class="inv-h">${IC('sword')}Weapons and armor</div><div class="inv">${list(wpn)}</div>${rest.length ? `<div class="inv-h">${IC('bag')}Other items</div>` : ''}` : ''}<div class="inv">${list(rest) || (wpn.length ? '' : `<p class="muted">${gm?'No items yet.':`No items yet. ${esc(N.gmName())} adds them here.`}</p>`)}</div>
+  /* Jake 2026-12-02: the items sort themselves into Jake's item kinds (N.ITEMK order), a heading per kind; inside a kind,
+     equipped first, then A to Z. Indexes stay the card's own, so every button still points at the right row */
+  const {own, key, rowHtml} = invRows(v, c, gm, owner, true);
+  const by = {}; (c.inv || []).forEach((r, i) => { const k = N.rowKind(r); (by[k] = by[k] || []).push([r, i]); });
+  const eq = r => !!(N.invX(r).eq || N.invX(r).eq2), nm = r => String(r[0] || '').toLowerCase();
+  const groups = N.ITEMK.filter(([k]) => by[k]).map(([k, l, ic]) => `<div class="inv-h">${IC(ic)}${esc(l)} <small class="inv-hn">${by[k].length}</small></div><div class="inv">${by[k].sort(([a], [b]) => (eq(b) - eq(a)) || nm(a).localeCompare(nm(b))).map(([r, i]) => rowHtml(r, i)).join('')}</div>`).join('');
+  return `${groups || `<div class="inv"><p class="muted">${gm?'No items yet.':`No items yet. ${esc(N.gmName())} adds them here.`}</p></div>`}
       ${invAddBox(v, c, gm, own, key)}`;
 }
 const invAddBox = (v, c, gm, own, key) => gm?`<div class="invadd"><input class="inp" id="inv-${key}-${v.id}" placeholder="Add an item, e.g. Silver dagger" aria-label="Item name"${N.catItems().length ? ` list="itcat-${v.id}" autocomplete="off"` : ''}>${N.catItems().length ? `<datalist id="itcat-${v.id}">${N.catItems().map(it => `<option value="${esc(it.name)}">${esc(N.itemKind(it.kind)[1])}</option>`).join('')}</datalist>` : ''}<input class="inp" id="invq-${key}-${v.id}" data-i="invQ" type="number" min="1" value="${v.ui.invQ||1}" aria-label="How many"><button type="button" class="btn sm" data-a="invAdd" ${own}>${IC('plus')}Add</button><input class="inp" id="invd-${key}-${v.id}" placeholder="What it does (optional), e.g. Melee 1" aria-label="Item note" style="grid-column:1/-1"></div>${c.player?`<p class="muted" style="margin:6px 0 0;font:600 12px/1.4 var(--f-ui)">Changes post a note in ${esc(pn(c))}’s private chat.</p>`:''}`:'';

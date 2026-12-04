@@ -411,7 +411,7 @@ function nextDayRefresh(d, ch){
 }
 function conSettle(o, h, oc){ N.healDo(o, h, oc); N.autoAspTidy(o); if (h.gn) { const m = sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
 function conUnsettle(o, h){ if (h.gnId && N.delMsg) N.delMsg(h.gnId); delete h.gnId; N.healUndo(o, h); }
-const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } views.forEach(render); };
+const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } try { askCheck(); views.forEach(askPop); } catch(e) { console.warn(e); } views.forEach(render); };
 /* ---------------- typing dots (Jack, 2026-11-15) ----------------
    Typing marks this seat in the open chat; a backspace or delete takes the mark off at once, and typing again puts it back.
    The dots in each chat are painted in place (no full redraw), and the chats on screen are the only ones listened to. */
@@ -1610,6 +1610,9 @@ function doRoll(v){
   const secret = isGM(v) && (ev ? !!r.secret : !fight && (r.secret || v.ui.ch === 'gm'));
   if (ev && secret) roll.cid = g.combat.id;
   const ch = secret ? 'gm' : fight ? N.fightCh() : v.ui.ch === 'gm' ? 'table' : v.ui.ch;
+  /* Jake 2026-12-02: a roll that isn't secret, for a player's character, goes to that player to roll (N.askSeat) */
+  const seat = isGM(v) && !secret ? N.askSeat(who.key, ch) : null;
+  if (seat) { sendAsk(v, r, roll, ch, seat); return; }
   const m = push({ch, kind:'roll', by:v.role, roll});
   if (roll.heal) { const o = conOwner(roll.heal); if (o && (o.cons || {})[roll.heal.k] === roll.heal.v) conSettle(o, roll.heal, N.outcome(roll)); else delete roll.heal; }
   if (roll.heal && roll.heal.res === 'pick' && isGM(v)) { v.ui.conPick = m.id; setTimeout(() => { if (v.ui.conPick === m.id) { v.ui.sheet = 'conPick'; v.ui.sheetArg = m.id; render(v); } }, 60); }
@@ -1627,6 +1630,85 @@ function doRoll(v){
   else if (secret && v.ui.ch !== 'gm') toast(v, 'Secret roll saved in GM notes.');
   else if (ch !== v.ui.ch || v.ui.tab !== 'chat') toast(v, `${name} rolled ${sgn(N.rollTotal(roll))} ${ladderWord(N.rollTotal(roll))}.`);
   renderAll();
+}
+/* ---------- Jake 2026-12-02: the player rolls their own dice ----------
+   The GM sets the roll up as always (skill, difficulty, buffs, notes), but for a player's character, when it isn't secret,
+   the button is Send to player. That posts an ask (kind 'ask', the roll without its dice, roll.ask = the seat) in the chat
+   the roll would have gone to. The player gets a pop-up with the conditions and presses Roll: their device rolls the dice and
+   posts the roll as their own message (roll.due = the ask's id), and marks the ask done (roll.done, a roll-only change the
+   rules already allow). The GM's device then does what doRoll does after a roll (fight steps, scene aspects, heals, the GM
+   note) in askCheck. Nothing new in firestore.rules. */
+const ASK_KEEP = ['action', 'target', 'aspect', 'aspOn', 'vsNpc', 'event', 'contest', 'chal', 'ctx', 'con'];
+N.askSeat = (key, ch) => {
+  const g = G(); if (!key || !key.startsWith('pc:') || !ch || ch === 'gm') return null;
+  const seat = Object.keys(g.P).find(s => s !== 'gm' && g.P[s] && g.P[s].char === key.slice(3)); if (!seat) return null;
+  /* the player has to be able to post in that chat; Meta-only chats (Everyone) have no character rolls */
+  if (N.metaOnly(ch)) return null;
+  if (ch === 'table') return seat;
+  if (ch.startsWith('dm-')) return ch === 'dm-' + seat ? seat : null;
+  if (ch.startsWith('grp-')) return (N.grpOf(ch)?.seats || []).includes(seat) ? seat : null;
+  return null;
+};
+/* the roll sheet's button: whose seat a roll set up like this would go to (the same test as doRoll) */
+N.rollAskTo = v => {
+  const g = G(), r = v.ui.roll; if (!r || !isGM(v)) return null; const who = N.rollerOf(v, r.who); if (!who) return null;
+  const tgt = r.target && N.tokById(r.target), fight = g.combat.state === 'live' && (r.ctx === 'cb' || (r.action === 'attack' && !!tgt)), ev = fight && r.event;
+  const secret = ev ? !!r.secret : !fight && (r.secret || v.ui.ch === 'gm');
+  if (secret) return null;
+  return N.askSeat(who.key, fight ? N.fightCh() : v.ui.ch === 'gm' ? 'table' : v.ui.ch);
+};
+function sendAsk(v, r, roll, ch, seat){
+  const g = G(), x = {...roll}; delete x.dice;
+  if (x.oppDice) { x.opp = x.oppBase; delete x.oppDice; x.oppRoll = 1; }
+  x.ask = seat; x.askR = Object.fromEntries(ASK_KEEP.filter(k => r[k] != null && r[k] !== '' && r[k] !== false).map(k => [k, r[k]]));
+  const m = push({ch, kind:'ask', by:'gm', roll:x, text:`${x.who} is asked to roll ${x.skill}.`});
+  if (who0(x)) m.pt = who0(x);
+  if ((r.gmNote || '').trim()) { g.rnotes = g.rnotes || {}; g.rnotes[m.id] = {t:r.gmNote.trim(), see:[...(r.noteSee || [])]}; }
+  v.ui.sheet = null; v.ui.targeting = null; v.ui.stick = true;
+  toast(v, `Sent to ${N.personObj(seat).name || 'the player'} to roll.`);
+  renderAll();
+}
+const who0 = x => { const c = x.whoKey && G().chars[x.whoKey.slice(3)]; return c && c.built ? c.portrait : null; };
+/* the player (or the GM, for a player who's away) rolls an ask */
+function askRoll(v, id){
+  const g = G(), a = g.msgs.find(x => x.id === id); if (!a || a.kind !== 'ask' || !a.roll || a.roll.done) return;
+  if (!isGM(v) && a.roll.ask !== v.role) return;
+  const {ask, askR, oppRoll, done, ...base} = a.roll;
+  const roll = {...base, dice:N.rollDice(), invokes:[], due:a.id};
+  if (oppRoll && roll.oppBase != null) { roll.oppDice = N.rollDice(); roll.opp = roll.oppBase + roll.oppDice.reduce((p, q) => p + q, 0); }
+  const m = push({ch:a.ch, kind:'roll', by:isGM(v) ? 'gm' : v.role, roll});
+  a.roll = {...a.roll, done:m.id};
+  if (v.dev === 'phone' && !roll.fight) { v._rfx = {id:m.id, at:Date.now(), own:true}; setTimeout(() => render(v), N.RFX_MS + 60); }
+  v.ui.fresh = m.id; v.ui.sheet = null; v.ui.stick = true;
+  if (isGM(v)) askCheck();
+  renderAll();
+}
+/* the GM's device: a roll a player made from an ask gets what the GM's own roll would have had afterwards */
+function askCheck(){
+  const g = G(); if (!g || !g.msgs) return; const gv = views.find(v => isGM(v)); if (!gv) return; let did = false;
+  for (let i = g.msgs.length - 1, n = 0; i >= 0 && n < 300; i--, n++) {
+    const m = g.msgs[i]; if (m.kind !== 'roll' || !m.roll || !m.roll.due) continue; did = true;
+    const a = g.msgs.find(x => x.id === m.roll.due); delete m.roll.due;
+    if (!a || a.kind !== 'ask') continue;
+    const r = (a.roll && a.roll.askR) || {};
+    if (!a.roll.done) a.roll = {...a.roll, done:m.id};
+    if (a.pt && !m.pt) m.pt = a.pt;
+    if (g.rnotes && g.rnotes[a.id]) { g.rnotes[m.id] = g.rnotes[a.id]; delete g.rnotes[a.id]; }
+    if (m.roll.heal) { const o = conOwner(m.roll.heal); if (o && (o.cons || {})[m.roll.heal.k] === m.roll.heal.v) conSettle(o, m.roll.heal, N.outcome(m.roll)); else delete m.roll.heal; }
+    if (m.roll.heal && m.roll.heal.res === 'pick') { gv.ui.conPick = m.id; gv.ui.sheet = 'conPick'; gv.ui.sheetArg = m.id; }
+    if (m.roll.fight) { if (G().combat.state === 'live') afterFightRoll(gv, r, m); }
+    else if (r.action === 'advantage' && !m.roll.event) sceneAdvantage({...gv, ui:{...gv.ui, ch:m.ch}}, r, m);
+    if (gv.ui.tab !== 'chat' || gv.ui.ch !== m.ch) toast(gv, `${m.roll.who} rolled ${sgn(N.rollTotal(m.roll))} ${ladderWord(N.rollTotal(m.roll))}.`);
+  }
+  /* saves usually follow a tap; this came from someone else's device, so save it now */
+  if (did && N.queueSync) N.queueSync();
+}
+/* a player with an ask waiting gets its pop-up once (again after a reload), unless another window is open */
+function askPop(v){
+  if (isGM(v) || v.ui.sheet || v.ui.pop) return;
+  const seen = v._askSeen || (v._askSeen = new Set());
+  const a = G().msgs.find(m => m.kind === 'ask' && m.roll && !m.roll.done && m.roll.ask === v.role && !seen.has(m.id)); if (!a) return;
+  seen.add(a.id); v.ui.sheet = 'askRoll'; v.ui.sheetArg = a.id;
 }
 /* Jake: Create an advantage out of a fight makes the aspect in the chat's scene when it works (on someone, if the GM picked
    them): a success gives 1 free invoke, 3 shifts or more 2. A tie gives it 1 free invoke too (Fate's boost). With no
@@ -3351,6 +3433,8 @@ function act(v, a, el, e){
   case 'rnDel': if (gm && ui.rn) { delete (g.rnotes || {})[ui.rn.id]; ui.sheet = null; ui.rn = null; toast(v, 'Note removed.'); renderAll(); return; } break;
   case 'rollBonus': ui.roll.otherBonus = clamp((+ui.roll.otherBonus || 0) + (+d.d), -4, 10); break;
   case 'doRoll': doRoll(v); return;
+  case 'askRoll': askRoll(v, d.id || ui.sheetArg); return;
+  case 'askOpen': ui.sheet = 'askRoll'; ui.sheetArg = d.id; break;
   /* scene sheet */
   case 'sdFor': { const sd = ui.sd, autoDay = sd.date === N.sceneDay(sd.ch); sd.ch = val;
     /* another chat: open its scene to edit, unless the GM is already building a new one */
