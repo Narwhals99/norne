@@ -4000,3 +4000,42 @@
 .app .askroll .askr-tx b{font:700 14px/1.25 var(--f-ui);color:var(--ink)}
 .app .askroll .askr-tx small{font:600 12.5px/1.3 var(--f-ui);color:var(--ink-3)}
 .app .askroll .askr-card .btn{flex:none}
+
+/* ---------- Jake 2026-12-03: roll notes for a tie, a miserable fail, a success with style ---------- */
+.app .rnwho{margin:6px 0 0;font:600 12.5px/1.4 var(--f-ui)}
+.app .rnouts{display:grid;gap:8px;margin-top:4px;padding-top:8px;border-top:1px dashed var(--line-2)}
+.app .rnouts h4{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.app .rnouts h4 small{font:600 12px/1.3 var(--f-ui);color:var(--ink-3);text-transform:none;letter-spacing:0}
+.app .rnout{display:grid;gap:6px;padding:8px;border-radius:10px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.app .rnout.set{box-shadow:inset 0 0 0 1px var(--line-2)}
+.app .rnout textarea{min-height:38px}
+.app .rnout-see{display:grid;gap:4px}
+.app .rnout-see > small{font:800 10.5px/1.3 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.app .rnote .rn-main{display:block}
+.app .rnote .rn-outs{display:grid;gap:5px}
+.app .rnote .rn-main + .rn-outs{margin-top:6px}
+.app .rnote .rn-o{display:block;padding:4px 8px;border-radius:8px;border-left:3px solid var(--line-2);background:color-mix(in srgb,var(--sunk) 60%,transparent)}
+.app .rnote .rn-o small{display:block}
+.app .rnote .rn-o small svg{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:4px}
+.app .rnote .rn-o.tie{border-left-color:var(--ink-3)}
+.app .rnote .rn-o.mf{border-left-color:var(--c-bad,#c0503a)}
+.app .rnote .rn-o.sws{border-left-color:var(--accent)}
+.app .rnote .rn-o.hit{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.app .rnote .rn-o.hit small{color:var(--accent-tx)}
+.app .rnote .rn-o.dim{opacity:.6}
+/* Jake 2026-12-03: emoji order */
+.app .emo-ordrow{align-items:center;gap:10px;flex-wrap:wrap}
+.app .emo-ordrow small{font:600 12.5px/1.3 var(--f-ui)}
+.app .emo-it .emo-mvbtn{display:flex;gap:2px;flex:none}
+.app .emo-list.ord .emo-it{box-shadow:inset 0 0 0 1px var(--accent)}
+/* Jake 2026-12-03: Arrange NPC folders and NPCs (Cast page) */
+.app .ccard.ord{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.app .ccard .ordbtns{display:flex;flex-direction:column;gap:2px;flex:none}
+.app .ccard.ndir.ord .ordbtns{margin-left:auto}
+.app .ordtip{margin:-4px 0 0;font:600 12.5px/1.4 var(--f-ui)}
+/* Jake 2026-12-03: deleting a scene draft is a plain button now (it was a bare x that was easy to miss) */
+.app .sddraft .sddel{flex:none;color:var(--ink-2)}
+.app .sddraft .sddel svg,.app .sddraft-on .sddel svg{width:15px;height:15px}
+.app .sddraft-on .sddraft-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+@media (hover:hover){.app .sddel:hover{color:var(--c-bad,#c0503a)}}
+.app .ccard.ord:not(.ndir){grid-template-columns:auto auto 1fr auto}

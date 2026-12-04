@@ -672,14 +672,27 @@ function skSeen(v, skill, key, name){
 N.skSeen = skSeen;
 const skHid = '<span class="skh" title="Not revealed to you">?</span>';
 /* Jake: the GM's note on a roll. The GM sees it (and who it's shown to) and can change it; a picked player sees just the words */
-function rnoteRow(v, m){
-  const g = G();
-  if (isGM(v)) { const n = (g.rnotes || {})[m.id]; if (!n || !n.t) return '';
-    const who = (n.see || []).map(st => N.personObj(st).name).join(', ');
-    return `<button type="button" class="rnote gm" data-a="rnOpen" data-v="${m.id}">${IC('lock')}<span><small>GM note · ${who ? 'shown to ' + esc(who) : 'only you'}</small>${N.emoText(N.marks(esc(n.t)))}</span>${IC('pen')}</button>`; }
-  const t = (g.rnMine || {})[m.id]; if (!t) return '';
-  return `<div class="rnote">${IC('scroll')}<span><small>Note from ${esc(N.gmName())}</small>${N.emoText(N.marks(esc(t)))}</span></div>`;
+function rnoteRow(v, m, pre){
+  const g = G(), gm = isGM(v), hit = !pre && m.kind === 'roll' ? N.rnHit(m.roll) : null;
+  /* the GM's own entry, or what this player was shown (a string is just the main note) */
+  let main = null, outs = [];
+  if (gm) { const n = (g.rnotes || {})[m.id]; if (!n) return '';
+    const who = l => (l || []).map(st => N.personObj(st).name).join(', ');
+    if (n.t) main = {t:n.t, sub:`${pre ? 'Your GM note' : 'GM note'} · ${who(n.see) ? 'shown to ' + esc(who(n.see)) : 'only you'}`};
+    outs = N.RN_OUT.filter(([k]) => n.o && n.o[k] && n.o[k].t).map(([k, l]) => ({k, l, t:n.o[k].t, sub:who(n.o[k].see) ? 'shown to ' + esc(who(n.o[k].see)) : 'only you'})); }
+  else { const x = (g.rnMine || {})[m.id]; if (!x) return ''; const o = typeof x === 'string' ? {t:x} : x;
+    if (o.t) main = {t:o.t, sub:`Note from ${esc(N.gmName())}`};
+    outs = N.RN_OUT.filter(([k]) => o[k]).map(([k, l]) => ({k, l, t:o[k], sub:''})); }
+  if (!main && !outs.length) return '';
+  const tx = t => N.emoText(N.marks(esc(t)));
+  const mainH = main ? `<span class="rn-main"><small>${main.sub}</small>${tx(main.t)}</span>` : '';
+  /* Jake 2026-12-03: the outcome notes, the one this roll landed on lit up */
+  const outH = outs.length ? `<span class="rn-outs">${outs.map(x => `<span class="rn-o ${x.k}${hit === x.k ? ' hit' : hit ? ' dim' : ''}"><small>${IC(x.k === 'mf' ? 'warn' : x.k === 'sws' ? 'star' : 'swap')}${x.l}${hit === x.k ? ' · this happened' : ''}${x.sub ? ` · ${x.sub}` : ''}</small>${tx(x.t)}</span>`).join('')}</span>` : '';
+  const body = `<span>${mainH}${outH}</span>`;
+  if (gm && !pre) return `<button type="button" class="rnote gm" data-a="rnOpen" data-v="${m.id}">${IC('lock')}${body}${IC('pen')}</button>`;
+  return `<div class="rnote${gm ? ' gm' : ''}">${IC(gm ? 'lock' : 'scroll')}${body}</div>`;
 }
+N.rnoteRow = rnoteRow;
 function askCard(v, m){
   const x = m.roll || {}; if (x.done) return '';
   const g = G(), mine = x.ask === v.role, gm = isGM(v), pc = (x.whoKey || '').startsWith('pc:') && g.chars[x.whoKey.slice(3)];
@@ -1782,9 +1795,14 @@ function castPage(v){
   const q = (v.ui.npcQ || '').trim().toLowerCase();
   /* NPC folders: one folder open at a time (v.ui.npcDir); a search looks through every folder */
   const here = N.nd.byId(v.ui.npcDir) ? v.ui.npcDir : null, path = N.nd.path(here), up = here ? N.nd.byId(N.nd.byId(here).in)?.id || '' : '';
-  const npcs = g.npcs.filter(n => q ? [n.name, n.race, n.nat, n.job, n.hc].join(' ').toLowerCase().includes(q) : N.nd.of(n) === here);
+  const npcs0 = g.npcs.filter(n => q ? [n.name, n.race, n.nat, n.job, n.hc].join(' ').toLowerCase().includes(q) : N.nd.of(n) === here), npcs = q ? npcs0 : N.nd.sort(npcs0);
+  /* Jake 2026-12-03: Arrange: the GM moves folders and the NPCs in this folder up and down (the order shows here and in scene building) */
+  const ord = !q && !!v.ui.npcOrd;
+  const mv = (a, id, i, n, what) => `<span class="ordbtns"><button type="button" class="ibtn sm" data-a="${a}" data-v="${esc(id)}" data-d="-1" aria-label="Move ${esc(what)} up" title="Move up" ${i ? '' : 'disabled'}>${IC('caret').replace('<svg', '<svg style="rotate:180deg"')}</button><button type="button" class="ibtn sm" data-a="${a}" data-v="${esc(id)}" data-d="1" aria-label="Move ${esc(what)} down" title="Move down" ${i < n - 1 ? '' : 'disabled'}>${IC('caret')}</button></span>`;
   const dirs = q ? [] : N.nd.kids(here);
-  const dirCard = d => { const n = N.nd.npcs(d.id).length, k = N.nd.kids(d.id).length; return `<button type="button" class="ccard ndir" data-a="npcDirGo" data-v="${esc(d.id)}"><span class="av sq" style="--s:52px;box-shadow:none;background:var(--accent-soft);color:var(--gold-tx)">${IC('folder').replace('<svg','<svg style="width:24px;height:24px"')}</span><span><b>${esc(d.name)}</b><small>${n} ${n === 1 ? 'NPC' : 'NPCs'}${k ? ` · ${k} ${k === 1 ? 'folder' : 'folders'}` : ''}</small></span><span class="icon-go">${IC('right')}</span></button>`; };
+  const dirCard = (d, i) => { const n = N.nd.npcs(d.id).length, k = N.nd.kids(d.id).length;
+    if (ord) return `<div class="ccard ndir ord"><span class="av sq" style="--s:52px;box-shadow:none;background:var(--accent-soft);color:var(--gold-tx)">${IC('folder').replace('<svg','<svg style="width:24px;height:24px"')}</span><span><b>${esc(d.name)}</b><small>${n} ${n === 1 ? 'NPC' : 'NPCs'}${k ? ` · ${k} ${k === 1 ? 'folder' : 'folders'}` : ''}</small></span>${mv('ndMove', d.id, i, dirs.length, d.name)}</div>`;
+    return `<button type="button" class="ccard ndir" data-a="npcDirGo" data-v="${esc(d.id)}"><span class="av sq" style="--s:52px;box-shadow:none;background:var(--accent-soft);color:var(--gold-tx)">${IC('folder').replace('<svg','<svg style="width:24px;height:24px"')}</span><span><b>${esc(d.name)}</b><small>${n} ${n === 1 ? 'NPC' : 'NPCs'}${k ? ` · ${k} ${k === 1 ? 'folder' : 'folders'}` : ''}</small></span><span class="icon-go">${IC('right')}</span></button>`; };
   const dirHead = here ? `<div class="ndhead"><button type="button" class="ibtn" data-a="npcDirGo" data-v="${esc(up)}" aria-label="Back to ${esc(N.nd.byId(up)?.name || 'all NPCs')}">${IC('left')}</button><span>${IC('folder')}<span><small>${esc(['All NPCs', ...path.slice(0, -1).map(d => d.name)].join(' › '))}</small><b>${esc(path[path.length - 1].name)}</b></span></span><button type="button" class="ibtn sm" data-a="nfOpen" data-v="${esc(here)}" aria-label="Rename, move or delete this folder" title="Folder settings">${IC('pen')}</button></div>` : '';
   return `<div class="scroll" data-sk="cast" style="min-height:0"><div class="cast">
     <div style="display:flex;align-items:center;gap:10px;padding-top:var(--safe-t,0px)">${ph?meBtn(v):''}<h1 class="ttl" style="flex:1;font-size:${ph?22:28}px">Cast</h1><button type="button" class="btn sm primary spark" data-a="npcNew">${IC('plus')}New NPC</button></div>
@@ -1793,10 +1811,11 @@ function castPage(v){
       ? `<button type="button" class="ccard" data-a="castSel" data-v="${c.id}">${N.av(c,52)}<span><b>${esc(c.name)}</b><small>${N.emoText(N.marks(esc(N.linkPlain(N.pcTag(c)))))}</small><small>Played by ${esc(pn(c))}</small></span><span class="icon-go">${IC('right')}</span></button>`
       : `<div class="ccard empty">${N.av({name:pn(c),color:c.color},52)}<span><b>${esc(pn(c))}</b><small>Signed in · no card yet</small></span><button type="button" class="btn sm primary" data-a="pcEdit" data-v="${c.id}">Make card</button></div>`).join('')}
       <button type="button" class="ccard empty" data-a="sheet" data-v="players"><span class="av" style="--s:52px;--c:var(--line-3);box-shadow:none;background:var(--sunk);color:var(--ink-3)">${IC('userplus').replace('<svg','<svg style="width:24px;height:24px"')}</span><span><b>Players &amp; sign-ins</b><small>${pending ? `${pending} ${pending===1?'person is':'people are'} waiting to be let in` : pcs.length ? 'Let people in, rename or remove them' : 'Send your players the link to this page'}</small></span>${pending?`<span class="badge">${pending}</span>`:`<span class="icon-go">${IC('right')}</span>`}</button></div>`
-    : `<div class="ndbar"><div class="search">${IC('search')}<input class="inp" id="npcq-${v.id}" placeholder="${here ? 'Find an NPC in any folder' : 'Find an NPC'}" data-i="npcQ" value="${esc(v.ui.npcQ||'')}"></div><button type="button" class="btn sm" data-a="nfOpen" data-v="">${IC('folder')}New folder</button></div>
+    : `<div class="ndbar"><div class="search">${IC('search')}<input class="inp" id="npcq-${v.id}" placeholder="${here ? 'Find an NPC in any folder' : 'Find an NPC'}" data-i="npcQ" value="${esc(v.ui.npcQ||'')}"></div><button type="button" class="btn sm" data-a="nfOpen" data-v="">${IC('folder')}New folder</button>${!q && (dirs.length > 1 || npcs.length > 1) ? `<button type="button" class="btn sm ${ord ? 'primary' : 'ghost'}" data-a="npcOrd" aria-pressed="${ord}">${IC(ord ? 'check' : 'swap')}${ord ? 'Done' : 'Arrange'}</button>` : ''}</div>
+      ${ord ? `<p class="muted ordtip">Move ${here ? 'the folders and NPCs in this folder' : 'your folders and the NPCs not in a folder'} up or down. Scene building lists them in the same order.</p>` : ''}
       ${q ? '' : dirHead}
       ${dirs.length ? `<div class="cgrid">${dirs.map(dirCard).join('')}</div>` : ''}
-      ${npcs.length ? `<div class="cgrid">${npcs.map(n => `<div class="ccard">${N.av({name:n.name,portrait:n.portrait,color:'var(--c-npc)'},52)}<span><b>${esc(n.name)}${n.dead ? N.deadTag(1) : ''}</b><small>${esc(N.linkPlain(N.npcSub(n)))}</small>${q && N.nd.of(n) ? `<small class="ndwhere">${IC('folder')}${esc(N.nd.name(n.dir))}</small>` : ''}<small style="font-style:italic;font-family:var(--f-display)">${esc(N.linkPlain(n.hc))}</small></span><button type="button" class="ibtn sm" data-a="castSel" data-v="${n.id}" aria-label="Open ${esc(n.name)}">${IC('right')}</button>
+      ${npcs.length ? `<div class="cgrid${ord ? ' ording' : ''}">${npcs.map((n, i) => `<div class="ccard${ord ? ' ord' : ''}">${ord ? mv('npcMove', n.id, i, npcs.length, n.name) : ''}${N.av({name:n.name,portrait:n.portrait,color:'var(--c-npc)'},52)}<span><b>${esc(n.name)}${n.dead ? N.deadTag(1) : ''}</b><small>${esc(N.linkPlain(N.npcSub(n)))}</small>${q && N.nd.of(n) ? `<small class="ndwhere">${IC('folder')}${esc(N.nd.name(n.dir))}</small>` : ''}<small style="font-style:italic;font-family:var(--f-display)">${esc(N.linkPlain(n.hc))}</small></span><button type="button" class="ibtn sm" data-a="castSel" data-v="${n.id}" aria-label="Open ${esc(n.name)}">${IC('right')}</button>
         <div class="acts2"><button type="button" class="btn sm" data-a="voice" data-v="${esc(n.name)}" data-go="1">${IC('chatL')}Speak as</button>${g.combat.state!=='off'?`<button type="button" class="btn sm" data-a="npcToFight" data-v="${n.id}">${IC('swords')}Add to fight</button>`:''}<button type="button" class="btn sm ghost" data-a="npcEdit" data-v="${n.id}">${IC('pen')}Edit</button></div></div>`).join('')}</div>`
       : dirs.length ? '' : `<div class="quiet"><div class="art"></div><p>${q ? 'No NPCs match.' : here ? 'This folder is empty. Press New NPC to write one here, or move an NPC in from Edit on its card.' : g.npcs.length ? 'Every NPC is in a folder.' : 'Your NPC cards live here, for your eyes only. Press New NPC to write the first one.'}</p></div>`}`}
   </div></div>`;
