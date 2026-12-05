@@ -136,7 +136,10 @@
    "#4e7a34",
    "#5a8038",
    "#46703a"
-  ]
+  ],
+  "leafLight": "#a9c45a",
+  "grassDry": "#a39a52",
+  "moss": "#6a7a3a"
  },
  "light": {
   "day": {
@@ -209,7 +212,8 @@
    3,
    6
   ],
-  "pieceTex": "masonry",
+  "foliage": true,
+  "surf": true,
   "backdrop": "mountains",
   "mountains": {},
   "street": {

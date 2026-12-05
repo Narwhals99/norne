@@ -13,15 +13,15 @@ const R = (r, a, b) => a + (b - a) * r();
 const pickC = (r, list) => list[Math.floor(r() * list.length)];
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const UP = V(0, 1, 0);
-const LEAF_GAIN = 1.15;      // the sheet's shades average below 1, so card colours start a little brighter
+export const LEAF_GAIN = 1.15;      // the sheet's shades average below 1, so card colours start a little brighter
 
 // ---- leaf cards --------------------------------------------------------------------------------------------------------
 // K collects card triangles; every card is drawn from both sides and keeps the normal it is given on both, so a whole
 // canopy shades like one soft ball instead of a pile of flat panels.
-const newCards = () => ({ pos: [], nor: [], col: [], uv: [], sway: [] });
+export const newCards = () => ({ pos: [], nor: [], col: [], uv: [], sway: [] });
 const _uv = [0, 0];
 // a bent card: rows = [{ l, r (Vector3), t (0 = the cell's bottom edge, 1 = its top), n (Vector3), c ([r, g, b]), sway }]
-function addStrip(K, rows, cell, flip = false) {
+export function addStrip(K, rows, cell, flip = false) {
   const put = (row, right) => {
     const p = right ? row.r : row.l;
     K.pos.push(p.x, p.y, p.z); K.nor.push(row.n.x, row.n.y, row.n.z); K.col.push(row.c[0], row.c[1], row.c[2]);
@@ -34,13 +34,13 @@ function addStrip(K, rows, cell, flip = false) {
   }
 }
 // a flat card: centre, half-width vector, half-height vector (the cell's "up")
-function addQuad(K, c, U, W, n, cell, c0, c1, s0 = 0, s1 = s0, flip = false) {
+export function addQuad(K, c, U, W, n, cell, c0, c1, s0 = 0, s1 = s0, flip = false) {
   addStrip(K, [
     { l: c.clone().sub(U).sub(W), r: c.clone().add(U).sub(W), t: 0, n, c: c0, sway: s0 },
     { l: c.clone().sub(U).add(W), r: c.clone().add(U).add(W), t: 1, n, c: c1 || c0, sway: s1 },
   ], cell, flip);
 }
-function cardsGeo(K) {
+export function cardsGeo(K) {
   if (!K.pos.length) return null;
   const n = K.pos.length / 3, g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(K.pos, 3));
@@ -59,10 +59,10 @@ function finish(parts, K) {
   for (let i = 0; i < T.count; i++) if (T.getX(i) < 0.5) U.setXY(i, SOLID_UV[0], SOLID_UV[1]);
   return g;
 }
-const rgb = (c, k = 1) => [c.r * k, c.g * k, c.b * k];
-const lerp3 = (a, b, t, k = 1) => [(a.r + (b.r - a.r) * t) * k, (a.g + (b.g - a.g) * t) * k, (a.b + (b.b - a.b) * t) * k];
+export const rgb = (c, k = 1) => [c.r * k, c.g * k, c.b * k];
+export const lerp3 = (a, b, t, k = 1) => [(a.r + (b.r - a.r) * t) * k, (a.g + (b.g - a.g) * t) * k, (a.b + (b.b - a.b) * t) * k];
 // two unit vectors across a plane with normal m, turned by `roll`
-function planeAxes(m, roll) {
+export function planeAxes(m, roll) {
   const a = new THREE.Vector3().crossVectors(m, Math.abs(m.y) > 0.92 ? V(1, 0, 0) : UP).normalize();
   const b = new THREE.Vector3().crossVectors(m, a).normalize();
   const cr = Math.cos(roll), sr = Math.sin(roll);
@@ -70,7 +70,7 @@ function planeAxes(m, roll) {
 }
 
 // a ball of leaf cards around c: cards sit on the ball's surface, tilted every which way, lit as one round shape
-function leafBall(K, ctx, c, rad, o) {
+export function leafBall(K, ctx, c, rad, o) {
   const { r, nz } = ctx;
   const size = o.size * (ctx.lite ? 1.12 : 1), n = o.n || Math.max(6, Math.round((o.dense || 7.5) * (ctx.lite ? 0.62 : 1) * (rad / o.size) * (rad / o.size)));
   const sq = o.squash || 0.85, mid = o.mid || c, cells = o.cells || [CELLS.leaf, CELLS.leafB], ph = r() * TAU, low = o.low ?? -0.62;
@@ -93,14 +93,14 @@ function leafBall(K, ctx, c, rad, o) {
   }
 }
 // the dark heart of a leaf ball: what shows through the gaps
-function leafCore(ctx, c, rad, base, o = {}) {
+export function leafCore(ctx, c, rad, base, o = {}) {
   const { nz } = ctx;
   const g = place(blob(rad, { detail: o.detail ?? 1, amp: 0.22, freq: 1.7, noise: nz, off: c.x * 1.3 + c.y * 0.7 + ctx.v * 5, sy: o.squash || 0.85 }), { x: c.x, y: c.y, z: c.z });
   const dark = base.clone().multiplyScalar(o.dark ?? 0.5), mid = base.clone().multiplyScalar(o.mid ?? 0.82);
   return part(g, { color: (p, n) => mix(dark, mid, clamp01(0.35 + n.y * 0.65)), sway: (p) => (o.sway ?? 1) * smooth(o.swayY0 || 0, o.top || c.y + rad, p.y), ao: false });
 }
 // a whole canopy: several balls around the given centres [x, y, z, radius]
-function canopy(ctx, K, centres, base, o = {}) {
+export function canopy(ctx, K, centres, base, o = {}) {
   const { pal } = ctx; const parts = [];
   const mid = V(0, 0, 0); let top = 0;
   centres.forEach(([x, y, z, rad]) => { mid.add(V(x, y, z)); top = Math.max(top, y + rad); });
@@ -113,7 +113,7 @@ function canopy(ctx, K, centres, base, o = {}) {
   return parts;
 }
 // grass or fern cards standing in a ring: beds a rock, stump or flower clump into the ground
-function tuftRing(K, ctx, n, rad, o = {}) {
+export function tuftRing(K, ctx, n, rad, o = {}) {
   const { r, pal } = ctx;
   for (let i = 0; i < n; i++) {
     const a = (o.a0 || 0) + i / n * TAU + R(r, -0.5, 0.5), d = rad * R(r, o.in ?? 0.85, 1.1), h = (o.h || 0.3) * R(r, 0.9, 1.5), w = h * (o.wide || 0.9);
@@ -128,7 +128,7 @@ function tuftRing(K, ctx, n, rad, o = {}) {
 }
 
 // ---- bark, trunks, branches ------------------------------------------------------------------------------------------------
-function barkPart(geo, ctx, base, opts = {}) {
+export function barkPart(geo, ctx, base, opts = {}) {
   const { nz, pal } = ctx;
   return part(geo, { flat: opts.flat, color: (p, n) => {
     const streak = nz.n3(p.x * 9, p.y * 1.6, p.z * 9) * 0.07 + nz.n3(p.x * 3, p.y * 3, p.z * 3) * 0.05;
@@ -138,7 +138,7 @@ function barkPart(geo, ctx, base, opts = {}) {
   }, sway: (p) => (opts.sway ? smooth(opts.sway, opts.sway + 4, p.y) * 0.5 : 0) });
 }
 // like geo.tube, but the radius can change round the ring too: rfn(i, angle, point) -> radius
-function tubeR(pts, rfn, { radial = 8, capStart = false, capEnd = true } = {}) {
+export function tubeR(pts, rfn, { radial = 8, capStart = false, capEnd = true } = {}) {
   const pos = [], idx = [], n = pts.length;
   let prevN = null;
   const T = new THREE.Vector3(), Nn = new THREE.Vector3(), B = new THREE.Vector3();
@@ -171,7 +171,7 @@ function tubeR(pts, rfn, { radial = 8, capStart = false, capEnd = true } = {}) {
   return g;
 }
 // a trunk that swells into buttress roots at the foot, with a root running out from each buttress
-function trunk(ctx, h, r0, r1, lean, base, o = {}) {
+export function trunk(ctx, h, r0, r1, lean, base, o = {}) {
   const { r, nz } = ctx;
   const top = V(lean[0], h, lean[1]), bend = V(R(r, -0.25, 0.25), 0, R(r, -0.25, 0.25)).multiplyScalar(o.bend ?? 1);
   const steps = o.steps || 8, pts = [], foot = V(0, -0.25, 0);
@@ -195,7 +195,7 @@ function trunk(ctx, h, r0, r1, lean, base, o = {}) {
   }
   return { parts, top, pts };
 }
-function branch(ctx, from, dir, len, rad, base, lift = 0.12) {
+export function branch(ctx, from, dir, len, rad, base, lift = 0.12) {
   const end = from.clone().addScaledVector(dir.clone().normalize(), len);
   const pts = path(from, end, V(0, len * lift, 0), 3);
   return { geo: barkPart(tube(pts, taper(rad, rad * 0.35, pts.length), { radial: 5 }), ctx, base, { sway: 2.5 }), end, pts };
@@ -404,7 +404,7 @@ function tallpine(ctx) {
 
 // ---- willow ---------------------------------------------------------------------------------------------------------------
 // a curtain of hanging strands: cards in a ring round `at`, bowing outward as they fall
-function curtain(K, ctx, at, rad, len, col, tip, o = {}) {
+export function curtain(K, ctx, at, rad, len, col, tip, o = {}) {
   const { r } = ctx;
   const n = o.n || Math.max(5, Math.round(rad * 6)), cell = o.cell || CELLS.willow;
   for (let i = 0; i < n; i++) {
@@ -711,7 +711,7 @@ function twigs(ctx) {
 }
 
 // ---- plants -----------------------------------------------------------------------------------------------------------
-function bushParts(ctx, K, base, n, o = {}) {
+export function bushParts(ctx, K, base, n, o = {}) {
   const { r, pal } = ctx; const cs = [];
   for (let i = 0; i < n; i++) {
     const a = r() * TAU, d = i === 0 ? 0 : R(r, 0.28, 0.52), rad = i === 0 ? 0.6 : R(r, 0.36, 0.5);
@@ -756,7 +756,7 @@ function fern(ctx) {
   return finish([heart], K);
 }
 // a clump of grass cards leaning out from the middle
-function grassClump(K, ctx, n, h, o = {}) {
+export function grassClump(K, ctx, n, h, o = {}) {
   const { r, pal } = ctx;
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + R(r, -0.4, 0.4), out = V(Math.cos(a), 0, Math.sin(a)), side = V(-out.z, 0, out.x).applyAxisAngle(UP, R(r, -0.6, 0.6));
@@ -785,7 +785,7 @@ function clover(ctx) {
   return finish([], K);
 }
 // a flower head: a small card facing up and a little outward on a thin stalk
-function bloom(K, parts, ctx, x, z, h, s, col, cell = CELLS.flower) {
+export function bloom(K, parts, ctx, x, z, h, s, col, cell = CELLS.flower) {
   const { r, pal } = ctx;
   parts.push(part(tube([V(x, 0, z), V(x + R(r, -0.02, 0.02), h, z + R(r, -0.02, 0.02))], [0.007, 0.005], { radial: 3, capEnd: false }), { color: pal.grass[0], sway: 0.5, ao: false }));
   const m = V(R(r, -0.6, 0.6), 1, R(r, -0.6, 0.6)).normalize(), [U, W] = planeAxes(m, r() * TAU);

@@ -3,6 +3,7 @@
 // halos and shafts are additive quads in one draw each, textures are drawn once into small canvases.
 import * as THREE from 'three';
 import { mulberry32, makeNoise, stream } from './rng.js';
+import { paintStones, paintLayer, SURF } from './surface.js';
 import { smooth } from './geo.js';
 
 // ---- glow halos (soft bloom round light sources) ----------------------------------------------------------------------
@@ -124,29 +125,21 @@ function canvasTex(key, S, draw) {
   texCache.set(key, t); return t;
 }
 const rgb = (c, k = 1) => `rgb(${Math.round(c.r * 255 * k)},${Math.round(c.g * 255 * k)},${Math.round(c.b * 255 * k)})`;
-// cobbles: rounded stones in rows with dark joints and a light top edge (1 tile = 2 m)
-export function cobbleTexture(base, joint, seed = 1) {
-  const b = new THREE.Color(base), j = new THREE.Color(joint);
-  return canvasTex('cob|' + base + joint + seed, 512, (cx, S) => {
-    const r = mulberry32(seed);
-    cx.fillStyle = rgb(j); cx.fillRect(0, 0, S, S);
-    const rows = 9, h = S / rows;
-    for (let row = 0; row < rows; row++) {
-      let x = (row % 2) * h * 0.5 - h;
-      while (x < S + h) {
-        const w = h * (0.8 + r() * 0.6), y = row * h + (r() - 0.5) * 3;
-        const k = 0.75 + r() * 0.45, c = b.clone().multiplyScalar(k); c.offsetHSL((r() - 0.5) * 0.03, (r() - 0.5) * 0.08, 0);
-        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
-          const cxp = x + w / 2 + ox, cyp = y + h / 2 + oy;
-          const g = cx.createRadialGradient(cxp - w * 0.12, cyp - h * 0.18, 1, cxp, cyp, Math.max(w, h) * 0.62);
-          g.addColorStop(0, rgb(c, 1.18)); g.addColorStop(0.6, rgb(c)); g.addColorStop(1, rgb(c, 0.62));
-          cx.fillStyle = g; cx.beginPath();
-          cx.ellipse(cxp, cyp, w * 0.46, h * 0.42, (r() - 0.5) * 0.2, 0, Math.PI * 2); cx.fill();
-        }
-        x += w + 2;
-      }
-    }
-    speckle(cx, S, r, 1800);
+// the road: worn round cobbles (village lanes) or squarer setts laid in rows (town streets), packed tight. 1 tile = 2.2 m
+export function cobbleTexture(base, joint, seed = 1, setts = false) {
+  return canvasTex('cob2|' + base + joint + seed + setts, 512, (cx, S) => {
+    const r = mulberry32(seed * 31 + 5);
+    paintStones(cx, r, setts
+      ? { cols: 9, rows: 14, size: 0.53, rough: 0.12, sq: 0.9, joint: 0.4, lo: 0.74, hi: 1, hue: 0.45, gap: 2.5, lift: 0.08, turn: 0.07, jit: 0.16, edge: 0.6 }
+      : { cols: 10, rows: 12, size: 0.54, rough: 0.24, sq: 0.4, joint: 0.44, lo: 0.72, hi: 1, hue: 0.55, gap: 3, bigs: 0.18, lift: 0.12, turn: 0.6, jit: 0.42, edge: 0.6 });
+    cx.globalCompositeOperation = 'multiply'; cx.fillStyle = base; cx.fillRect(0, 0, S, S); cx.globalCompositeOperation = 'source-over';
+  });
+}
+// pavement flags: the surface sheet's dressed stone, tinted. 1 tile = 4.8 m (courses of about half a metre)
+export function flagTexture(base) {
+  return canvasTex('flag|' + base, 512, (cx, S) => {
+    cx.drawImage(paintLayer(SURF.ashlar), 0, 0);
+    cx.globalCompositeOperation = 'multiply'; cx.fillStyle = base; cx.fillRect(0, 0, S, S); cx.globalCompositeOperation = 'source-over';
   });
 }
 // planks: long boards with grain, seams and nail heads (1 tile = 2 m)
