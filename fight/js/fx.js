@@ -142,6 +142,19 @@ export function flagTexture(base) {
     cx.globalCompositeOperation = 'multiply'; cx.fillStyle = base; cx.fillRect(0, 0, S, S); cx.globalCompositeOperation = 'source-over';
   });
 }
+// One layer of the surface sheet as a texture of its own, tinted: floors and walls that are a single big surface
+// (the tavern room). The layer is levelled so the texture averages `level` times the base colour.
+export function layerTexture(name, base, level = 0.9) {
+  return canvasTex('layer|' + name + base + level, 512, (cx, S) => {
+    cx.drawImage(paintLayer(SURF[name]), 0, 0);
+    const img = cx.getImageData(0, 0, S, S), d = img.data, b = new THREE.Color(base);       // base.r/g/b are linear
+    const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }, enc = (c) => 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+    let sum = 0; for (let i = 0; i < d.length; i += 4) sum += lin(d[i + 1]);
+    const k = level / (sum / (d.length / 4));
+    for (let i = 0; i < d.length; i += 4) { d[i] = Math.min(255, enc(lin(d[i]) * k * b.r)); d[i + 1] = Math.min(255, enc(lin(d[i + 1]) * k * b.g)); d[i + 2] = Math.min(255, enc(lin(d[i + 2]) * k * b.b)); }
+    cx.putImageData(img, 0, 0);
+  });
+}
 // planks: long boards with grain, seams and nail heads (1 tile = 2 m)
 export function plankTexture(base, seed = 2) {
   const b = new THREE.Color(base);

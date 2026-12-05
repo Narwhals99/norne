@@ -210,7 +210,8 @@
    7
   ],
   "lampColor": "#ffcf8f",
-  "lampI": 10
+  "lampI": 10,
+  "surf": true
  },
  "slots": [
   {

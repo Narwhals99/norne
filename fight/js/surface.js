@@ -1,14 +1,14 @@
 // The surface sheet: a stack of repeating textures (drawn here in code, nothing downloaded) that solid parts of the
 // Streets pieces wear: dressed stone, rubble, plaster, timber, boards, thatch, roof tiles, slates, brick and two kinds
-// of leaded window glass. Each layer is a light/dark shade, near white on average, that multiplies the part's own colour.
+// of leaded window glass, plus a rug and woven cloth for the Tavern. Each layer is a light/dark shade, near white on average, that multiplies the part's own colour.
 // A vertex picks its layer and where on it with the aSurf attribute: (u, v, layer). Layer 0 = no texture.
 import * as THREE from 'three';
 import { mulberry32 } from './rng.js';
 
-const NAMES = ['none', 'ashlar', 'rubble', 'plaster', 'timber', 'planks', 'thatch', 'tile', 'slate', 'brick', 'lattice', 'panes'];
+const NAMES = ['none', 'ashlar', 'rubble', 'plaster', 'timber', 'planks', 'thatch', 'tile', 'slate', 'brick', 'lattice', 'panes', 'carpet', 'weave'];
 export const SURF = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 // the size in metres of one repeat of each layer: [across, along]
-export const TILE = [[1, 1], [3.2, 3.2], [2.4, 2.4], [4, 4], [0.8, 1.6], [1.6, 3.2], [2.2, 2.2], [1.6, 1.6], [1.76, 1.6], [1.2, 1.2], [1, 1], [1, 1]];
+export const TILE = [[1, 1], [3.2, 3.2], [2.4, 2.4], [4, 4], [0.8, 1.6], [1.6, 3.2], [2.2, 2.2], [1.6, 1.6], [1.76, 1.6], [1.2, 1.2], [1, 1], [1, 1], [1, 1], [0.5, 0.5]];
 const MEAN = 0.8;                         // every layer is levelled to this average (linear) ...
 export const SURF_GAIN = 1 / MEAN;        // ... so a part multiplies its colour by this to keep the colour it asked for
 const S = 512;
@@ -276,7 +276,38 @@ function panes(cx, r) {
   cx.strokeStyle = tone(0.34); cx.lineWidth = 1.6;
   for (let i = 0; i < n; i++) { cx.strokeRect(i * w + 8, 0, 0.01, S); cx.strokeRect(0, i * w + 8, S, 0.01); }
 }
-const PAINT = [null, ashlar, rubble, plaster, timber, planks, thatch, tiles, slates, brick, lattice, panes];
+// a woven rug, one whole rug to the picture (not a repeat; map it 0..1): a border of small diamonds between dark lines,
+// a field of diamonds, and a medallion in the middle. A rug's own colours come from its vertices.
+function carpet(cx, r) {
+  cx.fillStyle = tone(0.8); cx.fillRect(0, 0, S, S);
+  const m = 66, dia = (x, y, rx, ry) => { cx.beginPath(); cx.moveTo(x, y - ry); cx.lineTo(x + rx, y); cx.lineTo(x, y + ry); cx.lineTo(x - rx, y); cx.closePath(); };
+  cx.save(); cx.beginPath(); cx.rect(m, m, S - 2 * m, S - 2 * m); cx.clip();
+  cx.strokeStyle = tone(0.3, 0, 0.5); cx.lineWidth = 3.5;
+  for (let k = -S; k < S * 2; k += 54) { cx.beginPath(); cx.moveTo(k, 0); cx.lineTo(k + S, S); cx.stroke(); cx.beginPath(); cx.moveTo(k, 0); cx.lineTo(k - S, S); cx.stroke(); }
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 22; j++) { const x = i * 54 + (j % 2 ? 27 : 0) - 7, y = j * 27 - 13; cx.fillStyle = tone(1, 0, 0.5); dia(x, y, 7, 7); cx.fill(); }
+  for (const [k, t, a] of [[1, 0.25, 0.75], [0.9, 1, 0.9], [0.72, 0.3, 0.7], [0.62, 0.95, 0.9], [0.34, 0.3, 0.7], [0.22, 1, 0.9]]) { cx.fillStyle = tone(t, 0, a); dia(S / 2, S / 2, 150 * k, 120 * k); cx.fill(); }
+  cx.restore();
+  cx.fillStyle = tone(1, 0, 0.45); cx.fillRect(16, 16, S - 32, m - 16); cx.fillRect(16, S - m, S - 32, m - 16); cx.fillRect(16, m, m - 16, S - 2 * m); cx.fillRect(S - m, m, m - 16, S - 2 * m);
+  cx.fillStyle = tone(0.25, 0, 0.75);
+  for (let i = 0; i < 12; i++) { const t = m + (i + 0.5) * (S - 2 * m) / 12; for (const q of [(16 + m) / 2, S - (16 + m) / 2]) { dia(t, q, 11, 13); cx.fill(); dia(q, t, 13, 11); cx.fill(); } }
+  for (const qx of [(16 + m) / 2, S - (16 + m) / 2]) for (const qy of [(16 + m) / 2, S - (16 + m) / 2]) { cx.beginPath(); cx.arc(qx, qy, 12, 0, 6.3); cx.fill(); }
+  cx.strokeStyle = tone(0.2, 0, 0.8); cx.lineWidth = 5; cx.strokeRect(16, 16, S - 32, S - 32); cx.strokeRect(m, m, S - 2 * m, S - 2 * m);
+  for (let y = 0; y < S; y += 4) { cx.fillStyle = 'rgba(0,0,0,0.08)'; cx.fillRect(0, y, S, 1.4); }      // the weave's ribs
+  speckle(cx, r, 3000, 0.06, 2);
+}
+// coarse woven cloth (sacking, banners): threads over and under, with slubs
+function weave(cx, r) {
+  cx.fillStyle = tone(0.8, 0.1); cx.fillRect(0, 0, S, S);
+  const n = 32, w = S / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const over = (i + j) % 2 === 0, k = R(r, 0.86, 1) * (over ? 1 : 0.8);
+    cx.fillStyle = tone(k, 0.1); cx.fillRect(i * w + 0.8, j * w + 0.8, w - 1.6, w - 1.6);
+    const g = over ? cx.createLinearGradient(i * w, 0, i * w + w, 0) : cx.createLinearGradient(0, j * w, 0, j * w + w);
+    g.addColorStop(0, 'rgba(0,0,0,0.22)'); g.addColorStop(0.5, 'rgba(255,255,255,0.1)'); g.addColorStop(1, 'rgba(0,0,0,0.22)'); cx.fillStyle = g; cx.fillRect(i * w, j * w, w, w);
+  }
+  mottle(cx, r, 14, 40, 120, 0.1); speckle(cx, r, 2600, 0.06, 2);
+}
+const PAINT = [null, ashlar, rubble, plaster, timber, planks, thatch, tiles, slates, brick, lattice, panes, carpet, weave];
 
 // one painted layer as a canvas (also used by the sheet viewer)
 export function paintLayer(i) {
