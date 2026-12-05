@@ -634,6 +634,19 @@
 .app .hero-top .av{--s:58px}
 .app .hero-top b{display:block;font:600 20px/1.1 var(--f-display)}
 .app .hero-top small{font:600 12px/1.3 var(--f-ui);color:var(--ink-3)}
+.app .hero-top>span:not(.av):not(.hq-res){flex:1;min-width:0}
+/* fate points + gold, small and stacked at the top right (Jack, Dec 5). .fpt = fate point, .gct = gold coin */
+.app .hq-res{display:grid;justify-items:end;gap:6px;flex:none;align-self:flex-start;margin-top:4px}
+.app .hq-fp{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;max-width:110px}
+.app .hq-gold{display:flex;align-items:center;gap:5px}
+.app .hero-top .hq-gold b{display:inline;font:700 14px/1 var(--f-display);color:var(--gold-tx);font-variant-numeric:lining-nums tabular-nums}
+.app .fpt,.app .gct{display:block;width:14px;height:14px;border-radius:50%;position:relative;flex:none}
+.app .fpt::after,.app .gct::after{content:"";position:absolute;border-radius:50%}
+/* Storybook: a fate point is a blue-violet star bead, gold is a gold coin with a rim */
+.app .fpt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1.6 5.85 4.15 8.4 5 5.85 5.85 5 8.4 4.15 5.85 1.6 5 4.15 4.15Z' fill='%23fff' fill-opacity='.95'/%3E%3C/svg%3E") center/100% no-repeat,radial-gradient(circle at 35% 30%,#e4e9ff,#8f9cff 50%,#3d3a9e);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25),0 0 6px -1px rgba(143,156,255,.7)}
+.app .gct{background:radial-gradient(circle at 35% 30%,#fff3c4,#f2b84f 55%,#b4731d);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25),0 1px 3px -1px rgba(0,0,0,.5)}
+.app .gct::after{inset:3px;box-shadow:inset 0 0 0 1px rgba(120,70,10,.5)}
+.app .fpt.off{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-2)}
 .app .quick-sk{display:flex;flex-wrap:wrap;gap:6px}
 .app .quick-sk :is(button,span){display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 6px 0 11px;border-radius:999px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);font:700 12.5px/1 var(--f-ui)}
 .app .quick-sk :is(button,span) i{font-weight:700;font-size:13px;line-height:1;font-family:var(--f-display);font-style:normal;color:var(--gold-tx);background:var(--gold-soft);padding:4px 6px;border-radius:999px}

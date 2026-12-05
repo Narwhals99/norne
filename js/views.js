@@ -913,13 +913,21 @@ N.goldHtml = goldHtml;
 /* the GM's Transfer button next to Gold and Fate points: opens the Transfer sheet with this card as the giver */
 N.xferBtn = (kind, id, k) => `<button type="button" class="btn sm ghost xfer-btn" data-a="xfer" data-v="${kind}:${esc(id)}"${k ? ` data-k="${k}"` : ''} title="Give gold or fate points to another character">${IC('swap')}Transfer</button>`;
 N.coinsHtml = coinsHtml; N.rRoll = rRoll; N.resCard = resCard;
+/* Jack (Dec 5): fate points and gold sit small at the top right of the quick card, stacked, each with its own token
+   (.fpt = a fate point, .gct = a gold coin) so the two never look alike in any style */
+function heroRes(c){
+  const n = Math.max(c.fp, c.refresh), gold = Math.max(0, parseInt(c.gold, 10) || 0);
+  return `<span class="hq-res">
+      <span class="hq-fp" title="Fate points ${c.fp}, refresh ${c.refresh}" aria-label="Fate points ${c.fp}, refresh ${c.refresh}">${Array.from({length:n}, (_,i) => `<i class="fpt${i<c.fp?'':' off'}"></i>`).join('')}</span>
+      <span class="hq-gold" title="Gold" aria-label="Gold ${gold}"><i class="gct"></i><b>${gold.toLocaleString('en-US')}</b></span>
+    </span>`;
+}
 function heroQuick(v){
   const g = G(), c = N.charOf(v.role);
   if (!c.built) return `<div class="gs"><div class="quiet"><div class="art"></div><p>${esc(N.gmName())} hasn’t made your character card yet. It shows up here as soon as it’s ready.</p></div></div>`;
   const top = Object.entries(c.skills).sort((a,b)=>b[1]-a[1]).slice(0,6);
   return `<div class="gs">
-    <div class="hero-top">${N.av(c,58)}<span><b>${esc(c.name)}</b><small>${N.emoText(N.marks(esc(N.linkPlain(N.pcTag(c)))))}</small></span></div>
-    <section class="gs-sec"><div class="gs-h"><h3>Fate points</h3><span class="muted" style="font-weight:700;font-size:12px">Refresh ${c.refresh}</span></div><div class="coins">${coinsHtml(c,false)}</div><div class="gs-gold"><span class="coin"></span>Gold <b>${(Math.max(0, parseInt(c.gold, 10) || 0)).toLocaleString('en-US')}</b></div></section>
+    <div class="hero-top">${N.av(c,58)}<span><b>${esc(c.name)}</b><small>${N.emoText(N.marks(esc(N.linkPlain(N.pcTag(c)))))}</small></span>${heroRes(c)}</div>
     <section class="gs-sec"><div class="gs-h"><h3>Aspects</h3></div><div class="icards">${N.pcAspects(c).map((a,i)=>[`Aspect ${i+1}`,a]).map(([k,a],i)=>`<span class="icard" style="--rot:${[-.8,.7,-.4][i%3]}deg"><span class="k">${k}</span><span>${N.emoText(N.linkText(a))}</span></span>`).join('')}</div></section>
     <section class="gs-sec"><div class="gs-h"><h3>Top skills</h3></div><div class="quick-sk">${top.map(([n,x])=>`<span>${esc(n)}<i>${sgn(x)}</i></span>`).join('')}</div></section>
     <section class="gs-sec"><div class="gs-h"><h3>Stress</h3></div>
