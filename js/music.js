@@ -95,6 +95,22 @@ const A = new Audio(); A.preload = 'auto';
 let CUR = null;           // song id loaded in A
 const URLS = new Map();   // song id -> object URL
 const LOADING = new Map();
+/* songs known from elsewhere (a dramatic narration names its song: {n, type}), for when the library has lost it */
+const META = new Map();
+mu.blob = (id, meta) => { if (meta && meta.n) META.set(id, meta); return blobOf(id); };
+mu.song = id => song(id);
+mu.lib = () => S.lib;
+mu.inDir = id => inDir(id);
+mu.mmss = ms => mmss(ms);
+/* Jake 2026-12-05, dramatic narration (js/dramatic.js): while one plays on this device the music here is quiet (mu.busy).
+   When it ends, the music on this device stays stopped (hush) until the GM plays something new for this player
+   (a music document saved after it: d.at), or the player turns it back on in the Music window */
+mu.busy = false;
+S.hush = +(ls.get('norne-music-hush') || 0);
+const hushed = d => !!(d && S.hush && (d.at || 0) <= S.hush);
+mu.hushed = () => hushed(S.hear && S.docs[S.hear]);
+mu.quiet = on => { mu.busy = !!on; sync(); rerender(); };
+mu.hush = on => { S.hush = on ? Date.now() : 0; ls.set('norne-music-hush', on ? String(S.hush) : null); sync(); rerender(); };
 /* a fraction of a second of silence: played inside the first tap so the browser lets this element make sound later */
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function unlock(){
@@ -116,7 +132,7 @@ async function blobOf(id){
     let blob = null, cache = null;
     try { cache = await caches.open('norne-music'); const r = await cache.match(key); if (r) blob = await r.blob(); } catch(e) {}
     if (!blob) {
-      const s = song(id); if (!s || !N.muPart) throw new Error('no song');
+      const s = song(id) || META.get(id); if (!s || !N.muPart) throw new Error('no song');
       const parts = await Promise.all(Array.from({length:s.n}, (_, i) => N.muPart(id, i)));
       const bytes = parts.map(b64 => { const bin = atob(b64 || ''); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; });
       blob = new Blob(bytes, {type:s.type || 'audio/mpeg'});
@@ -138,7 +154,7 @@ async function sync(){
   SYNCING = true;
   try {
     const d = S.hear && S.docs[S.hear];
-    const want = d && d.on && !document.hidden && !S.muted && d.list && d.list.length;
+    const want = d && d.on && !document.hidden && !S.muted && !mu.busy && !hushed(d) && d.list && d.list.length;
     if (!want) { if (!A.paused) A.pause(); return; }
     const p = spot(d), id = d.list[p.i];
     A.volume = Math.max(0, Math.min(1, (d.vol == null ? 80 : d.vol) / 100 * S.myVol / 100));
@@ -310,7 +326,7 @@ mu.bar = v => {
   const {d, song:s} = n, gm = isGM(v) || t === 'me', who = isGM(v) ? (t === 'all' ? 'Everyone' : t === GMO ? 'Only you hear this' : esc(tgtName(t)) + ' only') + ' · ' : t === 'me' ? 'Your Minstrel · ' : t !== 'all' ? (Array.isArray(d.grp) && d.grp.length > 1 ? `With ${esc(N.namesList ? N.namesList(d.grp.filter(x => x !== t)) : d.grp.filter(x => x !== t).map(tgtName).join(' & '))} · ` : 'Just for you · ') : '';
   const where = d.mode === 'dir' ? `${esc(dirName(d.dir))} · song ${n.i + 1} of ${d.list.length}${d.shuf ? ' · shuffled' : ''}` : 'On a loop';
   const tap = S.locked && d.on && !S.muted && S.hear === t;
-  const sub = who + (!d.on ? 'Paused' : S.muted ? 'Muted on this device' : where);
+  const sub = who + (!d.on ? 'Paused' : S.muted ? 'Muted on this device' : mu.busy ? 'Quiet for the dramatic narration' : hushed(d) ? 'Stopped after the dramatic narration' : where);
   const dt = ` data-t="${t}"`, ctl = gm ? `${B('prev', 'Back', 'prev', dt)}${d.on ? B('pause', 'Pause', 'pause', dt) : B('play', 'Play', 'play', dt)}${B('next', 'Next song', 'next', dt)}` : '';
   /* before the first tap the whole strip is the button that turns the sound on */
   if (tap) return `<button type="button" class="fightbar mubar on tap" data-a="mu" data-v="tap"><span class="mu-art">${IC('speaker')}</span><span class="t mu-t"><b>${esc(s.name)}</b><span>Tap here to hear the music</span></span></button>`;
@@ -392,6 +408,7 @@ mu.html = v => {
     : sil(dT) ? `<div class="row mu-stops"><button type="button" class="btn sm ghost" data-a="mu" data-v="stop">${IC('users')}${t.startsWith('g:') ? 'All back' : 'Back'} to everyone’s music</button></div>` : '';
   else now = lock ? `<p class="mu-lead">No music right now.</p>` : mu.minstrel(v) ? `<p class="mu-lead">No music right now. Play something from your Minstrel folders below, just for you.</p>` : `<p class="mu-lead">No music right now.</p>`;
   const mine = `<div class="mu-mine"><h4>On this device</h4><div class="mu-mrow"><button type="button" class="btn sm${S.muted ? ' gold' : ''}" data-a="mu" data-v="mute" aria-pressed="${S.muted}">${IC(S.muted ? 'mute' : 'speaker')}${S.muted ? 'Muted' : 'Mute'}</button><label class="mu-vol" style="flex:1"><span>My volume</span><input type="range" min="0" max="100" step="5" value="${S.myVol}" data-i="muMyVol" aria-label="My volume"><b>${S.myVol}</b></label></div>
+    ${hushed(S.hear && S.docs[S.hear]) ? `<div class="row"><button type="button" class="btn sm gold" data-a="mu" data-v="unhush">${IC('play')}Hear the music again</button><small class="muted">Stopped after a dramatic narration.</small></div>` : ''}
     <p class="muted mu-p">${N.mu.IOS ? 'iPhones set the loudness with their side buttons; mute works here.' : 'Only changes it for you.'} The music stops when you leave Norne.</p></div>`;
   /* Jake 2026-12-03: a player's Minstrel: the folders the GM showed them, played for themselves alone */
   const minst = !gm && mu.minstrel(v) ? `<div class="mu-minst"><h4>Your Minstrel<small>Folders ${esc(N.gmName ? N.gmName() : 'the GM')} shared with you. Only you hear what you play.</small></h4>
@@ -406,6 +423,7 @@ mu.act = (v, el) => {
   /* a player's own controls work their Minstrel ('me'), and only while the GM isn't playing music for them */
   const ch = gm ? (el.dataset.t || mu.tgt(v)) : 'me';
   if (!gm && ['play', 'pause', 'next', 'prev', 'stop', 'loop', 'through', 'playSong', 'playDir', 'shufDir', 'shuffle', 'back10', 'fwd10'].includes(c) && (mu.locked(v) || (c !== 'playSong' && c !== 'playDir' && c !== 'shufDir' && !S.docs.me))) return;
+  if (c === 'unhush') { mu.hush(false); return; }
   if (!gm && !['toggle', 'tap', 'mute', 'fold', 'play', 'pause', 'next', 'prev', 'stop', 'loop', 'through', 'playSong', 'playDir', 'shufDir', 'shuffle', 'back10', 'fwd10'].includes(c)) return;
   switch (c) {
     case 'toggle': ui.pop = null; ui.sheet = ui.sheet === 'music' ? null : 'music'; S.note = ''; break;

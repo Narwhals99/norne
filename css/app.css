@@ -4063,3 +4063,12 @@
 html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
 .app .emo-list.ord{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .app .emo-list.ord .emo-it{padding-left:4px}
+/* Jake 2026-12-05: buff and debuff as two rows of chips */
+.app .modbox h4 .bdnet{margin-left:8px;font:700 12px/1 var(--f-ui);color:var(--ink-2)}
+.app .bdrow{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;max-width:560px}
+.app .bdlab{font:700 12px/1.1 var(--f-ui);letter-spacing:.02em}
+.app .bdlab.buf{color:var(--jade)}.app .bdlab.deb{color:var(--ember)}
+.app .bdchips{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media (max-width:520px){.app .bdrow{grid-template-columns:1fr;gap:4px}}
+.app .invmod-k{display:grid;gap:2px;justify-items:center}
+.app .invmod-k small{font:700 11px/1 var(--f-ui);color:var(--ink-3)}

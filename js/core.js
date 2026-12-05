@@ -224,6 +224,11 @@ const plusInvokes = r => (r.invokes||[]).filter(i => !i.reroll && !i.opp).length
 const rollTotal = r => diceSum(r) + r.bonus + 2*plusInvokes(r);
 /* the skill's own share of r.bonus: gear, the distance debuff and the GM's buff or debuff are shown as their own parts */
 N.skillPart = r => r.bonus - (r.gear||0) + (r.dist||0) - (r.mod||0);
+/* Jake 2026-12-05: a buff and a debuff are two separate picks, both on the same roll (r.buf 0..6, r.deb 0..6); r.mod stays
+   their sum, so every total still adds r.mod. A roll from before keeps only r.mod: its sign says which one it was */
+N.bufDeb = r => r && (r.buf || r.deb) ? [r.buf || 0, r.deb || 0] : [Math.max(0, (r && r.mod) || 0), Math.max(0, -((r && r.mod) || 0))];
+/* the buff and debuff as words: sep between the parts, f(word, signed number, 'buf'|'deb') for each */
+N.bufDebTxt = (r, f, sep = ' · ') => { const [b, d] = N.bufDeb(r); return [b ? f('buff', '+' + b, 'buf') : '', d ? f('debuff', '−' + d, 'deb') : ''].filter(Boolean).join(sep); };
 function outcome(r){
   if (r.opp == null) return null;
   /* r.shift: the GM's shifts added to or taken off the result afterwards (−6..+6); the roll itself stays as rolled */

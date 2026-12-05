@@ -49,6 +49,12 @@ const sheet = (title, body, foot, o={}) => `<div class="sheet${o.wide?' wide':''
   <div class="sh-b scroll" data-sk="sheet">${body}</div>${foot ? `<div class="sh-f">${foot}</div>` : ''}</div>`;
 const PORTRAITS = ['human-fighter','rogue-woman','elf-archer','dwarf-warrior','mage-woman','soldier-woman','noble-duelist','priest','bandit-woman','thug','innkeeper','town-guard','noble-queen','goblin-spearman','wizard-old','vampire-lady'];
 N.PORTRAITS = PORTRAITS;
+/* Jake 2026-12-05: the GM's buff and debuff as two rows of chips, 0..+6 and 0..−6, both on the same roll; the sum is what it adds */
+N.bufDebHtml = (r, aB, aD, extra = '', bare) => {
+  const b = r.buf || 0, d = r.deb || 0, sg = x => x > 0 ? '+' + x : x < 0 ? '−' + -x : '0';
+  const row = (a, n, k, lab, sign) => `<div class="bdrow"><span class="bdlab ${k}">${lab}</span><div class="ladder-chips modchips bdchips">${[0,1,2,3,4,5,6].map(x => `<button type="button" class="lchip${x ? ' ' + k : ''}" data-a="${a}" data-v="${x}"${extra} aria-pressed="${n === x}" aria-label="${lab} ${x}"><b>${x ? sign + x : '0'}</b>${x ? lab : 'None'}</button>`).join('')}</div></div>`;
+  return `<div class="modbox"><h4>Buff and debuff${b && d ? `<small class="bdnet">${sg(b - d)} in all</small>` : ''}</h4>${row(aB, b, 'buf', 'Buff', '+')}${row(aD, d, 'deb', 'Debuff', '−')}</div>`;
+};
 const pName = s => G().P[s]?.name || 'A former player';
 /* the classes in Jake's weapon and armor list, in his order */
 const CLS_ORDER = ['Hand-to-hand enhancers','Small one-handed weapons','Standard one-handed weapons','Two-handed weapons','Thrown weapons','Standard ranged weapons','Crossbows','Standard ranged ammo','Worn armor','Shields'];
@@ -155,8 +161,9 @@ N.sheetHtml = function(v){
         <div class="ladder-chips">${[0,1,2,3,4,5,6].map(x => `<button type="button" class="lchip" data-a="rollDist" data-v="${x}" aria-pressed="${dist===x}"><b>${x ? '−' + x : '0'}</b>${x ? 'off the roll' : 'No drop-off'}</button>`).join('')}</div>
         ${fightAtk && r.skill === 'Fighting' ? `<p class="vsnote">${IC('info')}Fighting doesn’t reach another zone unless a stunt says so. Your call.</p>` : ''}</div>` : '';
     /* Jake's buff or debuff: the GM can put up to +6 or −6 on any roll, for whatever the moment calls for (r.mod) */
-    const mod = gm ? Math.max(-6, Math.min(6, +r.mod || 0)) : 0;
-    const modHtml = gm ? `<div class="modbox"><h4>Buff or debuff</h4><div class="ladder-chips modchips">${[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6].map(x => `<button type="button" class="lchip${x < 0 ? ' deb' : x > 0 ? ' buf' : ''}" data-a="rollMod" data-v="${x}" aria-pressed="${mod===x}"><b>${x ? sgn(x) : '0'}</b>${x < 0 ? 'Debuff' : x > 0 ? 'Buff' : 'None'}</button>`).join('')}</div></div>` : '';
+    /* Jake 2026-12-05: buff and debuff are two picks, so one roll can have both (something helps, something else hinders) */
+    const rb = gm ? Math.max(0, Math.min(6, +r.buf || 0)) : 0, rd = gm ? Math.max(0, Math.min(6, +r.deb || 0)) : 0, mod = rb - rd;
+    const modHtml = gm ? N.bufDebHtml({buf:+r.buf || 0, deb:+r.deb || 0}, 'rollBuf', 'rollDeb') : '';
     /* out of a fight the GM can roll against one of their NPC cards: pick the skill it's rolled against, then the NPC,
        and the difficulty becomes that NPC's rating in it (still changeable). No NPC means the GM sets the difficulty. */
     const ev = gm && r.event && r.ctx === 'cb' && cb.state === 'live';
@@ -207,7 +214,7 @@ N.sheetHtml = function(v){
       ${modHtml}
       ${gm ? rnoteFields(v, r.gmNote || '', r.noteSee || [], v.ui.ch, 'rollNote', 'rollNoteSee', r.oNotes || {}, 'rollONote', 'rollONoteSee') : ''}
       ${gm ? `<button type="button" class="toggle" data-a="rollSecret" aria-pressed="${!!r.secret}">${IC('eyeoff')}<span>Secret roll<small>${ev ? 'Only you see it, in your fight log. Players don’t.' : 'Only you see it, in GM notes.'}</small></span><span class="sw"></span></button>` : ''}
-      <p class="rollsum">4 Fate dice + ${other ? 'bonus' : esc(r.skill)} ${sgn(bonus)}.${fg.roll ? ` Ranged weapon +${fg.roll} goes on the roll.` : ''}${fg.hit ? ` A hit gets +${fg.hit} shifts from the ${fg.hitL}.` : ''}${dist ? ` Distance −${dist} comes off the roll.` : ''}${mod ? ` ${mod > 0 ? `Buff +${mod} goes on` : `Debuff −${-mod} comes off`} the roll.` : ''} After you see the roll you can invoke aspects for +2 or a reroll.</p>`;
+      <p class="rollsum">4 Fate dice + ${other ? 'bonus' : esc(r.skill)} ${sgn(bonus)}.${fg.roll ? ` Ranged weapon +${fg.roll} goes on the roll.` : ''}${fg.hit ? ` A hit gets +${fg.hit} shifts from the ${fg.hitL}.` : ''}${dist ? ` Distance −${dist} comes off the roll.` : ''}${rb && rd ? ` Buff +${rb} and debuff −${rd}: ${sgn(mod)} on the roll.` : rb ? ` Buff +${rb} goes on the roll.` : rd ? ` Debuff −${rd} comes off the roll.` : ''} After you see the roll you can invoke aspects for +2 or a reroll.</p>`;
     const dis = r.action === 'attack' && inFight && !r.target;
     /* Jake 2026-12-02: not secret and for a player's character: the player rolls it, from a pop-up (N.rollAskTo) */
     const askTo = N.rollAskTo(v);
@@ -233,14 +240,15 @@ N.sheetHtml = function(v){
     const who = pay ? (pay.o === N.charOf(v.role) ? 'your' : `${esc(pay.name)}’s`) : '';
     const cost = pay ? `the rest cost one of ${who} fate points (${pay.o.fp || 0} left)` : gm ? `${x.by ? esc(N.tokName(x.by)) + ' keeps' : 'this roll keeps'} no fate points, so the rest are free too` : 'the rest cost a fate point (you have none)';
     const sum = x.against ? `${esc(N.tokName(sd.me))} has to beat ${sgn(r.opp)} ${ladderWord(r.opp)}. +2 makes it ${sgn(r.opp + 2)} ${ladderWord(r.opp + 2)}.`
-      : `Now ${sgn(tot)} ${ladderWord(tot)}. +2 makes it ${sgn(tot + 2)} ${ladderWord(tot + 2)}. A reroll keeps ${esc(r.skill)} ${sgn(N.skillPart(r))}${r.mod ? `, the ${r.mod > 0 ? 'buff' : 'debuff'} ${sgn(r.mod)}` : ''}${N.plusInvokes(r)?` and the +${2*N.plusInvokes(r)} already invoked`:''} and rolls the dice again (they show ${sgn(N.diceSum(r))} now).`;
+      : `Now ${sgn(tot)} ${ladderWord(tot)}. +2 makes it ${sgn(tot + 2)} ${ladderWord(tot + 2)}. A reroll keeps ${esc(r.skill)} ${sgn(N.skillPart(r))}${r.mod || r.buf ? `, the ${N.bufDebTxt(r, (w, x) => w + ' ' + x, ' and ')}` : ''}${N.plusInvokes(r)?` and the +${2*N.plusInvokes(r)} already invoked`:''} and rolls the dice again (they show ${sgn(N.diceSum(r))} now).`;
     const body = `${pick}<div class="note">${IC('cards')}Pick an aspect that helps, then take +2${x.against ? '' : ' or reroll all four dice'}. Free invokes cost nothing, ${cost}.</div>
       <p class="rollsum" style="margin:0">${sum}</p>
       <div style="display:grid;gap:8px">${opts.map((o,i) => { const ufree = o.unnamed && gm && v.ui.invFree; const dis = (!o.free && !ufree && (pay ? (pay.o.fp || 0) < 1 : !gm)) ? 'disabled' : ''; return `<div class="invopt${o.unnamed ? ' unnamed' : ''}">${o.unnamed ? `<label class="field unasp"><span>Unnamed aspect</span><input class="inp" id="invn-${v.id}" data-i="invName" value="${esc(v.ui.invName || '')}" placeholder="Not listed? Name it if you like"></label>` : `<span class="icard" style="--rot:${i%2?.6:-.6}deg"><span>${N.emoText(N.marks(esc(o.t)))}</span></span>`}<span class="cost">${o.free ? `<b style="color:var(--gold-tx)">Free</b><small>${o.free} left · ${esc(o.from)}</small>` : ufree ? `<b style="color:var(--gold-tx)">Free</b><small>${esc(o.from)}</small>` : `<b>${pay || !gm ? '1 fate point' : 'No cost'}</b><small>${esc(o.from)}</small>`}${o.unnamed && gm && pay ? `<span class="seg unfree" role="group" aria-label="Unnamed aspect cost"><button type="button" data-a="invFree" data-v="0" aria-pressed="${!ufree}">Pay 1 FP</button><button type="button" data-a="invFree" data-v="1" aria-pressed="${!!ufree}">Free</button></span>` : ''}</span><span class="how"><button type="button" class="btn sm gold" data-a="doInvoke" data-i="${i}" data-how="plus" ${dis}>+2</button>${x.against ? '' : `<button type="button" class="btn sm" data-a="doInvoke" data-i="${i}" data-how="reroll" ${dis}>${N.fateDie}Reroll</button>`}</span></div>`; }).join('') || '<p class="muted">No aspects to invoke here yet.</p>'}</div>`;
     const addAsp = gm && g.combat.state === 'live' && m.ch === N.fightCh() ? `<button type="button" class="btn ghost" data-a="invAsp">${IC('plus')}Add situation aspect</button>` : '';
     /* the GM's buff or debuff on this roll, after the fact (defense and Notice rolls never pass the roll sheet) */
-    const mr = m.roll, md = mr.mod || 0;
-    const modRow = gm ? `<div class="invmod"><span class="grow"><b>Buff or debuff this roll</b><small>${md ? `${esc(mr.who)}’s roll has ${md > 0 ? 'a buff of' : 'a debuff of'} ${sgn(md)}. ` : ''}Up to +6 or −6, the total follows.</small></span><span class="seg"><button type="button" data-a="invMod" data-d="-1" aria-label="Debuff 1 more" ${md <= -6 ? 'disabled' : ''}>${IC('minus')}</button><b class="${md > 0 ? 'buf' : md < 0 ? 'deb' : ''}">${md ? sgn(md) : '0'}</b><button type="button" data-a="invMod" data-d="1" aria-label="Buff 1 more" ${md >= 6 ? 'disabled' : ''}>${IC('plus')}</button></span></div>` : '';
+    const mr = m.roll, [mb, me] = N.bufDeb(mr);
+    const step = (k, n, lab) => `<span class="invmod-k"><small>${lab}</small><span class="seg"><button type="button" data-a="invMod" data-k="${k}" data-d="-1" aria-label="${lab} 1 less" ${n <= 0 ? 'disabled' : ''}>${IC('minus')}</button><b class="${n ? k === 'buf' ? 'buf' : 'deb' : ''}">${n ? (k === 'buf' ? '+' : '−') + n : '0'}</b><button type="button" data-a="invMod" data-k="${k}" data-d="1" aria-label="${lab} 1 more" ${n >= 6 ? 'disabled' : ''}>${IC('plus')}</button></span></span>`;
+    const modRow = gm ? `<div class="invmod"><span class="grow"><b>Buff and debuff on this roll</b><small>${mb || me ? `${esc(mr.who)}’s roll: ${N.bufDebTxt(mr, (w, x) => w + ' ' + x, ', ')}${mb && me ? `, so ${sgn(mb - me)} in all` : ''}. ` : ''}Each up to 6, the total follows.</small></span>${step('buf', mb, 'Buff')}${step('deb', me, 'Debuff')}</div>` : '';
     const addBoost = addAsp && `<button type="button" class="btn ghost" data-a="invBoost">${IC('sparkle')}Give a boost</button>`;
     return sheet('Invoke an aspect', body + modRow, addAsp + addBoost);
   }
@@ -269,7 +277,7 @@ N.sheetHtml = function(v){
         ${against}
         ${x.gear ? line('sword', esc(x.gearL || 'Gear'), sgn(x.gear), 'buf') : ''}
         ${x.dist ? line('run', `Distance${x.distZ ? ` (${esc(x.distZ)})` : ''}`, '−' + x.dist, 'deb') : ''}
-        ${x.mod ? line(x.mod > 0 ? 'plus' : 'minus', x.mod > 0 ? 'Buff' : 'Debuff', sgn(x.mod), x.mod > 0 ? 'buf' : 'deb') : ''}
+        ${N.bufDeb(x)[0] ? line('plus', 'Buff', '+' + N.bufDeb(x)[0], 'buf') : ''}${N.bufDeb(x)[1] ? line('minus', 'Debuff', '−' + N.bufDeb(x)[1], 'deb') : ''}
       </div>
       ${x.event && x.event !== true ? `<div class="note">${IC('magic')}<span>${esc(x.event)}</span></div>` : ''}
       ${x.why ? `<div class="note why">${IC('heart')}<span>${esc(x.why)}</span></div>` : ''}
@@ -494,6 +502,8 @@ N.sheetHtml = function(v){
   }
   /* personal notes (js/notes.js): the player's own folders and notes, private to them */
   /* music the GM plays in a chat (js/music.js) */
+  /* Jake 2026-12-05: dramatic narration, a Minstrel song with lines that unveil on its moments (js/dramatic.js) */
+  case 'dram': return N.dn ? sheet(N.dn.title(v), N.dn.html(v), N.dn.foot(v), {cls:'dn-sheet', wide:true}) : '';
   case 'music': return N.mu ? sheet(N.mu.title(v), N.mu.html(v), '', {cls:'mu-sheet'}) : '';
   /* State Affairs (js/statecraft.js): the GM's political and nation tool */
   case 'state': return N.sa && gm ? sheet(N.sa.title(v), N.sa.html(v), `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`, {wide:true, cls:'sa-sheet'}) : '';
@@ -942,17 +952,17 @@ N.sheetHtml = function(v){
         <span class="itc-a craft-q"><span class="seg"><button type="button" data-a="craftQ" data-c="${c}" data-d="-1" aria-label="Make one less" ${cr.q > 1 ? '' : 'disabled'}>${IC('minus')}</button><b aria-live="polite">×${cr.q}</b><button type="button" data-a="craftQ" data-c="${c}" data-d="1" aria-label="Make one more">${IC('plus')}</button></span><button type="button" class="btn sm" data-a="sheet" data-v="craftMake" data-c="${c}">Change</button></span></div>`
       : `<button type="button" class="btn sm primary" data-a="sheet" data-v="craftMake" data-c="${c}">${IC('plus')}Pick from the item catalog</button>`;
     /* Jake (Nov 27): No difficulty (cr.diff null) rolls with nothing to beat; the GM then picks how it went on the card */
-    const nod = cr.diff == null, diff = nod ? null : N.clamp(+cr.diff || 0, -1, 12), mod = N.clamp(+cr.mod || 0, -6, 6);
+    const nod = cr.diff == null, diff = nod ? null : N.clamp(+cr.diff || 0, -1, 12), mod = N.clamp(+cr.mod || 0, -12, 12);
     const diffs = `<div class="ladder-chips"><button type="button" class="lchip nodiff" data-a="craftDiff" data-c="${c}" data-v="none" aria-pressed="${nod}"><b>${IC('x')}</b>No difficulty</button>${[-1,0,1,2,3,4,5,6,7,8,9].map(x => `<button type="button" class="lchip" data-a="craftDiff" data-c="${c}" data-v="${x}" aria-pressed="${diff === x}"><b>${sgn(x)}</b>${ladderWord(x)}</button>`).join('')}</div>`;
-    const mods = `<div class="ladder-chips modchips">${[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6].map(x => `<button type="button" class="lchip${x < 0 ? ' deb' : x > 0 ? ' buf' : ''}" data-a="craftMod" data-c="${c}" data-v="${x}" aria-pressed="${mod === x}"><b>${x ? sgn(x) : '0'}</b>${x < 0 ? 'Debuff' : x > 0 ? 'Buff' : 'None'}</button>`).join('')}</div>`;
+    const [cb0, cd0] = N.bufDeb(cr), mods = N.bufDebHtml({buf:cb0, deb:cd0}, 'craftBuf', 'craftDeb', ` data-c="${c}"`, true);
     const tot = by ? skOf(by) + mod : null;
     const body = `<section class="shop-sec"><h4>Who’s involved <small>${solo ? 'any character' : 'from the scene'}</small></h4>${who}<p class="muted shop-tip">Their inventories are pooled, so they can put in items together.</p></section>
       <section class="shop-sec"><h4>Who crafts <small>rolls Crafting</small></h4>${crafter}</section>
       <section class="shop-sec"><h4>Ingredients <small>${used.length ? `${used.reduce((a, x) => a + x.use, 0)} used` : 'none picked'}</small></h4>${owners.length ? groups : ''}<p class="muted shop-tip">Everything picked here is used up, whatever the roll shows.</p></section>
       <section class="shop-sec"><h4>What they make</h4>${make}<p class="muted shop-tip">On a success it goes straight into ${by ? esc(by.name) + '’s' : 'the crafter’s'} inventory.</p></section>
       <section class="shop-sec"><h4>Difficulty</h4>${diffs}</section>
-      <section class="shop-sec modbox"><h4>Buff or debuff</h4>${mods}</section>
-      ${by ? `<p class="rollsum">4 Fate dice + Crafting ${sgn(skOf(by))}${mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)} ${mod > 0 ? 'buff' : 'debuff'}` : ''}${nod ? ' with no difficulty. After the roll you pick Success, Failure or Settle by hand.' : ` against ${sgn(diff)} ${ladderWord(diff)}. A tie lets you pick Success, Failure or Settle by hand.`}</p>` : ''}`;
+      <section class="shop-sec">${mods}</section>
+      ${by ? `<p class="rollsum">4 Fate dice + Crafting ${sgn(skOf(by))}${cb0 ? ` + ${cb0} buff` : ''}${cd0 ? ` − ${cd0} debuff` : ''}${nod ? ' with no difficulty. After the roll you pick Success, Failure or Settle by hand.' : ` against ${sgn(diff)} ${ladderWord(diff)}. A tie lets you pick Success, Failure or Settle by hand.`}</p>` : ''}`;
     const ok = by && it;
     const foot = `<button type="button" class="btn ghost" data-a="craftEnd" data-c="${c}" style="flex:0 0 auto">${IC('trash')}Delete</button><button type="button" class="btn gold lg" data-a="craftGo" data-c="${c}" ${ok ? '' : 'disabled'}>${N.fateDie}Roll Crafting${tot != null ? ' ' + sgn(tot) : ''}</button>`;
     return sheet('Crafting', body, foot, {wide:true, lead:`<span class="shop-lead">${IC('gear')}</span>`});
@@ -1654,7 +1664,7 @@ const hhmm = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-
 function rollText(r){
   const tot = N.rollTotal(r), o = N.outcome(r);
   const pl = N.plusInvokes(r), rr = r.invokes.filter(i => i.reroll), ag = r.invokes.filter(i => i.opp), by = i => i.by ? ` by ${i.by}` : '';
-  return `${r.who}, ${r.skill} ${sgn(r.bonus)}${r.gear?` incl. gear ${sgn(r.gear)}`:''}${r.dist?` incl. distance −${r.dist}`:''}${r.mod?` incl. ${r.mod > 0 ? 'buff' : 'debuff'} ${sgn(r.mod)}`:''} (${r.event ? `event${typeof r.event === 'string' ? ` “${r.event}”` : ''}, ` : ''}${r.action}${r.target?` on ${r.target}`:''}${r.oppDice?`, opposed roll ${r.oppDice.map(d => d > 0 ? '+' : d < 0 ? '−' : '0').join(' ')} ${sgn(r.oppBase)}`:''}${r.vs?` against ${r.vs.name ? r.vs.name + (r.vs.skill ? `’s ${r.vs.skill}` : '') : r.vs.skill}`:''}). Dice ${r.dice.map(d => d > 0 ? '+' : d < 0 ? '−' : '0').join(' ')}${pl?`, invoked ${r.invokes.filter(i => !i.reroll && !i.opp).map(i => '“' + i.aspect + '”' + by(i)).join(', ')} (+${2*pl})`:''}${rr.length?`, rerolled with ${rr.map(i => '“' + i.aspect + '”' + by(i)).join(', ')}`:''}${ag.length?`, the other side invoked ${ag.map(i => '“' + i.aspect + '”' + by(i)).join(', ')} (+${2*ag.length} to beat)`:''} → ${sgn(tot)} (${ladderWord(tot)})${o?` vs ${sgn(r.opp)} (${ladderWord(r.opp)}): ${o.t}${o.sh?`, ${Math.abs(o.sh)} shift${Math.abs(o.sh)===1?'':'s'}`:''}${r.shift?` (GM ${sgn(r.shift)} shift${Math.abs(r.shift)===1?'':'s'} after the roll)`:''}`:''}.`;
+  return `${r.who}, ${r.skill} ${sgn(r.bonus)}${r.gear?` incl. gear ${sgn(r.gear)}`:''}${r.dist?` incl. distance −${r.dist}`:''}${r.mod || r.buf ? ` incl. ${N.bufDebTxt(r, (w, x) => w + ' ' + x, ' and ')}` : ''} (${r.event ? `event${typeof r.event === 'string' ? ` “${r.event}”` : ''}, ` : ''}${r.action}${r.target?` on ${r.target}`:''}${r.oppDice?`, opposed roll ${r.oppDice.map(d => d > 0 ? '+' : d < 0 ? '−' : '0').join(' ')} ${sgn(r.oppBase)}`:''}${r.vs?` against ${r.vs.name ? r.vs.name + (r.vs.skill ? `’s ${r.vs.skill}` : '') : r.vs.skill}`:''}). Dice ${r.dice.map(d => d > 0 ? '+' : d < 0 ? '−' : '0').join(' ')}${pl?`, invoked ${r.invokes.filter(i => !i.reroll && !i.opp).map(i => '“' + i.aspect + '”' + by(i)).join(', ')} (+${2*pl})`:''}${rr.length?`, rerolled with ${rr.map(i => '“' + i.aspect + '”' + by(i)).join(', ')}`:''}${ag.length?`, the other side invoked ${ag.map(i => '“' + i.aspect + '”' + by(i)).join(', ')} (+${2*ag.length} to beat)`:''} → ${sgn(tot)} (${ladderWord(tot)})${o?` vs ${sgn(r.opp)} (${ladderWord(r.opp)}): ${o.t}${o.sh?`, ${Math.abs(o.sh)} shift${Math.abs(o.sh)===1?'':'s'}`:''}${r.shift?` (GM ${sgn(r.shift)} shift${Math.abs(r.shift)===1?'':'s'} after the roll)`:''}`:''}.`;
 }
 function exLine(m){
   const t = `[${hhmm(m.t)}]`;
@@ -1672,7 +1682,7 @@ function exLine(m){
    results and notices. A fight's own chat (fc) is never exported. */
 function exEntry(m){
   const t = new Date(m.t).toISOString();
-  if (m.kind === 'roll') { const r = m.roll, o = N.outcome(r); return {t, type:'roll', who:r.who, action:r.action, skill:r.skill, skillBonus:N.skillPart(r), gear:r.gear || 0, ...(r.dist ? {distance:-r.dist} : {}), ...(r.mod ? {buff:r.mod} : {}), target:r.target || null, vs:r.vs || null, opposedDice:r.oppDice || null, opposedBonus:r.oppDice ? r.oppBase : null, dice:r.dice, invokes:r.invokes.map(i => ({aspect:i.aspect, reroll:!!i.reroll, ...(i.opp ? {againstRoll:true} : {}), ...(i.by ? {by:i.by} : {})})), total:N.rollTotal(r), ladder:ladderWord(N.rollTotal(r)), against:r.opp ?? null, outcome:o ? o.t : null, shifts:o ? o.sh : null, ...(r.shift ? {gmShifts:r.shift} : {}), secret:m.ch === 'gm'}; }
+  if (m.kind === 'roll') { const r = m.roll, o = N.outcome(r); return {t, type:'roll', who:r.who, action:r.action, skill:r.skill, skillBonus:N.skillPart(r), gear:r.gear || 0, ...(r.dist ? {distance:-r.dist} : {}), ...(r.mod || r.buf ? {buff:r.mod || 0, ...(N.bufDeb(r)[0] ? {buffUp:N.bufDeb(r)[0]} : {}), ...(N.bufDeb(r)[1] ? {debuff:-N.bufDeb(r)[1]} : {})} : {}), target:r.target || null, vs:r.vs || null, opposedDice:r.oppDice || null, opposedBonus:r.oppDice ? r.oppBase : null, dice:r.dice, invokes:r.invokes.map(i => ({aspect:i.aspect, reroll:!!i.reroll, ...(i.opp ? {againstRoll:true} : {}), ...(i.by ? {by:i.by} : {})})), total:N.rollTotal(r), ladder:ladderWord(N.rollTotal(r)), against:r.opp ?? null, outcome:o ? o.t : null, shifts:o ? o.sh : null, ...(r.shift ? {gmShifts:r.shift} : {}), secret:m.ch === 'gm'}; }
   if (m.kind === 'sys' && m.res && m.res.k === 'order') return {t, type:'turn_order', order:(m.res.rows || []).map(x => ({name:x.n, notice:x.sk, total:x.tot}))};
   if (m.kind === 'sys' && m.res) { const [a, d] = m.res.rows || [], side = x => x && {name:x.n, skill:x.sk, skillBonus:x.b - (x.g||0), gear:x.g || 0, total:x.tot}; return {t, type:'attack_result', title:m.res.title, attack:side(a), defense:side(d), damage:m.res.calc || null, outcome:m.res.out?.t || null, after:m.res.after || null}; }
   if (m.kind === 'sys') return {t, type:'note', text:m.text};

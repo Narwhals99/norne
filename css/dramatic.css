@@ -1,0 +1,51 @@
+/* Jake 2026-12-05: dramatic narration (js/dramatic.js) — a narrator card whose lines unveil with the music */
+.app .dnm{margin:16px 0 10px;width:100%;max-width:720px;padding:14px 16px 16px;border-radius:18px;position:relative;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 9%,var(--raise)),var(--raise));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 38%,transparent),0 14px 32px -20px rgba(0,0,0,.55)}
+.app .dn-h{display:flex;align-items:center;gap:12px}
+.app .dn-play{flex:0 0 auto;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1d160a;
+  box-shadow:0 6px 16px -6px color-mix(in srgb,var(--gold) 70%,transparent);transition:transform .15s}
+.app .dn-play svg{width:22px;height:22px}
+.app .dn-play:active{transform:scale(.94)}
+.app .dn-play.on{background:var(--raise);color:var(--gold-tx);box-shadow:inset 0 0 0 2px var(--gold)}
+.app .dnm.live .dn-play.on{animation:dnpulse 1.6s ease-in-out infinite}
+@keyframes dnpulse{50%{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 7px color-mix(in srgb,var(--gold) 18%,transparent)}}
+.app .dn-t{display:grid;gap:3px;min-width:0}
+.app .dn-t .eyebrow{display:flex;align-items:center;gap:6px;font:800 10.5px/1 var(--f-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-tx)}
+.app .dn-t .eyebrow svg{width:12px;height:12px}
+.app .dn-t b{font:600 16px/1.25 var(--f-display);color:var(--ink);overflow-wrap:anywhere}
+.app .dn-t small{font:600 12px/1.3 var(--f-ui);color:var(--ink-3)}
+.app .dn-prog{display:block;height:3px;margin:12px 0 0;border-radius:3px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.app .dn-prog i{display:block;height:100%;background:var(--gold);transition:width .12s linear}
+.app .dn-lines{display:grid;gap:14px;margin-top:14px;padding-left:14px;border-left:2px solid color-mix(in srgb,var(--gold) 55%,transparent)}
+.app .dn-ln.shown p{margin:0;overflow-wrap:anywhere;font:400 17.5px/1.55 var(--f-display);color:var(--ink)}
+.app .dn-ln.shown p+p{margin-top:8px}
+.app .dnm.live .dn-ln.shown:last-child{animation:dnin 1.4s ease-out both}
+@keyframes dnin{from{opacity:0;filter:blur(6px);transform:translateY(4px)}to{opacity:1;filter:none;transform:none}}
+/* a veiled line: soft bars about as long as the words; tapping does nothing */
+.app .dn-ln.veil{display:grid;gap:9px;padding:5px 0;pointer-events:none;user-select:none}
+.app .dn-ln.veil i{display:block;height:12px;border-radius:6px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 16%,transparent),color-mix(in srgb,var(--ink) 9%,transparent),color-mix(in srgb,var(--ink) 16%,transparent));
+  background-size:200% 100%;animation:dnshim 3.2s linear infinite}
+@keyframes dnshim{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.app .dn-ln.veil i,.app .dnm.live .dn-play.on,.app .dnm.live .dn-ln.shown:last-child{animation:none}}
+
+/* the GM's tool */
+.app .dn-sheet .dn-sec{display:grid;gap:10px;margin-bottom:18px}
+.app .dn-sheet .dn-sec h4{margin:0}
+.app .dn-sheet .dn-sec h4 small{margin-left:6px;font:600 12px/1 var(--f-ui);color:var(--ink-3)}
+.app .dn-sheet select.inp{width:100%}
+.app .dn-ed-lis{display:flex;align-items:center;gap:10px}
+.app .dn-ed-lis .ibtn{flex:0 0 auto}
+.app .dn-ed-seek{flex:1;min-width:0;accent-color:var(--gold)}
+.app .dn-ed-now{flex:0 0 auto;font:600 12.5px/1 var(--f-ui);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.app .dn-ed-now b{color:var(--ink)}
+.app .dn-tip{margin:0;font:600 12.5px/1.45 var(--f-ui)}
+.app .dn-edl{display:grid;gap:8px;padding:10px;border-radius:14px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
+.app .dn-edl.bad{box-shadow:inset 0 0 0 1.5px var(--ember)}
+.app .dn-edl-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app .dn-edl-h>b{font:700 13px/1 var(--f-ui);color:var(--ink);margin-right:auto}
+.app .dn-at{display:flex;align-items:center;gap:6px;font:600 12px/1 var(--f-ui);color:var(--ink-3)}
+.app .dn-at .inp{width:84px;height:34px;text-align:center;font-variant-numeric:tabular-nums}
+.app .dn-edl textarea{width:100%;min-height:58px;resize:vertical}
+.app .dn-pv .dnm{margin:0}
