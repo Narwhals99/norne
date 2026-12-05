@@ -2349,7 +2349,8 @@ function act(v, a, el, e){
     try { if (c) localStorage.setItem('norne-maker-in', JSON.stringify({cid:c.id, name:c.short || c.name || '', look:c.look3d || null})); else localStorage.removeItem('norne-maker-in'); } catch(e) {}
     N.makerFrame(); return; }
   /* the 3D fight areas, their own page (fight/, built from the fight areas preview, 2026-12-03); GM tools > 3D fight areas */
-  case 'fightAreas': location.href = 'fight/'; return;
+  /* the 3D fight areas open in the light of this chat's scene: its time of day rides along, and the page's Time row can still change it */
+  case 'fightAreas': { const sc = g.scenes[ui.ch === 'gm' ? 'table' : ui.ch], tod = sc && N.todOf(sc.tod) ? sc.tod : ''; location.href = 'fight/' + (tod ? '?tod=' + encodeURIComponent(tod) : ''); return; }
   /* the toy figure maker test (js/figures.js): one player account, and the GM for NPC cards and fighters (val npc:<id> / tok:<id>) */
   case 'figOpen': close(); if (N.figOk && N.figOk()) { ui.figs = true; N.figOpen(v, val); } break;
   /* a random look for a fighter in the fight being set up (js/figures.js) */
