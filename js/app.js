@@ -963,7 +963,7 @@ function swPage(v, s, take){
   /* lists start where the redraw will put them: chats on their newest line, the rest where they are now */
   peek.querySelectorAll('[data-sk]').forEach(e => { const o = pg.querySelector(`[data-sk="${CSS.escape(e.dataset.sk)}"]`); if (e.dataset.bottom) e.scrollTop = e.scrollHeight; else if (o) e.scrollTop = o.scrollTop; });
   /* the moving page carries the sky behind it, so the page underneath doesn't show through */
-  const app = getComputedStyle(v.root), stars = v.root.querySelector('.stars'), lit = stars && +getComputedStyle(stars).opacity > .05;
+  const app = getComputedStyle(v.root), stars = v.root.querySelector('.stars'), ss = stars && getComputedStyle(stars), lit = ss && ss.display !== 'none' && ss.backgroundImage !== 'none' && +ss.opacity > .05;
   const n = app.backgroundSize.split(',').length, wh = `${v.root.clientWidth}px ${v.root.clientHeight}px`;
   Object.assign(pg.style, {backgroundImage:(lit ? getComputedStyle(document.documentElement).getPropertyValue('--stars') + ',' : '') + app.backgroundImage,
     backgroundSize:(lit ? '520px 520px,' : '') + Array(n).fill(wh).join(','), backgroundRepeat:'repeat', backgroundPosition:`${-pg.offsetLeft}px ${-pg.offsetTop}px`, backgroundColor:app.backgroundColor});
