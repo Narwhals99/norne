@@ -13,5 +13,6 @@ When a style changes, rebuild it.
 
 Saving (2026-12-05): the Figure button hands the character's saved look to the maker (this device's localStorage
 `norne-maker-in`, js/app.js `makerOpen`), so the maker opens on it. The maker's Save button leaves the new look in
-`norne-maker-out` and goes back to Norne, which puts it on the player's card as `look3d` and saves it (js/sync.js
+`norne-maker-out` and closes. Inside Norne the maker opens in a frame on top of the app (js/app.js `N.makerFrame`), so Save
+and Back only close the frame and Norne keeps running; Norne then puts it on the player's card as `look3d` and saves it (js/sync.js
 `takeMakerLook`, once the card has come from the server). Back asks once when the look changed since it was saved.

@@ -241,7 +241,8 @@ function mergeChars(){
   if (isGM() && N.loreNotes) setTimeout(N.loreNotes, 0);
 }
 /* 2026-12-05 Jack: a character made in the 3D maker (maker/) is kept. Its Save button leaves the look in this device's
-   norne-maker-out and comes back here; once this player's own card is in, the look goes on it (look3d) and is saved.
+   norne-maker-out and closes (the maker opens on top of Norne, js/app.js N.makerFrame); once this player's own card is
+   in, the look goes on it (look3d) and is saved. Also checked at start-up, for a look left by an older maker page.
    The Figure button hands the saved look to the maker the same way (norne-maker-in, js/app.js makerOpen). */
 let MAKER_T = 0;
 function takeMakerLook(tries = 0){
@@ -260,6 +261,7 @@ function takeMakerLook(tries = 0){
   syncNow();
   if (V) N.toast(V, `${c.short || c.name}’s look is saved.`);
 }
+N.takeMakerLook = () => { if (!isGM()) takeMakerLook(); };
 /* a player's other characters can sit in a party this seat can't read, so this device remembers the name and face
    of each character it has played; the character picker shows them instead of "New character" */
 const SCKEY = s => 'norne-seatcard-' + ME?.uid + '-' + s;
