@@ -480,6 +480,36 @@ body:has(.app[data-style="plain"][data-theme="day"]){background:#fff}
   .app .row.back-wrap > button#mk-save[aria-pressed="true"] { min-width: 5.2em; }
   .title { right: 190px; }
 /*END MAKER LOOK*/
+/*UI TIDY*/
+  [hidden] { display: none !important; }
+  /* the sheet behind the controls is only as tall as the open tab's rows, so short tabs show more of the figure
+     (the bar itself keeps the tallest tab's height, so the camera framing stays steady) */
+  .hud { padding-top: 0; pointer-events: none; background: linear-gradient(to top, var(--page-solid) calc(60px + env(safe-area-inset-bottom)), transparent 0); }
+  .panel, .app .hud .tabs { pointer-events: auto; }
+  .panel { padding-top: 24px; background: linear-gradient(to top, var(--page-solid) calc(100% - 24px), transparent); }
+  .panels { max-height: 54dvh; overflow-y: auto; scrollbar-width: none; }
+  .panels::-webkit-scrollbar { display: none; }
+  .row { position: relative; padding: 4px 16px 4px 0; gap: 8px; }
+  .row::before, .row::after { content: none; }
+  .label { position: sticky; left: 0; z-index: 1; box-sizing: border-box; flex: 0 0 auto; width: 98px; min-width: 0; align-self: stretch;
+           display: flex; align-items: center; padding: 0 6px 0 16px; text-align: left;
+           background: linear-gradient(to right, var(--page-solid) 90%, transparent); }
+  .row.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+              mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .app .hud .row > .slider { flex: 1 1 auto; max-width: 420px; justify-content: flex-start; }
+  .slider input { flex: 1 1 auto; width: auto; min-width: 60px; }
+  .slider output, .slider output.wide { flex: 0 0 auto; min-width: 7.2em; }
+  .app:not(.tools) .tool-row, .panel-outfit-none #style-row, .panel-outfit-none #wear-row { display: none; }
+  @media (max-width: 600px) {
+    .row { padding: 3px 16px 3px 0; gap: 6px; }
+    .label { width: 104px; }
+  }
+  @media (min-width: 760px) {
+    .row { flex-wrap: wrap; overflow: visible; box-sizing: border-box; max-width: 880px; margin: 0 auto; padding: 4px 16px 4px 112px; }
+    .label { position: absolute; left: 0; top: 4px; width: 112px; height: 40px; background: none; }
+    .row.more { -webkit-mask-image: none; mask-image: none; }
+  }
+/*END UI TIDY*/
 </style>
 <script type="importmap">
   { "imports": { "three": "../vendor/three.module.min.js", "three/addons/": "./lib/" } }
@@ -3609,7 +3639,7 @@ const state = {
   under: pick(UNDERWEAR, params.get('under'), 0),
   skin: pick(SKINS, params.get('skin'), 3), eye: pick(EYES, params.get('eye'), 0), hair: pick(HAIR, params.get('brow'), 1),
 };
-if (!['body', 'face', 'outfit', 'colour', 'view', 'moves'].includes(state.tab)) state.tab = 'face';
+if (!['body', 'face', 'hair', 'outfit', 'colour', 'view', 'moves'].includes(state.tab)) state.tab = 'face';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -6015,7 +6045,7 @@ function updateInfo() {
   const who = rc + (lzh ? `${lzh.title} head` : fd ? `${fd.title} face` : 'blank head') + (hd && !lzh ? ` · ${hd.title}` : '') + (beardDefs(cur.tag).find((x) => x.id === state.beard) ? ` · ${beardDefs(cur.tag).find((x) => x.id === state.beard).title} beard` : '') + (od ? ` · ${od.title}` : '');
   document.getElementById('title').textContent = LOOK_IN && LOOK_IN.name ? LOOK_IN.name : `Norne character maker · ${cur.tag}`;
   document.getElementById('info').textContent =
-    `${who} · ${visibleTris(cur).toLocaleString()} tris · ${cur.lod ? 'phone LOD' : 'full detail'}` +
+    (document.getElementById('app').classList.contains('tools') ? `${who} · ${visibleTris(cur).toLocaleString()} tris · ${cur.lod ? 'phone LOD' : 'full detail'}` : who) +
     (cur.extra && cur.extra.length ? ` · part: ${cur.extra.length} mesh${cur.extra.length > 1 ? 'es' : ''}` : '') +
     (cur.partError ? ` · ${cur.partError}` : '');
 }
@@ -6300,7 +6330,7 @@ function setTab(t) {
   state.tab = t;
   for (const p of document.querySelectorAll('.panel')) p.classList.toggle('off', p.dataset.tab !== t);
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
-  if (t === 'face' && state.focus !== 'face') setFocus('face');
+  if ((t === 'face' || t === 'hair') && state.focus !== 'face') setFocus('face');
   if ((t === 'body' || t === 'outfit' || t === 'moves') && state.focus !== 'body') setFocus('body');
 }
 
@@ -6410,6 +6440,7 @@ async function main() {
   toggle('b-wire', 'wire');
   toggle('b-parts', 'parts');
   toggle('b-trousers', 'trousers');
+  tidyUI();
   setTab(state.tab);
   setFocus(state.focus);
   setView(state.view);
@@ -6423,6 +6454,65 @@ async function main() {
   window.__viewer = { setRace, setPose, setStance, setView, setFocus, setTab, setHead, setShape, setHeight, showBody, setFace, setMood, setOutfit, setHair, setBeard, applyColours, state, applyMaterials, lookGet, lookSave, lookDirty, get cur() { return cur; }, ready: true };
 }
 
+/*UI TIDY CODE*/
+// tidier controls (tidy_ui.py): rows regrouped by what they change, one left edge, tester rows behind "Testing tools"
+function tidyUI() {
+  const $ = (id) => document.getElementById(id);
+  const lab = (row, text) => { const l = row && row.querySelector('.label'); if (l) l.textContent = text; };
+  const app = $('app'), hud = document.querySelector('.hud');
+  const body = $('panel-body'), face = $('panel-face'), hair = $('panel-colour'), outfit = $('panel-outfit'), view = $('panel-view'), moves = $('panel-moves');
+  // the Colours tab becomes Hair; View goes last
+  hair.dataset.tab = 'hair'; $('tab-colour').dataset.tab = 'hair'; $('tab-colour').textContent = 'Hair';
+  for (const id of ['tab-body', 'tab-face', 'tab-colour', 'tab-outfit', 'tab-moves', 'tab-view']) $(id).parentElement.appendChild($(id));
+  if (state.tab === 'colour') state.tab = 'hair';
+  // each colour beside what it colours
+  $('race-row').after($('skin-row'));
+  face.append($('face-row'), $('mood-row'), $('eye-row'));
+  hair.append($('hair-row'), $('brow-row'), $('beard-row'));
+  outfit.append($('under-row'));
+  moves.prepend($('stance-row'));
+  lab($('hair-row'), 'Style'); lab($('brow-row'), 'Colour'); lab($('pose-row'), 'Test pose');
+  { const hs = $('head-size').closest('.row'); lab(hs, 'Head size');
+    for (const n of [...$('head-size').parentElement.childNodes]) if (n.nodeType === 3) n.remove(); }
+  // View: camera, angle, then the tester rows behind one switch
+  const cam = view.querySelector('button[data-focus]').parentElement;
+  const ang = document.createElement('div'); ang.className = 'row'; ang.id = 'angle-row';
+  ang.innerHTML = '<span class="label">Angle</span>'; cam.after(ang);
+  for (const b of cam.querySelectorAll('button[data-view]')) ang.appendChild(b);
+  const tools = document.createElement('div'); tools.className = 'row'; tools.id = 'tools-row';
+  tools.innerHTML = '<span class="label">Tools</span><button type="button" id="b-tools" aria-pressed="false">Testing tools</button>';
+  ang.after(tools);
+  const show = $('b-lod').parentElement; show.classList.add('tool-row'); $('pose-row').classList.add('tool-row');
+  tools.after(show, $('pose-row'));
+  const setTools = (on) => { app.classList.toggle('tools', on); $('b-tools').setAttribute('aria-pressed', String(on)); updateInfo(); tidyRows(); };
+  $('b-tools').addEventListener('click', () => setTools(!app.classList.contains('tools')));
+  if (params.has('tools') || params.has('part') || params.has('pose') || params.has('lod')) app.classList.add('tools'), $('b-tools').setAttribute('aria-pressed', 'true');
+
+  // long rows: fade while there is more to the right, and keep the picked option in view
+  let hudH = 0, queued = false;
+  function tidyRows() {
+    queued = false;
+    outfit.classList.toggle('panel-outfit-none', state.outfit === 'none');
+    for (const row of hud.querySelectorAll('.panel:not(.off) .row')) {
+      const over = row.scrollWidth - row.clientWidth > 4;
+      const sel = over ? row.querySelector('button[aria-pressed="true"]') : null;
+      if (sel && row._sel !== sel && row.querySelectorAll('button[aria-pressed="true"]').length === 1) {
+        const l = row.querySelector('.label'), lw = l ? l.offsetWidth : 0;
+        const r = row.getBoundingClientRect(), b = sel.getBoundingClientRect();
+        if (b.left < r.left + lw || b.right > r.right - 28) row.scrollLeft += b.left - r.left - lw - Math.max(0, (r.width - lw - b.width) / 2);
+      }
+      row._sel = sel;
+      row.classList.toggle('more', over && row.scrollWidth - row.clientWidth - row.scrollLeft > 4);
+    }
+    if (hud.offsetHeight !== hudH) { hudH = hud.offsetHeight; if (window.__viewer) fitCamera(); }
+  }
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(tidyRows); } };
+  new MutationObserver(later).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-selected', 'style', 'hidden', 'class'] });
+  hud.addEventListener('scroll', later, true);
+  window.addEventListener('resize', later);
+  later();
+}
+/*END UI TIDY CODE*/
 /*APP SAVE BUTTONS*/
 {
   const back = document.getElementById('mk-back'), save = document.getElementById('mk-save');
