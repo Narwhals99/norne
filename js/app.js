@@ -4479,18 +4479,19 @@ N.kbInit = function(){
     tuckBars(); tw.raf = requestAnimationFrame(step);
   };
   /* Jack 2026-12-05 (iPhone): after the keyboard went away the app sometimes stayed squeezed into the top half until it was
-     closed. iPhones can leave visualViewport (and in the home-screen app even innerHeight) measured at the keyboard-up size,
-     or skip the resize event. With no typing box focused there is no keyboard, so a short reading is not trusted: the app
-     takes the full height (in the home-screen app, the tallest seen at this width, since there is no Safari bar to leave room
-     for), and it checks again a few times while the keyboard slides away and whenever the app comes back to the screen. */
-  const APP = APPLE && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+     closed: iPhones can leave visualViewport measured at the keyboard-up size, or skip the resize event. So with no typing
+     box focused (no keyboard), a reading a whole keyboard shorter than the window is not trusted and the window's height is
+     used instead; any smaller gap is real (Safari's own bars, the home-screen app's edges) and visualViewport is kept, as
+     before. A first try took the tallest height ever seen and made the app taller than the screen, pushing the tab bar
+     off the bottom (Jack, same day). The app also checks again a few times while the keyboard slides away and whenever it
+     comes back to the screen. */
   const apply = () => { raf = 0;
     if (window.innerWidth !== wide) base = 0;
     let h = Math.round(vv.height);
     if (vv.offsetTop || window.scrollY) window.scrollTo(0, 0);
     base = Math.max(base, window.innerHeight);
     const typing = KB_FIELD(document.activeElement);
-    if (!typing) h = Math.max(h, Math.round(APP ? base : window.innerHeight));
+    if (!typing && window.innerHeight - h > 120) h = Math.round(window.innerHeight);
     const kb = base - h > 120 && typing;
     if (h === (tw ? tw.h1 : cur) && kb === kbOn) return;
     glide(h, kb);
