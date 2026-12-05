@@ -474,10 +474,11 @@ body:has(.app[data-style="plain"][data-theme="day"]){background:#fff}
     .app .hud .tabs button { padding: 0 4px; font-size: 12.5px; }
   }
   #status { position: fixed; inset: 0; display: grid; place-items: center; font: 500 14px/1.3 var(--f-ui); color: var(--ink-3); pointer-events: none; }
-  .row.back-wrap { position: fixed; z-index: 2; top: calc(10px + env(safe-area-inset-top)); right: 0; padding: 0 16px; }
+  .row.back-wrap { position: fixed; z-index: 2; top: calc(10px + env(safe-area-inset-top)); right: 0; padding: 0 16px; gap: 8px; }
   .row.back-wrap::before, .row.back-wrap::after { display: none; }
   .app .row.back-wrap > button { --h: 36px; padding: 0 14px; font-size: 13px; }
-  .title { right: 160px; }
+  .app .row.back-wrap > button#mk-save[aria-pressed="true"] { min-width: 5.2em; }
+  .title { right: 190px; }
 /*END MAKER LOOK*/
 </style>
 <script type="importmap">
@@ -487,7 +488,7 @@ body:has(.app[data-style="plain"][data-theme="day"]){background:#fff}
 <body>
 <div class="app" id="app" data-style="storybook" data-theme="night"><div class="stars"></div>
 <canvas id="c" aria-label="3D view of the character. Drag to orbit, pinch or scroll to zoom."></canvas>
-<div class="row back-wrap"><button type="button" onclick="location.href='../'">Back to Norne</button></div>
+<div class="row back-wrap"><button type="button" id="mk-back">Back</button><button type="button" id="mk-save" aria-pressed="true" hidden>Save</button></div>
 <div class="title"><h1 id="title">Norne character maker</h1><p id="info">loading…</p></div>
 <div id="status">Loading model…</div>
 <div class="hud">
@@ -6012,7 +6013,7 @@ function updateInfo() {
   const rc = typeof raceDef === 'function' && state.race !== 'human' ? raceDef(state.race).title + ' · ' : '';
   const lzh = cur.lzHeadOn && typeof LIZARD_HEADS !== 'undefined' && LIZARD_HEADS[state.lzHead];
   const who = rc + (lzh ? `${lzh.title} head` : fd ? `${fd.title} face` : 'blank head') + (hd && !lzh ? ` · ${hd.title}` : '') + (beardDefs(cur.tag).find((x) => x.id === state.beard) ? ` · ${beardDefs(cur.tag).find((x) => x.id === state.beard).title} beard` : '') + (od ? ` · ${od.title}` : '');
-  document.getElementById('title').textContent = `Norne character maker · ${cur.tag}`;
+  document.getElementById('title').textContent = LOOK_IN && LOOK_IN.name ? LOOK_IN.name : `Norne character maker · ${cur.tag}`;
   document.getElementById('info').textContent =
     `${who} · ${visibleTris(cur).toLocaleString()} tris · ${cur.lod ? 'phone LOD' : 'full detail'}` +
     (cur.extra && cur.extra.length ? ` · part: ${cur.extra.length} mesh${cur.extra.length > 1 ? 'es' : ''}` : '') +
@@ -6303,6 +6304,67 @@ function setTab(t) {
   if ((t === 'body' || t === 'outfit' || t === 'moves') && state.focus !== 'body') setFocus('body');
 }
 
+/*LOOK SAVE*/
+// the character a player made: saved on their card by the app (norne-maker-in / norne-maker-out, see look_save.py)
+const LOOK_IN = (() => { try { const o = JSON.parse(localStorage.getItem('norne-maker-in') || 'null'); return o && o.cid ? o : null; } catch (e) { return null; } })();
+const colName = (list, i) => (list[i] || list[0])[0];
+function lookGet() {
+  const B = state.body;
+  return { v: 1, body: B, race: state.race,
+    ropt: state.raceOptFor === state.race ? { ...(state.raceOpt || {}) } : {},
+    head3: state.lzHeadFor === state.race ? state.lzHead || null : null,
+    face: state.face[B], hair: state.hairStyle[B], beard: state.beard, mood: state.mood || '',
+    outfit: state.outfit, style: { ...state.style }, wear: JSON.parse(JSON.stringify(state.wear || {})),
+    skin: colName(SKINS, state.skin), eye: colName(EYES, state.eye), hairCol: colName(HAIR, state.hair), under: colName(UNDERWEAR, state.under),
+    skinBefore: state.skinBefore === undefined ? null : colName(SKINS, state.skinBefore),
+    eyeBefore: state.eyeBefore === undefined ? null : colName(EYES, state.eyeBefore),
+    hairBefore: state.hairBefore === undefined ? null : colName(HAIR, state.hairBefore),
+    weight: Math.round(state.weight * 100) / 100, muscle: Math.round(state.muscle * 100) / 100,
+    height: state.height === null || state.height === undefined ? null : Math.round(state.height / INCH),
+    headSize: Math.round(state.head * 100), stance: state.stance || null };
+}
+const colIdx = (list, name, d) => { const i = list.findIndex((x) => x[0] === name); return i >= 0 ? i : d; };
+// before the first model loads: race, face, hair, outfit... go straight into the state showBody() reads
+function lookPre(L) {
+  const B = L.body === 'female' ? 'female' : 'male';
+  state.race = raceDef(L.race || 'human').id;
+  state.raceOpt = { ...(L.ropt || {}) }; state.raceOptFor = state.race;
+  if (L.head3) { state.lzHead = L.head3; state.lzHeadFor = state.race; }
+  if (L.face) state.face[B] = FACE_ALIAS[L.face] || L.face;
+  if (L.hair) state.hairStyle[B] = L.hair === 'long-curly' ? 'tousled-curls' : L.hair;
+  state.beard = L.beard || 'none';
+  state.mood = MOODS.some(([k]) => k === L.mood) ? L.mood : state.mood;
+  state.outfit = L.outfit && (L.outfit === 'none' || outfitDef(L.outfit)) ? L.outfit : 'none';
+  state.style = { ...(L.style || {}) }; state.wear = JSON.parse(JSON.stringify(L.wear || {}));
+  if (L.stance && STANCE_LABELS.some(([k]) => k === L.stance)) state.stance = L.stance;
+  setShape(Number(L.weight) || 0, Number(L.muscle) || 0);
+  setHeight(L.height === null || L.height === undefined ? null : Number(L.height));
+  if (L.headSize) setHead(Math.max(100, Math.min(130, Math.round(L.headSize))));
+  syncRaceRow();
+  return B;
+}
+// after: the colours (a race's own palette picks its usual colours when it first shows, so the saved ones go on after)
+function lookPost(L) {
+  state.skin = colIdx(SKINS, L.skin, state.skin); state.eye = colIdx(EYES, L.eye, state.eye);
+  state.hair = colIdx(HAIR, L.hairCol, state.hair); state.under = colIdx(UNDERWEAR, L.under, state.under);
+  state.skinBefore = L.skinBefore ? colIdx(SKINS, L.skinBefore, undefined) : undefined;
+  state.eyeBefore = L.eyeBefore ? colIdx(EYES, L.eyeBefore, undefined) : undefined;
+  state.hairBefore = L.hairBefore ? colIdx(HAIR, L.hairBefore, undefined) : undefined;
+  for (const [row, key] of [['skin-row', 'skin'], ['eye-row', 'eye'], ['brow-row', 'hair'], ['under-row', 'under']])
+    document.querySelectorAll('#' + row + ' button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === state[key])));
+  applyColours(); syncBeardRow(); syncStanceRow(); applyMaterials(); applyShape(); updateInfo();
+}
+let lookSaved = LOOK_IN && LOOK_IN.look ? null : undefined;   // JSON of the saved look once it is on (undefined: never saved)
+function lookDirty() { return lookSaved === undefined || lookSaved === null || JSON.stringify(lookGet()) !== lookSaved; }
+function lookSave() {
+  if (!LOOK_IN) return false;
+  const look = lookGet();
+  try { localStorage.setItem('norne-maker-out', JSON.stringify({ cid: LOOK_IN.cid, look, t: Date.now() }));
+        localStorage.setItem('norne-maker-in', JSON.stringify({ ...LOOK_IN, look })); } catch (e) { return false; }
+  lookSaved = JSON.stringify(look);
+  return true;
+}
+/*END LOOK SAVE*/
 async function main() {
   const row = document.getElementById('pose-row');
   for (const [k, label] of POSE_LABELS) {
@@ -6351,14 +6413,35 @@ async function main() {
   setTab(state.tab);
   setFocus(state.focus);
   setView(state.view);
-  const startBody = params.get('body') === 'female' ? 'female' : 'male';
+  const L0 = !params.has('body') && LOOK_IN && LOOK_IN.look;   /* LOOK SAVE: a saved character comes back */
+  const startBody = L0 ? lookPre(L0) : params.get('body') === 'female' ? 'female' : 'male';
   await showBody(startBody, state.lod);
   setMood(state.mood, true);
+  if (L0) { lookPost(L0); lookSaved = JSON.stringify(lookGet()); }
   scene.updateMatrixWorld(); applyHeight(cur);
   fitCamera(); snapCamera();
-  window.__viewer = { setRace, setPose, setStance, setView, setFocus, setTab, setHead, setShape, setHeight, showBody, setFace, setMood, setOutfit, setHair, setBeard, applyColours, state, applyMaterials, get cur() { return cur; }, ready: true };
+  window.__viewer = { setRace, setPose, setStance, setView, setFocus, setTab, setHead, setShape, setHeight, showBody, setFace, setMood, setOutfit, setHair, setBeard, applyColours, state, applyMaterials, lookGet, lookSave, lookDirty, get cur() { return cur; }, ready: true };
 }
 
+/*APP SAVE BUTTONS*/
+{
+  const back = document.getElementById('mk-back'), save = document.getElementById('mk-save');
+  let arm = 0;
+  const home = () => { location.href = '../'; };
+  back.addEventListener('click', () => {
+    if (!LOOK_IN || !window.__viewer || !lookDirty() || arm > Date.now()) return home();
+    arm = Date.now() + 4000; back.textContent = 'Leave without saving?';
+    setTimeout(() => { if (arm <= Date.now()) back.textContent = 'Back'; }, 4100);
+  });
+  if (LOOK_IN) {
+    save.hidden = false;
+    save.addEventListener('click', () => { if (!window.__viewer) return; if (lookSave()) { sync(); setTimeout(home, 250); } });
+    const sync = () => { const d = !window.__viewer || lookDirty(); save.textContent = d ? 'Save' : 'Saved'; save.setAttribute('aria-pressed', String(d));
+      save.setAttribute('aria-label', d ? `Save as ${LOOK_IN.name || 'your character'}` : `Saved as ${LOOK_IN.name || 'your character'}`); };
+    setInterval(sync, 400); sync();
+  }
+}
+/*END APP SAVE BUTTONS*/
 main().catch((e) => { console.error(e); setStatus('Could not load the model: ' + e.message); });
 tick();
 </script>

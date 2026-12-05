@@ -2322,7 +2322,10 @@ function act(v, a, el, e){
     if (a === 'iflDelGo') { c.ifl = fl.filter(y => y !== x); if (!c.ifl.length) delete c.ifl; ui.iflArm = null; ui.iflEd = null; ui.invF = {...(ui.invF || {}), [c.id]:''}; toast(v, `Filter ${x.n} deleted.`, () => { c.ifl = [...(c.ifl || []), x]; renderAll(); }); renderAll(); return; }
     return; }
   /* the 3D character maker, its own page (maker/, built from the character maker preview, 2026-12-03); My character's Figure button */
-  case 'makerOpen': location.href = 'maker/'; return;
+  case 'makerOpen': { /* the character's saved look goes with it, so the maker opens on it (maker: look_save.py) */
+    const c = (val && G().chars[val]) || N.charOf(v.role);
+    try { if (c) localStorage.setItem('norne-maker-in', JSON.stringify({cid:c.id, name:c.short || c.name || '', look:c.look3d || null})); else localStorage.removeItem('norne-maker-in'); } catch(e) {}
+    location.href = 'maker/'; return; }
   /* the 3D fight areas, their own page (fight/, built from the fight areas preview, 2026-12-03); GM tools > 3D fight areas */
   case 'fightAreas': location.href = 'fight/'; return;
   /* the toy figure maker test (js/figures.js): one player account, and the GM for NPC cards and fighters (val npc:<id> / tok:<id>) */
