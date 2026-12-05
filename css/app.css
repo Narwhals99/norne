@@ -169,6 +169,8 @@
   box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 14px -8px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.08);text-align:left}
 .app .icard::before{content:"";position:absolute;left:0;right:0;top:15px;height:1px;background:var(--card-rule);opacity:.75}
 .app .icard .k{font-weight:800;font-size:8.5px;line-height:1;font-family:var(--f-ui);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#7a5c3a;margin-bottom:5px;white-space:nowrap}
+/* an aspect card with no label above it (character aspects): the red margin rule sits at the top, the words under it */
+.app .icard.nk{padding-top:15px}.app .icard.nk::before{top:7px}
 .app .icard .fi{position:absolute;right:-6px;top:-6px;display:flex;gap:2px}
 .app .icard .fi i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f2b84f 55%,#b4731d);box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .app button.icard{cursor:pointer;transition:transform .15s,box-shadow .15s}
@@ -1040,6 +1042,7 @@
 .app .asps .icard{font-size:16px;padding:9px 14px 10px;width:100%}
 .app .asps .icard::before{top:20px}
 .app .asps .icard .k{margin-bottom:9px}
+.app .asps .icard.nk{padding-top:20px}.app .asps .icard.nk::before{top:9px}
 .app .lad{display:grid;gap:8px}
 .app .lad .rung{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:center}
 /* Poor (−1) skills sit under the +0 "everything else" line */
