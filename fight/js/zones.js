@@ -145,6 +145,25 @@ export function zoneSpots(Z, k, count, away) {
   return out;
 }
 
+// One free standing spot in zone k: clear of every [x, z] in `taken` by `gap` metres. With `near` it lands about `want`
+// metres from that point (a fighter stepping up to a foe); without it, as close to the middle of the zone as it can.
+export function zoneSpotFree(Z, k, taken = [], near = null, want = 2.1, gap = 1.3) {
+  const h = Z.homes[k], N = Z.W * Z.H;
+  for (let g = gap; g > 0.5; g -= 0.3) {
+    let best = null, bv = -Infinity;
+    for (let s = 0; s < N; s++) {
+      if (!h.mask[s] || h.inner[s] < 2) continue;
+      const x = Z.cx(s % Z.W), z = Z.cz((s / Z.W) | 0);
+      let dmin = Infinity; for (const [a, c] of taken) dmin = Math.min(dmin, Math.hypot(x - a, z - c));
+      if (dmin < g) continue;
+      const v = Math.min(h.inner[s], 5) * 0.12 - (near ? Math.abs(Math.hypot(x - near[0], z - near[1]) - want) : Math.hypot(x - h.x, z - h.z) * 0.5);
+      if (v > bv) { bv = v; best = [x, z]; }
+    }
+    if (best) return best;
+  }
+  return [h.x + 0.9, h.z + 0.9];
+}
+
 // The painted zones: a soft tinted fill fading at the edge, a smooth bright outline, and a number on each.
 export function zoneMarks(Z, ground) {
   const g = new THREE.Group(); g.name = 'zones';
