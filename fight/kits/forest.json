@@ -176,7 +176,7 @@
    "fireflies": 80
   }
  },
- "shell": {
+ "shell": { "foliage": true,
   "ground": "forest",
   "far": {
    "count": 120,
