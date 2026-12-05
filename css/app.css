@@ -1563,7 +1563,7 @@
   .app .shelved .nav{width:84px;padding:18px 10px 12px;justify-items:center}
   .app .shelved .nav .mark{padding:4px 0 8px}
   .app .shelved .nav .mark b{display:none}
-  .app .shelved .nav .navl{gap:14px;justify-items:center;align-content:safe center}
+  .app .shelved .nav .navl{gap:22px;justify-items:center;align-content:safe center}
   .app .shelved .nav .ni{width:60px;height:56px;padding:0;justify-content:center;border-radius:18px;flex:none}
   .app .shelved .nav .ni>svg{width:30px;height:30px}
   .app .shelved .nav .ni>span:not(.end){display:none}
