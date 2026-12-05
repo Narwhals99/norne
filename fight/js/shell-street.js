@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { part, merge, place, vary, smooth, C, strip, V } from './geo.js';
 import { mulberry32, makeNoise, stream, hash32 } from './rng.js';
-import { cobbleTexture, stoneTexture, pieceTexture } from './fx.js';
+import { cobbleTexture, stoneTexture, flagTexture } from './fx.js';
 import { streetEnd, farRow } from './pieces-street.js';
 
 // The street runs left to right along the fight floor (world x). The shell is built in street-local space (along the
@@ -59,7 +59,7 @@ export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('aTex', new THREE.BufferAttribute(tx, 1));
     geo.computeVertexNormals();
-    const tex = cobbleTexture(S.lane ? '#d8ccb8' : '#dcd6cc', S.lane ? '#8a7a62' : '#5a544a', 3);
+    const tex = cobbleTexture(S.lane ? '#e2d6c2' : '#e0dad0', S.lane ? '#8a7a62' : '#5a544a', 3, !S.lane);
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex, roughness: S.wet ? 0.42 : 0.85, metalness: 0, envMapIntensity: L.env }); rm.userData.texMix = true;
     const m = new THREE.Mesh(geo, patchMaterial(rm, U, { sway: false })); m.receiveShadow = true; m.name = 'road'; loc.add(m);
   }
@@ -78,14 +78,14 @@ export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
 
   // ---- pavements: raised flagstones with a kerb, in front of each house row (cities and mills) ----
   if (S.pavement !== false && !S.lane) {
-    const tex = stoneTexture(S.flags || '#a8a090', '#4a443a', 12);
+    const tex = flagTexture(S.flags || '#a8a090');
     for (const sx of [-1, 1]) {
       if (D.water && D.water === (sx < 0 ? 'left' : 'right')) continue;
       const spans = sx > 0 && J ? [[Z0, J.x - J.w / 2], [J.x + J.w / 2, Z1]] : [[Z0, Z1]];
       for (const [za, zb] of spans) {
       const w = 30, geo = new THREE.BoxGeometry(w, 0.16, zb - za, 1, 1, 1); geo.translate(sx * (D.kerb + w / 2), 0.08, (za + zb) / 2);
       const P = geo.attributes.position, uv = new Float32Array(P.count * 2), col = new Float32Array(P.count * 3);
-      for (let i = 0; i < P.count; i++) { uv[i * 2] = P.getX(i) / 2.4; uv[i * 2 + 1] = P.getZ(i) / 2.4; col.set([0.95, 0.95, 0.95], i * 3); }
+      for (let i = 0; i < P.count; i++) { uv[i * 2] = P.getZ(i) / 4.8; uv[i * 2 + 1] = P.getX(i) / 4.8; col.set([1.12, 1.12, 1.12], i * 3); }
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const m = new THREE.Mesh(geo, mat(tex, 0.8)); m.receiveShadow = true; m.name = 'pavement'; loc.add(m);
       }
@@ -123,7 +123,7 @@ export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
     const ex = J ? J.x : 0, ez = -(D.fx + 6.5 + (J ? (J.far || J.len) : 20));
     for (const [x, y, z, s] of ctx.smoke) smoke.push({ x: x + ex, y, z: z + ez, s });
     const em = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: L.env });
-    em.map = pieceTexture('masonry', K.palette); em.userData.texMix = true;
+    em.userData.surf = true;
     const m = new THREE.Mesh(geo, patchMaterial(em, U, { sway: false }));
     m.position.set(ex, 0, ez); m.castShadow = true; m.receiveShadow = true; m.name = 'street-end'; g.add(m);
   }
@@ -133,7 +133,7 @@ export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
     const kind = S.farRows || { church: 'cottage', arch: 'town', factory: 'mill', hilltown: 'dock' }[S.end] || 'cottage';
     const ctx = { r: mulberry32(hash32('far|' + plan.seed)), nz: makeNoise('far|' + plan.seed), pal, v: 0, smoke: [] };
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: L.env });
-    fm.map = pieceTexture('masonry', K.palette); fm.userData.texMix = true;
+    fm.userData.surf = true;
     const mat = patchMaterial(fm, U, { sway: false });
     const x0 = S.rowEnd || 27.6, x1 = phone ? 86 : 108, fx = D.fx, geos = [];
     const add = (len, x, z, ry) => { const geo = farRow(ctx, kind, len); if (geo) { geo.rotateY(ry); geo.translate(x, 0, z); geos.push(geo); } };

@@ -8,7 +8,8 @@ import { smooth } from './geo.js';
 import { haloPoints, sunShafts, mountains, beamQuads, pieceTexture, smokePuffs } from './fx.js';
 import { MODELS as TAVERN } from './pieces-tavern.js';
 import { roomShell } from './shell-room.js';
-import { foliageTexture } from './foliage.js';
+import { foliageTexture, SOLID_UV } from './foliage.js';
+import { surfaceTexture } from './surface.js';
 import { MODELS as STREET } from './pieces-street.js';
 import { streetShell } from './shell-street.js';
 
@@ -20,13 +21,16 @@ export function makeUniforms() {
   return { uTime: { value: 0 }, uWind: { value: 1 }, uGlow: { value: 0 }, uDap: { value: 0.5 }, uDapTex: { value: dappleTexture() } };
 }
 export function patchMaterial(mat, U, { sway = true } = {}) {
+  const surf = !!mat.userData.surf;      // solid parts wear a layer of the surface sheet, picked per vertex by aSurf = (u, v, layer)
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
+    if (surf) sh.uniforms.uSurf = { value: surfaceTexture() };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aSway; attribute float aGlow; attribute float aFade; attribute float aTex;
 uniform float uTime; uniform float uWind;
-varying float vGlow; varying float vFade; varying vec3 vWp; varying float vTex;`)
+varying float vGlow; varying float vFade; varying vec3 vWp; varying float vTex;${surf ? `
+attribute vec3 aSurf; varying vec3 vSurf;` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${sway ? `{
   #ifdef USE_INSTANCING
@@ -38,7 +42,7 @@ ${sway ? `{
   transformed.x += sin(uTime * 1.5 + ph.x * 0.6 + transformed.y * 0.5) * sw * 0.07;
   transformed.z += cos(uTime * 1.2 + ph.y * 0.6 + transformed.y * 0.4) * sw * 0.05;
 }` : ''}
-vGlow = aGlow; vFade = aFade; vTex = aTex;`)
+vGlow = aGlow; vFade = aFade; vTex = aTex;${surf ? ' vSurf = aSurf;' : ''}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
 {
   vec4 wp4 = vec4(transformed, 1.0);
@@ -50,8 +54,10 @@ vGlow = aGlow; vFade = aFade; vTex = aTex;`)
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uGlow; uniform float uDap; uniform sampler2D uDapTex; uniform float uTime;
-varying float vGlow; varying float vFade; varying vec3 vWp; varying float vTex;`)
-      .replace('#include <map_fragment>', mat.userData.texMix ? `#ifdef USE_MAP
+varying float vGlow; varying float vFade; varying vec3 vWp; varying float vTex;${surf ? `
+uniform mediump sampler2DArray uSurf; varying vec3 vSurf;` : ''}`)
+      .replace('#include <map_fragment>', (surf ? `diffuseColor.rgb *= texture( uSurf, vSurf ).rgb;
+` : '') + (mat.userData.texMix ? `#ifdef USE_MAP
   { vec4 texel = texture2D( map, vMapUv ); diffuseColor.rgb *= mix( vec3( 1.0 ), texel.rgb, vTex ); }
 #endif` : mat.userData.leaf ? `#ifdef USE_MAP
   if ( vTex > 0.5 ) {      // a leaf card: cut out by the foliage sheet's alpha, shaded by its colour. Far away the cut loosens so thin leaves do not vanish.
@@ -61,7 +67,7 @@ varying float vGlow; varying float vFade; varying vec3 vWp; varying float vTex;`
     if ( texel.a < mix( 0.5, 0.2, clamp( lod / 3.0, 0.0, 1.0 ) ) ) discard;
     diffuseColor.rgb *= texel.rgb;
   }
-#endif` : '#include <map_fragment>')
+#endif` : '#include <map_fragment>'))
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (vFade > 0.01) {
   float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));   // interleaved gradient noise: an even, grain-free dissolve
@@ -77,7 +83,7 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * uGlow * 1.6;`)
   reflectedLight.directDiffuse *= dap; reflectedLight.directSpecular *= dap;
 }`);
   };
-  mat.customProgramCacheKey = () => 'norne-fight-' + (sway ? 's' : 'n') + (mat.userData.texMix ? 't' : '') + (mat.userData.leaf ? 'l' : '');
+  mat.customProgramCacheKey = () => 'norne-fight-' + (sway ? 's' : 'n') + (mat.userData.texMix ? 't' : '') + (mat.userData.leaf ? 'l' : '') + (surf ? 'u' : '');
   return mat;
 }
 
@@ -123,13 +129,19 @@ export function paletteColors(pal) {
   for (const [k, v] of Object.entries(pal)) out[k] = Array.isArray(v) ? v.map((x) => new THREE.Color(x)) : new THREE.Color(v);
   return out;
 }
-export function pieceGeometry(kitId, model, v, pal, palKey, lite = false) {
-  const key = kitId + '|' + model + '|' + v + '|' + palKey + (lite ? '|lite' : '');
+export function pieceGeometry(kitId, model, v, pal, palKey, lite = false, surf = false) {
+  const key = kitId + '|' + model + '|' + v + '|' + palKey + (lite ? '|lite' : '') + (surf ? '|surf' : '');
   if (geoCache.has(key)) return geoCache.get(key);
   const fn = (KIT_MODELS[kitId] || {})[model] || Object.values(KIT_MODELS).map((M) => M[model]).find(Boolean);
   if (!fn) throw new Error('no model ' + model);
   const ctx = { r: mulberry32(hash32(model + '|' + v)), nz: makeNoise(model + '|' + v), pal, v, lite, smoke: [], seats: [] };      // lite: phones get fewer leaf cards
   const g = fn(ctx);
+  if (surf && !g.attributes.aSurf) {      // a model borrowed from a kit without the surface sheet: plain colour, no leaf cards
+    const n = g.attributes.position.count, uv = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { uv[i * 2] = SOLID_UV[0]; uv[i * 2 + 1] = SOLID_UV[1]; }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aTex', new THREE.BufferAttribute(new Float32Array(n), 1));
+    g.setAttribute('aSurf', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  }
   if (ctx.smoke.length) g.userData.smoke = ctx.smoke;     // chimney tops: [x, y, z, scale] in the piece's own space
   if (ctx.seats.length) g.userData.seats = ctx.seats;     // places to sit (tavern chairs, benches): [x, seat y, z, facing, table y]
   geoCache.set(key, g);
@@ -165,6 +177,7 @@ export function buildScene(plan, K, { phone, U }) {
   if (K.shell.pieceTex) { pmat.map = pieceTexture(K.shell.pieceTex, K.palette); pmat.userData.texMix = true; }
   const farRaw = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: L.env });
   if (K.shell.foliage) leafMaterial(pmat);
+  if (K.shell.surf) pmat.userData.surf = true;
   leafMaterial(farRaw);      // the far tree line is always built from leaf cards, whatever the kit
   const mat = patchMaterial(pmat, U);
   const farMat = patchMaterial(farRaw, U, { sway: false });
@@ -178,7 +191,7 @@ export function buildScene(plan, K, { phone, U }) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
   const footY = (x, z, r) => { let y = ground.H(x, z); for (let a = 0; a < 4; a++) y = Math.min(y, ground.H(x + Math.cos(a * 1.571) * r * 0.7, z + Math.sin(a * 1.571) * r * 0.7)); return y; };
   for (const [k, list] of groups) {
-    const base = pieceGeometry(K.id, list[0].p.model, list[0].v, pal, palKey, !!phone);
+    const base = pieceGeometry(K.id, list[0].p.model, list[0].v, pal, palKey, !!phone, !!K.shell.surf);
     const g = new THREE.BufferGeometry();
     for (const [n, a] of Object.entries(base.attributes)) g.setAttribute(n, a);
     const fade = new THREE.InstancedBufferAttribute(new Float32Array(list.length), 1); fade.setUsage(THREE.DynamicDrawUsage);
@@ -312,7 +325,7 @@ export function buildScene(plan, K, { phone, U }) {
   if (K.shell.smoke !== false) {
     const src = [];
     for (const it of items) {
-      const sm = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, !!phone).userData.smoke; if (!sm) continue;
+      const sm = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, !!phone, !!K.shell.surf).userData.smoke; if (!sm) continue;
       const c = Math.cos(it.ry * Math.PI / 180), sn = Math.sin(it.ry * Math.PI / 180);
       for (const [hx, hy, hz, sc] of sm) src.push({ x: it.x + (hx * c + hz * sn) * it.s, y: hy * it.s, z: it.z + (-hx * sn + hz * c) * it.s, s: sc * it.s });
     }
@@ -344,7 +357,7 @@ export function buildScene(plan, K, { phone, U }) {
   // places to sit (chairs round tables, benches), in world space, for the crowd
   const seats = [];
   for (const it of items) {
-    const ss = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, !!phone).userData.seats; if (!ss) continue;
+    const ss = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, !!phone, !!K.shell.surf).userData.seats; if (!ss) continue;
     const a = it.ry * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
     for (const [hx, hy, hz, f, ty] of ss) seats.push({ x: it.x + (hx * c + hz * sn) * it.s, y: hy * it.s, z: it.z + (-hx * sn + hz * c) * it.s, yaw: f + a, table: ty * it.s, i: it.i });
   }
