@@ -236,8 +236,29 @@ function mergeChars(){
   }
   g.chars = next;
   nameSeats(); keepSeatCard();
+  if (!isGM()) setTimeout(takeMakerLook, 0);
   if (isGM() && N.lvlNotes) setTimeout(N.lvlNotes, 0);
   if (isGM() && N.loreNotes) setTimeout(N.loreNotes, 0);
+}
+/* 2026-12-05 Jack: a character made in the 3D maker (maker/) is kept. Its Save button leaves the look in this device's
+   norne-maker-out and comes back here; once this player's own card is in, the look goes on it (look3d) and is saved.
+   The Figure button hands the saved look to the maker the same way (norne-maker-in, js/app.js makerOpen). */
+let MAKER_T = 0;
+function takeMakerLook(tries = 0){
+  let o = null; try { o = JSON.parse(localStorage.getItem('norne-maker-out') || 'null'); } catch(e) {}
+  if (!o || !o.look || !o.cid) return;
+  const g = G(), c = N.charOf(g.role), pt = N.partyOf(g.role);
+  /* only once the card has come from the server and can be written: a card from this device's cache would be rebuilt
+     from the server's copy (without the look) a moment later */
+  if (!c || !c.built || !started || !live || STALE.size || !charsReady() || !LOADED.has(pt ? 'parties/' + pt.id : 'game/chars')) {
+    clearTimeout(MAKER_T); if (tries < 60) MAKER_T = setTimeout(() => takeMakerLook(tries + 1), 1000); return; }
+  const drop = () => { try { localStorage.removeItem('norne-maker-out'); } catch(e) {} };
+  if (!(Date.now() - (o.t || 0) < 864e5)) return drop();
+  if (c.id !== o.cid) return;   /* made for this player's other character: it waits until they switch to it (for a day) */
+  drop();
+  c.look3d = o.look; c.look3dAt = Date.now();
+  syncNow();
+  if (V) N.toast(V, `${c.short || c.name}’s look is saved.`);
 }
 /* a player's other characters can sit in a party this seat can't read, so this device remembers the name and face
    of each character it has played; the character picker shows them instead of "New character" */
