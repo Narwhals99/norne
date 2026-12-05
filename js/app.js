@@ -1102,6 +1102,28 @@ function goBack(v, home){
    history entry is kept for them to use up; when there is none it is dropped, so back leaves the app as usual */
 const phoneView = () => views.find(x => x.dev === 'phone' && x.root.isConnected);
 let backEntry = false, dropping = false;
+/* 2026-12-05 Jack: after Save in the maker his phone stayed on "Opening the campaign book…". The maker used to replace
+   Norne in the tab (maker/ and back to ./), so every return restarted Norne and its database from scratch, and a phone
+   could hang there. Now the maker opens on top of Norne in a frame: Norne keeps running underneath, and Save / Back only
+   close the frame (the maker posts {maker:'close'}). The look the maker saved goes on the card right away. */
+N.makerFrame = () => {
+  if (document.getElementById('makerfr')) return;
+  const w = document.createElement('div'); w.id = 'makerfr';
+  w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:inherit;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box';
+  const f = document.createElement('iframe'); f.src = 'maker/'; f.title = 'Character maker'; f.allow = 'fullscreen';
+  f.style.cssText = 'display:block;width:100%;height:100%;border:0;background:transparent';
+  w.appendChild(f); document.body.appendChild(w); f.focus();
+};
+N.makerClose = () => {
+  const w = document.getElementById('makerfr'); if (!w) return;
+  w.remove();
+  if (N.takeMakerLook) N.takeMakerLook();
+};
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.maker !== 'close') return;
+  const w = document.getElementById('makerfr'); if (!w || e.source !== w.firstChild?.contentWindow) return;
+  N.makerClose();
+});
 /* iPhones and iPads have no back button, and their own edge swipe treats a kept entry as a page to leave
    (Jack's swipe in a wiki entry reloaded Norne into Everyone), so they get no history entries: the edge swipe above does it all */
 const APPLE = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -2325,7 +2347,7 @@ function act(v, a, el, e){
   case 'makerOpen': { /* the character's saved look goes with it, so the maker opens on it (maker: look_save.py) */
     const c = (val && G().chars[val]) || N.charOf(v.role);
     try { if (c) localStorage.setItem('norne-maker-in', JSON.stringify({cid:c.id, name:c.short || c.name || '', look:c.look3d || null})); else localStorage.removeItem('norne-maker-in'); } catch(e) {}
-    location.href = 'maker/'; return; }
+    N.makerFrame(); return; }
   /* the 3D fight areas, their own page (fight/, built from the fight areas preview, 2026-12-03); GM tools > 3D fight areas */
   case 'fightAreas': location.href = 'fight/'; return;
   /* the toy figure maker test (js/figures.js): one player account, and the GM for NPC cards and fighters (val npc:<id> / tok:<id>) */

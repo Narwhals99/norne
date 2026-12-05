@@ -6427,7 +6427,9 @@ async function main() {
 {
   const back = document.getElementById('mk-back'), save = document.getElementById('mk-save');
   let arm = 0;
-  const home = () => { location.href = '../'; };
+  /* inside Norne the maker is a frame on top of the app (js/app.js N.makerFrame): closing it keeps Norne running;
+     opened on its own address it goes back to Norne the old way */
+  const home = () => { if (window.parent !== window) window.parent.postMessage({ maker: 'close' }, location.origin); else location.href = '../'; };
   back.addEventListener('click', () => {
     if (!LOOK_IN || !window.__viewer || !lookDirty() || arm > Date.now()) return home();
     arm = Date.now() + 4000; back.textContent = 'Leave without saving?';
