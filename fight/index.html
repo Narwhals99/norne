@@ -131,7 +131,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { generate, resolveKit, resolveStyleId, sceneHooks, zonePoints, FLOOR, planHash } from './js/generate.js';
 import { buildScene, makeUniforms } from './js/scene.js';
-import { autoZones, zoneSpots, zoneMarks, zoneRoute } from './js/zones.js';
+import { autoZones, zoneSpots, zoneSpotFree, zoneMarks, zoneRoute } from './js/zones.js';
 import { loadPeople, crowdPick, makeCrowd } from './js/crowd.js';
 import { loadFighterData, makeFighter } from './js/fighters.js';
 import { makeDirector } from './js/fight.js';
@@ -249,30 +249,40 @@ function placeFighters() {
   if (!FG) return;
   fighterGroup.clear();
   if (!Z) makeZones();
-  let A, B;   // team A (left) and team B (right) positions, inside the zones
-  const n = state.zones;
-  if (n === 1) { const s = zoneSpots(Z, 0, 4).sort((a, b) => a[0] - b[0]); A = state.fighters === 2 ? [s[0]] : [s[0], s[1]]; B = state.fighters === 2 ? [s[s.length - 1]] : [s[3], s[2]]; if (state.fighters === 2) { const t = zoneSpots(Z, 0, 2).sort((a, b) => a[0] - b[0]); A = [t[0]]; B = [t[1]]; } }
-  else if (n === 2) { A = zoneSpots(Z, 0, 2, -1); B = zoneSpots(Z, 1, 2, 1); }
-  else if (n === 3) { A = zoneSpots(Z, 0, 2, -1); B = [zoneSpots(Z, 1, 1)[0], zoneSpots(Z, 2, 1)[0]]; }
-  else { A = [zoneSpots(Z, 0, 1)[0], zoneSpots(Z, 1, 1)[0]]; B = [zoneSpots(Z, 3, 1)[0], zoneSpots(Z, 2, 1)[0]]; }
-  const teams = state.fighters === 2 ? [[['rogue', A[0]]], [['knight', B[0]]]] : [[['rogue', A[0]], ['elf', A[1]]], [['knight', B[0]], ['dwarf', B[1]]]];
+  // Where everyone starts, by Norne's zone rules: a close attack only reaches a foe in the same zone, so the fighters who
+  // trade blows start in one zone together. The archer stands in another zone and shoots across. Each entry is [id, [x, z], zone].
+  const n = state.zones, four = state.fighters !== 2;
+  let teams;
+  if (n === 1) {
+    const s = zoneSpots(Z, 0, 4).sort((a, b) => a[0] - b[0]), t = zoneSpots(Z, 0, 2).sort((a, b) => a[0] - b[0]);
+    teams = four ? [[['rogue', s[0], 0], ['elf', s[1], 0]], [['knight', s[3], 0], ['dwarf', s[2], 0]]] : [[['rogue', t[0], 0]], [['knight', t[1], 0]]];
+  } else {
+    const c = zoneSpots(Z, 0, 1)[0], pair = [c, zoneSpotFree(Z, 0, [c], c, 2.2)].sort((a, b) => a[0] - b[0]);
+    teams = [[['rogue', pair[0], 0]], [['knight', pair[1], 0]]];
+    if (four) {
+      teams[0].push(['elf', zoneSpots(Z, n - 1, 1)[0], n - 1]);
+      teams[1].push(n === 2 ? ['dwarf', zoneSpotFree(Z, 0, pair, pair[0], 1.9), 0] : ['dwarf', zoneSpots(Z, 1, 1)[0], 1]);
+    }
+  }
   slots = []; fighterList = [];
   teams.forEach((team, ti) => {
     const foes = teams[1 - ti];
     const fx = foes.reduce((s, f) => s + f[1][0], 0) / foes.length, fz = foes.reduce((s, f) => s + f[1][1], 0) / foes.length;
-    for (const [id, [x, z]] of team) {
+    for (const [id, [x, z], zone] of team) {
       const { F, title } = FG[id];
       const yaw = Math.atan2(fx - x, fz - z) * 0.72;   // turned a little toward the camera so faces read
       F.root.position.set(x, 0, z); F.root.rotation.y = yaw;
       fighterGroup.add(F.root); fighterGroup.add(F.objRoot);
-      const s = { F, id, title, team: ti, home: new THREE.Vector3(x, 0, z), homeYaw: yaw, yaw, yawGoal: yaw };
+      const s = { F, id, title, team: ti, zone, home: new THREE.Vector3(x, 0, z), homeYaw: yaw, yaw, yawGoal: yaw };
       slots.push(s); fighterList.push(F.root);
       F.play('guard', { fade: 0, at: (x * 1.7 + z + 10) % 3 });
     }
   });
   wideCache = null;
   director = makeDirector({ camera, scene, slots, widePose, floor: FLOOR, label: showWord, banner: showBanner,
-    route: (a, b) => (Z ? zoneRoute(Z, a, b, crowd && crowd.keepOff) : null), onReact: (o) => { if (crowd) crowd.react(o); } });
+    route: (a, b) => (Z ? zoneRoute(Z, a, b, crowd && crowd.keepOff) : null), onReact: (o) => { if (crowd) crowd.react(o); },
+    // a free spot in a zone for a fighter who moves there: clear of the others, and a step away from the foe they go for
+    zoneCount: state.zones, zoneSpot: (k, who, foe) => zoneSpotFree(Z, k, slots.filter((o) => o !== who).map((o) => [o.home.x, o.home.z]), foe ? [foe.home.x, foe.home.z] : null) });
   director.cam.pos.copy(camera.position); director.cam.tgt.copy(controls.target);
   if (params.has('turn')) director.turn = Number(params.get('turn')) - 1;   // tests: start at this turn
   setPlay(state.play);

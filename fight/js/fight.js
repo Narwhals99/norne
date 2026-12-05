@@ -2,6 +2,9 @@
 // A turn: wide -> quick push in on whose turn it is -> they run at the camera while it whips round behind them ->
 // over the shoulder to the target -> side shot of the blow and the reaction -> back to wide as they run home.
 // Shots and archers: push in, whip behind, follow the arrow, settle on the target.
+// Zones follow Norne's rules. Every fighter stands in a zone. A close attack (Fighting) only reaches a foe in the same
+// zone. Reaching another zone takes a ranged attack. A close fighter with no foe in their zone spends the turn moving
+// into a foe's zone and stays there, and a fighter who was knocked down falls back to another zone on their turn.
 // Everything is driven by dt, so it can be stepped at a fixed rate for screenshots (window.__dt).
 import * as THREE from 'three';
 
@@ -18,7 +21,7 @@ const REACH = { sword: 1.3, shortsword: 1.15, battleaxe: 1.25, dagger: 0.95, gre
 const CONTACT = 0.72, LOOSE = 1.05;  // when a close blow lands / a shot is loosed (same beats as the maker moves)
 const WORDS = { hit: 'Hit!', block: 'Blocked', dodge: 'Dodged', down: 'Knocked down!' };
 
-export function makeDirector({ camera, scene, slots, widePose, floor, label, banner, route, onReact }) {
+export function makeDirector({ camera, scene, slots, widePose, floor, label, banner, route, onReact, zoneCount = 1, zoneSpot = null }) {
   const D = {
     slots, playing: true, slow: false, turn: -1, phase: 'start', pt: 0, A: null, T: null, cur: null,
     cam: { pos: camera.position.clone(), tgt: V(0, 1, 0) }, goal: { pos: V(), tgt: V() }, rate: 3,
@@ -80,8 +83,21 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
     for (let i = 0; i < Math.max(teams[0].length, teams[1].length); i++) for (const t of teams) if (t[i]) order.push(t[i]);
     const R = rng(9973 * (D.turn + 1));
     const A = order[D.turn % order.length], foes = slots.filter((s) => s.team !== A.team);
-    const T = foes[Math.floor(R() * foes.length)];
     const ranged = A.F.D.cat === 'shot' || A.F.D.cat === 'thrown' || A.F.D.cat === 'magic';
+    const here = foes.filter((s) => s.zone === A.zone), far = foes.filter((s) => s.zone !== A.zone);
+    const nearest = (list) => list.slice().sort((a, b) => a.home.distanceTo(A.home) - b.home.distanceTo(A.home))[0];
+    // what this turn is: fall back to another zone, move into a foe's zone, or attack
+    let T, go = null;
+    if (A.shaken && zoneCount > 1 && zoneSpot) {
+      A.shaken = false; T = nearest(foes);
+      const ks = []; for (let k = 0; k < zoneCount; k++) if (k !== A.zone) ks.push(k);
+      const count = (k) => foes.filter((s) => s.zone === k).length, least = Math.min(...ks.map(count)), pick = ks.filter((k) => count(k) === least);
+      go = { k: pick[Math.floor(R() * pick.length)], back: true };
+    } else if (ranged) T = far.length && (!here.length || R() < 0.75) ? far[Math.floor(R() * far.length)] : here[Math.floor(R() * here.length)];
+    else if (here.length) T = here[Math.floor(R() * here.length)];
+    else { T = nearest(foes); if (zoneSpot) go = { k: T.zone, back: false }; }
+    A.shaken = false;
+    if (go) { const p = zoneSpot(go.k, A, go.back ? null : T); go.dest = V(p[0], 0, p[1]); go.fwd = flat(go.dest.clone().sub(A.F.root.position)); }
     const moves = A.F.D.attacks;
     const move = moves[Math.floor(R() * moves.length)] || 'chop';
     const outcome = ['hit', 'block', 'hit', 'dodge', 'hit', 'down'][Math.floor(R() * 6)];
@@ -90,7 +106,7 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
     const intro = clearDir(A.F.root.position, fwd, [0.5, -0.5, 0.8, -0.8, 0.25, -0.25, 1.1, -1.1], 2.7, head(A), [A]);
     const sideA = V(fwd.z, 0, -fwd.x);
     const side = (sideA.dot(intro.d) >= 0 ? sideA : sideA.negate());   // the camera stays on this side of the line all turn
-    D.A = A; D.T = T; D.cur = { ranged, move, outcome, fwd, side, introDir: intro.d, reacted: false, shot: null, R };
+    D.A = A; D.T = T; D.cur = { ranged: ranged && !go, go, move, outcome, fwd, side, introDir: intro.d, reacted: false, shot: null, R };
     A.yawGoal = yawTo(A.F.root.position, T.F.root.position);
     D.phase = 'intro'; D.pt = 0;
     say(`${A.title}'s turn`);
@@ -107,10 +123,20 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
     for (let k = i; k < path.length - 1; k++) remain += Math.hypot(path[k + 1].x - path[k].x, path[k + 1].z - path[k].z);
     return { to, d, remain, next: V(path[i].x, 0, path[i].z) };
   }
+  // after a move everyone squares up again: to the nearest foe in their zone, or toward the other side when alone
+  function faceUp() {
+    for (const s of slots) {
+      const foes = slots.filter((o) => o.team !== s.team), here = foes.filter((o) => o.zone === s.zone).sort((a, b) => a.home.distanceTo(s.home) - b.home.distanceTo(s.home));
+      const cx = foes.reduce((n, o) => n + o.home.x, 0) / foes.length, cz = foes.reduce((n, o) => n + o.home.z, 0) / foes.length;
+      s.homeYaw = here.length ? yawTo(s.home, here[0].home) * 0.88 : Math.atan2(cx - s.home.x, cz - s.home.z) * 0.72;
+      if (s !== D.T) s.yawGoal = s.homeYaw;
+    }
+  }
   function reactNow() {
     const c = D.cur; if (c.reacted) return; c.reacted = true;
     const T = D.T, o = c.outcome;
     T.F.play(o === 'down' ? 'down' : o, { fade: 0.08 });
+    if (o === 'down') T.shaken = true;   // knocked down: falls back to another zone on their own turn
     D.words = { text: WORDS[o], t: 0, kind: o };
     label(D.words, T);
     if (onReact) onReact(o, T, D.A);
@@ -131,13 +157,20 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
         const pos = clampClose(A.F.root.position.clone().addScaledVector(dir, push).addScaledVector(UP, A.F.height * 0.9));
         setGoal(pos, head(A).addScaledVector(UP, -0.1), D.pt < 0.6 ? 4.2 : 6);
         T.yawGoal = yawTo(T.F.root.position, A.F.root.position);
-        if (D.pt > 0.55) say(`${A.title} ${c.ranged ? 'shoots at' : 'attacks'} ${T.title}`);
+        if (D.pt > 0.55) say(c.go ? `${A.title} ${c.go.back ? 'falls back to' : 'moves into'} zone ${c.go.k + 1}`
+          : `${A.title} ${c.ranged ? 'shoots at' : 'attacks'} ${T.title}${c.ranged && T.zone !== A.zone ? ` in zone ${T.zone + 1}` : ''}`);
         if (D.pt >= 1.5) {
           D.phase = c.ranged ? 'aim' : 'charge'; D.pt = 0;
           c.whip0 = Math.atan2(camera.position.x - A.F.root.position.x, camera.position.z - A.F.root.position.z);
           c.whipR = Math.hypot(camera.position.x - A.F.root.position.x, camera.position.z - A.F.root.position.z);
           c.whipY = camera.position.y - A.F.root.position.y;
-          if (!c.ranged) {
+          if (c.go) {   // a move: run to the new spot and stay there
+            c.stop = c.go.dest.clone(); c.v = 0;
+            const full = route ? route(A.F.root.position, c.stop) : null;
+            if (full && full.length > 1) { c.path = [...full.slice(0, -1), { x: c.stop.x, z: c.stop.z }]; c.pathi = 0; }
+            A.home = c.stop.clone(); A.zone = c.go.k;
+            A.F.play('run', { fade: 0.12 });
+          } else if (!c.ranged) {
             const reach = REACH[A.F.D.weapon] || 1.25;
             c.stop = T.F.root.position.clone().addScaledVector(fwd, -reach); c.v = 0;
             // round tables and people: follow the route to the target and stop a weapon's reach short along it
@@ -160,20 +193,24 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
         const step = Math.min(W.d, c.v * dt); if (W.d > 1e-4) P.addScaledVector(to.normalize(), step);
         A.F.speed = Math.max(0.65, c.v / RUN_SPEED);
         A.yawGoal = dist > 0.05 ? yawTo(P, W.next) : yawTo(P, T.F.root.position);
-        const fwd = flat(T.F.root.position.clone().sub(P));
+        const fwd = c.go ? c.go.fwd : flat(T.F.root.position.clone().sub(P));
+        const aim = c.go ? c.go.dest.clone().addScaledVector(UP, 1.1) : chest(T);
         // whip: orbit from the front to behind the runner's shoulder
         const u = eIO(Math.min(1, D.pt / 0.85));
         if (c.backOff == null) {   // behind the shoulder on the camera's side of the line if that is clear, else the other
           const sg = Math.sign(V(-fwd.x, 0, -fwd.z).applyAxisAngle(UP, 0.3).dot(c.side)) || 1;
-          const bk = clearDir(P, fwd.clone().negate(), [0.22 * sg, 0.4 * sg, 0.1 * sg, 0.6 * sg, -0.22 * sg, -0.4 * sg], 3.1, chest(T), [A, T], 0); c.backOff = bk.a; }
+          const bk = clearDir(P, fwd.clone().negate(), [0.22 * sg, 0.4 * sg, 0.1 * sg, 0.6 * sg, -0.22 * sg, -0.4 * sg], 3.1, aim, [A, T], 0); c.backOff = bk.a; }
         const bd = fwd.clone().negate().applyAxisAngle(UP, c.backOff);
         const back = Math.atan2(bd.x, bd.z);
         const d = angDiff(c.whip0, back);   // the short way round
         const ang = c.whip0 + d * u, r = c.whipR + (3.1 * pk() - c.whipR) * u, y = c.whipY + (A.F.height * 1.08 - c.whipY) * u;
         const pos = clampClose(P.clone().add(V(Math.sin(ang) * r, y, Math.cos(ang) * r)));
-        const tgt = head(A).addScaledVector(UP, -0.25).lerp(chest(T), 0.8 * u * u * u);   // keep the runner in the picture until the camera is behind
+        const tgt = head(A).addScaledVector(UP, -0.25).lerp(aim, (c.go ? 0.45 : 0.8) * u * u * u);   // keep the runner in the picture until the camera is behind
         setGoal(pos, tgt, D.pt < 0.85 ? 40 : 10);
-        if (dist < 0.03) {
+        if (dist < 0.03 && c.go) {   // arrived in the new zone: square up to the nearest foe and the turn is over
+          A.F.speed = 1; faceUp();
+          A.F.play('guard', { fade: 0.25 }); D.phase = 'wide'; D.pt = 0;
+        } else if (dist < 0.03) {
           A.F.speed = 1; A.yawGoal = yawTo(P, T.F.root.position);
           A.F.play(c.move, { fade: 0.12, then: 'guard' });
           D.phase = 'strike'; D.pt = 0; c.camFrom = { pos: camera.position.clone() };
@@ -249,7 +286,8 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
     if (D.words) D.words.t += dt;
   }
   D.update = update;
-  D.reset = () => { D.turn = D.turn0 == null ? -1 : D.turn0; D.phase = 'start'; D.pt = 0; arrow.visible = false; for (const s of slots) { s.F.root.position.copy(s.home); s.yaw = s.yawGoal = s.homeYaw; s.F.play('guard', { fade: 0 }); } };
+  for (const s of slots) s.start = { home: s.home.clone(), zone: s.zone, yaw: s.homeYaw };
+  D.reset = () => { D.turn = D.turn0 == null ? -1 : D.turn0; D.phase = 'start'; D.pt = 0; arrow.visible = false; for (const s of slots) { s.home = s.start.home.clone(); s.zone = s.start.zone; s.homeYaw = s.start.yaw; s.shaken = false; s.F.root.position.copy(s.home); s.yaw = s.yawGoal = s.homeYaw; s.F.play('guard', { fade: 0 }); } };
   D.snapCam = () => { D.cam.pos.copy(camera.position); };
   return D;
 }
