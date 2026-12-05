@@ -140,7 +140,13 @@ const params = new URLSearchParams(location.search);
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 || params.has('phone');
 const THEMES = [['forest', 'Wilderness'], ['tavern', 'Tavern or inn'], ['street', 'Streets'], ['cave', 'Cave'], ['road', 'Road']];
 const READY = { forest: true, tavern: true, street: true };
-const TIMES = [['seed', 'From seed'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']];
+// The scene's time of day, handed over by the app when it opens this page (?tod=evening). Norne has ten times of day and
+// the fight areas three lights, so each time picks the nearest light. "From scene" is then the starting choice, and the
+// other buttons still let the GM pick a light himself.
+const SCENE_TODS = { dawn: ['Dawn', 'dusk'], morning: ['Morning', 'day'], latemorning: ['Late morning', 'day'], midday: ['Midday', 'day'], afternoon: ['Afternoon', 'day'],
+  lateafternoon: ['Late afternoon', 'day'], earlyevening: ['Early evening', 'dusk'], evening: ['Evening', 'dusk'], night: ['Night', 'night'], latenight: ['Late night', 'night'] };
+const sceneTod = SCENE_TODS[params.get('tod')] || null;
+const TIMES = [...(sceneTod ? [['scene', 'From scene']] : []), ['seed', 'From seed'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']];
 const CAMS = [['wide', 'Neutral'], ['left', 'Left side'], ['right', 'Right side'], ['top', 'Overhead']];
 const ZONES = { 1: [[0, 0, 1, 1]], 2: [[0, 0, 0.5, 1], [0.5, 0, 1, 1]], 3: [[0, 0, 1 / 3, 1], [1 / 3, 0, 2 / 3, 1], [2 / 3, 0, 1, 1]] };
 const STYLE_NAMES = { default: 'Default' };
@@ -148,7 +154,7 @@ const STYLE_NAMES = { default: 'Default' };
 const state = {
   theme: 'forest', stylePick: params.get('style') || 'auto', loc: params.get('loc') || '',
   seed: params.has('seed') ? Number(params.get('seed')) >>> 0 : (Date.now() % 100000),
-  time: params.get('time') || 'seed', cam: params.get('cam') || 'wide', zones: Number(params.get('zones') || 2), fighters: Number(params.get('fighters') || 2),
+  time: params.get('time') || (sceneTod ? 'scene' : 'seed'), cam: params.get('cam') || 'wide', zones: Number(params.get('zones') || 2), fighters: Number(params.get('fighters') || 2),
   floor: params.get('floor') !== '0', crowd: params.get('crowd') !== '0', wind: true, play: params.get('play') !== '0', slow: params.has('slow'), tab: params.get('tab') || 'scene', kept: null,
 };
 
@@ -200,7 +206,7 @@ function rebuild(fromKept) {
   if (fromKept) {
     plan = Object.assign({}, fromKept); Object.assign(plan, sceneHooks(plan, K)); plan.ms = 0;
   } else {
-    plan = generate(KITS[state.theme], STYLES[sid] || null, state.seed, { time: state.time === 'seed' ? undefined : state.time });
+    plan = generate(KITS[state.theme], STYLES[sid] || null, state.seed, { time: state.time === 'seed' ? undefined : state.time === 'scene' ? (sceneTod ? sceneTod[1] : undefined) : state.time });
   }
   if (built) { scene.remove(built.root); built.dispose(); }
   if (marks) { scene.remove(marks); marks = null; }
@@ -451,7 +457,7 @@ function btn(row, label, pressed, on, disabled) {
 function clearRow(id) { const r = document.getElementById(id); [...r.querySelectorAll('button')].forEach((b) => b.remove()); }
 function syncUI() {
   clearRow('theme-row'); for (const [id, n] of THEMES) btn('theme-row', READY[id] ? n : n + '<small>soon</small>', state.theme === id, () => { if (state.theme === id) return; state.theme = id; state.stylePick = 'auto'; rebuild(); goCam(state.cam, true); }, !READY[id]);
-  clearRow('time-row'); for (const [id, n] of TIMES) btn('time-row', n + (id === 'seed' && plan ? '<small>' + plan.time + '</small>' : ''), state.time === id, () => { state.time = id; rebuild(); });
+  clearRow('time-row'); for (const [id, n] of TIMES) btn('time-row', n + (id === 'scene' ? '<small>' + sceneTod[0].toLowerCase() + '</small>' : id === 'seed' && plan && state.time === 'seed' ? '<small>' + plan.time + '</small>' : ''), state.time === id, () => { state.time = id; rebuild(); });
   clearRow('style-row');
   const autoName = STYLE_NAMES[styleId()] || styleId();
   btn('style-row', 'Auto<small>' + (state.stylePick === 'auto' ? autoName : 'from map spot') + '</small>', state.stylePick === 'auto', () => { state.stylePick = 'auto'; rebuild(); });
