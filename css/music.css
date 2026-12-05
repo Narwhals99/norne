@@ -183,3 +183,17 @@
 .app .mu-dh{flex-wrap:wrap}
 .app .mu-dt{flex:1 1 190px}
 .app .mu-dplay{margin-left:auto}
+
+/* Jake 2026-12-04: a folder's name keeps its room; the players who may play it sit on a line of their own below.
+   The folder list and a folder's songs are wrapped (mu-dirs, mu-sl) for drag and drop, without changing the layout */
+.app .mu-dirs,.app .mu-sl{display:contents}
+.app .mu-dn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.app .mu-dn1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.app .mu-dt .mu-dn1 b{white-space:normal;overflow-wrap:anywhere;overflow:visible}
+.app .mu-dt .mu-dn1 small{white-space:nowrap}
+.app .mu-dt .mu-seen{display:flex;align-items:flex-start;gap:4px;white-space:normal;line-height:1.3}
+.app .mu-dt .mu-seen svg{margin-top:1px!important}
+.app .mu-dt .mu-seen span{min-width:0;overflow-wrap:anywhere}
+.app .mu-song.ordg{flex-wrap:nowrap}
+.app .mu-song.dnd-on{background:var(--raise)}
+.app .mu-dir.dnd-on{background:var(--raise)}

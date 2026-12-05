@@ -4038,4 +4038,15 @@
 .app .sddraft .sddel svg,.app .sddraft-on .sddel svg{width:15px;height:15px}
 .app .sddraft-on .sddraft-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
 @media (hover:hover){.app .sddel:hover{color:var(--c-bad,#c0503a)}}
-.app .ccard.ord:not(.ndir){grid-template-columns:auto auto 1fr auto}
+.app .ccard.ord:not(.ndir){grid-template-columns:auto auto auto 1fr auto}
+.app .ccard.ndir.ord{grid-template-columns:auto auto 1fr auto}
+
+/* Jake 2026-12-04: drag and drop to put things in order (js/dnd.js): the grip, and the item being dragged */
+.app .dnd-h{display:grid;place-items:center;flex:none;width:28px;height:40px;margin:-4px -2px;border-radius:9px;color:var(--ink-3);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.app .dnd-h svg{width:20px;height:20px}
+@media (hover:hover){.app .dnd-h:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}}
+.app .dnd-on{position:relative;z-index:60;cursor:grabbing;transition:none!important;opacity:.96;box-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 0 0 2px var(--accent)!important}
+.app .dnd-on .dnd-h{color:var(--accent);cursor:grabbing}
+html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+.app .emo-list.ord{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.app .emo-list.ord .emo-it{padding-left:4px}

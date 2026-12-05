@@ -295,7 +295,7 @@ function carSync(s){
 function render(v){
   const root = v.root;
   if (!root.isConnected) return;
-  if (swBusy(v)) { v._later = true; return; }
+  if (swBusy(v) || N.dragging) { v._later = true; return; }
   if (v._sw) return;
   /* left the sheet with GM notes still pressed: the chat that was active comes back */
   if (v.ui.gnIn && !N.gnOn(v)) N.gnSwap(v);
@@ -412,6 +412,16 @@ function nextDayRefresh(d, ch){
 function conSettle(o, h, oc){ N.healDo(o, h, oc); N.autoAspTidy(o); if (h.gn) { const m = sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
 function conUnsettle(o, h){ if (h.gnId && N.delMsg) N.delMsg(h.gnId); delete h.gnId; N.healUndo(o, h); }
 const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } try { askCheck(); views.forEach(askPop); } catch(e) { console.warn(e); } views.forEach(render); };
+/* Jake 2026-12-04: a drag and drop (js/dnd.js) puts these in the new order: NPC folders (d.o), NPCs in one folder (n.ord),
+   custom emoji (their place in g.emoji). Music folders and songs go to js/music.js. GM only, like the up/down buttons */
+N.dndDrop = (v, kind, keys) => {
+  const g = G(); if (!isGM(v)) return;
+  if (kind === 'nd') keys.forEach((k, i) => { const d = N.nd.byId(k); if (d) d.o = i; });
+  else if (kind === 'npc') keys.forEach((k, i) => { const n = g.npcs.find(x => x.id === k); if (n) n.ord = i; });
+  else if (kind === 'emo') { const at = k => { const i = keys.indexOf(k); return i < 0 ? 1e9 : i; }; const l = g.emoji.map((x, i) => [x, i]).sort((a, b) => at(a[0].n) - at(b[0].n) || a[1] - b[1]).map(a => a[0]); g.emoji.splice(0, l.length, ...l); }
+  else if (kind.startsWith('mu') && N.mu?.drop) { N.mu.drop(v, kind, keys); return; }
+  renderAll();
+};
 /* ---------------- typing dots (Jack, 2026-11-15) ----------------
    Typing marks this seat in the open chat; a backspace or delete takes the mark off at once, and typing again puts it back.
    The dots in each chat are painted in place (no full redraw), and the chats on screen are the only ones listened to. */
