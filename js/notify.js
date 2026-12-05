@@ -139,6 +139,7 @@ function line(m){
   if (m.kind === 'scene') return m.scene?.title ? `New scene: ${m.scene.title}` : '';
   if (m.kind === 'sys') return m.text || '';
   if (m.kind === 'gif') return `${who} sent a GIF`;
+  if (m.kind === 'dram') return `${N.gmName()} sent a dramatic narration. Press play to hear it.`;
   if (m.kind === 'pic') return `${who} sent a picture${m.text ? ': ' + N.plainText(m.text) : ''}`;
   return m.text ? `${who}: ${N.plainText(m.text)}` : '';
 }

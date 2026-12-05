@@ -43,6 +43,7 @@ N.msgSnip = m => {
   if (m.kind === 'sys' && m.res) return m.res.title || 'Turn order';
   if (m.kind === 'news') return 'News: ' + m.text;
   if (m.kind === 'gif') return 'GIF';
+  if (m.kind === 'dram') return 'Dramatic narration';
   if (m.kind === 'pic') return m.text ? 'Picture: ' + m.text : 'Picture';
   const x = N.plainText(m.text || '').replace(/\s+/g, ' ').trim();
   return x.length > 90 ? x.slice(0, 90) + '…' : x;
@@ -1154,6 +1155,7 @@ function input(v, el, ev){
     case 'sa': N.sa.input(v, el); return;
     case 'pnQ': case 'pnDirName': case 'pnRenName': case 'pnTitle': case 'pnText': N.pn.input(v, el, i); return;
     case 'muDir': case 'muRen': case 'muVol': case 'muMyVol': case 'muSeek': N.mu.input(v, el, i); return;
+    case 'dnX': case 'dnT': case 'dnSeek': N.dn.input(v, el, i); return;
     case 'ndLead': if (v.ui.nd) v.ui.nd.lead = val; return;
     case 'cr': if (v.ui.crowd) { const c = v.ui.crowd; if (k === 'name') { c.name = val; const b = v.root.querySelector('[data-a="crowdAdd"]'); if (b) { b.disabled = !val.trim(); } } else c[k] = +val || 0; } return;
     case 'lv': if (v.ui.lv) v.ui.lv[k] = val; return;
@@ -1288,6 +1290,7 @@ function change(v, el){
     if (val === '+') { v.ui.plNew = true; v.ui.plFile = true; render(v); setTimeout(() => v.root.querySelector(`#pldn-${v.id}`)?.focus(), 30); return; }
     if (val) p.dir = val; else delete p.dir; toast(v, `Moved to ${val ? (N.plDir(val) || {}).name : 'Unsorted'}.`); renderAll(); return; }
   if (i === 'muVol' || i === 'muMyVol' || i === 'muMove' || i === 'muSeek') { N.mu.change(v, el, i); return; }
+  if (i === 'dnSong' || i === 'dnT') { N.dn.change(v, el, i); return; }
   if (i === 'pdSkill' && val) { v.ui.pd.skills[val] = +el.dataset.x; render(v); }
   if (i === 'ndSkill' && val) { v.ui.nd.skills[val] = +el.dataset.x; render(v); }
   if (i === 'crSkill' && val && v.ui.crowd) { v.ui.crowd.skills[val] = +el.dataset.x; render(v); }
@@ -1600,7 +1603,7 @@ function openRoll(v, o={}){
   }
   const r = N.rollerOf(v, who);
   const best = r ? Object.entries(r.skills).sort((a,b)=>b[1]-a[1])[0]?.[0] : 'Notice';
-  v.ui.roll = {who:r ? r.key : who, skill:o.skill || best || 'Notice', action:o.action || 'overcome', opp:o.opp ?? null, target:o.target || null, secret:!!o.secret || v.ui.ch === 'gm', all:false, ctx:o.ctx || null, aspect:'', otherName:'', otherBonus:2, vsNpc:null, vsSkill:null, passive:true, event:!!o.event, evText:'', dist:g.combat.distLast ?? 0, mod:0, contest:!!o.contest, chal:o.chal || null, why:o.why || '', heal:o.heal || null, con:!!o.con};
+  v.ui.roll = {who:r ? r.key : who, skill:o.skill || best || 'Notice', action:o.action || 'overcome', opp:o.opp ?? null, target:o.target || null, secret:!!o.secret || v.ui.ch === 'gm', all:false, ctx:o.ctx || null, aspect:'', otherName:'', otherBonus:2, vsNpc:null, vsSkill:null, passive:true, event:!!o.event, evText:'', dist:g.combat.distLast ?? 0, mod:0, buf:0, deb:0, contest:!!o.contest, chal:o.chal || null, why:o.why || '', heal:o.heal || null, con:!!o.con};
   { const r = v.ui.roll; if (r.skill in vsSkillMem) r.vsSkill = vsSkillMem[r.skill]; }
   v.ui.sheet = 'roll'; v.ui.pop = null;
 }
@@ -1632,7 +1635,9 @@ function doRoll(v){
   const far = N.farOf(v, r);
   if (fight && far) { g.combat.distLast = +r.dist || 0; if (r.dist > 0) { roll.bonus -= r.dist; roll.dist = +r.dist; roll.distZ = N.zoneOf(far)?.name || ''; } }
   /* Jake's buff or debuff: the GM's own +1..+6 or −1..−6 on the roll, shown as its own part of the total. Not remembered */
-  const mod = isGM(v) ? clamp(+r.mod || 0, -6, 6) : 0;
+  /* Jake 2026-12-05: a buff and a debuff are picked apart (one thing helps, another hinders); the roll adds both */
+  const buf = isGM(v) ? clamp(+r.buf || 0, 0, 6) : 0, deb = isGM(v) ? clamp(+r.deb || 0, 0, 6) : 0, mod = buf - deb;
+  if (buf) roll.buf = buf; if (deb) roll.deb = deb;
   if (mod) { roll.bonus += mod; roll.mod = mod; }
   /* a custom event (mind magic, a spell, anything the four actions don't cover) is a fight roll built like a roleplay roll:
      a skill against a skill and/or someone, a difficulty, passive or not, and it can be secret */
@@ -2429,6 +2434,7 @@ function act(v, a, el, e){
   case 'pn': N.pn.act(v, el); return;
   case 'sa': N.sa.act(v, el); return;
   case 'mu': N.mu.act(v, el); return;
+  case 'dn': N.dn.act(v, el); return;
   case 'closeSheet': if (ui.sheet === 'scenePics') { ui.sheet = 'scene'; break; } if (!askTell(v)) { ui.sheet = null; ui.tellAsk = null; } break;
   /* the GM's answer to "Send notifications?" after revealing something */
   case 'tellTog': { const it = ui.tellAsk?.items[+val]; if (it) it.on = !it.on; break; }
@@ -2519,7 +2525,7 @@ function act(v, a, el, e){
   case 'newVoice': ui.pop = null; openSheet(v, 'npcNew', {from:'voice'}); break;
   case 'invoke': ui.sheet = 'invoke'; ui.sheetArg = d.id; ui.invBy = null; ui.invName = ''; ui.invFree = false; break;
   case 'invFree': if (gm) ui.invFree = d.v === '1'; break;
-  case 'invMod': invMod(v, +d.d); return;
+  case 'invMod': invMod(v, +d.d, d.k); return;
   case 'shifts': ui.pop = null; ui.sheet = 'shifts'; ui.sheetArg = d.id; ui.shDraft = null; break;
   case 'shAdj': { const was = shiftOf(v); ui.shDraft = clamp((ui.shDraft ?? was) + (+d.d), -6, 6); break; }
   case 'shApply': shApply(v); return;
@@ -3465,7 +3471,8 @@ function act(v, a, el, e){
   case 'rollAct': ui.roll.action = val; if (val === 'defend') { ui.roll.skill = 'Athletics'; } if (val === 'attack') { const r = N.rollerOf(v, ui.roll.who); ui.roll.skill = (r.skills.Shooting||0) > (r.skills.Fighting||0) ? 'Shooting' : 'Fighting'; } break;
   case 'rollTgt': ui.roll.target = val; ui.roll.ctx = 'cb'; break;
   case 'rollDist': ui.roll.dist = +val || 0; break;
-  case 'rollMod': ui.roll.mod = clamp(+val || 0, -6, 6); break;
+  case 'rollBuf': ui.roll.buf = clamp(+val || 0, 0, 6); break;
+  case 'rollDeb': ui.roll.deb = clamp(+val || 0, 0, 6); break;
   case 'rollSkill': { const r = ui.roll; r.skill = val; if (val in vsSkillMem) { r.vsSkill = vsSkillMem[val]; const n = N.vsFind(v, r, r.vsNpc); if (n && r.vsSkill) r.opp = (n.skills || {})[r.vsSkill] || 0; } break; }
   case 'rollAll': ui.roll.all = true; break;
   case 'rollOpp': ui.roll.opp = val === 'null' ? null : +val; break;
@@ -3887,7 +3894,9 @@ function act(v, a, el, e){
   case 'craftKind': ui.craftK = val || ''; break;
   case 'craftQ': { const cr = gm && N.craftOf(d.c); if (!cr) break; cr.q = clamp((+cr.q || 1) + (+d.d || 0), 1, 999); renderAll(); return; }
   case 'craftDiff': { const cr = gm && N.craftOf(d.c); if (!cr) break; cr.diff = val === 'none' ? null : clamp(+val || 0, -1, 12); renderAll(); return; }
-  case 'craftMod': { const cr = gm && N.craftOf(d.c); if (!cr) break; cr.mod = clamp(+val || 0, -6, 6); renderAll(); return; }
+  case 'craftMod': case 'craftBuf': case 'craftDeb': { const cr = gm && N.craftOf(d.c); if (!cr) break;
+    let [b, e] = N.bufDeb(cr); if (a === 'craftDeb') e = clamp(+val || 0, 0, 6); else b = clamp(+val || 0, 0, 6);
+    cr.buf = b; cr.deb = e; cr.mod = b - e; renderAll(); return; }
   case 'craftEnd': { const ch = d.c, cr = gm && N.craftOf(ch); if (!cr) break; delete g.crafts[ch]; ui.sheet = null;
     toast(v, 'Crafting setup deleted.', () => { g.crafts[ch] = cr; renderAll(); }); renderAll(); return; }
   /* Roll Crafting: the roll goes in the chat, the ingredients are used up whatever it shows, and a success puts the product
@@ -3898,7 +3907,7 @@ function act(v, a, el, e){
     if (!it) { toast(v, 'Pick what they are making from the item catalog first.'); break; }
     const sk = +(who.o.skills || {}).Crafting || 0, mod = clamp(+cr.mod || 0, -6, 6), q = clamp(+cr.q || 1, 1, 999);
     const roll = {who:who.name, whoKey:who.roller, skill:'Crafting', bonus:sk + mod, action:'Overcome', target:null, opp:cr.diff == null ? null : clamp(+cr.diff || 0, -1, 12), dice:N.rollDice(), invokes:[], craft:cr.id};
-    if (mod) roll.mod = mod;
+    if (mod) roll.mod = mod; { const [b, e] = N.bufDeb(cr); if (b) roll.buf = b; if (e) roll.deb = e; }
     const ch = cr.ch === 'gm' ? 'gm' : cr.ch, rm = push({ch, kind:'roll', by:v.role, roll});
     if (who.o.portrait) rm.pt = who.o.portrait;
     /* the ingredients go whatever the roll shows */
@@ -4328,10 +4337,14 @@ function npcRenamed(a, b){
 }
 /* the GM's buff or debuff on a roll that's already made (a defense, a Notice roll, or one rolled without it): −6..+6,
    the total and any fight result follow it */
-function invMod(v, d){
+function invMod(v, d, k){
   const g = G(), m = g.msgs.find(x => x.id === v.ui.sheetArg); if (!isGM(v) || !m || m.kind !== 'roll') return;
-  const r = m.roll, was = r.mod || 0, now = clamp(was + d, -6, 6); if (now === was) return;
+  /* k 'buf' or 'deb': each goes 0..6 on its own (Jake 2026-12-05); the total takes the sum */
+  const r = m.roll, was = r.mod || 0; let [b, e] = N.bufDeb(r);
+  if (k === 'deb') e = clamp(e + d, 0, 6); else b = clamp(b + d, 0, 6);
+  const now = b - e; if (b === (r.buf || Math.max(0, was)) && e === (r.deb || Math.max(0, -was)) && (r.buf || r.deb || !was)) return;
   r.bonus += now - was; if (now) r.mod = now; else delete r.mod;
+  if (b) r.buf = b; else delete r.buf; if (e) r.deb = e; else delete r.deb;
   const p = g.combat.pending; if (p && p.msgId === m.id) p.total = N.rollTotal(r);
   N.cbReresolve(m);
   renderAll();
