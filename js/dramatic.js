@@ -59,18 +59,42 @@ async function play(id, d, v){
 function tick(){
   if (!P || P.st !== 'play') return;
   const n = shownAt(P.d, A.currentTime * 1000);
-  if (n !== P.shown) { P.shown = n; redraw(P.id); }
+  if (n !== P.shown) { const grew = n > P.shown; P.shown = n; redraw(P.id, grew); }
   else bar(P.id);
 }
 A.addEventListener('ended', () => { if (P) { P.shown = linesOf(P.d).length; stop(true); } });
 /* put away (another app, locked phone): it stops, like the music */
 document.addEventListener('visibilitychange', () => { if (document.hidden && P) stop(false); });
 
-/* redraw only the narration's own card(s), so the chat around it stays still */
-function redraw(id){
+/* redraw only the narration's own card(s), so the chat around it stays still.
+   Jack 2026-12-05 (iPhone): the chat jumped each time a line unveiled and he had to scroll back down to read it. Each line's
+   words stand much taller than its bars, so the card grew past the bottom of the screen, and swapping the whole card could
+   move the list. Now the card is changed in place, the list's scroll is held exactly where it was across the swap, and then, if the card is on screen, the list glides
+   just far enough that the line that came in can be read (never so far that its first words go off the top). */
+const scroller = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+  const o = getComputedStyle(p).overflowY; if (/(auto|scroll)/.test(o) && p.scrollHeight > p.clientHeight) return p; } return null; };
+function follow(card, sc){
+  const ln = [...card.querySelectorAll('.dn-ln.shown')].pop(); if (!ln) return;
+  const b = sc.getBoundingClientRect(), c = card.getBoundingClientRect();
+  if (c.bottom < b.top || c.top > b.bottom) return;   /* the reader is elsewhere in the chat: leave them there */
+  /* the composer or a tab bar can sit over the list's bottom edge */
+  const pad = 20, r = ln.getBoundingClientRect(), d = Math.min(r.bottom - (b.bottom - pad), r.top - (b.top + pad));
+  if (d <= 1) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { sc.scrollBy({top:d, behavior:calm ? 'auto' : 'smooth'}); } catch(e) { sc.scrollTop += d; }
+}
+function redraw(id, grew){
   document.querySelectorAll(`[data-dn="${CSS.escape(id)}"]`).forEach(el => {
     const d = id === 'pv' ? pvDram() : (G().msgs.find(m => m.id === id) || {}).dram; if (!d) return;
-    const t = document.createElement('div'); t.innerHTML = cardHtml(id, d, el.dataset.gm === '1'); el.replaceWith(t.firstElementChild);
+    const sc = scroller(el), top = sc ? sc.scrollTop : 0;
+    const t = document.createElement('div'); t.innerHTML = cardHtml(id, d, el.dataset.gm === '1');
+    /* the card is changed in place, not swapped for a new one: on iPhone a finger scrolling the chat over the card would lose
+       its grip (and the scroll stop dead) if the element under it left the page */
+    let nu = t.firstElementChild;
+    if (N.morphEl) N.morphEl(el, nu), nu = el; else el.replaceWith(nu);
+    if (!sc) return;
+    if (Math.abs(sc.scrollTop - top) > 0.5) sc.scrollTop = top;
+    if (grew) follow(nu, sc);
   });
 }
 function bar(id){

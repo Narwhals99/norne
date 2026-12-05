@@ -257,7 +257,7 @@ function morphHtml(v, html){
   if (!root.querySelector(':scope > .shell')) { root.textContent = ''; root.appendChild(tpl.content); return; }
   morphKids(root, tpl.content);
 }
-N.morphHtml = morphHtml;
+N.morphHtml = morphHtml; N.morphEl = morphEl;
 
 const HS = '.hscroll,.who-row,.fight-order,.chips,.ladder-chips,.party-row,.thumbs';
 /* desktop: a sideways row that doesn't fit (the character chips) gets ‹ › arrows at its ends, shown only while there is more that way */
@@ -4478,17 +4478,27 @@ N.kbInit = function(){
     tw = {h0:cur, h1:h, u0:tuck, u1:kb ? 1 : 0, t0:performance.now(), dur:clamp(Math.abs(h - cur) * .85, 100, kb ? 260 : 240)};
     tuckBars(); tw.raf = requestAnimationFrame(step);
   };
+  /* Jack 2026-12-05 (iPhone): after the keyboard went away the app sometimes stayed squeezed into the top half until it was
+     closed. iPhones can leave visualViewport (and in the home-screen app even innerHeight) measured at the keyboard-up size,
+     or skip the resize event. With no typing box focused there is no keyboard, so a short reading is not trusted: the app
+     takes the full height (in the home-screen app, the tallest seen at this width, since there is no Safari bar to leave room
+     for), and it checks again a few times while the keyboard slides away and whenever the app comes back to the screen. */
+  const APP = APPLE && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
   const apply = () => { raf = 0;
     if (window.innerWidth !== wide) base = 0;
-    const h = Math.round(vv.height);
+    let h = Math.round(vv.height);
     if (vv.offsetTop || window.scrollY) window.scrollTo(0, 0);
     base = Math.max(base, window.innerHeight);
-    const kb = base - h > 120 && KB_FIELD(document.activeElement);
+    const typing = KB_FIELD(document.activeElement);
+    if (!typing) h = Math.max(h, Math.round(APP ? base : window.innerHeight));
+    const kb = base - h > 120 && typing;
     if (h === (tw ? tw.h1 : cur) && kb === kbOn) return;
     glide(h, kb);
   };
   const sched = () => { if (!raf) raf = requestAnimationFrame(apply); };
   vv.addEventListener('resize', sched); vv.addEventListener('scroll', sched);
+  window.addEventListener('resize', sched); window.addEventListener('pageshow', sched); window.addEventListener('focus', sched);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { sched(); setTimeout(sched, 400); } });
   window.addEventListener('orientationchange', () => { base = 0; setTimeout(() => { base = window.innerHeight; sched(); }, 300); });
   apply();
   /* iPhone: lift a box out of sight while it takes focus, so Safari doesn't scroll the page up to it; it is back before the next paint */
@@ -4507,11 +4517,13 @@ N.kbInit = function(){
   });
   document.addEventListener('focusin', e => { if (isDraft(e.target)) { park(true); sched(); setTimeout(sched, 300); } else sched(); });
   document.addEventListener('focusout', e => {
-    if (isDraft(e.target)) park(false); setTimeout(sched, 50);
+    if (isDraft(e.target)) park(false);
+    /* the keyboard takes about a third of a second to slide away; look again while it does and once it is gone */
+    [50, 350, 700, 1200].forEach(ms => setTimeout(sched, ms));
     /* iPhone home-screen app: the first keyboard can leave the screen measured short after it closes (a dark band at the bottom);
        hiding and showing the app in one go makes Safari measure it again */
     if (APPLE && navigator.standalone) setTimeout(() => {
-      if (KB_FIELD(document.activeElement) || vv.height >= base - 4) return;
+      if (KB_FIELD(document.activeElement) || Math.min(vv.height, window.innerHeight) >= base - 4) return;
       dev.style.display = 'none'; void dev.offsetHeight; dev.style.display = ''; sched();
     }, 450);
   });
