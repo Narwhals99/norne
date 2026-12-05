@@ -20,15 +20,17 @@
 .app .dn-lines{display:grid;gap:14px;margin-top:14px;padding-left:14px;border-left:2px solid color-mix(in srgb,var(--gold) 55%,transparent)}
 .app .dn-ln.shown p{margin:0;overflow-wrap:anywhere;font:400 17.5px/1.55 var(--f-display);color:var(--ink)}
 .app .dn-ln.shown p+p{margin-top:8px}
-.app .dnm.live .dn-ln.shown:last-child{animation:dnin 1.4s ease-out both}
-@keyframes dnin{from{opacity:0;filter:blur(6px);transform:translateY(4px)}to{opacity:1;filter:none;transform:none}}
+/* the line being written: each word inks in (gold, soft) and settles to the text colour; unwritten words hold their place unseen */
+.app .dn-ln.writing .w{opacity:0;color:var(--gold-tx);filter:blur(3px);transition:opacity .5s ease-out,filter .5s ease-out,color 1.6s ease-out .3s}
+.app .dn-ln.writing .w.on{opacity:1;color:inherit;filter:none}
 /* a veiled line: soft bars about as long as the words; tapping does nothing */
 .app .dn-ln.veil{display:grid;gap:9px;padding:5px 0;pointer-events:none;user-select:none}
 .app .dn-ln.veil i{display:block;height:12px;border-radius:6px;
   background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 16%,transparent),color-mix(in srgb,var(--ink) 9%,transparent),color-mix(in srgb,var(--ink) 16%,transparent));
   background-size:200% 100%;animation:dnshim 3.2s linear infinite}
 @keyframes dnshim{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.app .dn-ln.veil i,.app .dnm.live .dn-play.on,.app .dnm.live .dn-ln.shown:last-child{animation:none}}
+@media (prefers-reduced-motion:reduce){.app .dn-ln.veil i,.app .dnm.live .dn-play.on{animation:none}
+  .app .dn-ln.writing .w{filter:none;transition:opacity .2s}}
 
 /* the GM's tool */
 .app .dn-sheet .dn-sec{display:grid;gap:10px;margin-bottom:18px}

@@ -29,14 +29,16 @@ const markDone = id => { if (id === 'pv') return; DONE.add(id); ls.set('norne-dr
 /* ---------- the player: one narration at a time ---------- */
 const A = new Audio(); A.preload = 'auto';
 /* P: the narration playing {id, d (the dram), shown: lines unveiled, st: 'load'|'play'} */
-let P = null, TICK = null;
+let P = null, TICK = null, RAF = 0;
 const linesOf = d => (d.lines || []).slice().sort((a, b) => a.t - b.t);
 const shownAt = (d, ms) => linesOf(d).filter(l => l.t <= ms).length;
 function stop(done){
-  const was = P; P = null; clearInterval(TICK); TICK = null;
+  const was = P; P = null; clearInterval(TICK); TICK = null; cancelAnimationFrame(RAF); RAF = 0;
   try { A.pause(); } catch(e) {}
+  /* marked heard before the music's redraw of the page, which would otherwise draw the card veiled for a moment, shrink the chat and pull it up */
+  if (was && done) markDone(was.id);
   if (N.mu) { N.mu.quiet(false); if (done && was && was.id !== 'pv') N.mu.hush(true); }
-  if (was) { if (done) markDone(was.id); redraw(was.id); }
+  if (was) redraw(was.id);
 }
 async function play(id, d, v){
   if (P) stop(false);
@@ -49,7 +51,7 @@ async function play(id, d, v){
     A.src = u; A.currentTime = 0;
     await A.play();
     P.st = 'play'; redraw(id);
-    TICK = setInterval(tick, 120);
+    TICK = setInterval(tick, 120); RAF = requestAnimationFrame(write);
   } catch(e) {
     console.warn('dramatic narration', e);
     if (P && P.id === id) { P = null; if (N.mu) N.mu.quiet(false); redraw(id); }
@@ -62,6 +64,45 @@ function tick(){
   if (n !== P.shown) { const grew = n > P.shown; P.shown = n; redraw(P.id, grew); }
   else bar(P.id);
 }
+/* ---------- each line writes itself out, word by word ----------
+   Jack 2026-12-05: a line that comes in is written out word by word, paced so it is finished just before the GM's next line
+   is due (the gap Jake set), never slower than about a word a second. The last line writes at an easy reading pace, inside
+   what is left of the song. The words not written yet already hold their place (they are see-through), so the card is its full
+   height at once and nothing below it moves while the words come. */
+const SLOW = 800, READ = 330;
+const songMs = d => (A.duration && isFinite(A.duration) ? A.duration * 1000 : d.dur) || 0;
+/* the words of a line's markup wrapped one by one, the first k of them written; tags (bold, emoji pictures, breaks) kept whole */
+const WC = new Map();
+function inked(html, k){
+  let n = 0;
+  const h = html.split(/(<[^>]*>)/).map(x => {
+    if (!x) return x;
+    if (x[0] === '<') return /^<img\b/i.test(x) ? `<span class="w${n++ < k ? ' on' : ''}">${x}</span>` : x;
+    return x.replace(/\S+/g, w => `<span class="w${n++ < k ? ' on' : ''}">${w}</span>`);
+  }).join('');
+  return {h, n};
+}
+const wordsIn = x => { if (!WC.has(x)) WC.set(x, inked(words(x), 0).n); return WC.get(x); };
+/* how many words of line i are written at song time ms */
+function writtenAt(d, i, ms){
+  const L = linesOf(d), l = L[i], n = wordsIn(l.x); if (!n) return 0;
+  const nx = L[i + 1], room = nx ? (nx.t - l.t) * 0.9 : Math.max(0, songMs(d) - l.t) * 0.9;
+  const per = Math.max(1, Math.min(nx ? SLOW : READ, room / n));
+  return Math.max(1, Math.min(n, Math.floor((ms - l.t) / per) + 1));
+}
+/* every frame while it plays: the line being written gets its next words */
+function write(){
+  RAF = 0; if (!P || P.st !== 'play') return;
+  RAF = requestAnimationFrame(write);
+  const i = P.shown - 1; if (i < 0) return;
+  const k = writtenAt(P.d, i, A.currentTime * 1000);
+  document.querySelectorAll(`[data-dn="${CSS.escape(P.id)}"]`).forEach(card => {
+    const ln = card.querySelector('.dn-ln.writing'); if (!ln) return;
+    const ws = ln.querySelectorAll('.w'); let last = null;
+    for (let j = 0; j < ws.length; j++) { const on = j < k; if (ws[j].classList.contains('on') !== on) { ws[j].classList.toggle('on', on); if (on) last = ws[j]; } }
+    if (last) { const sc = scroller(card); if (sc) follow(card, sc, last); }
+  });
+}
 A.addEventListener('ended', () => { if (P) { P.shown = linesOf(P.d).length; stop(true); } });
 /* put away (another app, locked phone): it stops, like the music */
 document.addEventListener('visibilitychange', () => { if (document.hidden && P) stop(false); });
@@ -73,8 +114,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && P) 
    just far enough that the line that came in can be read (never so far that its first words go off the top). */
 const scroller = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
   const o = getComputedStyle(p).overflowY; if (/(auto|scroll)/.test(o) && p.scrollHeight > p.clientHeight) return p; } return null; };
-function follow(card, sc){
-  const ln = [...card.querySelectorAll('.dn-ln.shown')].pop(); if (!ln) return;
+function follow(card, sc, ln){
+  ln = ln || [...card.querySelectorAll('.dn-ln.shown')].pop(); if (!ln) return;
   const b = sc.getBoundingClientRect(), c = card.getBoundingClientRect();
   if (c.bottom < b.top || c.top > b.bottom) return;   /* the reader is elsewhere in the chat: leave them there */
   /* the composer or a tab bar can sit over the list's bottom edge */
@@ -116,8 +157,11 @@ function cardHtml(id, d, gm){
   const sub = loading ? 'Getting the song ready…' : live ? (P.shown >= L.length ? 'The song plays out…' : 'Listen…') : done ? 'Heard to the end · press play to hear it again' : 'Press play. The words come with the music.';
   return `<div class="dnm${live ? ' live' : ''}${done ? ' done' : ''}" data-dn="${esc(id)}"${gm ? ' data-gm="1"' : ''}>
     <div class="dn-h">${btn}<span class="dn-t"><span class="eyebrow">${IC('music')}Dramatic narration</span><b>${esc(d.name || 'A song')}</b><small>${sub}</small></span></div>
-    ${live ? `<span class="dn-prog"><i style="width:0%"></i></span>` : ''}
-    <div class="dn-lines">${L.map((l, i) => i < shown ? `<div class="dn-ln shown">${words(l.x)}</div>` : `<div class="dn-ln veil" aria-label="Hidden until the music reaches it">${veil(l.x)}</div>`).join('')}</div>
+    ${live || done ? `<span class="dn-prog"><i style="width:${done ? 100 : 0}%"></i></span>` : ''}
+    <div class="dn-lines">${L.map((l, i) => i >= shown ? `<div class="dn-ln veil" aria-label="Hidden until the music reaches it">${veil(l.x)}</div>`
+      /* the newest line, while it plays, is written out word by word */
+      : live && !loading && i === shown - 1 ? `<div class="dn-ln shown writing">${inked(words(l.x), writtenAt(d, i, A.currentTime * 1000)).h}</div>`
+      : `<div class="dn-ln shown">${words(l.x)}</div>`).join('')}</div>
   </div>`;
 }
 dn.card = (v, m) => m.dram ? cardHtml(m.id, m.dram, isGM(v)) : '';
