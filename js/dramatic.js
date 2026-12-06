@@ -64,43 +64,66 @@ function tick(){
   if (n !== P.shown) { const grew = n > P.shown; P.shown = n; redraw(P.id, grew); }
   else bar(P.id);
 }
-/* ---------- each line writes itself out, word by word ----------
-   Jack 2026-12-05: a line that comes in is written out word by word, paced so it is finished just before the GM's next line
-   is due (the gap Jake set), never slower than about a word a second. The last line writes at an easy reading pace, inside
-   what is left of the song. The words not written yet already hold their place (they are see-through), so the card is its full
-   height at once and nothing below it moves while the words come. */
-const SLOW = 800, READ = 330;
+/* ---------- each line writes itself out, letter by letter ----------
+   Jack 2026-12-05: a line that comes in is written out as it plays, paced so it is finished just before the GM's next line is
+   due (the gap Jake set), never slower than about a word a second. The last line writes at an easy reading pace, inside what
+   is left of the song. Letters not written yet already hold their place (they are see-through), so the card is its full height
+   at once and nothing below it moves while the words come.
+   Jack 2026-12-06: word by word looked choppy ("WORD WORD WORD"). Now the writing is a flowing edge: letters fade in one after
+   another over a soft trail of several letters (fresh ink gold, settling to the text colour), moved every frame from a smooth
+   clock (iPhone Safari only updates the song's time about four times a second, which made the steps). */
+const SLOW = 150, READ = 60, TRAIL = 7;   /* ms per letter at most / for the last line; letters in the fading edge */
 const songMs = d => (A.duration && isFinite(A.duration) ? A.duration * 1000 : d.dur) || 0;
-/* the words of a line's markup wrapped one by one, the first k of them written; tags (bold, emoji pictures, breaks) kept whole */
+/* the letters of a line's markup wrapped one by one (entities and emoji pictures count as one), the first k of them written */
 const WC = new Map();
 function inked(html, k){
   let n = 0;
+  const c = x => `<span class="c${n++ < k ? ' on' : ''}">${x}</span>`;
+  /* each word stays one unit for line wrapping */
   const h = html.split(/(<[^>]*>)/).map(x => {
     if (!x) return x;
-    if (x[0] === '<') return /^<img\b/i.test(x) ? `<span class="w${n++ < k ? ' on' : ''}">${x}</span>` : x;
-    return x.replace(/\S+/g, w => `<span class="w${n++ < k ? ' on' : ''}">${w}</span>`);
+    if (x[0] === '<') return /^<img\b/i.test(x) ? c(x) : x;
+    return x.replace(/\S+/g, w => `<span class="w">${w.replace(/&#?\w+;|[\s\S]/gu, c)}</span>`);
   }).join('');
   return {h, n};
 }
-const wordsIn = x => { if (!WC.has(x)) WC.set(x, inked(words(x), 0).n); return WC.get(x); };
-/* how many words of line i are written at song time ms */
-function writtenAt(d, i, ms){
-  const L = linesOf(d), l = L[i], n = wordsIn(l.x); if (!n) return 0;
+const lettersIn = x => { if (!WC.has(x)) WC.set(x, inked(words(x), 0).n); return WC.get(x); };
+/* how far line i's writing edge is at song time ms (in letters, with a fraction) */
+function edgeAt(d, i, ms){
+  const L = linesOf(d), l = L[i], n = lettersIn(l.x); if (!n) return 0;
   const nx = L[i + 1], room = nx ? (nx.t - l.t) * 0.9 : Math.max(0, songMs(d) - l.t) * 0.9;
-  const per = Math.max(1, Math.min(nx ? SLOW : READ, room / n));
-  return Math.max(1, Math.min(n, Math.floor((ms - l.t) / per) + 1));
+  const per = Math.max(1, Math.min(nx ? SLOW : READ, room / (n + TRAIL)));
+  return Math.max(0, (ms - l.t) / per);
 }
-/* every frame while it plays: the line being written gets its next words */
+/* the song's time, smoothed between the audio's own (coarse) updates */
+let CK = null, LAST = 0;
+function now(){
+  const t = A.currentTime * 1000, p = performance.now();
+  if (!CK || t !== CK.t) CK = {t, p};
+  const est = A.paused ? t : CK.t + Math.min(400, p - CK.p);
+  /* never steps back a little when the audio's own time catches up */
+  LAST = est < LAST && LAST - est < 400 ? LAST : est;
+  return LAST;
+}
+/* every frame while it plays: the writing edge moves on */
 function write(){
   RAF = 0; if (!P || P.st !== 'play') return;
   RAF = requestAnimationFrame(write);
   const i = P.shown - 1; if (i < 0) return;
-  const k = writtenAt(P.d, i, A.currentTime * 1000);
+  const e = edgeAt(P.d, i, now());
   document.querySelectorAll(`[data-dn="${CSS.escape(P.id)}"]`).forEach(card => {
     const ln = card.querySelector('.dn-ln.writing'); if (!ln) return;
-    const ws = ln.querySelectorAll('.w'); let last = null;
-    for (let j = 0; j < ws.length; j++) { const on = j < k; if (ws[j].classList.contains('on') !== on) { ws[j].classList.toggle('on', on); if (on) last = ws[j]; } }
-    if (last) { const sc = scroller(card); if (sc) follow(card, sc, last); }
+    const cs = ln.querySelectorAll('.c'); let last = null;
+    const to = Math.min(cs.length, Math.ceil(e) + 1), from = Math.min(to, Math.max(0, Math.floor(e) - TRAIL - 2));
+    for (let j = ln._done || 0; j < from; j++) { cs[j].classList.add('on'); cs[j].classList.remove('ink'); cs[j].style.opacity = ''; }
+    ln._done = Math.max(ln._done || 0, from);
+    for (let j = from; j < to; j++) {
+      const o = Math.max(0, Math.min(1, (e - j) / TRAIL)), el = cs[j];
+      if (o >= 1) { if (!el.classList.contains('on')) { el.classList.add('on'); el.classList.remove('ink'); el.style.opacity = ''; } }
+      else { el.classList.remove('on'); el.classList.add('ink'); el.style.opacity = o.toFixed(3); }
+      if (o > 0) last = el;
+    }
+    if (last && last !== ln._last) { ln._last = last; const sc = scroller(card); if (sc) follow(card, sc, last); }
   });
 }
 A.addEventListener('ended', () => { if (P) { P.shown = linesOf(P.d).length; stop(true); } });
@@ -159,8 +182,8 @@ function cardHtml(id, d, gm){
     <div class="dn-h">${btn}<span class="dn-t"><span class="eyebrow">${IC('music')}Dramatic narration</span><b>${esc(d.name || 'A song')}</b><small>${sub}</small></span></div>
     ${live || done ? `<span class="dn-prog"><i style="width:${done ? 100 : 0}%"></i></span>` : ''}
     <div class="dn-lines">${L.map((l, i) => i >= shown ? `<div class="dn-ln veil" aria-label="Hidden until the music reaches it">${veil(l.x)}</div>`
-      /* the newest line, while it plays, is written out word by word */
-      : live && !loading && i === shown - 1 ? `<div class="dn-ln shown writing">${inked(words(l.x), writtenAt(d, i, A.currentTime * 1000)).h}</div>`
+      /* the newest line, while it plays, is written out as it goes */
+      : live && !loading && i === shown - 1 ? `<div class="dn-ln shown writing">${inked(words(l.x), Math.floor(edgeAt(d, i, A.currentTime * 1000)) - TRAIL).h}</div>`
       : `<div class="dn-ln shown">${words(l.x)}</div>`).join('')}</div>
   </div>`;
 }
