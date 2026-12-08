@@ -3708,6 +3708,8 @@ function act(v, a, el, e){
   case 'zoneEdit': ui.zoneSel = ui.zoneSel === val && v.dev === 'desktop' ? null : val; ui.cbTool = 'zone'; if (v.dev === 'phone') { ui.sheet = 'zone'; ui.sheetArg = val; } break;
   case 'zoneCol': cb.zones.find(z => z.id === d.z).col = val; renderAll(); return;
   case 'zoneDel': { const i = cb.zones.findIndex(z => z.id === d.z), z = cb.zones[i]; if (!z) return; if (cb.state === 'live' && cb.tokens.some(t => t.zone === z.id)) { toast(v, `Move everyone out of ${z.name} before deleting it.`); return; } cb.zones.splice(i, 1); const moved = cb.tokens.filter(t => t.zone === z.id); moved.forEach(t => t.zone = null); ui.zoneSel = null; ui.sheet = null; toast(v, `Deleted ${z.name}.`, () => { cb.zones.splice(i, 0, z); moved.forEach(t => t.zone = z.id); }); renderAll(); return; }
+  case 'f3dTog': ui.f3dOff = !ui.f3dOff; renderAll(); return;
+  case 'cbArea': if (!gm || cb.state !== 'setup') break; cb.area = val; renderAll(); return;
   case 'cbTest': if (!gm || cb.state !== 'setup') break; cb.test = !cb.test; if (!cb.test) delete cb.test; renderAll(); return;
   case 'cbFlat': if (!gm || cb.state !== 'setup') break; N.cbFlat(!N.noBoard()); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbQuickZones': N.cbQuickZones(); ui.cbTool = 'move'; renderAll(); return;

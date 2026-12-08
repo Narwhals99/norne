@@ -94,9 +94,9 @@ function boardHtml(v){
   else if (edit && !cb.zones.length) hint = `<div class="hint-chip" style="padding-right:14px">${IC('zone')}Drag on the map to draw a zone</div>`;
   else if (edit) hint = `<div class="hint-chip" style="padding-right:14px">${IC('zone')}Drag to draw · drag a name to move · corner to resize</div>`;
   const sasp = cb.aspects.length ? `<div class="sasp">${cb.aspects.map((a,i) => `<span class="icard${a.boost?' boost':''}" style="--rot:${i%2?.8:-.8}deg">${a.boost?`<span class="k">Boost · ${esc(a.by)}${a.keep?' · until used':''}${a.left!=null?` · ${a.left>0?`for ${a.left} roll${a.left>1?'s':''}`:'last roll'}`:''}</span>`:a.on?`<span class="k">On ${esc(a.on)}</span>`:''}<span>${N.emoText(N.marks(esc(a.t || 'Unnamed boost')))}</span>${a.free?`<span class="fi">${'<i></i>'.repeat(a.free)}</span>`:''}</span>`).join('')}</div>` : '';
-  return `<div class="boardwrap"><div class="board${edit?' edit drawing':''}${N.figOn && N.figOn(v)?' figs':''}" data-board="1" aria-label="Battlefield: ${esc(cb.title)}">
+  return `<div class="boardwrap"><div class="board${edit?' edit drawing':''}${N.figOn && N.figOn(v)?' figs':''}" data-board="1" aria-label="Battlefield: ${esc(cb.title)}">${N.f3dHtml(v)}
     <div class="bg">${N.bgPic(N.imgUrl(cb.bg) ? cb.bg : N.FIGHTBG)}</div>
-    <div class="cam">${zones}</div>${sasp}${hint}${diceFx(v)}
+    <div class="cam">${zones}</div>${sasp}${hint}${diceFx(v)}${N.f3dTog(v)}
   </div></div>`;
 }
 
@@ -558,6 +558,7 @@ N.setupPanel = function(v){
     </div>
     <div style="display:grid;gap:8px;position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(0deg,var(--page-solid) 70%,transparent)">
       <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="${!!cb.test}">${IC('potion')}<span>Test mode<small>${cb.test ? 'Nothing from it is kept. When it ends, stress, consequences, fate points, gold, items and stats go back to how they were.' : `What happens in this ${K.w} counts.`}</small></span><span class="sw"></span></button>
+      ${cb.test && kind === 'fight' ? `<div class="f3d-area"><small>3D area</small><div class="seg" role="group" aria-label="3D area">${AREAS.map(([k, l]) => `<button type="button" data-a="cbArea" data-v="${k}" aria-pressed="${N.f3dArea(cb) === k}">${l}</button>`).join('')}</div></div>` : ''}
       <button type="button" class="btn gold lg block" data-a="cbStart" ${startOk ? '' : 'disabled'}>${IC(K.ic)}Start the ${cb.test ? 'test ' : ''}${K.w}</button>
       <button type="button" class="btn sm ghost block" data-a="cbCancelSetup">Cancel this ${K.w}</button>
     </div>
@@ -872,6 +873,55 @@ N.testEnd = cb => {
   N.sys(`The test ${K.w} ${cb.title || ''} is over. Nothing from it was kept.`.replace(/  +/g, ' '), ch);
 };
 N.testTag = cb => cb && cb.test ? `<span class="testtag">${IC('potion')}Test</span>` : '';
+
+/* ---------- test fights play in the 3D fight areas (Jack, 2026-12-08: "make the 3d version the default test combat") ----------
+   A live test fight shows the 3D fight area page (fight/?live=1) over the board, in an iframe that redraws leave alone
+   (it keeps its id). The fight itself still runs here: this screen sends the page who is in it, their zones, each attack
+   result and whose turn it is (N.f3dState), and the page plays them with its baked fighters and turn camera.
+   While the GM picks a target, places someone or draws zones, and whenever "Board" is pressed, the 2D board shows
+   instead (the iframe stays loaded underneath). Which kit: the GM's pick in setup (cb.area), else a guess from the scene. */
+const AREAS = [['forest', 'Wilderness'], ['tavern', 'Tavern'], ['street', 'Streets']];
+N.F3D_AREAS = AREAS;
+const hashS = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+N.f3dOk = (cb = G().combat) => !!cb.test && cb.state === 'live' && N.cbKind(cb) === 'fight' && !N.noBoard(cb);
+N.f3dArea = (cb = G().combat) => {
+  if (cb.area) return cb.area;
+  const sc = G().scenes[N.fightCh()] || {}, t = `${cb.title} ${sc.title || ''} ${(sc.scene && sc.scene.title) || ''} ${cb.bg || ''}`.toLowerCase();
+  return /tavern|inn\b|alehouse|pub\b|bar\b|hall/.test(t) ? 'tavern' : /street|city|town|alley|market|square|dock|harbo/.test(t) ? 'street' : 'forest';
+};
+N.f3dLook = t => {
+  const g = G(), o = t.kind === 'pc' ? g.chars[t.ref] || {} : g.npcs.find(n => n.id === t.ref) || t, sk = o.skills || t.skills || {};
+  if ((sk.Shooting || 0) > (sk.Fighting || 0)) return 'elf';
+  if (/dwarf/i.test(o.race || t.frace || '')) return 'dwarf';
+  return ['rogue', 'knight', 'dwarf'][hashS(t.id) % 3];
+};
+N.f3dState = (cb = G().combat) => {
+  const zi = t => cb.zones.findIndex(z => z.id === t.zone);
+  const fighters = cb.tokens.filter(t => zi(t) >= 0).map(t => ({id:t.id, name:N.tokName(t), look:N.f3dLook(t), team:t.kind === 'pc' || N.sideOf(t) === 'ally' ? 0 : 1, zone:zi(t), out:!!t.out}));
+  const O = {hit:'hit', style:'hit', armor:'block', tie:'block'};
+  const events = N.fightMsgs(cb.id).filter(m => m.kind === 'sys' && m.res && m.res.k === 'clash' && m.res.anim).map(m => { const a = m.res.anim;
+    return {id:m.id, a:a.att, t:a.def, o:O[a.out] || (a.sh ? 'block' : 'dodge'), ranged:!!a.wpn && a.wpn !== 'sword'}; });
+  const cur = cb.phase ? null : N.curTok();
+  return {type:'norne3d', zones:cb.zones.length, fighters, events, cur:cur ? cur.id : null};
+};
+N.f3dHtml = v => {
+  const cb = G().combat; if (!N.f3dOk(cb) || v._sw) return '';
+  const ui = v.ui, show = !ui.f3dOff && !ui.targeting && !ui.placing && (ui.cbTool || 'move') !== 'zone';
+  const sc = G().scenes[N.fightCh()], tod = sc && N.todOf(sc.tod) ? sc.tod : '';
+  const src = `fight/?live=1&theme=${N.f3dArea(cb)}&seed=${hashS(cb.id) % 100000}${tod ? '&tod=' + tod : ''}${v.dev === 'phone' ? '&phone=1' : ''}`;
+  /* first in the board and keyed by id, so redraws never move it (moving an iframe reloads it) */
+  return `<div class="f3d${show ? '' : ' off'}" id="f3dw-${v.id}"><iframe id="f3d-${v.id}" class="f3d-if" src="${esc(src)}" title="3D fight area"></iframe></div>`;
+};
+N.f3dShown = v => { const ui = v.ui; return N.f3dOk() && !v._sw && !ui.f3dOff && !ui.targeting && !ui.placing && (ui.cbTool || 'move') !== 'zone'; };
+N.f3dTog = v => { const ui = v.ui; if (!N.f3dOk() || v._sw || ui.targeting || ui.placing) return ''; const on = N.f3dShown(v);
+  return `<button type="button" class="f3d-tog" data-a="f3dTog" aria-pressed="${on}">${IC(on ? 'zone' : 'swords')}${on ? 'Board' : '3D'}</button>`; };
+/* the page says it is ready, then gets the fight now and every time it changes (after each redraw) */
+const f3dPost = el => { if (!el._ready || !el.contentWindow) return; const st = N.f3dState(), j = JSON.stringify(st); if (el._last === j) return; el._last = j; el.contentWindow.postMessage(st, location.origin); };
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'norne3d-ready') return;
+  for (const el of document.querySelectorAll('iframe.f3d-if')) if (el.contentWindow === e.source) { el._ready = true; el._last = null; f3dPost(el); }
+});
+{ const prev = N.onRender; N.onRender = v => { if (prev) prev(v); if (N.f3dOk()) v.root.querySelectorAll('iframe.f3d-if').forEach(f3dPost); }; }
 
 N.cbMove = function(t, zid){
   const z = G().combat.zones.find(x => x.id === zid);
