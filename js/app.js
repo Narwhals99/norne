@@ -56,6 +56,8 @@ N.enterSends = () => !TOUCH.matches;
 const push = N.push = o => { const m = Object.assign({id:uid('m'), t:N.now(), as:''}, o);
   /* automatic notes (new card, inventory, news, shared wiki) skip a private chat the GM hasn't opened */
   if (typeof m.ch === 'string' && m.ch.startsWith('dm-') && !N.dmOn(m.ch.slice(3))) return m;
+  /* a message made during a test fight is tagged with it, so it goes when the test ends */
+  const tf = !m.tf && N.testOf && N.testOf(m); if (tf) m.tf = tf;
   G().msgs.push(m); return m; };
 /* a small grey line in the chat; players write their own (the rules only let them post as themselves) */
 const sys = N.sys = (text, ch='table') => push({ch, kind:'sys', by:G().role, text});
@@ -1143,6 +1145,7 @@ window.addEventListener('popstate', () => {
 
 /* ---------------- inputs ---------------- */
 function input(v, el, ev){
+  if (N.testSnap) N.testSnap();
   const g = G(), i = el.dataset.i, k = el.dataset.k, val = el.value;
   switch (i) {
     case 'draft': if (el.id === 'ta-' + v.id + 'g') { if (v.ui.gn) v.ui.gn.draft = val; grow(el); return; } if (el.id === 'ta-' + v.id + 's') { if (v.ui.s2) v.ui.s2.draft = val; grow(el); return; } v.ui.draft = val; grow(el); typed(v, ev); return;
@@ -1274,6 +1277,7 @@ function input(v, el, ev){
   }
 }
 function change(v, el){
+  if (N.testSnap) N.testSnap();
   const i = el.dataset.i, val = el.value;
   if (i === 'pnMove') { N.pn.change(v, el, i); return; }
   if (i === 'sa') { N.sa.change(v, el); return; }
@@ -2315,7 +2319,7 @@ function focusFight(v){
   if (G().fch !== was) Object.assign(v.ui, {tokSel:null, targeting:null, placing:null, zoneSel:null});
 }
 function act(v, a, el, e){
-  focusFight(v);
+  focusFight(v); if (N.testSnap) N.testSnap();
   const g = G(), ui = v.ui, d = el.dataset, val = d.v, cb = g.combat, gm = isGM(v);
   const close = () => { ui.sheet = null; ui.pop = null; };
   /* anything tapped in the phone's chat drawer closes it */
@@ -3704,6 +3708,7 @@ function act(v, a, el, e){
   case 'zoneEdit': ui.zoneSel = ui.zoneSel === val && v.dev === 'desktop' ? null : val; ui.cbTool = 'zone'; if (v.dev === 'phone') { ui.sheet = 'zone'; ui.sheetArg = val; } break;
   case 'zoneCol': cb.zones.find(z => z.id === d.z).col = val; renderAll(); return;
   case 'zoneDel': { const i = cb.zones.findIndex(z => z.id === d.z), z = cb.zones[i]; if (!z) return; if (cb.state === 'live' && cb.tokens.some(t => t.zone === z.id)) { toast(v, `Move everyone out of ${z.name} before deleting it.`); return; } cb.zones.splice(i, 1); const moved = cb.tokens.filter(t => t.zone === z.id); moved.forEach(t => t.zone = null); ui.zoneSel = null; ui.sheet = null; toast(v, `Deleted ${z.name}.`, () => { cb.zones.splice(i, 0, z); moved.forEach(t => t.zone = z.id); }); renderAll(); return; }
+  case 'cbTest': if (!gm || cb.state !== 'setup') break; cb.test = !cb.test; if (!cb.test) delete cb.test; renderAll(); return;
   case 'cbFlat': if (!gm || cb.state !== 'setup') break; N.cbFlat(!N.noBoard()); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbQuickZones': N.cbQuickZones(); ui.cbTool = 'move'; renderAll(); return;
   case 'cbInvite': { const i = cb.invited.indexOf(val); if (i >= 0) { cb.invited.splice(i, 1); cb.tokens = cb.tokens.filter(t => !(t.kind === 'pc' && t.ref === val)); if (ui.placing && !N.tokById(ui.placing)) ui.placing = null; if (ui.tokSel && !N.tokById(ui.tokSel)) { ui.tokSel = null; ui.sheet = null; } } else { cb.invited.push(val); cb.tokens.push(N.tokFromPc(g.chars[val])); N.cbPlacePcs(); } renderAll(); return; }

@@ -133,7 +133,7 @@ function orderStrip(v, ph){
   const cb = G().combat, ord = N.order(), cur = N.curTok(), outs = cb.tokens.filter(t => t.out);
   if (N.cbKind() === 'challenge') return '';
   const nm = t => N.isMine(t, v.role) ? 'You' : esc(N.tokName(t));
-  return `<div class="fight-order" aria-label="Turn order"><span class="ex">${N.cbKind() === 'contest' ? 'Round' : 'Exch.'}<b>${cb.exchange}</b></span>
+  return `<div class="fight-order" aria-label="Turn order">${ph ? N.testTag(cb) : ''}<span class="ex">${N.cbKind() === 'contest' ? 'Round' : 'Exch.'}<b>${cb.exchange}</b></span>
     ${ord.map((t,i) => `<button type="button" class="ot${t===cur?' now':''}" data-tok="${t.id}" aria-label="${esc(N.tokName(t))}${t===cur?', acting now':''}">${N.av(N.tokObj(t), t===cur ? (ph?40:44) : (ph?28:30))}${t===cur || !ph ? `<span>${nm(t)}</span>` : ''}</button>${i < ord.length-1 ? '<i class="ar"></i>' : ''}`).join('')}
     ${outs.map(t => `<button type="button" class="ot out" data-tok="${t.id}" aria-label="${esc(N.tokName(t))} (taken out)">${N.av(N.tokObj(t), ph?24:26)}</button>`).join('')}
   </div>`;
@@ -475,7 +475,7 @@ N.fightView = function(v){
     ${sel ? `<div class="tokpanel glass" data-sk="tokpanel">${N.tokCard(v, sel)}</div>` : ''}
   </section>`;
 };
-N.kindEye = cb => N.cbKind(cb) === 'challenge' ? 'Challenge' : `${N.kw(cb).W} · ${N.cbKind(cb) === 'contest' ? 'Round' : 'Exchange'} ${cb.exchange}`;
+N.kindEye = cb => (N.cbKind(cb) === 'challenge' ? 'Challenge' : `${N.kw(cb).W} · ${N.cbKind(cb) === 'contest' ? 'Round' : 'Exchange'} ${cb.exchange}`) + N.testTag(cb);
 
 /* phones, players: just what matters in a fight, your picture and name, stress, consequences and fate points */
 function pcMini(v){
@@ -557,7 +557,8 @@ N.setupPanel = function(v){
       ${scoring}${rolls}
     </div>
     <div style="display:grid;gap:8px;position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(0deg,var(--page-solid) 70%,transparent)">
-      <button type="button" class="btn gold lg block" data-a="cbStart" ${startOk ? '' : 'disabled'}>${IC(K.ic)}Start the ${K.w}</button>
+      <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="${!!cb.test}">${IC('potion')}<span>Test mode<small>${cb.test ? 'Nothing from it is kept. When it ends, stress, consequences, fate points, gold, items and stats go back to how they were.' : `What happens in this ${K.w} counts.`}</small></span><span class="sw"></span></button>
+      <button type="button" class="btn gold lg block" data-a="cbStart" ${startOk ? '' : 'disabled'}>${IC(K.ic)}Start the ${cb.test ? 'test ' : ''}${K.w}</button>
       <button type="button" class="btn sm ghost block" data-a="cbCancelSetup">Cancel this ${K.w}</button>
     </div>
   </div>`;
@@ -770,7 +771,8 @@ N.cbStart = function(){
   /* a challenge has no turns: the people in it work together, the GM rolls each part when it comes up */
   cb.state = 'live'; cb.phase = k === 'challenge' ? null : 'notice'; cb.lead = null; cb.turn = 0; cb.exchange = 1; cb.joined = []; cb.acted = false; cb.moved = false;
   if (k === 'contest') { cb.score = {}; cb.rnd = {rolls:{}}; cb.won = null; }
-  N.push({ch:cb.ch, kind:'combat', by:'gm', cid:cb.id, text:cb.title, bg:cb.bg, ...(k !== 'fight' ? {ck:k} : {})});
+  N.push({ch:cb.ch, kind:'combat', by:'gm', cid:cb.id, text:cb.title, bg:cb.bg, ...(k !== 'fight' ? {ck:k} : {}), ...(cb.test ? {test:1} : {})});
+  if (cb.test) N.testSnap();
 };
 N.cbNotice = function(){
   const cb = G().combat; if (cb.state !== 'live' || cb.phase !== 'notice') return;
@@ -801,6 +803,7 @@ N.cbNext = function(){
 };
 N.cbEnd = function(){
   const g = G();
+  if (g.combat.test) return N.testEnd(g.combat);
   /* the end note stays in the roleplay actions; tapping it opens everything that happened in the fight */
   const cb = g.combat, k = N.cbKind(), c = k === 'challenge' && N.chalCount(), sc = k === 'contest' ? N.ctKeys().map(x => `${N.ctName(x)} ${cb.score?.[x] || 0}`).join(', ') : '';
   const txt = k === 'contest' ? `The contest ${cb.title || ''} is over.${cb.won ? ` ${N.ctName(cb.won)} won.` : ''}${sc ? ` Final score: ${sc}.` : ''}`
@@ -816,6 +819,60 @@ N.cbEnd = function(){
   }
   g.combat = N.freshCombat();
 };
+/* ---------- test mode (Jack, 2026-12-08) ----------
+   The GM can mark a fight (or contest, challenge) as a test before starting it (cb.test). It plays exactly like a real one,
+   but nothing from it is kept once it ends:
+   - every character card and named NPC card in it is copied the moment it joins the live test (g.tsnap[fight id], kept
+     GM-only in gm/tests so a reload mid-test still has it) and put back as it was when the test ends: stress, consequences,
+     fate points, gold, inventory, ammo, gear, everything except the card's picture, figure and notes
+   - every message the test makes (N.push tags it m.tf = fight id) is deleted when it ends: the start card, rolls, results,
+     the fight chat, fate point and gold notes. So lifetime stats (fights had, rolls, kills…) never see it
+   - no ammo is used up at the end */
+const KEEP_NOW = ['portrait', 'pics', 'fig', 'figAt', 'look3d', 'notes', 'pnotes', 'bio', 'aliases'];
+const deep = o => JSON.parse(JSON.stringify(o));
+N.testLive = () => Object.values(N.allFights()).filter(cb => cb.test && cb.state === 'live');
+/* copy every card in a live test fight that isn't copied yet; runs before each GM action, so a card is copied before it changes */
+N.testSnap = () => {
+  const g = G(); if (g.role !== 'gm') return;
+  for (const cb of N.testLive()) {
+    const s = (g.tsnap = g.tsnap || {})[cb.id] = g.tsnap[cb.id] || {ch:cb.ch, c:{}, n:{}};
+    for (const t of cb.tokens) {
+      if (t.kind === 'pc') { const c = g.chars[t.ref]; if (c && !s.c[t.ref]) s.c[t.ref] = deep(c); }
+      else if (t.type !== 'nameless') { const n = g.npcs.find(x => x.id === t.ref); if (n && !s.n[n.id]) s.n[n.id] = deep(n); }
+    }
+  }
+};
+/* which live test fight a new message belongs to: anything in the test's own chat, its secret rolls in GM notes, and the
+   automatic notes (rolls, fate points, gold, inventory) for the characters in it */
+N.testOf = m => {
+  if (!m || m.kind === 'scene') return null;
+  for (const cb of N.testLive()) {
+    if (m.ch === cb.ch) return cb.id;
+    if (m.kind === 'roll' && m.roll && m.roll.cid === cb.id) return cb.id;
+    if (m.kind === 'sys' || m.kind === 'roll') {
+      const seats = cb.tokens.filter(t => t.kind === 'pc').map(t => G().chars[t.ref]?.player).filter(Boolean);
+      if (seats.some(st => m.ch === 'dm-' + st)) return cb.id;
+    }
+  }
+  return null;
+};
+const restore = (cur, was) => { const keep = {}; for (const k of KEEP_NOW) if (k in cur) keep[k] = cur[k];
+  for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, deep(was), keep); };
+N.testEnd = cb => {
+  const g = G(); N.testSnap();
+  const s = (g.tsnap || {})[cb.id];
+  if (s) {
+    for (const [id, was] of Object.entries(s.c)) if (g.chars[id]) restore(g.chars[id], was);
+    for (const [id, was] of Object.entries(s.n)) { const n = g.npcs.find(x => x.id === id); if (n) restore(n, was); }
+    delete g.tsnap[cb.id];
+  }
+  for (const m of g.msgs.filter(x => x.tf === cb.id || (x.cid === cb.id && (x.kind === 'combat' || x.kind === 'fight')))) N.delMsg(m.id);
+  const K = N.kw(cb), ch = cb.ch;
+  g.combat = N.freshCombat();
+  N.sys(`The test ${K.w} ${cb.title || ''} is over. Nothing from it was kept.`.replace(/  +/g, ' '), ch);
+};
+N.testTag = cb => cb && cb.test ? `<span class="testtag">${IC('potion')}Test</span>` : '';
+
 N.cbMove = function(t, zid){
   const z = G().combat.zones.find(x => x.id === zid);
   if (!z || t.zone === zid) return false;
