@@ -693,6 +693,11 @@ function syncNow(){
     /* test fights: each card as it was before the test, put back when it ends (GM only) */
     writeUnits('gm/tests', g.tsnap || {});
     writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], pcx:g.pcx || {}, wheels:g.wheels || []});
+    /* Jake 2026-12-09: the picture library pictures and folders the GM showed a player (N.plFor), in their only/<seat> (pl).
+       Until gm/misc has loaded, each player keeps the ones they have */
+    for (const st of N.seats()) { if (!only[st]) continue;
+      if (!LOADED.has('gm/misc')) { const was = KNOWN.get('only/' + st)?.units.pl; if (was) only[st].pl = JSON.parse(was); continue; }
+      const pl = N.plFor(st); if (pl.p.length) only[st].pl = pl; }
     /* a roll's GM note goes to the players the GM picked for it: just the words, keyed by the roll's message */
     for (const st of N.seats()) { if (!only[st]) continue; const rn = {};
       for (const [id, n] of Object.entries(g.rnotes || {})) { const x = N.rnFor(n, st); if (x) rn[id] = x; }
@@ -867,6 +872,7 @@ function setMine(u){
   try { G().rnMine = u.rn ? JSON.parse(u.rn) : {}; } catch(e) { G().rnMine = {}; }
   try { G().pxMine = u.px ? JSON.parse(u.px) : {}; } catch(e) { G().pxMine = {}; }
   try { G().calMine = u.ce ? JSON.parse(u.ce) : []; } catch(e) { G().calMine = []; }
+  try { G().plMine = u.pl ? JSON.parse(u.pl) : null; } catch(e) { G().plMine = null; }
   G().wlinks = {}; for (const [key, j] of Object.entries(u)) if (key.startsWith('l:')) { try { G().wlinks[key.slice(2)] = JSON.parse(j); } catch(e) {} }
   for (const [key, j] of Object.entries(u)) { const k = KIND[key[0]]; if (k && key[1] === ':') MINE[k][key.slice(2)] = j; }
   mergeView();

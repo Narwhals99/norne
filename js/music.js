@@ -204,9 +204,11 @@ const at = (d, el) => ({...d, t0:Date.now() - el, pos:el, at:Date.now()});
 const takeOver = ch => { if (ch !== 'all') return; for (const x of N.seats()) if (S.docs[x]) { delete S.docs[x]; if (N.muWrite) N.muWrite(x, null).catch(() => {}); } };
 mu.playSong = (ch, id) => { const s = song(id); if (!s) return; const old0 = docOf(ch) || S.docs[hearKey(ch)], old = old0 && !old0.silent ? old0 : null; takeOver(ch); W(ch, {mode:'song', dir:s.dir || '', list:[id], durs:[s.dur], on:true, t0:Date.now(), pos:0, vol:old ? old.vol : 80, at:Date.now()}); S.hear = hearKey(ch); };
 /* shuf: the folder in a random order (Jake 2026-11-29), round and round in that order */
-mu.playDir = (ch, dir, first, shuf) => {
-  const l = shuf ? shuffled(inDir(dir)) : inDir(dir); if (!l.length) return; const old0 = docOf(ch) || S.docs[hearKey(ch)], old = old0 && !old0.silent ? old0 : null; takeOver(ch);
-  const d = {mode:'dir', dir:dir || '', list:l.map(s => s.id), durs:l.map(s => s.dur), on:true, vol:old ? old.vol : 80, ...(shuf ? {shuf:true} : {})};
+/* pick (Jake 2026-12-09, Select loop): only these songs of the folder, in the folder's order, round and round */
+const pickL = d => d.pick ? inDir(d.dir).filter(s => d.pick.includes(s.id)) : inDir(d.dir);
+mu.playDir = (ch, dir, first, shuf, pick) => {
+  const all = pickL({dir, pick}), l = shuf ? shuffled(all) : all; if (!l.length) return; const old0 = docOf(ch) || S.docs[hearKey(ch)], old = old0 && !old0.silent ? old0 : null; takeOver(ch);
+  const d = {mode:'dir', dir:dir || '', list:l.map(s => s.id), durs:l.map(s => s.dur), on:true, vol:old ? old.vol : 80, ...(shuf ? {shuf:true} : {}), ...(pick ? {pick:l.map(s => s.id)} : {})};
   const i = Math.max(0, d.list.indexOf(first));
   W(ch, at(d, startOf(d, i))); S.hear = hearKey(ch);
 };
@@ -225,9 +227,9 @@ function cmd(ch, c, x){
   else if (c === 'loop') { const id = d.list[p.i], s = song(id), nd = {...d, mode:'song', list:[id], durs:[s ? s.dur : d.durs[p.i]]}; delete nd.shuf; W(ch, at(nd, p.off)); }
   /* Jake 2026-11-29: jump to a spot in the song playing now (x = ms into it), or 10 seconds back / on */
   else if (c === 'seek' || c === 'skip') { const len = d.durs[p.i] || 0, to = Math.max(0, Math.min(len - 500, c === 'seek' ? x : p.off + x)); W(ch, {...at(d, startOf(d, p.i) + to), on:d.on}); }
-  else if (c === 'shuffle') { const l = inDir(d.dir); if (!l.length) return; const id = d.list[p.i], rest = shuffled(l.filter(s => s.id !== id)), first = l.find(s => s.id === id), ls2 = first ? [first, ...rest] : rest;
+  else if (c === 'shuffle') { const l = pickL(d); if (!l.length) return; const id = d.list[p.i], rest = shuffled(l.filter(s => s.id !== id)), first = l.find(s => s.id === id), ls2 = first ? [first, ...rest] : rest;
     W(ch, at({...d, mode:'dir', shuf:true, list:ls2.map(s => s.id), durs:ls2.map(s => s.dur)}, first ? p.off : 0)); }
-  else if (c === 'through') { const l = inDir(d.dir); if (!l.length) return; const nd = {...d, mode:'dir', list:l.map(s => s.id), durs:l.map(s => s.dur)}; delete nd.shuf; const i = Math.max(0, nd.list.indexOf(d.list[p.i])); W(ch, at(nd, startOf(nd, i) + p.off)); }
+  else if (c === 'through') { const l = pickL(d); if (!l.length) return; const nd = {...d, mode:'dir', list:l.map(s => s.id), durs:l.map(s => s.dur)}; delete nd.shuf; const i = Math.max(0, nd.list.indexOf(d.list[p.i])); W(ch, at(nd, startOf(nd, i) + p.off)); }
   else if (c === 'stop') W(ch, null);
 }
 
@@ -324,7 +326,7 @@ const muteBtn = () => B('mute', S.muted ? 'Turn the music on' : 'Mute the music'
 mu.bar = v => {
   const t = isGM(v) && S.hear === GMO ? GMO : mu.tgt(v), n = mu.now(t); if (!n) return '';
   const {d, song:s} = n, gm = isGM(v) || t === 'me', who = isGM(v) ? (t === 'all' ? 'Everyone' : t === GMO ? 'Only you hear this' : esc(tgtName(t)) + ' only') + ' · ' : t === 'me' ? 'Your Minstrel · ' : t !== 'all' ? (Array.isArray(d.grp) && d.grp.length > 1 ? `With ${esc(N.namesList ? N.namesList(d.grp.filter(x => x !== t)) : d.grp.filter(x => x !== t).map(tgtName).join(' & '))} · ` : 'Just for you · ') : '';
-  const where = d.mode === 'dir' ? `${esc(dirName(d.dir))} · song ${n.i + 1} of ${d.list.length}${d.shuf ? ' · shuffled' : ''}` : 'On a loop';
+  const where = d.mode === 'dir' ? `${esc(dirName(d.dir))}${d.pick ? ' · your loop' : ''} · song ${n.i + 1} of ${d.list.length}${d.shuf ? ' · shuffled' : ''}` : 'On a loop';
   const tap = S.locked && d.on && !S.muted && S.hear === t;
   const sub = who + (!d.on ? 'Paused' : S.muted ? 'Muted on this device' : mu.busy ? 'Quiet for the dramatic narration' : hushed(d) ? 'Stopped after the dramatic narration' : where);
   const dt = ` data-t="${t}"`, ctl = gm ? `${B('prev', 'Back', 'prev', dt)}${d.on ? B('pause', 'Pause', 'pause', dt) : B('play', 'Play', 'play', dt)}${B('next', 'Next song', 'next', dt)}` : '';
@@ -339,7 +341,9 @@ function libHtml(v, pc){
   const cur = d && d.on && d.list.length ? d.list[spot(d).i] : null, arr = gm && v.ui.muDOrd;
   const dirs = pc ? pcDirs(v.role).filter(x => inDir(x.id).length) : [...S.lib.dirs, {id:'', name:'No folder'}].filter(x => x.id || inDir('').length || !S.lib.dirs.length);
   const seats = N.seats();
-  const row = (s, i, l) => { const ordg = !pc && v.ui.muOrd === (s.dir || '_'); return `<div class="mu-song${s.id === cur ? ' on' : ''}${ordg ? ' ordg' : ''}"${ordg ? ` data-dk="${s.id}"` : ''}>${ordg ? N.dndGrip('“' + s.name + '”') : ''}${canPlay ? `<button type="button" class="ibtn mu-c" data-a="mu" data-v="playSong" data-k="${s.id}" aria-label="Loop “${esc(s.name)}”" title="${pc ? 'Loop this song, just for you' : `Loop this song for ${esc(tgtName(t))}`}"${lock ? ' disabled' : ''}>${IC(s.id === cur ? 'speaker' : 'play')}</button>` : `<span class="mu-c">${IC('music')}</span>`}
+  const pk = v.ui.muPick, picking = s => pk && pk.k === (s.dir || '_');
+  const row = (s, i, l) => { const ordg = !pc && v.ui.muOrd === (s.dir || '_'), pkd = picking(s) && pk.ids.includes(s.id); if (picking(s)) return `<div class="mu-song mu-pk${pkd ? ' on' : ''}"><button type="button" class="mu-pkb" data-a="mu" data-v="pickTog" data-k="${s.id}" aria-pressed="${pkd}" aria-label="${pkd ? 'Take' : 'Put'} “${esc(s.name)}” ${pkd ? 'out of' : 'in'} the loop"><span class="mu-ck">${pkd ? IC('check') : ''}</span><span class="mu-sn"><b>${esc(s.name)}</b><small>${mmss(s.dur)}</small></span></button></div>`;
+    return `<div class="mu-song${s.id === cur ? ' on' : ''}${ordg ? ' ordg' : ''}"${ordg ? ` data-dk="${s.id}"` : ''}>${ordg ? N.dndGrip('“' + s.name + '”') : ''}${canPlay ? `<button type="button" class="ibtn mu-c" data-a="mu" data-v="playSong" data-k="${s.id}" aria-label="Loop “${esc(s.name)}”" title="${pc ? 'Loop this song, just for you' : `Loop this song for ${esc(tgtName(t))}`}"${lock ? ' disabled' : ''}>${IC(s.id === cur ? 'speaker' : 'play')}</button>` : `<span class="mu-c">${IC('music')}</span>`}
     <span class="mu-sn"><b>${esc(s.name)}</b><small>${mmss(s.dur)}</small></span>
     ${pc ? '' : v.ui.muOrd === (s.dir || '_') ? `<span class="mu-ord"><button type="button" class="ibtn mu-c sm" data-a="mu" data-v="ordUp" data-k="${s.id}" aria-label="Move “${esc(s.name)}” up" title="Move up" ${i ? '' : 'disabled'}>${IC('caret').replace('<svg', '<svg style="rotate:180deg"')}</button><button type="button" class="ibtn mu-c sm" data-a="mu" data-v="ordDown" data-k="${s.id}" aria-label="Move “${esc(s.name)}” down" title="Move down" ${i < l.length - 1 ? '' : 'disabled'}>${IC('caret')}</button></span>` : v.ui.muEdit === s.id ? `<select class="inp mu-move" data-i="muMove" data-k="${s.id}" aria-label="Move to folder"><option value="">No folder</option>${S.lib.dirs.map(x => `<option value="${x.id}"${x.id === (s.dir || '') ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       <button type="button" class="btn sm ghost" data-a="mu" data-v="${v.ui.muArm === s.id ? 'delSongGo' : 'delSong'}" data-k="${s.id}">${IC('trash')}${v.ui.muArm === s.id ? 'Delete it' : ''}</button>`
@@ -350,8 +354,9 @@ function libHtml(v, pc){
       /* Jake 2026-12-04: the players who may play the folder go on their own line under its name, which they used to squeeze out */
       return `<div class="mu-dir${arr ? ' arr' : ''}"${arr && x.id ? ` data-dk="${x.id}"` : ''}><div class="mu-dh">${arr && x.id ? N.dndGrip('the folder ' + x.name) : ''}<button type="button" class="mu-dt" data-a="mu" data-v="fold" data-k="${x.id || '_'}" aria-expanded="${op}">${IC('folder')}<span class="mu-dn"><span class="mu-dn1"><b>${esc(x.name)}</b><small>${l.length} song${l.length === 1 ? '' : 's'}</small></span>${shown.length ? `<small class="mu-seen" title="Players who can play this folder themselves">${IC('eye')}<span>${esc(N.namesList ? N.namesList(shown) : shown.map(tgtName).join(', '))}</span></small>` : ''}</span>${arr ? '' : IC('caret')}</button>
         ${arr ? (x.id ? `<span class="mu-ord"><button type="button" class="ibtn mu-c sm" data-a="mu" data-v="dirUp" data-k="${x.id}" aria-label="Move the folder ${esc(x.name)} up" title="Move up" ${di ? '' : 'disabled'}>${IC('caret').replace('<svg', '<svg style="rotate:180deg"')}</button><button type="button" class="ibtn mu-c sm" data-a="mu" data-v="dirDown" data-k="${x.id}" aria-label="Move the folder ${esc(x.name)} down" title="Move down" ${di < real - 1 ? '' : 'disabled'}>${IC('caret')}</button></span>` : '<small class="muted mu-last">Always last</small>')
-          : canPlay && l.length ? `<span class="mu-dplay"><button type="button" class="btn sm" data-a="mu" data-v="playDir" data-k="${x.id}" title="${pc ? 'Play the whole folder, just for you' : `Play the whole folder for ${esc(tgtName(t))}, one song after another`}">${IC('play')}Play folder</button>${l.length > 1 ? `<button type="button" class="btn sm" data-a="mu" data-v="shufDir" data-k="${x.id}" title="${pc ? 'Play the folder in a random order' : `Play the folder for ${esc(tgtName(t))} in a random order`}">${IC('swap')}Shuffle</button>` : ''}</span>` : ''}</div>
-        ${op ? `<div class="mu-songs"><div class="mu-sl"${!pc && v.ui.muOrd === (x.id || '_') ? ` data-dnd="musong"` : ''}>${l.map((s2, i) => row(s2, i, l)).join('') || '<p class="muted mu-p">Empty folder.</p>'}</div>
+          : canPlay && l.length ? `<span class="mu-dplay"><button type="button" class="btn sm" data-a="mu" data-v="playDir" data-k="${x.id}" title="${pc ? 'Play the whole folder, just for you' : `Play the whole folder for ${esc(tgtName(t))}, one song after another`}">${IC('play')}Play folder</button>${l.length > 1 ? `<button type="button" class="btn sm" data-a="mu" data-v="shufDir" data-k="${x.id}" title="${pc ? 'Play the folder in a random order' : `Play the folder for ${esc(tgtName(t))} in a random order`}">${IC('swap')}Shuffle</button><button type="button" class="btn sm${pk && pk.k === (x.id || '_') ? ' primary' : ''}" data-a="mu" data-v="pick" data-k="${x.id || '_'}" aria-pressed="${!!(pk && pk.k === (x.id || '_'))}" title="Pick some songs of this folder to play on a loop">${IC('check')}Select loop</button>` : ''}</span>` : ''}</div>
+        ${op ? `<div class="mu-songs">${pk && pk.k === (x.id || '_') ? `<p class="mu-pkh">Tap the songs for the loop. Only those play, one after another, round and round.</p>` : ''}<div class="mu-sl"${!pc && v.ui.muOrd === (x.id || '_') ? ` data-dnd="musong"` : ''}>${l.map((s2, i) => row(s2, i, l)).join('') || '<p class="muted mu-p">Empty folder.</p>'}</div>
+          ${pk && pk.k === (x.id || '_') ? `<div class="row mu-pkbar"><button type="button" class="btn sm primary" data-a="mu" data-v="pickGo" data-k="${x.id}" ${pk.ids.length ? '' : 'disabled'}>${IC('play')}Play loop${pk.ids.length ? ` (${pk.ids.length})` : ''}</button>${pk.ids.length > 1 ? `<button type="button" class="btn sm" data-a="mu" data-v="pickShuf" data-k="${x.id}">${IC('swap')}Shuffle loop</button>` : ''}<button type="button" class="btn sm ghost" data-a="mu" data-v="pickAll" data-k="${x.id || '_'}">${pk.ids.length === l.length ? 'Clear all' : 'Pick all'}</button><button type="button" class="btn sm ghost" data-a="mu" data-v="pick" data-k="${x.id || '_'}">Cancel</button></div>` : ''}
           ${pc ? '' : `${gm && x.id && v.ui.muPcs === x.id && seats.length ? `<div class="mu-pcs"><small>Players who can play this folder with Minstrel, for themselves only</small><div class="forwho">${seats.map(st => `<button type="button" data-a="mu" data-v="dirPc" data-k="${x.id}" data-s="${st}" aria-pressed="${shown.includes(st)}">${N.av(N.personObj(st), 24)}${esc(tgtName(st))}</button>`).join('')}</div></div>` : ''}
           ${v.ui.muRen === x.id && x.id ? `<div class="row mu-new"><input class="inp" id="muren-${v.id}" data-i="muRen" value="${esc(v.ui.muRenName ?? x.name)}" aria-label="Folder name"><button type="button" class="btn sm" data-a="mu" data-v="renGo" data-k="${x.id}">Save</button></div>` : ''}
           <div class="row mu-dirbtns"><button type="button" class="btn sm ghost" data-a="mu" data-v="up" data-k="${x.id}"${S.up ? ' disabled' : ''}>${IC('upload')}Add songs</button>${l.length > 1 ? `<button type="button" class="btn sm ${v.ui.muOrd === (x.id || '_') ? 'primary' : 'ghost'}" data-a="mu" data-v="ord" data-k="${x.id || '_'}" aria-pressed="${v.ui.muOrd === (x.id || '_')}">${IC('swap')}${v.ui.muOrd === (x.id || '_') ? 'Done' : 'Change the order'}</button>` : ''}
@@ -394,10 +399,10 @@ mu.html = v => {
   const own = !gm && t === 'me', ctl = gm || own, lock = mu.locked(v);
   if (n) {
     const {d, song:s} = n;
-    now = `<div class="mu-now"><span class="mu-art big">${IC('music')}</span><span><b>${esc(s.name)}</b><small>${d.on ? 'Playing' : 'Paused'} · ${d.mode === 'dir' ? `${esc(dirName(d.dir))}, song ${n.i + 1} of ${d.list.length}${d.shuf ? ', shuffled' : ''}` : 'on a loop'}</small></span></div>
+    now = `<div class="mu-now"><span class="mu-art big">${IC('music')}</span><span><b>${esc(s.name)}</b><small>${d.on ? 'Playing' : 'Paused'} · ${d.mode === 'dir' ? `${esc(dirName(d.dir))}${d.pick ? ' (your loop)' : ''}, song ${n.i + 1} of ${d.list.length}${d.shuf ? ', shuffled' : ''}` : 'on a loop'}</small></span></div>
       ${prog(v, t)}
       ${ctl ? `<div class="mu-ctl">${B('prev', 'Back', 'prev')}${d.on ? B('pause', own ? 'Pause' : 'Pause for everyone', 'pause', ' style="--s:52px"') : B('play', own ? 'Play' : 'Play for everyone', 'play', ' style="--s:52px"')}${B('next', 'Next song', 'next')}</div>
-        ${inDir(d.dir).length > 1 ? `<div class="seg" role="group" aria-label="Repeat"><button type="button" data-a="mu" data-v="loop" aria-pressed="${d.mode === 'song'}">Loop this song</button><button type="button" data-a="mu" data-v="through" aria-pressed="${d.mode === 'dir' && !d.shuf}">Play the folder</button><button type="button" data-a="mu" data-v="shuffle" aria-pressed="${d.mode === 'dir' && !!d.shuf}">Shuffle</button></div>` : ''}
+        ${pickL(d).length > 1 ? `<div class="seg" role="group" aria-label="Repeat"><button type="button" data-a="mu" data-v="loop" aria-pressed="${d.mode === 'song'}">Loop this song</button><button type="button" data-a="mu" data-v="through" aria-pressed="${d.mode === 'dir' && !d.shuf}">${d.pick ? 'Play the loop' : 'Play the folder'}</button><button type="button" data-a="mu" data-v="shuffle" aria-pressed="${d.mode === 'dir' && !!d.shuf}">Shuffle</button></div>` : ''}
         <label class="mu-vol"><span>Volume</span><input type="range" min="0" max="100" step="5" value="${d.vol ?? 80}" data-i="muVol" aria-label="Volume"><b>${d.vol ?? 80}</b></label>
         ${own ? `<button type="button" class="btn sm ghost" data-a="mu" data-v="stop">${IC('mstop')}Stop my music</button>`
           : t === 'all' ? `<button type="button" class="btn sm ghost" data-a="mu" data-v="stop">${IC('mstop')}Stop everyone’s music</button>`
@@ -422,9 +427,9 @@ mu.act = (v, el) => {
   const ui = v.ui, c = el.dataset.v, k = el.dataset.k, gm = isGM(v);
   /* a player's own controls work their Minstrel ('me'), and only while the GM isn't playing music for them */
   const ch = gm ? (el.dataset.t || mu.tgt(v)) : 'me';
-  if (!gm && ['play', 'pause', 'next', 'prev', 'stop', 'loop', 'through', 'playSong', 'playDir', 'shufDir', 'shuffle', 'back10', 'fwd10'].includes(c) && (mu.locked(v) || (c !== 'playSong' && c !== 'playDir' && c !== 'shufDir' && !S.docs.me))) return;
+  if (!gm && ['play', 'pause', 'next', 'prev', 'stop', 'loop', 'through', 'playSong', 'playDir', 'shufDir', 'shuffle', 'back10', 'fwd10', 'pickGo', 'pickShuf'].includes(c) && (mu.locked(v) || (c !== 'playSong' && c !== 'playDir' && c !== 'shufDir' && c !== 'pickGo' && c !== 'pickShuf' && !S.docs.me))) return;
   if (c === 'unhush') { mu.hush(false); return; }
-  if (!gm && !['toggle', 'tap', 'mute', 'fold', 'play', 'pause', 'next', 'prev', 'stop', 'loop', 'through', 'playSong', 'playDir', 'shufDir', 'shuffle', 'back10', 'fwd10'].includes(c)) return;
+  if (!gm && !['toggle', 'tap', 'mute', 'fold', 'play', 'pause', 'next', 'prev', 'stop', 'loop', 'through', 'playSong', 'playDir', 'shufDir', 'shuffle', 'back10', 'fwd10', 'pick', 'pickTog', 'pickAll', 'pickGo', 'pickShuf'].includes(c)) return;
   switch (c) {
     case 'toggle': ui.pop = null; ui.sheet = ui.sheet === 'music' ? null : 'music'; S.note = ''; break;
     case 'tap': unlock(); sync(); return;
@@ -442,6 +447,15 @@ mu.act = (v, el) => {
     case 'playSong': mu.playSong(ch, k); return;
     case 'playDir': mu.playDir(ch, k); return;
     case 'shufDir': mu.playDir(ch, k, null, true); return;
+    /* Jake 2026-12-09, Select loop: tick some songs of a folder, then play only those on a loop (in order or shuffled).
+       The last picks of each folder are kept on this device for next time */
+    case 'pick': { if (ui.muPick && ui.muPick.k === k) { ui.muPick = null; break; } const was = (() => { try { return JSON.parse(ls.get('norne-music-pick') || '{}')[k] || []; } catch(e) { return []; } })();
+      const there = inDir(k === '_' ? '' : k).map(s => s.id); ui.muPick = {k, ids:was.filter(id => there.includes(id))}; (ui.muOpen = ui.muOpen || {})[k] = true; ui.muOrd = null; break; }
+    case 'pickTog': { const p = ui.muPick; if (!p) return; const i = p.ids.indexOf(k); if (i < 0) p.ids.push(k); else p.ids.splice(i, 1); break; }
+    case 'pickAll': { const p = ui.muPick; if (!p) return; const l = inDir(k === '_' ? '' : k).map(s => s.id); p.ids = p.ids.length === l.length ? [] : l; break; }
+    case 'pickGo': case 'pickShuf': { const p = ui.muPick; if (!p || !p.ids.length) return;
+      try { const m = JSON.parse(ls.get('norne-music-pick') || '{}'); m[p.k] = p.ids; ls.set('norne-music-pick', JSON.stringify(m)); } catch(e) {}
+      ui.muPick = null; mu.playDir(ch, k, null, c === 'pickShuf', p.ids); return; }
     case 'shuffle': cmd(ch, 'shuffle'); return;
     case 'back10': case 'fwd10': cmd(ch, 'skip', +el.dataset.sk || 0); return;
     case 'ord': ui.muOrd = ui.muOrd === k ? null : k; ui.muEdit = null; break;

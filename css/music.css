@@ -197,3 +197,12 @@
 .app .mu-song.ordg{flex-wrap:nowrap}
 .app .mu-song.dnd-on{background:var(--raise)}
 .app .mu-dir.dnd-on{background:var(--raise)}
+/* Select loop (Jake 2026-12-09): tick the songs that play on a loop */
+.app .mu-pkh{margin:2px 4px 4px;font:600 12px/1.4 var(--f-ui);color:var(--ink-3)}
+.app .mu-pk{padding:0}
+.app .mu-pkb{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:10px;background:none;border:0;color:inherit;text-align:left;cursor:pointer}
+.app .mu-pk.on .mu-pkb{background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.app .mu-ck{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--line-2,var(--line));color:var(--gold-ink,#1a1206)}
+.app .mu-pk.on .mu-ck{background:var(--gold);box-shadow:none}
+.app .mu-ck svg{width:15px;height:15px}
+.app .mu-pkbar{flex-wrap:wrap;gap:6px;padding:4px 2px 2px}

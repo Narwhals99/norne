@@ -1265,10 +1265,11 @@ N.sheetHtml = function(v){
     if (!gm) return '';
     const ui = v.ui, chat = arg === 'chat', list = N.plList(v), sel = g.pics.find(p => p.id === ui.picSel), cb = g.combat, dirs = g.picDirs || [];
     const chn = esc(N.chName(ui.ch, v.role));
-    const th = p => `<button type="button" class="thumb plth${sel === p ? ' on' : ''}" data-a="picSel" data-v="${p.id}" aria-pressed="${sel === p}" aria-label="${esc(p.name || 'Picture')}">${N.bgPic(p.src)}${p.name || (p.dir && !ui.plDir) ? `<span>${esc(p.name || '')}${p.dir && !ui.plDir ? `<small>${esc((N.plDir(p.dir) || {}).name || '')}</small>` : ''}</span>` : ''}${cb.bg === p.src && cb.state !== 'off' ? '<em class="pl-tag">In the fight</em>' : ''}${sel === p ? `<span class="ck">${IC('check')}</span>` : ''}</button>`;
+    const th = p => `<button type="button" class="thumb plth${sel === p ? ' on' : ''}" data-a="picSel" data-v="${p.id}" aria-pressed="${sel === p}" aria-label="${esc(p.name || 'Picture')}">${N.bgPic(p.src)}${p.name || (p.dir && !ui.plDir) ? `<span>${esc(p.name || '')}${p.dir && !ui.plDir ? `<small>${esc((N.plDir(p.dir) || {}).name || '')}</small>` : ''}</span>` : ''}${cb.bg === p.src && cb.state !== 'off' ? '<em class="pl-tag">In the fight</em>' : ''}${N.seats().some(st => N.plSees(p, st)) ? `<em class="pl-eye" title="Players can see it">${IC('eye')}</em>` : ''}${sel === p ? `<span class="ck">${IC('check')}</span>` : ''}</button>`;
     const selCard = sel ? `<div class="pl-sel" aria-label="Picked picture"><div class="pl-prev">${N.bgPic(sel.src)}</div><div class="pl-ed">
         <label class="field"><span>Name</span><input class="inp" id="pln-${v.id}" data-i="plName" data-k="${sel.id}" value="${esc(sel.name || '')}" placeholder="e.g. The Drowned Lantern, back room" maxlength="40" autocomplete="off"></label>
         <label class="field"><span>Folder</span><select class="inp" data-i="plMove" data-k="${sel.id}"><option value="">Unsorted</option>${dirs.map(d2 => `<option value="${d2.id}" ${sel.dir === d2.id ? 'selected' : ''}>${esc(d2.name)}</option>`).join('')}<option value="+">New folder…</option></select></label>
+        ${N.plSeePick(sel)}
       </div><div class="pl-acts">
         <button type="button" class="btn sm primary" data-a="picChat" data-v="${sel.id}">${IC('send')}Send in ${chn}</button>
         <button type="button" class="btn sm" data-a="picScene" data-v="${sel.id}">${IC('image')}Use as scene</button>
@@ -1276,12 +1277,24 @@ N.sheetHtml = function(v){
         <button type="button" class="btn sm" data-a="picFrame" data-v="${sel.id}">${IC('fit')}Adjust framing</button>
         <button type="button" class="btn sm danger" data-a="picDel" data-v="${sel.id}">${IC('trash')}Delete</button>
       </div></div>` : '';
-    const body = `<p class="muted" style="margin:0;font:600 12.5px/1.45 var(--f-ui)">${chat ? `Tap a picture, then Send. It goes in ${chn}${(ui.draft || '').trim() ? ', with what you typed under it' : ''}.` : `Upload as many as you like. Use them as a scene or fight picture or for a map place, or send one in a chat as a look at where everyone is.`} Only you see the library.</p>
+    const body = `<p class="muted" style="margin:0;font:600 12.5px/1.45 var(--f-ui)">${chat ? `Tap a picture, then Send. It goes in ${chn}${(ui.draft || '').trim() ? ', with what you typed under it' : ''}.` : `Upload as many as you like. Use them as a scene or fight picture or for a map place, or send one in a chat as a look at where everyone is.`} Only you see the library, until you show a picture or a folder to players.</p>
       <div class="pl-top"><button type="button" class="btn primary" data-a="picUpload">${IC('upload')}Upload pictures</button>${chat ? `<button type="button" class="btn" data-a="picDevice">${IC('image')}Send one from this device</button>` : ''}</div>
       ${N.plBar(v, true)}${selCard}
       <div class="thumbs pl-grid">${list.map(th).join('')}</div>
       ${!list.length ? `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${g.pics.length ? (ui.plQ ? 'No picture has that name.' : 'This folder is empty. Pick a picture and choose this folder for it.') : 'No pictures yet. Upload a few places, people or moments you made, then use them whenever you like.'}</p>` : ''}`;
     return sheet(`Picture library${g.pics.length ? ` <small class="muted">${g.pics.length}</small>` : ''}`, body, `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`, {wide:true, cls:'pl-sheet'});
+  }
+  /* Jake 2026-12-09: a player's pictures from the GM's library (the ones shown to them), in the GM's folders */
+  case 'plView': {
+    const pm = g.plMine || {d:[], p:[]}, ui = v.ui, ds = (pm.d || []).filter(d => (pm.p || []).some(p => p.dir === d.id)), f = ds.some(d => d.id === ui.plvDir) ? ui.plvDir : '';
+    const list = (pm.p || []).filter(p => !f || p.dir === f), big = (pm.p || []).find(p => p.id === arg && arg);
+    if (big) { const u = N.imgUrl(big.src); return sheet(esc(big.name || 'Picture'), `<img class="picbig" src="${esc(N.show(u))}" alt="${esc(big.name || 'Picture')}">`,
+      `<button type="button" class="btn ghost" data-a="plvOpen" data-v="">${IC('left')}All pictures</button><a class="btn ghost" href="${esc(u)}" download="${esc((big.name || 'norne-picture').replace(/[^\w -]+/g, ''))}.jpg">${IC('download')}Save</a>`, {wide:true}); }
+    const chip = (k, l, n, ic) => `<button type="button" class="cchip" data-a="plvDir" data-v="${esc(k)}" aria-pressed="${f === k}">${ic ? IC(ic) : ''}${esc(l)} <small>${n}</small></button>`;
+    const body = `${ds.length ? `<div class="chips pl-dirs" role="group" aria-label="Folders">${chip('', 'All', (pm.p || []).length)}${ds.map(d => chip(d.id, d.name, pm.p.filter(p => p.dir === d.id).length, 'folder')).join('')}</div>` : ''}
+      <div class="thumbs pl-grid">${list.map(p => `<button type="button" class="thumb plth" data-a="plvOpen" data-v="${esc(p.id)}" aria-label="${esc(p.name || 'Picture')}">${N.bgPic(p.src)}${p.name ? `<span>${esc(p.name)}</span>` : ''}</button>`).join('')}</div>
+      ${!list.length ? `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${esc(N.gmName())} hasn’t shown you any pictures yet.</p>` : ''}`;
+    return sheet(`Pictures${(pm.p || []).length ? ` <small class="muted">${pm.p.length}</small>` : ''}`, body, `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`, {wide:true, cls:'pl-sheet'});
   }
   /* a picture sent in chat, as big as the screen allows */
   case 'picView': {
@@ -1343,6 +1356,21 @@ N.sheetHtml = function(v){
 };
 
 /* one picture tile in the scene window or one of its folders, ticked when it is the scene's picture */
+/* Jake 2026-12-09: library pictures and folders are the GM's alone until he shows them to players (see: seats).
+   A folder shown to a player shows every picture in it. N.plFor(seat) = what that player gets: {d:[folders], p:[pictures]} */
+N.plSees = (p, st) => (p.see || []).includes(st) || (N.plDir(p.dir)?.see || []).includes(st);
+N.plFor = st => { const g = G(), ps = (g.pics || []).filter(p => N.plSees(p, st) && String(p.src || '').length < 3000);
+  const ds = (g.picDirs || []).filter(d => ps.some(p => p.dir === d.id) && (d.see || []).includes(st));
+  return {d:ds.map(d => ({id:d.id, name:d.name})), p:ps.map(p => ({id:p.id, src:p.src, ...(p.name ? {name:p.name} : {}), ...(p.dir && ds.some(d => d.id === p.dir) ? {dir:p.dir} : {}), ...(p.w && p.h ? {w:p.w, h:p.h} : {})}))}; };
+/* the GM's row of players for a picture (k = picture id) or a folder (f = folder id) */
+N.plSeePick = (x, f) => { const st = N.seats(); if (!st.length) return ''; const on = s => (x.see || []).includes(s), all = st.every(on), fromDir = !f && N.plDir(x.dir);
+  const at = f ? `data-f="${esc(x.id)}"` : `data-k="${esc(x.id)}"`;
+  return `<div class="pl-see"><small>${f ? 'Players who can see this folder and every picture in it' : 'Players who can see this picture'}</small><div class="forwho" role="group" aria-label="Who sees it">
+    <button type="button" data-a="plSee" ${at} data-v="*" aria-pressed="${all}"><span class="cic">${IC('users')}</span>All players</button>
+    ${st.map(s => `<button type="button" data-a="plSee" ${at} data-v="${s}" aria-pressed="${on(s)}">${N.av(N.personObj(s), 24)}${esc(pName(s))}</button>`).join('')}</div>
+    ${!f && fromDir && (fromDir.see || []).length ? `<small class="muted">Also seen through its folder, ${esc(fromDir.name)}: ${esc(N.namesList(fromDir.see.filter(s => G().P[s])))}.</small>` : !(x.see || []).length ? `<small class="muted">Only you see it.</small>` : ''}</div>`; };
+/* a player's own copy (g.plMine) */
+N.plMineOk = () => !!(G().plMine && (G().plMine.p || []).length);
 N.plIn = (p, f) => !!p && (!f || (f === '-' ? !p.dir || !N.plDir(p.dir) : p.dir === f));
 N.plList = v => { const f = v.ui.plDir || '', q = (v.ui.plQ || '').trim().toLowerCase();
   return G().pics.filter(p => N.plIn(p, f) && (!q || (p.name || '').toLowerCase().includes(q) || ((N.plDir(p.dir) || {}).name || '').toLowerCase().includes(q))); };
@@ -1352,7 +1380,7 @@ N.plBar = (v, edit) => {
   const chips = `<div class="chips pl-dirs" role="group" aria-label="Folders">${chip('', 'All', g.pics.length)}${dirs.length ? chip('-', 'Unsorted', loose) : ''}${dirs.map(d2 => chip(d2.id, d2.name, g.pics.filter(p => p.dir === d2.id).length, 'folder')).join('')}${edit ? `<button type="button" class="cchip" data-a="plDirNew">${IC('plus')}New folder</button>` : ''}</div>`;
   const nu = edit && ui.plNew ? `<div class="pl-row"><input class="inp" id="pldn-${v.id}" placeholder="${ui.plFile ? 'Folder for this picture' : 'Folder name, e.g. Taverns'}" maxlength="30" autocomplete="off" data-enter="plDirNew"><button type="button" class="btn sm primary" data-a="plDirNew">${IC('plus')}Add</button><button type="button" class="btn sm ghost" data-a="plDirCancel">Cancel</button></div>` : '';
   const ed = edit && cur ? (ui.plDirEd ? `<div class="pl-row"><input class="inp" id="plde-${v.id}" data-i="plDirName" data-k="${cur.id}" value="${esc(cur.name)}" maxlength="30" aria-label="Folder name"><button type="button" class="btn sm primary" data-a="plDirEd">${IC('check')}Done</button><button type="button" class="btn sm danger" data-a="plDirDel" data-v="${cur.id}">${IC('trash')}Delete folder</button></div>`
-    : `<div class="pl-row pl-fold"><span>${IC('folder')}<b>${esc(cur.name)}</b></span><button type="button" class="btn sm ghost" data-a="plDirEd">${IC('pen')}Rename or delete</button></div>`) : '';
+    : `<div class="pl-row pl-fold"><span>${IC('folder')}<b>${esc(cur.name)}</b>${(cur.see || []).length ? `<small class="pl-fsee">${IC('eye')}${esc(N.namesList(cur.see.filter(s => g.P[s])))}</small>` : ''}</span><button type="button" class="btn sm ${ui.plDirSee ? 'primary' : 'ghost'}" data-a="plDirSee" aria-pressed="${!!ui.plDirSee}">${IC('eye')}${ui.plDirSee ? 'Done' : 'Players'}</button><button type="button" class="btn sm ghost" data-a="plDirEd">${IC('pen')}Rename or delete</button></div>${ui.plDirSee ? N.plSeePick(cur, true) : ''}`) : '';
   const q = g.pics.length > 8 ? `<label class="itc-q pl-q">${IC('search')}<input class="inp" id="plq-${v.id}" data-i="plQ" value="${esc(ui.plQ || '')}" placeholder="Search by name or folder" autocomplete="off" aria-label="Search pictures"></label>` : '';
   return (g.pics.length || dirs.length || edit ? chips : '') + nu + ed + q;
 };
