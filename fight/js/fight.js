@@ -6,6 +6,9 @@
 // zone. Reaching another zone takes a ranged attack. A close fighter with no foe in their zone spends the turn moving
 // into a foe's zone and stays there, and a fighter who was knocked down falls back to another zone on their turn.
 // Everything is driven by dt, so it can be stepped at a fixed rate for screenshots (window.__dt).
+// Live mode (live: true, the app's test fights, 2026-12-08): no turns are made up here. The app hands over what really
+// happened (D.queue: {k:'attack', a, t, o, stay, ranged}, {k:'move', a, zone}, {k:'turn', a}) and the director plays
+// each one in order with the same camera, then waits on the wide shot for the next.
 import * as THREE from 'three';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -21,11 +24,11 @@ const REACH = { sword: 1.3, shortsword: 1.15, battleaxe: 1.25, dagger: 0.95, gre
 const CONTACT = 0.72, LOOSE = 1.05;  // when a close blow lands / a shot is loosed (same beats as the maker moves)
 const WORDS = { hit: 'Hit!', block: 'Blocked', dodge: 'Dodged', down: 'Knocked down!' };
 
-export function makeDirector({ camera, scene, slots, widePose, floor, label, banner, route, onReact, zoneCount = 1, zoneSpot = null }) {
+export function makeDirector({ camera, scene, slots, widePose, floor, label, banner, route, onReact, zoneCount = 1, zoneSpot = null, live = false }) {
   const D = {
     slots, playing: true, slow: false, turn: -1, phase: 'start', pt: 0, A: null, T: null, cur: null,
     cam: { pos: camera.position.clone(), tgt: V(0, 1, 0) }, goal: { pos: V(), tgt: V() }, rate: 3,
-    arrow: null, words: null, log: [],
+    arrow: null, words: null, log: [], queue: live ? [] : null,
   };
   // an arrow for archers (made here; the bow itself comes with the fighter)
   const arrow = (() => { const g = new THREE.Group();
@@ -76,6 +79,34 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
     return best;
   }
 
+  // a turn the app asked for (live mode): false when the fighters it names are not on the floor
+  function liveTurn(cmd) {
+    const by = (id) => slots.find((s) => s.id === id);
+    const A = by(cmd.a); if (!A || A.down) return false;
+    D.turn++;
+    const R = rng(9973 * (D.turn + 1));
+    const others = slots.filter((s) => s !== A), foes = others.filter((s) => s.team !== A.team);
+    const nearest = (list) => list.slice().sort((a, b) => a.home.distanceTo(A.home) - b.home.distanceTo(A.home))[0];
+    let T = cmd.t ? by(cmd.t) : null, go = null;
+    if (cmd.k === 'attack' && !T) return false;
+    if (!T) T = nearest(foes.length ? foes : others);
+    if (!T) return false;
+    if (cmd.k === 'move') {
+      if (cmd.zone === A.zone || !zoneSpot) { A.zone = cmd.zone; return false; }
+      const p = zoneSpot(cmd.zone, A, null); go = { k: cmd.zone, back: false, dest: V(p[0], 0, p[1]) }; go.fwd = flat(go.dest.clone().sub(A.F.root.position));
+    }
+    const ranged = cmd.k === 'attack' && (cmd.ranged || A.F.D.cat === 'shot' || A.F.D.cat === 'thrown' || A.F.D.cat === 'magic' || T.zone !== A.zone);
+    const moves = A.F.D.attacks, move = moves[Math.floor(R() * moves.length)] || 'chop';
+    const fwd = flat(T.F.root.position.clone().sub(A.F.root.position));
+    const intro = clearDir(A.F.root.position, fwd, [0.5, -0.5, 0.8, -0.8, 0.25, -0.25, 1.1, -1.1], 2.7, head(A), [A]);
+    const sideA = V(fwd.z, 0, -fwd.x), side = (sideA.dot(intro.d) >= 0 ? sideA : sideA.negate());
+    D.A = A; D.T = T; D.cur = { ranged: ranged && !go, go, move, outcome: cmd.o || 'hit', stay: !!cmd.stay, turnOnly: cmd.k === 'turn', fwd, side, introDir: intro.d, reacted: false, shot: null, R };
+    A.yawGoal = yawTo(A.F.root.position, T.F.root.position);
+    D.phase = 'intro'; D.pt = 0;
+    say(`${A.title}'s turn`);
+    return true;
+  }
+  function nextLive() { while (D.queue.length) if (liveTurn(D.queue.shift())) return true; return false; }
   function startTurn() {
     D.turn++;
     const order = [];
@@ -127,6 +158,7 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
   function faceUp() {
     for (const s of slots) {
       const foes = slots.filter((o) => o.team !== s.team), here = foes.filter((o) => o.zone === s.zone).sort((a, b) => a.home.distanceTo(s.home) - b.home.distanceTo(s.home));
+      if (!foes.length) { s.homeYaw = s.yaw; continue; }
       const cx = foes.reduce((n, o) => n + o.home.x, 0) / foes.length, cz = foes.reduce((n, o) => n + o.home.z, 0) / foes.length;
       s.homeYaw = here.length ? yawTo(s.home, here[0].home) * 0.88 : Math.atan2(cx - s.home.x, cz - s.home.z) * 0.72;
       if (s !== D.T) s.yawGoal = s.homeYaw;
@@ -135,8 +167,9 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
   function reactNow() {
     const c = D.cur; if (c.reacted) return; c.reacted = true;
     const T = D.T, o = c.outcome;
-    T.F.play(o === 'down' ? 'down' : o, { fade: 0.08 });
-    if (o === 'down') T.shaken = true;   // knocked down: falls back to another zone on their own turn
+    T.F.play(o === 'down' ? 'down' : o, { fade: 0.08, ...(c.stay ? { then: null } : {}) });
+    if (c.stay) T.down = true;   // taken out in the real fight: stays lying there
+    else if (o === 'down' && !live) T.shaken = true;   // knocked down: falls back to another zone on their own turn
     D.words = { text: WORDS[o], t: 0, kind: o };
     label(D.words, T);
     if (onReact) onReact(o, T, D.A);
@@ -148,7 +181,8 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
     switch (D.phase) {
       case 'start': {
         const w = widePose(); setGoal(w.pos, w.tgt, 2.5);
-        if (D.pt > 0.9) startTurn();
+        if (live) { if (D.pt > 0.5 && nextLive()) break; }
+        else if (D.pt > 0.9) startTurn();
         break;
       }
       case 'intro': {   // quick cinematic push in on the fighter whose turn it is
@@ -157,8 +191,9 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
         const pos = clampClose(A.F.root.position.clone().addScaledVector(dir, push).addScaledVector(UP, A.F.height * 0.9));
         setGoal(pos, head(A).addScaledVector(UP, -0.1), D.pt < 0.6 ? 4.2 : 6);
         T.yawGoal = yawTo(T.F.root.position, A.F.root.position);
-        if (D.pt > 0.55) say(c.go ? `${A.title} ${c.go.back ? 'falls back to' : 'moves into'} zone ${c.go.k + 1}`
+        if (D.pt > 0.55 && !c.turnOnly) say(c.go ? `${A.title} ${c.go.back ? 'falls back to' : 'moves into'} zone ${c.go.k + 1}`
           : `${A.title} ${c.ranged ? 'shoots at' : 'attacks'} ${T.title}${c.ranged && T.zone !== A.zone ? ` in zone ${T.zone + 1}` : ''}`);
+        if (c.turnOnly && D.pt >= 1.5) { D.phase = 'wide'; D.pt = 0; T.yawGoal = T.homeYaw; break; }
         if (D.pt >= 1.5) {
           D.phase = c.ranged ? 'aim' : 'charge'; D.pt = 0;
           c.whip0 = Math.atan2(camera.position.x - A.F.root.position.x, camera.position.z - A.F.root.position.z);
@@ -273,8 +308,9 @@ export function makeDirector({ camera, scene, slots, widePose, floor, label, ban
       }
       case 'wide': {
         const w = widePose(); setGoal(w.pos, w.tgt, 2.2);
-        if (D.pt > 0.4) T.yawGoal = T.homeYaw;
-        if (D.pt > 1.6 && (!T.F.clip || T.F.clip.name === 'guard' || T.F.clip.loop)) startTurn();
+        if (D.pt > 0.4 && T) T.yawGoal = T.homeYaw;
+        if (live) { if (D.pt > 0.6 && (!T || T.down || !T.F.clip || T.F.clip.name === 'guard' || T.F.clip.loop || D.pt > 3)) nextLive(); }
+        else if (D.pt > 1.6 && (!T.F.clip || T.F.clip.name === 'guard' || T.F.clip.loop)) startTurn();
         break;
       }
     }

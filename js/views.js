@@ -351,7 +351,7 @@ function chatView(v, side){
   const fightbar = (cb.state === 'live' && ch === N.fightCh() && !N.owedTok(v) && !fa) ? (() => {
     const cur = N.curTok(), k = N.cbKind(), K = N.kw();
     const sub = k === 'challenge' ? (c => `${c.done} of ${c.all} rolled · ${c.ok} succeeded`)(N.chalCount()) : k === 'contest' ? N.ctKeys().map(x => `${esc(N.ctName(x, v))} ${cb.score?.[x] || 0}`).join(' · ') + (cur ? ` · ${esc(N.tokName(cur))}’s turn` : '') : cur ? `${esc(N.tokName(cur))}’s turn · exchange ${cb.exchange}` : '';
-    return `<div class="fightbar">${IC(K.ic,'sw')}<div class="t">${k === 'fight' ? 'Fight on' : K.W + ':'} ${esc(cb.title)}<span>${sub}</span></div>${fa ? `<button type="button" class="btn sm gold" data-a="openFight">Back to the fight</button>` : `<button type="button" class="btn sm" data-a="watch">Watch</button>`}</div>`;
+    return `<div class="fightbar">${IC(K.ic,'sw')}<div class="t">${k === 'fight' ? 'Fight on' : K.W + ':'} ${esc(cb.title)}${N.testTag(cb)}<span>${sub}</span></div>${fa ? `<button type="button" class="btn sm gold" data-a="openFight">Back to the fight</button>` : `<button type="button" class="btn sm" data-a="watch">Watch</button>`}</div>`;
   })() : '';
   /* an attack waiting on this screen's defense shows above the chat too, so it isn't missed with the board closed */
   const owed = N.owedTok(v), pend = cb.pending;
@@ -761,7 +761,7 @@ function fightCard(v, m){
   const toks = cb.tokens.filter(t => t.zone);
   const mine = !gm && !!N.myTok(v), K = N.KIND[m.ck || 'fight'];
   return `<div class="fightcard"><div class="art">${(b => N.bgPic(N.imgUrl(b) ? b : N.FIGHTBG))(m.bg || (live ? cb.bg : ''))}</div><div class="in">
-    <span class="eyebrow">${IC(K.ic)}${live ? (m.ck ? `A ${K.w} begins` : 'A fight breaks out') : `The ${K.w} is over`}</span>
+    <span class="eyebrow">${IC(K.ic)}${live ? (m.ck ? `A ${K.w} begins` : 'A fight breaks out') : `The ${K.w} is over`}${m.test ? N.testTag(m) : ''}</span>
     <h3>${esc(m.text)}</h3>
     ${live ? `<div class="who">${toks.slice(0,6).map(t => N.av(N.tokObj(t),28)).join('')}<span>${toks.length} in the ${K.w} · ${cb.zones.length} zone${cb.zones.length === 1 ? '' : 's'}</span></div>
     <div class="row">${gm ? `<button type="button" class="btn gold" data-a="openFight">${IC(K.ic)}Open the ${K.w}</button>` : mine ? `<button type="button" class="btn gold" data-a="watch">${IC(K.ic)}Watch the ${K.w}</button>` : `<button type="button" class="btn" data-a="watch">Watch</button>`}</div>` : `<span class="muted" style="font-weight:600">This ${K.w} is over.</span>`}
@@ -1464,7 +1464,8 @@ N.charStats = function(c){
     fights:0, attacks:0, hits:0, hitStyle:0, hitBy:0, defended:0, kills:0, killed:[], out:0, cons:0,
     scenes:0, ic:0, places:{c:new Map(), t:new Map(), n:new Map()}, wheres:new Set(), npcs:new Map(), pcs:new Map(), met:0, heard:0, first:null};
   const lastClash = {}, fightIds = new Set(), prevLoc = {};
-  const ms = g.msgs.filter(sees).sort((a, b) => a.t - b.t);
+  /* a test fight's messages never count (they are removed when it ends) */
+  const ms = g.msgs.filter(m => !m.tf && !m.test && sees(m)).sort((a, b) => a.t - b.t);
   for (const m of ms) {
     if (m.kind === 'roll' && m.roll && mineRoll(m.roll)) {
       const r = m.roll, o = N.outcome(r), tot = N.rollTotal(r);

@@ -70,6 +70,12 @@
           text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 12px rgba(0, 0, 0, 0.5); opacity: 0; will-change: transform, opacity; }
   .word.hit, .word.down { color: #ffd2c4; } .word.block { color: #cfe3ff; } .word.dodge { color: #e6f7d8; }
   @media (max-width: 600px) { .word { font-size: 24px; } .banner { font-size: 13px; top: calc(86px + env(safe-area-inset-top)); } }
+  /* live: the app's test fight plays here (?live=1, inside the fight board): no controls, names over the fighters */
+  body.live .hud, body.live .title, body.live .back { display: none; }
+  body.live .banner { top: calc(10px + env(safe-area-inset-top)); font-size: 13px; }
+  .tag { position: fixed; left: 0; top: 0; pointer-events: none; padding: 2px 8px; border-radius: 999px; background: rgba(18, 20, 24, 0.58); color: #fff;
+         font: 650 11px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: nowrap; will-change: transform; }
+  .tag.t0 { box-shadow: inset 0 0 0 1.5px #7d9cf0; } .tag.t1 { box-shadow: inset 0 0 0 1.5px #ec7f66; } .tag.down { opacity: 0.55; }
   .back { position: fixed; z-index: 3; top: calc(10px + env(safe-area-inset-top)); right: 16px; min-height: 36px; padding: 8px 14px; font-size: 13px; }
   .title { right: 150px; }
   #status { position: fixed; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--ink-soft); pointer-events: none; text-align: center; padding: 24px; }
@@ -86,6 +92,7 @@
 <div id="status">Building the scene…</div>
 <div class="banner" id="banner" aria-live="polite"></div>
 <div class="word" id="word"></div>
+<div id="tags"></div>
 <div class="hud">
   <div class="panels">
     <div class="panel" id="panel-scene" data-tab="scene" role="tabpanel">
@@ -137,6 +144,8 @@ import { loadFighterData, makeFighter } from './js/fighters.js';
 import { makeDirector } from './js/fight.js';
 
 const params = new URLSearchParams(location.search);
+// live: the app's test fight (js/combat.js) shows here inside the fight board and sends what happens (see liveApply)
+const LIVE = params.has('live'); if (LIVE) document.body.classList.add('live');
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 || params.has('phone');
 const THEMES = [['forest', 'Wilderness'], ['tavern', 'Tavern or inn'], ['street', 'Streets'], ['cave', 'Cave'], ['road', 'Road']];
 const READY = { forest: true, tavern: true, street: true };
@@ -222,7 +231,7 @@ function rebuild(fromKept) {
   if (director) director.reset();
   built.ms = +(performance.now() - t0).toFixed(0);
   fadeState = new Map(); holdUntil.clear(); haveLastCam = false;
-  if (FG) placeFighters();
+  if (LIVE) placeLive(); else if (FG) placeFighters();
   placeCrowd();
   info(); syncUI();
   if (!fromKept) state.kept = null;
@@ -287,6 +296,97 @@ function placeFighters() {
   if (params.has('turn')) director.turn = Number(params.get('turn')) - 1;   // tests: start at this turn
   setPlay(state.play);
 }
+// ---- live: the app's own test fight (2026-12-08) ----
+// The app posts {type:'norne3d', zones, fighters:[{id, name, look, team, zone, out}], events:[{id, a, t, o, ranged}], cur}
+// whenever its fight changes. Each fighter stands as one of the baked fighters (look = rogue, elf, knight or dwarf) in the
+// zone the app has them in. A new attack result plays as that attack, a zone change as a move, a new turn as the push-in.
+const ROST = Object.fromEntries(ROSTER.fighters.map((f) => [f.id, f]));
+const inst = new Map();   // the app's token id -> { F, look }
+let liveF = [], liveKey = '', seen = null, liveCur = null;
+const tagBox = document.getElementById('tags');
+function placeLive() {
+  if (!liveF.length || !built) return;
+  if (!Z) makeZones();
+  fighterGroup.clear(); slots = []; fighterList = []; tagBox.textContent = '';
+  const taken = [];
+  for (let k = 0; k < state.zones; k++) {
+    let prev = null;
+    for (const f of liveF.filter((x) => x.zone === k)) {
+      const p = prev ? zoneSpotFree(Z, k, taken, prev, 1.9, 1.1) : taken.length ? zoneSpotFree(Z, k, taken, null, 2, 1.1) : zoneSpots(Z, k, 1)[0];
+      taken.push(p); prev = p;
+      let I = inst.get(f.id);
+      if (!I || I.look !== f.look) { I = { F: makeFighter(LOOKS[f.look], U), look: f.look }; inst.set(f.id, I); }
+      const F = I.F; F.root.position.set(p[0], 0, p[1]);
+      fighterGroup.add(F.root); fighterGroup.add(F.objRoot);
+      const tag = document.createElement('div'); tag.className = 'tag t' + f.team; tag.textContent = f.name; tagBox.appendChild(tag);
+      const s = { F, id: f.id, title: f.name, team: f.team, zone: k, want: k, home: new THREE.Vector3(p[0], 0, p[1]), homeYaw: 0, yaw: 0, yawGoal: 0, tag, down: !!f.out };
+      slots.push(s); fighterList.push(F.root);
+    }
+  }
+  for (const s of slots) {   // face the nearest foe in the zone, or the other side
+    const foes = slots.filter((o) => o.team !== s.team), here = foes.filter((o) => o.zone === s.zone).sort((a, b) => a.home.distanceTo(s.home) - b.home.distanceTo(s.home));
+    const to = here[0] ? here[0].home : foes.length ? new THREE.Vector3(foes.reduce((n, o) => n + o.home.x, 0) / foes.length, 0, foes.reduce((n, o) => n + o.home.z, 0) / foes.length) : new THREE.Vector3(0, 0, 4);
+    s.homeYaw = s.yaw = s.yawGoal = Math.atan2(to.x - s.home.x, to.z - s.home.z) * (here[0] ? 0.88 : 0.72);
+    s.F.root.rotation.y = s.yaw;
+    if (s.down) { s.F.play('down', { fade: 0, then: null, at: 9 }); } else s.F.play('guard', { fade: 0, at: (s.home.x * 1.7 + s.home.z + 10) % 3 });
+  }
+  wideCache = null;
+  const old = director;
+  director = makeDirector({ camera, scene, slots, widePose, floor: FLOOR, label: showWord, banner: showBanner, live: true,
+    route: (a, b) => (Z ? zoneRoute(Z, a, b, crowd && crowd.keepOff) : null), onReact: (o) => { if (crowd) crowd.react(o); },
+    zoneCount: state.zones, zoneSpot: (k, who) => zoneSpotFree(Z, k, slots.filter((o) => o !== who).map((o) => [o.home.x, o.home.z]), null, 2, 1.1) });
+  if (old && old.queue) director.queue.push(...old.queue);
+  director.cam.pos.copy(camera.position); director.cam.tgt.copy(controls.target);
+  setPlay(true);
+}
+const LOOKS = {};
+async function liveApply(m) {
+  const n = Math.max(1, Math.min(4, m.zones || 1));
+  const fs = (m.fighters || []).map((f) => Object.assign({}, f, { look: ROST[f.look] ? f.look : 'rogue', team: f.team ? 1 : 0, zone: Math.max(0, Math.min(n - 1, f.zone | 0)) }));
+  await Promise.all([...new Set(fs.map((f) => f.look))].filter((l) => !LOOKS[l]).map(async (l) => { LOOKS[l] = await loadFighterData('fighters/a-' + l + '.json'); }));
+  const key = n + '|' + fs.map((f) => [f.id, f.look, f.team, f.name].join(':')).join(',');
+  if (n !== state.zones) { state.zones = n; makeZones(); placeCrowd(); liveKey = ''; }
+  const Q = () => (director ? director.queue : []);
+  const dropTurn = (a) => { const q = Q(); for (let i = q.length - 1; i >= 0; i--) if (q[i].k === 'turn' && q[i].a === a) q.splice(i, 1); };
+  if (key !== liveKey) { liveKey = key; liveF = fs; placeLive(); }
+  else {
+    liveF = fs;
+    for (const f of fs) {
+      const s = slots.find((x) => x.id === f.id); if (!s) continue;
+      if (f.zone !== s.want) { s.want = f.zone; dropTurn(f.id); Q().push({ k: 'move', a: f.id, zone: f.zone }); }
+      if (f.out && !s.down) {
+        // taken out: an attack on them still to play ends with them lying there; otherwise they fall now
+        const q = Q().filter((c) => c.k === 'attack' && c.t === f.id), D = director, playing = D && D.T === s && D.cur && !D.cur.reacted && D.phase !== 'wide' && D.phase !== 'start';
+        if (q.length) Object.assign(q[q.length - 1], { o: 'down', stay: true });
+        else if (playing) Object.assign(D.cur, { outcome: 'down', stay: true });
+        else { s.down = true; s.F.play('down', { fade: 0.1, then: null }); }
+      }
+      if (!f.out && s.down) { s.down = false; s.F.play('guard', { fade: 0.3 }); }
+    }
+  }
+  const out = (id) => fs.some((f) => f.id === id && f.out);
+  if (!seen) seen = new Set((m.events || []).map((e) => e.id));
+  else for (const e of m.events || []) if (!seen.has(e.id)) { seen.add(e.id); dropTurn(e.a); Q().push({ k: 'attack', a: e.a, t: e.t, o: out(e.t) ? 'down' : e.o, stay: out(e.t), ranged: !!e.ranged }); }
+  if (m.cur && m.cur !== liveCur) { if (liveCur !== null) Q().push({ k: 'turn', a: m.cur }); liveCur = m.cur; }
+  else if (liveCur === null) liveCur = m.cur || '';
+}
+function placeTags() {
+  if (!LIVE) return;
+  const close = director && director.phase !== 'wide' && director.phase !== 'start';
+  for (const s of slots) {
+    const p = s.F.root.position.clone(); p.y += (s.down ? 0.7 : s.F.height + 0.32); p.project(camera);
+    const show = !close && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;   // names on the wide shot only, the close shots have the banner
+    s.tag.style.display = show ? '' : 'none'; s.tag.classList.toggle('down', !!s.down);
+    if (show) s.tag.style.transform = `translate(${((p.x * 0.5 + 0.5) * canvas.clientWidth).toFixed(1)}px, ${((-p.y * 0.5 + 0.5) * canvas.clientHeight).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+}
+// messages run one after another, so a fighter set is placed before the next message's moves are read
+let liveChain = Promise.resolve();
+if (LIVE) addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'norne3d') return;
+  liveChain = liveChain.then(() => liveApply(e.data)).catch((err) => console.warn('live', err));
+});
+
 // ---- the crowd (people from the character maker, npc/): drinkers in a tavern, passers-by and onlookers in a street ----
 let crowd = null, crowdGen = 0, crowdReady = Promise.resolve();
 function placeCrowd() {
@@ -561,7 +661,7 @@ function tick() {
   } else controls.update();
   for (const s of slots) s.F.update(fdt);
   if (crowd) { crowd.update(fdt); crowdFade(); }
-  placeWord();
+  placeWord(); placeTags();
   updateFades(dt);
   renderer.render(scene, camera);
   frames++;
@@ -583,8 +683,8 @@ rebuild();
 resize();
 goCam(state.cam, true);
 tick();
-FG = await loadAllFighters();
-placeFighters();
+if (LIVE) { if (parent !== window) parent.postMessage({ type: 'norne3d-ready' }, location.origin); }
+else { FG = await loadAllFighters(); placeFighters(); }
 await crowdReady;
 info();
 window.__fightScene = scene;
