@@ -229,10 +229,11 @@ function chatPage(v){
   const gm = isGM(v), fa = fightAvail(v);
   if (v.dev === 'phone') {
     const sl = v.ui.slide ? ` slide-${v.ui.slide}` : '';
-    if (fa && v.ui.fightPane === 'fight') return `<main class="page${sl}">${N.fightView(v)}</main>`;
+    if (fa && v.ui.fightPane === 'fight') return `<main class="page${sl}">${N.f3x() ? N.f3xView(v) : N.fightView(v)}</main>`;
     if (sideOpen(v)) return N.nlOn(v) ? N.nl.sidePhone(v, sl) : sidePage(v, sl);
     return `<main class="page${sl}">${chatView(v)}${rollFx(v)}<button type="button" class="sidetab" data-a="sidePane" data-v="1" aria-label="Open the side panels" title="Side panels (or swipe in from the right edge)">${IC('left')}</button></main>`;
   }
+  if (fa && v.ui.fightOpen && N.f3x()) return `<main class="page f3xpage">${N.f3xView(v)}</main>`;
   if (fa && v.ui.fightOpen && G().combat.state === 'live') return N.combatDesk(v);
   if (fa && v.ui.fightOpen) return `<main class="page fighting">${N.fightView(v)}${G().combat.state === 'setup' ? `<aside class="fight-chat setup-col scroll" data-sk="setup">${N.setupPanel(v)}</aside>` : `<div class="fight-chat">${chatView(v, true)}</div>`}</main>`;
   /* roleplay: the chat, the card (or GM screen) on the right, and the roleplay actions under it */

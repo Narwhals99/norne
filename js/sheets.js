@@ -592,7 +592,7 @@ N.sheetHtml = function(v){
       <div class="team-list">${tms.map(head).join('')}<button type="button" class="btn sm ghost" data-a="teamAdd" style="justify-self:start">${IC('plus')}Add a team</button></div>
       ${toks.length ? `<div><h4>Who is on which team</h4><div class="team-ps">${toks.map(who).join('')}</div></div>` : ''}`, `<button type="button" class="btn primary" data-a="closeSheet">${IC('check')}Done</button>`);
   }
-  case 'addFoe': return sheet(`Add to the ${N.kw().w}`, `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${g.combat.zones.length?'They appear in the first zone. Drag them where they belong.':'Draw a zone first, then place them.'}</p>${N.foeList(true, v)}
+  case 'addFoe': return sheet(`Add to the ${N.kw().w}`, `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${N.f3x() ? 'They start in zone 1. Pick their zone in the list.' : g.combat.zones.length?'They appear in the first zone. Drag them where they belong.':'Draw a zone first, then place them.'}</p>${N.foeList(true, v)}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" data-a="npcNew" style="flex:1">${IC('plus')}Make a new NPC</button>${N.cbKind() !== 'challenge' ? `<button type="button" class="btn" data-a="crowdNew" data-place="1" style="flex:1">${IC('users')}Add a crowd</button>` : ''}</div>`);
   /* Jake (2026-11-19): a crowd, many identical people fighting as one NPC. The GM sets one member's skills and gear
      (or copies them from an NPC card) and how many there are; each member past the first adds +1 to every skill */

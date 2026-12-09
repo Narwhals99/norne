@@ -93,11 +93,16 @@ function boardHtml(v){
   else if (v.ui.placing) hint = `<div class="hint-chip">${IC('pinL')}Tap a zone to place ${esc(N.tokName(N.tokById(v.ui.placing)))}<button type="button" class="btn sm ghost" data-a="cbCancel" style="--h:26px">Cancel</button></div>`;
   else if (edit && !cb.zones.length) hint = `<div class="hint-chip" style="padding-right:14px">${IC('zone')}Drag on the map to draw a zone</div>`;
   else if (edit) hint = `<div class="hint-chip" style="padding-right:14px">${IC('zone')}Drag to draw · drag a name to move · corner to resize</div>`;
-  const sasp = cb.aspects.length ? `<div class="sasp">${cb.aspects.map((a,i) => `<span class="icard${a.boost?' boost':''}" style="--rot:${i%2?.8:-.8}deg">${a.boost?`<span class="k">Boost · ${esc(a.by)}${a.keep?' · until used':''}${a.left!=null?` · ${a.left>0?`for ${a.left} roll${a.left>1?'s':''}`:'last roll'}`:''}</span>`:a.on?`<span class="k">On ${esc(a.on)}</span>`:''}<span>${N.emoText(N.marks(esc(a.t || 'Unnamed boost')))}</span>${a.free?`<span class="fi">${'<i></i>'.repeat(a.free)}</span>`:''}</span>`).join('')}</div>` : '';
-  return `<div class="boardwrap"><div class="board${edit?' edit drawing':''}${N.figOn && N.figOn(v)?' figs':''}" data-board="1" aria-label="Battlefield: ${esc(cb.title)}">${N.f3dHtml(v)}
+  const sasp = saspHtml();
+  return `<div class="boardwrap"><div class="board${edit?' edit drawing':''}${N.figOn && N.figOn(v)?' figs':''}" data-board="1" aria-label="Battlefield: ${esc(cb.title)}">
     <div class="bg">${N.bgPic(N.imgUrl(cb.bg) ? cb.bg : N.FIGHTBG)}</div>
-    <div class="cam">${zones}</div>${sasp}${hint}${diceFx(v)}${N.f3dTog(v)}
+    <div class="cam">${zones}</div>${sasp}${hint}${diceFx(v)}
   </div></div>`;
+}
+/* the situation aspects and boosts, as little cards over the battlefield */
+function saspHtml(){
+  const cb = G().combat;
+  return cb.aspects.length ? `<div class="sasp">${cb.aspects.map((a,i) => `<span class="icard${a.boost?' boost':''}" style="--rot:${i%2?.8:-.8}deg">${a.boost?`<span class="k">Boost · ${esc(a.by)}${a.keep?' · until used':''}${a.left!=null?` · ${a.left>0?`for ${a.left} roll${a.left>1?'s':''}`:'last roll'}`:''}</span>`:a.on?`<span class="k">On ${esc(a.on)}</span>`:''}<span>${N.emoText(N.marks(esc(a.t || 'Unnamed boost')))}</span>${a.free?`<span class="fi">${'<i></i>'.repeat(a.free)}</span>`:''}</span>`).join('')}</div>` : '';
 }
 
 /* no board (Jake): everyone in it as a row of cards, one row per team, with the situation aspects under them */
@@ -558,7 +563,6 @@ N.setupPanel = function(v){
     </div>
     <div style="display:grid;gap:8px;position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(0deg,var(--page-solid) 70%,transparent)">
       <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="${!!cb.test}">${IC('potion')}<span>Test mode<small>${cb.test ? 'Nothing from it is kept. When it ends, stress, consequences, fate points, gold, items and stats go back to how they were.' : `What happens in this ${K.w} counts.`}</small></span><span class="sw"></span></button>
-      ${cb.test && kind === 'fight' ? `<div class="f3d-area"><small>3D area</small><div class="seg" role="group" aria-label="3D area">${AREAS.map(([k, l]) => `<button type="button" data-a="cbArea" data-v="${k}" aria-pressed="${N.f3dArea(cb) === k}">${l}</button>`).join('')}</div></div>` : ''}
       <button type="button" class="btn gold lg block" data-a="cbStart" ${startOk ? '' : 'disabled'}>${IC(K.ic)}Start the ${cb.test ? 'test ' : ''}${K.w}</button>
       <button type="button" class="btn sm ghost block" data-a="cbCancelSetup">Cancel this ${K.w}</button>
     </div>
@@ -874,16 +878,21 @@ N.testEnd = cb => {
 };
 N.testTag = cb => cb && cb.test ? `<span class="testtag">${IC('potion')}Test</span>` : '';
 
-/* ---------- test fights play in the 3D fight areas (Jack, 2026-12-08: "make the 3d version the default test combat") ----------
-   A live test fight shows the 3D fight area page (fight/?live=1) over the board, in an iframe that redraws leave alone
-   (it keeps its id). The fight itself still runs here: this screen sends the page who is in it, their zones, each attack
-   result and whose turn it is (N.f3dState), and the page plays them with its baked fighters and turn camera.
-   While the GM picks a target, places someone or draws zones, and whenever "Board" is pressed, the 2D board shows
-   instead (the iframe stays loaded underneath). Which kit: the GM's pick in setup (cb.area), else a guess from the scene. */
+/* ---------- the 3D fight screen (Jack, 2026-12-09: "the new combat method ... should REPLACE the old one. The test mode
+   should BE that replacement until I decide to merge it") ----------
+   A fight with Test mode on gets its own screen, from setup to the end: the 3D fight area page (fight/?live=1) fills it, and
+   the controls lie over it in glass panels. Setup: where (the area kit and its layout), how many zones (the page grows them
+   round the furniture, nothing to draw), who's in it and which zone each stands in. Live: the turn order on top, the
+   "you act for" dock at the bottom (the same nowBar as the 2D fight, so every step is still there: Notice, who goes first,
+   defend, style, boosts, soaking), targets and zones picked by tapping them in 3D or from a list, and the fighter sheet.
+   Desktop adds a rail with the fighters and the fight log and chat. The fight itself runs exactly as before: this screen
+   sends the page who is in it, their zones, each attack result and whose turn it is (N.f3dState); the page plays them
+   with its baked fighters and turn camera and sends taps back. Contests and challenges keep the 2D screens. */
 const AREAS = [['forest', 'Wilderness'], ['tavern', 'Tavern'], ['street', 'Streets']];
 N.F3D_AREAS = AREAS;
+const Z3COL = ['#f2c35a', '#6cb4ff', '#86dd78', '#ee7fb6'];   /* the page's own zone colours, in order */
 const hashS = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-N.f3dOk = (cb = G().combat) => !!cb.test && cb.state === 'live' && N.cbKind(cb) === 'fight' && !N.noBoard(cb);
+N.f3x = (cb = G().combat) => !!cb.test && N.cbKind(cb) === 'fight' && (cb.state === 'setup' || cb.state === 'live');
 N.f3dArea = (cb = G().combat) => {
   if (cb.area) return cb.area;
   const sc = G().scenes[N.fightCh()] || {}, t = `${cb.title} ${sc.title || ''} ${(sc.scene && sc.scene.title) || ''} ${cb.bg || ''}`.toLowerCase();
@@ -895,33 +904,133 @@ N.f3dLook = t => {
   if (/dwarf/i.test(o.race || t.frace || '')) return 'dwarf';
   return ['rogue', 'knight', 'dwarf'][hashS(t.id) % 3];
 };
+/* zones in a 3D fight: only how many (1 to 4). Kept as ordinary zones so the rules, the log and the 2D screens all still work */
+N.f3xZones = n => {
+  const cb = G().combat; n = Math.max(1, Math.min(4, n | 0));
+  while (cb.zones.length > n) { const z = cb.zones.pop(), to = cb.zones[cb.zones.length - 1]; cb.tokens.forEach(t => { if (t.zone === z.id) t.zone = to.id; }); }
+  while (cb.zones.length < n) { const i = cb.zones.length; cb.zones.push({id:N.uid('z'), name:`Zone ${i + 1}`, x:2 + i * 24, y:8, w:22, h:84, col:Z3COL[i], aspect:''}); }
+  cb.zones.forEach((z, i) => { z.col = Z3COL[i]; });
+  N.cbPlacePcs();
+};
+/* Test mode switched on in a fight's setup: 3 zones if none yet, never more than the page can grow */
+N.f3xPrep = () => { const cb = G().combat; if (N.cbKind(cb) !== 'fight') return; N.f3xZones(cb.zones.length ? Math.min(4, cb.zones.length) : 3); };
 N.f3dState = (cb = G().combat) => {
   const zi = t => cb.zones.findIndex(z => z.id === t.zone);
   const fighters = cb.tokens.filter(t => zi(t) >= 0).map(t => ({id:t.id, name:N.tokName(t), look:N.f3dLook(t), team:t.kind === 'pc' || N.sideOf(t) === 'ally' ? 0 : 1, zone:zi(t), out:!!t.out}));
   const O = {hit:'hit', style:'hit', armor:'block', tie:'block'};
   const events = N.fightMsgs(cb.id).filter(m => m.kind === 'sys' && m.res && m.res.k === 'clash' && m.res.anim).map(m => { const a = m.res.anim;
     return {id:m.id, a:a.att, t:a.def, o:O[a.out] || (a.sh ? 'block' : 'dodge'), ranged:!!a.wpn && a.wpn !== 'sword'}; });
-  const cur = cb.phase ? null : N.curTok();
+  const cur = cb.state === 'live' && !cb.phase ? N.curTok() : null;
   return {type:'norne3d', zones:cb.zones.length, fighters, events, cur:cur ? cur.id : null};
 };
-N.f3dHtml = v => {
-  const cb = G().combat; if (!N.f3dOk(cb) || v._sw) return '';
-  const ui = v.ui, show = !ui.f3dOff && !ui.targeting && !ui.placing && (ui.cbTool || 'move') !== 'zone';
-  const sc = G().scenes[N.fightCh()], tod = sc && N.todOf(sc.tod) ? sc.tod : '';
-  const src = `fight/?live=1&theme=${N.f3dArea(cb)}&seed=${hashS(cb.id) % 100000}${tod ? '&tod=' + tod : ''}${v.dev === 'phone' ? '&phone=1' : ''}`;
-  /* first in the board and keyed by id, so redraws never move it (moving an iframe reloads it) */
-  return `<div class="f3d${show ? '' : ' off'}" id="f3dw-${v.id}"><iframe id="f3d-${v.id}" class="f3d-if" src="${esc(src)}" title="3D fight area"></iframe></div>`;
+const f3dSrc = v => { const cb = G().combat, sc = G().scenes[N.fightCh()], tod = sc && N.todOf(sc.tod) ? sc.tod : '';
+  return `fight/?live=1&theme=${N.f3dArea(cb)}&seed=${cb.seed3d ?? hashS(cb.id) % 100000}${tod ? '&tod=' + tod : ''}${v.dev === 'phone' ? '&phone=1' : ''}`; };
+const actorOf = v => N.actorTok(v) || (isGM(v) ? N.curTok() : null);
+/* who gets a ring in 3D right now: everyone the actor can attack while an attack is being aimed */
+const f3dPick = v => { const a = actorOf(v); return v.ui.targeting === 'attack' && a ? G().combat.tokens.filter(t => t !== a && !t.out && t.zone).map(t => t.id) : []; };
+const zNum = (z, i) => `<span class="z3" style="--zc:${z.col}">${i + 1}</span>`;
+const zOf = t => { const zs = G().combat.zones, i = zs.findIndex(z => z.id === t.zone); return i < 0 ? '' : zNum(zs[i], i); };
+const sideL = t => t.kind === 'pc' ? 'Player' : N.sideOf(t) === 'ally' ? 'Ally' : N.sideOf(t) === 'foe' ? 'Foe' : esc(N.teamOf(t).name);
+
+/* the GM tools without the 2D board's Move and Zones */
+const f3xTools = v => toolList(v).replace(/<span class="sep"><\/span>/g, '').replace(/<button type="button" data-a="cbTool"[\s\S]*?<\/button>/g, '');
+function f3xTop(v){
+  const cb = G().combat, ph = v.dev === 'phone', gm = isGM(v), live = cb.state === 'live', K = N.kw(), p = v.ui.f3xPane;
+  /* phones show the Test pill in the turn order strip under it */
+  const eye = live ? (ph ? N.kindEye({...cb, test:false}) : N.kindEye(cb)) : `${K.W} setup${N.testTag(cb)}`;
+  return `<header class="f3x-top glass">
+    <button type="button" class="ibtn" data-a="${ph ? 'pane' : 'closeFight'}" data-v="chat" aria-label="Back to the chat">${IC('left')}</button>
+    <div class="tt"><span class="eyebrow">${IC(K.ic)}${eye}</span><h1 class="ttl">${esc(cb.title || 'The fight')}</h1></div>
+    ${!ph && gm && live ? `<div class="f3x-tools" role="toolbar" aria-label="GM tools">${f3xTools(v)}</div>` : ''}
+    ${ph && live ? `<button type="button" class="btn sm" data-a="f3xPane" data-v="log" aria-pressed="${p === 'log'}">${IC('chatL')}Log</button>` : ''}
+    ${ph && live && gm ? `<button type="button" class="ibtn" data-a="f3xPane" data-v="tools" aria-pressed="${p === 'tools'}" aria-label="GM tools">${IC(p === 'tools' ? 'x' : 'crown')}</button>` : ''}
+  </header>`;
+}
+/* aiming: the people the actor can attack, or the zones they can move to, in a list (or tap them in 3D) */
+function f3xPickDock(v){
+  const cb = G().combat, a = actorOf(v), tg = v.ui.targeting; if (!a) return '';
+  let rows;
+  if (tg === 'attack') {
+    const zi = t => cb.zones.findIndex(z => z.id === t.zone), ai = zi(a);
+    const ts = cb.tokens.filter(t => t !== a && !t.out && t.zone).sort((x, y) => (zi(x) !== ai) - (zi(y) !== ai) || (N.sideOf(x) === N.sideOf(a)) - (N.sideOf(y) === N.sideOf(a)) || Math.abs(zi(x) - ai) - Math.abs(zi(y) - ai));
+    rows = ts.map(t => { const d = Math.abs(zi(t) - ai);
+      return `<button type="button" class="f3x-row" data-tok="${t.id}">${N.av(N.tokObj(t), 34)}<span class="nm"><b>${esc(N.tokName(t))}</b><small>${sideL(t)} · ${d ? `${esc(N.zoneOf(t).name)}, ${d} zone${d > 1 ? 's' : ''} away` : 'Same zone'}</small></span>${zOf(t)}</button>`; }).join('');
+  } else {
+    rows = cb.zones.map((z, i) => z.id === a.zone ? '' : `<button type="button" class="f3x-row" data-zone="${z.id}">${zNum(z, i)}<span class="nm"><b>${esc(z.name)}</b><small>${cb.tokens.filter(t => t.zone === z.id && !t.out).map(t => esc(N.tokName(t))).join(', ') || 'Nobody there'}</small></span></button>`).join('');
+  }
+  return `<div class="f3x-dock glass pick"><div class="f3x-ph"><span class="eyebrow">${IC(tg === 'attack' ? 'crosshair' : 'boots')}${esc(N.tokName(a))} ${tg === 'attack' ? 'attacks' : 'moves'}</span><b>${tg === 'attack' ? 'Tap who to attack, in 3D or here' : 'Tap the zone to move to'}</b><button type="button" class="btn sm" data-a="cbCancel">Cancel</button></div>
+    <div class="f3x-list scroll" data-sk="f3xpick">${rows || '<p class="muted">Nobody to pick.</p>'}</div></div>`;
+}
+function f3xFighters(v){
+  const cb = G().combat, sel = v.ui.tokSel;
+  const tix = t => { const s = N.sideOf(t), i = N.teams().findIndex(x => x.id === s); return (s === 'foe' ? 90 : i) * 2 + (t.kind === 'pc' ? 0 : 1); };
+  return cb.tokens.filter(t => t.zone).sort((a, b) => tix(a) - tix(b)).map(t => `<button type="button" class="f3x-row${t.out ? ' out' : ''}${sel === t.id ? ' on' : ''}" data-tok="${t.id}">${N.av(N.tokObj(t), 34)}<span class="nm"><b>${esc(N.tokName(t))}</b><small>${sideL(t)}${t.out ? ' · taken out' : ''}</small>${smallCons(t)}</span>${zOf(t)}${smallStress(t)}</button>`).join('');
+}
+function f3xLive(v){
+  const cb = G().combat, ph = v.dev === 'phone', gm = isGM(v), p = v.ui.f3xPane, sel = !ph && v.ui.tokSel && N.tokById(v.ui.tokSel);
+  const aim = v.ui.targeting === 'attack' || v.ui.targeting === 'move';
+  const dock = aim ? f3xPickDock(v) : `<div class="f3x-dock glass">${nowBar(v, ph)}</div>`;
+  const rt = v.ui.f3xRail || 'f';
+  const rail = ph ? '' : `<aside class="f3x-rail glass"><div class="seg" role="group" aria-label="Side panel"><button type="button" data-a="f3xRail" data-v="f" aria-pressed="${rt === 'f'}">${IC('users')}Fighters</button><button type="button" data-a="f3xRail" data-v="log" aria-pressed="${rt === 'log'}">${IC('chatL')}Log and chat</button></div>
+    ${sel ? `<div class="f3x-card scroll" data-sk="f3xtok">${N.tokCard(v, sel)}</div>` : rt === 'log' ? feedHtml(v) : `<div class="f3x-list scroll" data-sk="f3xf">${f3xFighters(v)}</div>`}</aside>`;
+  return `${f3xTop(v)}<div class="f3x-under">${cb.phase === 'notice' ? '' : `<div class="f3x-order glass">${orderStrip(v, ph)}</div>`}${saspHtml()}</div>
+    ${ph && p === 'tools' && gm ? `<div class="f3x-pop glass"><div class="gmrow">${f3xTools(v).replace(/<span class="lab">([^<]*)<\/span>/g, '$1')}</div></div>` : ''}
+    ${dock}${rail}
+    ${ph && p === 'log' ? `<div class="f3x-log glass">${feedHtml(v)}<button type="button" class="btn sm f3x-x" data-a="f3xPane" data-v="log">${IC('x')}Close</button></div>` : ''}
+    ${diceFx(v)}`;
+}
+function f3xSetup(v){
+  const g = G(), cb = g.combat, ph = v.dev === 'phone', K = N.kw(), area = N.f3dArea(cb);
+  const step = (n, title, body) => `<div class="f3x-step"><span class="n">${n}</span><div><b>${title}</b>${body}</div></div>`;
+  const sc = g.scenes[N.fightCh()], tod = sc && N.todOf(sc.tod);
+  const pcs = cb.ch === 'gm' ? [] : N.pcsIn(cb.ch).filter(c => c.built);
+  const rows = cb.tokens.map(t => `<div class="f3x-who"><button type="button" class="f3x-av" data-tok="${t.id}" aria-label="${esc(N.tokName(t))}’s card">${N.av(N.tokObj(t), 34)}</button><span class="nm"><b>${esc(N.tokName(t))}</b><small>${sideL(t)}</small></span>
+    <span class="f3x-zs" role="group" aria-label="Zone for ${esc(N.tokName(t))}">${cb.zones.map((z, i) => `<button type="button" data-a="f3xPlace" data-t="${t.id}" data-z="${z.id}" aria-pressed="${t.zone === z.id}" style="--zc:${z.col}" aria-label="${esc(z.name)}">${i + 1}</button>`).join('')}</span></div>`).join('');
+  const placed = cb.tokens.filter(t => t.zone).length, ok = cb.zones.length && placed;
+  return `${f3xTop(v)}<div class="f3x-setup glass${ph ? '' : ' dt'}">${ph ? '<div class="grab"></div>' : ''}
+    <div class="f3x-steps scroll" data-sk="f3xsetup">
+    ${step(1, 'Where', `<div class="seg" role="group" aria-label="Area">${AREAS.map(([k, l]) => `<button type="button" data-a="cbArea" data-v="${k}" aria-pressed="${area === k}">${l}</button>`).join('')}</div>
+      <div class="f3x-r"><button type="button" class="btn sm" data-a="f3xSeed">${IC('sparkle')}Another layout</button>${tod ? `<span class="chip">${IC(tod[2] || 'sun')}${esc(tod[1])} · from the scene</span>` : ''}</div>`)}
+    ${step(2, 'Zones', `<div class="f3x-r"><div class="seg f3x-n" role="group" aria-label="How many zones">${[1, 2, 3, 4].map(n => `<button type="button" data-a="f3xZones" data-v="${n}" aria-pressed="${cb.zones.length === n}">${n}</button>`).join('')}</div><small>They grow round the furniture.</small></div>
+      <div class="f3x-r">${cb.zones.map((z, i) => `<button type="button" class="chip" data-a="zoneEdit" data-v="${z.id}" title="Rename, add a zone aspect">${zNum(z, i)}${esc(z.name)}${z.aspect ? ` · <i>${esc(z.aspect)}</i>` : ''}</button>`).join('')}</div>`)}
+    ${step(3, 'Who’s in it, and where they stand', `${pcs.length ? `<div class="inv-chips">${pcs.map(c => `<button type="button" data-a="cbInvite" data-v="${c.id}" aria-pressed="${cb.invited.includes(c.id)}">${N.av(c, 28)}${esc(c.short)}${cb.invited.includes(c.id) ? IC('check') : ''}</button>`).join('')}</div>` : ''}
+      <div class="f3x-whos">${rows || '<p class="muted">Nobody yet.</p>'}</div>
+      <div class="f3x-r"><button type="button" class="btn sm" data-a="sheet" data-v="addFoe">${IC('person-plus')}Enemy or ally</button><button type="button" class="btn sm ghost" data-a="npcNew">${IC('plus')}New NPC</button><button type="button" class="btn sm ghost" data-a="crowdNew" data-place="1">${IC('users')}Crowd</button><button type="button" class="btn sm ghost" data-a="sheet" data-v="cbTeams">${IC('users')}Teams</button></div>`)}
+    ${step(4, 'Name', `<label class="field"><span class="vh">Name of the ${K.w}</span><input class="inp" id="cbt-${v.id}" data-i="cbTitle" value="${esc(cb.title)}" placeholder="Where the fight happens"></label>`)}
+    ${step(5, 'Before you start', `<div class="f3x-r"><button type="button" class="btn sm ghost" data-a="sheet" data-v="cbAspect">${IC('cards')}Situation aspect</button></div>
+      <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="true">${IC('potion')}<span>Test mode<small>Nothing from it is kept. Turn it off for a ${K.w} that counts, on the usual board.</small></span><span class="sw"></span></button>`)}
+    </div>
+    <div class="f3x-go"><button type="button" class="btn gold lg block" data-a="cbStart" ${ok ? '' : 'disabled'}>${IC(K.ic)}Start the test ${K.w}</button><button type="button" class="btn sm ghost" data-a="cbCancelSetup">Cancel</button></div>
+  </div>
+  ${!ph && v.ui.tokSel && N.tokById(v.ui.tokSel) ? `<div class="f3x-tok glass scroll" data-sk="f3xtok">${N.tokCard(v, N.tokById(v.ui.tokSel))}</div>` : ''}`;
+}
+/* the whole screen. The page's iframe comes first and keeps its id, so setup -> live and every redraw leave it loaded */
+N.f3xView = v => {
+  const cb = G().combat, ph = v.dev === 'phone', setup = cb.state === 'setup';
+  const stage = `<div class="f3x-stage" id="f3xs-${v.id}">${v._sw ? '' : `<iframe id="f3d-${v.id}" class="f3d-if" src="${esc(f3dSrc(v))}" title="3D fight area"></iframe>`}</div>`;
+  return `<section class="f3x ${ph ? 'ph' : 'dt'}${setup ? ' setup' : ''}${v.ui.targeting ? ' aim' : ''}" id="f3x-${v.id}" aria-label="${esc(cb.title || 'Fight')}">${stage}${setup ? f3xSetup(v) : f3xLive(v)}</section>`;
 };
-N.f3dShown = v => { const ui = v.ui; return N.f3dOk() && !v._sw && !ui.f3dOff && !ui.targeting && !ui.placing && (ui.cbTool || 'move') !== 'zone'; };
-N.f3dTog = v => { const ui = v.ui; if (!N.f3dOk() || v._sw || ui.targeting || ui.placing) return ''; const on = N.f3dShown(v);
-  return `<button type="button" class="f3d-tog" data-a="f3dTog" aria-pressed="${on}">${IC(on ? 'zone' : 'swords')}${on ? 'Board' : '3D'}</button>`; };
-/* the page says it is ready, then gets the fight now and every time it changes (after each redraw) */
-const f3dPost = el => { if (!el._ready || !el.contentWindow) return; const st = N.f3dState(), j = JSON.stringify(st); if (el._last === j) return; el._last = j; el.contentWindow.postMessage(st, location.origin); };
+/* the page says it is ready, then gets the fight now and every time it changes (after each redraw), with this screen's
+   rings (pick) and how much of it the glass panels cover (pad) */
+const f3dPad = el => { const sec = el.closest('.f3x'); if (!sec) return null; const R = sec.getBoundingClientRect(), r = q => { const e = sec.querySelector(q); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
+  const top = r('.f3x-under') || r('.f3x-top'), dock = r('.f3x-dock') || (sec.classList.contains('ph') ? r('.f3x-setup') : null), rail = r('.f3x-rail'), side = sec.classList.contains('ph') ? null : r('.f3x-setup');
+  return {t:top ? Math.round(top.bottom - R.top) : 0, b:dock ? Math.round(R.bottom - dock.top) : 0, l:side ? Math.round(side.right - R.left) : 0, r:rail ? Math.round(R.right - rail.left) : 0}; };
+const f3dPost = (el, v) => { if (!el._ready || !el.contentWindow) return; const st = Object.assign(N.f3dState(), {pick:v ? f3dPick(v) : [], pad:f3dPad(el)}), j = JSON.stringify(st); if (el._last === j) return; el._last = j; el.contentWindow.postMessage(st, location.origin); };
+const viewOfEl = el => (N.views || []).find(v => v.root && v.root.contains(el));
 addEventListener('message', e => {
-  if (e.origin !== location.origin || !e.data || e.data.type !== 'norne3d-ready') return;
-  for (const el of document.querySelectorAll('iframe.f3d-if')) if (el.contentWindow === e.source) { el._ready = true; el._last = null; f3dPost(el); }
+  if (e.origin !== location.origin || !e.data) return;
+  const t = e.data.type; if (t !== 'norne3d-ready' && t !== 'norne3d-tap') return;
+  for (const el of document.querySelectorAll('iframe.f3d-if')) if (el.contentWindow === e.source) {
+    const v = viewOfEl(el);
+    if (t === 'norne3d-ready') { el._ready = true; el._last = null; f3dPost(el, v); continue; }
+    if (!v || !N.f3x()) continue;
+    const cb = G().combat;
+    if (e.data.id && N.tokById(e.data.id) && N.tokClick) N.tokClick(v, e.data.id);
+    else if (e.data.zone != null && cb.zones[e.data.zone] && N.zoneClick && (v.ui.targeting === 'move' || v.ui.placing)) N.zoneClick(v, cb.zones[e.data.zone].id);
+  }
 });
-{ const prev = N.onRender; N.onRender = v => { if (prev) prev(v); if (N.f3dOk()) v.root.querySelectorAll('iframe.f3d-if').forEach(f3dPost); }; }
+{ const prev = N.onRender; N.onRender = v => { if (prev) prev(v); if (N.f3x()) v.root.querySelectorAll('iframe.f3d-if').forEach(el => f3dPost(el, v)); }; }
+addEventListener('resize', () => { if (N.f3x()) (N.views || []).forEach(v => v.root && v.root.querySelectorAll('iframe.f3d-if').forEach(el => f3dPost(el, v))); });
 
 N.cbMove = function(t, zid){
   const z = G().combat.zones.find(x => x.id === zid);
