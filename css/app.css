@@ -1178,7 +1178,7 @@
 @container dev (min-width: 760px){
   .app .shell{grid-template-columns:auto 1fr;grid-template-rows:1fr}
   .app .tabbar,.app .top.ph{display:none}
-  .app .nav{display:grid;grid-template-rows:auto 1fr auto;width:244px;padding:18px 12px 12px;gap:14px;min-height:0;position:relative}
+  .app .nav{display:grid;grid-template-rows:auto 1fr auto;width:var(--navw,244px);padding:18px 12px 12px;gap:14px;min-height:0;position:relative}
   .app .nav .mark{padding:4px 8px 8px}
   .app .nav .navl{display:grid;gap:2px;align-content:start;min-height:0}
   .app .nav .ni{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px 0 10px;border-radius:14px;font:700 14.5px/1 var(--f-ui);color:var(--ink-2);text-align:left;width:100%;position:relative}
@@ -4197,3 +4197,34 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app[data-duo="open"] .ibtn,.app[data-duo="open"] .btn.sm{min-height:44px;min-width:44px}
 /* cover screen: the keyboard leaves little room, the messages get it */
 .app[data-duo="cover"].kb .scene{display:none}
+/* inner screen, round 2 (Jack's screenshot 2026-12-09, new layout): the menu and side panel give the chat room,
+   the chat header keeps its name, the side panel tabs scroll */
+.app[data-duo="open"] .shell:not(.shelved)>.nav{width:var(--navw,190px)}
+.app[data-duo="open"] .page.with-rail:not([style*="--railw"]){--railw:280px}
+.app[data-duo="open"] .top.dt{gap:2px;padding-left:16px;padding-right:12px}
+.app[data-duo="open"] .top.dt>div:first-child{min-width:90px}
+.app[data-duo="open"] .top.dt h1{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app[data-duo="open"] .top.dt .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app[data-duo="open"] .top.dt [data-a="split2"]{display:none}
+.app[data-duo="open"] .nl-tabs{overflow-x:auto;scrollbar-width:none;position:relative;z-index:2;background:var(--page-solid)}
+.app[data-duo="open"] .nl-tabs::-webkit-scrollbar{display:none}
+.app[data-duo="open"] .nl-tabs button{flex:none;padding:0 8px;height:44px}
+/* drag lines for fingers: a wider grab area and a visible handle in the middle */
+.app .navgrip{display:none}
+.app[data-lay="new"][data-dev="desktop"] .shell>.nav{z-index:4}
+.app[data-lay="new"][data-dev="desktop"] .navgrip{display:block;position:absolute;z-index:6;top:0;bottom:0;right:-6px;width:12px;cursor:col-resize;touch-action:none}
+.app[data-lay="new"][data-dev="desktop"] .navgrip::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:2px;border-radius:2px;background:transparent;transition:background .12s}
+.app[data-lay="new"][data-dev="desktop"] .navgrip:hover::after,.app .navgrip.on::after{background:var(--accent)}
+.app[data-duo="open"][data-duo] :is(.railgrip,.navgrip,.shelfgrip){width:24px}
+.app[data-duo="open"] .railgrip{left:-12px}
+.app[data-duo="open"][data-duo] :is(.navgrip,.shelfgrip){right:-12px}
+.app[data-duo="open"] .rowgrip{top:-12px;height:24px}
+.app[data-duo="open"] :is(.railgrip,.navgrip,.shelfgrip)::before{content:"";position:absolute;z-index:1;top:50%;left:50%;width:6px;height:44px;margin:-22px 0 0 -3px;border-radius:6px;background:var(--line-3,rgba(255,255,255,.3));box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.app[data-duo="open"] .rowgrip::before{content:"";position:absolute;z-index:1;top:50%;left:50%;width:44px;height:6px;margin:-3px 0 0 -22px;border-radius:6px;background:var(--line-3,rgba(255,255,255,.3));box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.app[data-duo="open"] :is(.railgrip,.navgrip,.shelfgrip,.rowgrip)::after{left:11px}
+.app[data-duo="open"] .rowgrip::after{left:0;top:11px}
+.app[data-duo="open"] :is(.railgrip,.navgrip,.shelfgrip,.rowgrip).on::before{background:var(--accent)}
+.app[data-duo="open"] .scenegrip{display:block;position:absolute;z-index:3;left:0;right:0;bottom:0;height:24px;touch-action:none}
+.app[data-duo="open"] .scenegrip::after{content:"";position:absolute;left:50%;bottom:6px;width:44px;height:5px;margin-left:-22px;border-radius:5px;background:rgba(255,255,255,.45)}
+.app[data-duo="open"] .scenegrip.on::after{background:var(--accent)}
+.app[data-duo="open"] .nav .sub button>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

@@ -73,7 +73,7 @@ N.appHtml = function(v){
         ${id==='chat' && !shelfOn && !railOn && (!gm || nl) ? `<div class="sub" role="group" aria-label="Chats">${N.channelsFor(v.role).filter(c => !N.chArchived(c) || c === v.ui.ch).map(c => chanBtn(v,c)).join('')}</div>` : ''}`).join('')}
     </div>
     <div class="art" aria-hidden="true"></div>
-    <button type="button" class="who" data-a="sheet" data-v="profile">${N.av(me,38)}<span><b>${esc(me.name)}</b><small>${gm?'Game master':'Player'}</small></span><span class="end">${IC('gear')}</span></button>
+    ${nl && !ph ? '<div class="navgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the menu" title="Drag to resize"></div>' : ''}<button type="button" class="who" data-a="sheet" data-v="profile">${N.av(me,38)}<span><b>${esc(me.name)}</b><small>${gm?'Game master':'Player'}</small></span><span class="end">${IC('gear')}</span></button>
   </nav>`;
 
   const tabbar = `<nav class="tabbar" aria-label="Sections">${tabs.map(([id,l,ic]) => `<button type="button" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}><span class="ti">${IC(ic)}</span>${l}${id==='chat'&&fightLive?`<span class="fightdot">${IC('swords')}</span>`:id==='chat'&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?'<span class="dot"></span>':''}${id===lvlTab&&lvlN?`<span class="tbn" aria-label="${lvlN} level up">${lvlN}</span>`:''}</button>`).join('')}</nav>`;
@@ -90,7 +90,7 @@ N.appHtml = function(v){
 
   const tip = nl ? N.nl.tipHtml(v, page) : '';
   return `<div class="stars" aria-hidden="true"></div>${todGlow(v)}${glintsHtml()}${tip}${N.TEST ? `<div class="testbar" role="status"><b>GM test mode</b><span>A pretend table. Nothing here is saved or sent.</span><button type="button" data-a="gmTest" data-v="off">Leave</button></div>` : ''}
-    <div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW ? ` style="--shelfw:${v.ui.shelfW}px"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) + (v._duo === 'open' ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>
+    <div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW || v.ui.navW ? ` style="${v.ui.shelfW ? `--shelfw:${v.ui.shelfW}px;` : ''}${v.ui.navW ? `--navw:${v.ui.navW}px` : ''}"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) + (v._duo === 'open' ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>
     ${shelfOn && v.dev === 'phone' && v.ui.shelf ? `<div class="scrim shelf-scrim" data-a="shelf"></div>${shelfHtml(v)}` : ''}
     ${v.ui.sheet ? `<div class="scrim" data-a="closeSheet"></div>${N.sheetHtml(v)}` : ''}
     ${v.ui.pop ? `<div class="scrim" style="background:transparent;backdrop-filter:none" data-a="closePop"></div>${popHtml(v)}` : ''}

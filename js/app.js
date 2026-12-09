@@ -132,7 +132,7 @@ const duoOf = N.duoOf = v => {
 /* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
 const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
-  if (!v._duoScene) { v._duoScene = true; if (!v.ui.sceneMin) { v.ui.sceneMin = true; v.ui.sceneBig = !v.ui.sceneBig; } }
+  if (!v._duoScene) { v._duoScene = true; v.ui.sceneMin = true; v.ui.sceneBig = false; }
   if (d === 'open' && !v._duoOpen) { v._duoOpen = true;
     try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; if (localStorage.getItem('norne-recent') === null) v.ui.recentOff = true; } catch(e) {} }
 };
@@ -164,7 +164,7 @@ N.mount = function(root, o){
       const p = localStorage.getItem('norne-nlp'); if (p) { v.pal = p; localStorage.setItem('norne-pal', p); } }
     localStorage.removeItem('norne-nl'); localStorage.removeItem('norne-nlp'); } catch(e) { v.lay = v.lay || 'classic'; }
   try { const r = localStorage.getItem('norne-rail'); if (r) v.ui.rail = r === '1'; } catch(e) {}
-  try { for (const k of ['railW','railWc','rcH','rcHc','shelfW','sceneH']) { const n = +localStorage.getItem('norne-' + k.toLowerCase()); if (n) v.ui[k] = n; } v.ui.recentOff = localStorage.getItem('norne-recent') === '0'; for (const k of ['railOff','railOffc','shelfOff']) v.ui[k] = localStorage.getItem('norne-' + k.toLowerCase()) === '1';
+  try { for (const k of ['railW','railWc','rcH','rcHc','shelfW','sceneH','navW']) { const n = +localStorage.getItem('norne-' + k.toLowerCase()); if (n) v.ui[k] = n; } v.ui.recentOff = localStorage.getItem('norne-recent') === '0'; for (const k of ['railOff','railOffc','shelfOff']) v.ui[k] = localStorage.getItem('norne-' + k.toLowerCase()) === '1';
     for (const k of ['paneA','paneB','paneAc','paneBc']) { const p = localStorage.getItem('norne-' + k.toLowerCase()); if (p) v.ui[k] = p; } } catch(e) {}
   views.push(v); bind(v); render(v);
   return v;
@@ -636,7 +636,9 @@ function bind(v){
   /* desktop: drag a line between panels to share the room (chat list | page, main panel | side panel, top | bottom of the side panel);
      double-click a line puts it back */
   const GRIPS = {
-    railgrip:{box:g => g.closest('.page'), key:b => b.dataset.wk || 'railW', css:'--railw', size:(r, ev) => Math.min(r.width - 380, Math.max(260, r.right - ev.clientX))},
+    /* the new layout's labelled nav | the chat (Jack, 2026-12-09, iPhone Duo) */
+    navgrip:{box:g => g.closest('.nav'), key:() => 'navW', css:'--navw', host:b => b.closest('.shell'), size:(r, ev) => Math.min(340, Math.max(170, ev.clientX - r.left))},
+    railgrip:{box:g => g.closest('.page'), key:b => b.dataset.wk || 'railW', css:'--railw', size:(r, ev) => Math.min(r.width - (v._duo ? 300 : 380), Math.max(v._duo ? 220 : 260, r.right - ev.clientX))},
     rowgrip:{box:g => g.closest('.rail'), key:b => b.closest('.page').dataset.hk || 'rcH', css:'--rch', size:(r, ev) => Math.min(r.height - 140, Math.max(120, r.bottom - ev.clientY))},
     shelfgrip:{box:g => g.closest('.shelf'), key:() => 'shelfW', css:'--shelfw', host:b => b.closest('.shell'), size:(r, ev) => Math.min(420, Math.max(190, ev.clientX - r.left))},
     /* the scene banner's bottom edge: from a slim strip up to two thirds of the chat */
