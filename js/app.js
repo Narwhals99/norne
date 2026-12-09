@@ -1825,6 +1825,7 @@ function cbDefend(v, other){
 function cbAbsorb(v, k, i){ if (N.cbAbsorb(k, i)) renderAll(); }
 
 /* ---------------- tokens and zones ---------------- */
+N.tokClick = (v, id) => tokClick(v, id); N.zoneClick = (v, zid) => zoneClick(v, zid);
 function tokClick(v, id){
   const g = G(), cb = g.combat, t = N.tokById(id); if (!t) return;
   if (v.ui.targeting === 'attack') {
@@ -2324,6 +2325,8 @@ function act(v, a, el, e){
   const close = () => { ui.sheet = null; ui.pop = null; };
   /* anything tapped in the phone's chat drawer closes it */
   if (ui.shelf && a !== 'shelf' && a !== 'shFold') ui.shelf = false;
+  /* the 3D fight's GM tools pop-up closes once one of them is used */
+  if (ui.f3xPane === 'tools' && a !== 'f3xPane') ui.f3xPane = null;
   switch (a) {
   /* account */
   case 'signIn': N.signIn(); return;
@@ -3708,9 +3711,14 @@ function act(v, a, el, e){
   case 'zoneEdit': ui.zoneSel = ui.zoneSel === val && v.dev === 'desktop' ? null : val; ui.cbTool = 'zone'; if (v.dev === 'phone') { ui.sheet = 'zone'; ui.sheetArg = val; } break;
   case 'zoneCol': cb.zones.find(z => z.id === d.z).col = val; renderAll(); return;
   case 'zoneDel': { const i = cb.zones.findIndex(z => z.id === d.z), z = cb.zones[i]; if (!z) return; if (cb.state === 'live' && cb.tokens.some(t => t.zone === z.id)) { toast(v, `Move everyone out of ${z.name} before deleting it.`); return; } cb.zones.splice(i, 1); const moved = cb.tokens.filter(t => t.zone === z.id); moved.forEach(t => t.zone = null); ui.zoneSel = null; ui.sheet = null; toast(v, `Deleted ${z.name}.`, () => { cb.zones.splice(i, 0, z); moved.forEach(t => t.zone = z.id); }); renderAll(); return; }
-  case 'f3dTog': ui.f3dOff = !ui.f3dOff; renderAll(); return;
+  /* the 3D fight screen (Test mode fights) */
+  case 'f3xPane': ui.f3xPane = ui.f3xPane === val ? null : val; break;
+  case 'f3xRail': ui.f3xRail = val; break;
+  case 'f3xZones': if (!gm || cb.state !== 'setup') break; N.f3xZones(+val); renderAll(); return;
+  case 'f3xSeed': if (!gm || cb.state !== 'setup') break; cb.seed3d = Math.floor(Math.random() * 100000); renderAll(); return;
+  case 'f3xPlace': { if (!gm) break; const t = N.tokById(d.t); if (!t || !cb.zones.some(z => z.id === d.z)) break; if (cb.state === 'live') N.cbMove(t, d.z); else t.zone = d.z; if (ui.placing === t.id) ui.placing = null; renderAll(); return; }
   case 'cbArea': if (!gm || cb.state !== 'setup') break; cb.area = val; renderAll(); return;
-  case 'cbTest': if (!gm || cb.state !== 'setup') break; cb.test = !cb.test; if (!cb.test) delete cb.test; renderAll(); return;
+  case 'cbTest': if (!gm || cb.state !== 'setup') break; cb.test = !cb.test; if (!cb.test) delete cb.test; else N.f3xPrep(); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbFlat': if (!gm || cb.state !== 'setup') break; N.cbFlat(!N.noBoard()); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbQuickZones': N.cbQuickZones(); ui.cbTool = 'move'; renderAll(); return;
   case 'cbInvite': { const i = cb.invited.indexOf(val); if (i >= 0) { cb.invited.splice(i, 1); cb.tokens = cb.tokens.filter(t => !(t.kind === 'pc' && t.ref === val)); if (ui.placing && !N.tokById(ui.placing)) ui.placing = null; if (ui.tokSel && !N.tokById(ui.tokSel)) { ui.tokSel = null; ui.sheet = null; } } else { cb.invited.push(val); cb.tokens.push(N.tokFromPc(g.chars[val])); N.cbPlacePcs(); } renderAll(); return; }
