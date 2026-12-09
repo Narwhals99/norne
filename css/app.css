@@ -4172,3 +4172,28 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app .f3x .dicefx{z-index:9;top:40%}
 .app .f3x.dt .f3x-top .tt{min-width:220px}
 .app .f3x-dock:has(.nowbar.alert){box-shadow:inset 0 0 0 1.5px var(--ember),0 14px 36px -14px rgba(0,0,0,.7)}
+
+/* ---------- iPhone Duo (Jack, 2026-12-09; data-duo set in js/app.js duoOf) ----------
+   open = the inner screen opened sideways (about 951x669): desktop layout made for fingers.
+   cover = the cover screen (about 466x678): phone layout, the scene steps aside while typing. */
+/* the chat list slides over the chat instead of taking a column; a tap beside it closes it */
+.app[data-duo="open"] .shell.shelved:not(.shelf-off){grid-template-columns:auto minmax(0,1fr)}
+.app[data-duo="open"] .shell.shelved:not(.shelf-off)>.shelf,.app[data-duo="open"] .shell.shelved:not(.shelf-off)>.page,.app[data-duo="open"] .shell>.duo-scrim{grid-column:2;grid-row:1}
+.app[data-duo="open"] .shell.shelved:not(.shelf-off)>.shelf{position:relative;z-index:31;justify-self:start;width:min(300px,80%);height:100%;background:var(--page-solid);box-shadow:20px 0 60px -10px rgba(0,0,0,.7),inset -1px 0 0 var(--line-2);animation:duoIn .22s ease-out}
+.app[data-duo="open"] .shell>.duo-scrim{position:relative;z-index:30;background:rgba(0,0,0,.45);animation:duoFade .22s ease-out}
+@keyframes duoIn{from{transform:translateX(-24px);opacity:0}}
+@keyframes duoFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.app[data-duo="open"] .shell>.shelf,.app[data-duo="open"] .shell>.duo-scrim{animation:none}}
+/* fight: the controls get room, Next turn sits beside the name, the actions scroll sideways */
+.app[data-duo="open"] .page.with-rail:has(>.fight.cmd):not(.rail-off){grid-template-columns:minmax(0,44%) minmax(0,1fr)}
+.app[data-duo="open"] .fight.cmd .fight-h{flex-wrap:wrap;row-gap:8px}
+.app[data-duo="open"] .cm-ctl .fight-order{min-height:58px;flex:none}
+.app[data-duo="open"] .fight.cmd.dt .nowbar.turn{grid-template-columns:minmax(0,1fr) auto}
+.app[data-duo="open"] .fight.cmd.dt .nowbar.turn .who{grid-column:1}
+.app[data-duo="open"] .fight.cmd.dt .nowbar.turn .end{position:static;grid-column:2;grid-row:1;align-self:center}
+.app[data-duo="open"] .fight.cmd.dt .nowbar .acts{grid-column:1/-1;overflow-x:auto;scrollbar-width:none}
+.app[data-duo="open"] .fight.cmd.dt .nowbar .acts .actbar{grid-template-columns:repeat(5,minmax(96px,1fr));width:max-content;min-width:100%}
+/* finger-sized buttons */
+.app[data-duo="open"] .ibtn,.app[data-duo="open"] .btn.sm{min-height:44px;min-width:44px}
+/* cover screen: the keyboard leaves little room, the messages get it */
+.app[data-duo="cover"].kb .scene{display:none}

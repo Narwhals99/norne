@@ -118,6 +118,25 @@ const newUi = N.newUi = role => ({...nlUi(), tab:'chat', ch:'table', sheet:null,
    swaps the two (N.splitSwap), so that column's chat becomes ui.ch, and then the tap goes ahead as usual. */
 const SPLIT_K = ['ch', 'draft', 'mode', 'voice', 'reply', 'sceneBig', 'sceneMin', 'stick', 'fresh'];
 N.splitSwap = v => { const ui = v.ui, o = ui.s2 || {}, cur = {}; for (const k of SPLIT_K) { cur[k] = ui[k]; ui[k] = o[k]; } ui.s2 = cur; };
+/* iPhone Duo (Jack, 2026-12-09): a foldable whose cover screen is a short, wide phone (466x678 points) and whose inner
+   screen opened sideways is a small tablet (951x669). Judged by size and touch, not by name, so any screen like them
+   gets the same help. 'open' = desktop layout on a short touch screen: chat list slides over the chat, one side panel,
+   scene folded, finger-sized buttons, fight controls that fit (css/app.css "iPhone Duo"). 'cover' = phone layout on a
+   short wide phone: scene folded, scene hidden while typing. '' everywhere else. */
+const duoOf = N.duoOf = v => {
+  if (!TOUCH.matches) return '';
+  const W = innerWidth, H = innerHeight;
+  if (v.dev === 'desktop') return H < 760 && W < 1200 ? 'open' : '';
+  return W >= 430 && H < W * 1.6 ? 'cover' : '';
+};
+/* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
+const duoSet = v => {
+  const d = duoOf(v); v._duo = d; if (!d) return;
+  if (!v._duoScene) { v._duoScene = true; if (!v.ui.sceneMin) { v.ui.sceneMin = true; v.ui.sceneBig = !v.ui.sceneBig; } }
+  if (d === 'open' && !v._duoOpen) { v._duoOpen = true;
+    try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; if (localStorage.getItem('norne-recent') === null) v.ui.recentOff = true; } catch(e) {} }
+};
+addEventListener('resize', () => { for (const v of views) if (v.root.isConnected && duoOf(v) !== (v._duo || '')) render(v); });
 N.splitOn = v => { const s2 = v.ui.s2; return v.dev !== 'phone' && !!s2 && s2.ch !== v.ui.ch && v.ui.ch !== 'gm' && N.channelsFor(v.role).includes(s2.ch); };
 /* draws the other column: its chat is ui.ch for the moment, with its own ids (v.id + 's') so nothing clashes */
 /* GM notes beside a character sheet (desktop, Jake 2026-12-01): ui.gn is the GM notes chat's own state, ui.gnIn says it is
@@ -305,7 +324,7 @@ function render(v){
   const nl = N.nlLook(v);
   root.dataset.theme = v.theme; const st = N.styleOf(v); root.dataset.style = st; if (nl) { root.dataset.nl = '1'; root.dataset.nlp = N.palOk('plain', v.pal); } else { delete root.dataset.nl; delete root.dataset.nlp; }
   if (N.nlOn(v)) root.dataset.lay = 'new'; else delete root.dataset.lay;
-  if (N.TEST) root.dataset.test = '1'; root.dataset.pal = N.palOk(st, v.pal); root.dataset.dev = v.dev; root.dataset.role = v.role || '';
+  if (N.TEST) root.dataset.test = '1'; root.dataset.pal = N.palOk(st, v.pal); root.dataset.dev = v.dev; root.dataset.role = v.role || ''; duoSet(v); if (v._duo) root.dataset.duo = v._duo; else delete root.dataset.duo;
   /* shading + depth: on by default, strong at night and soft by day (css/vignette.css, css/depth.css) */
   { const k = v.theme === 'day' ? 'soft' : 'strong'; if (v.vg === false || v.lite || nl) delete root.dataset.vg; else root.dataset.vg = k; if (v.dp === false || v.lite || nl) delete root.dataset.depth; else root.dataset.depth = k;
     if (v.lite) root.dataset.lite = '1'; else delete root.dataset.lite; }
@@ -2418,6 +2437,7 @@ function act(v, a, el, e){
   case 'sadjReset': { const c = g.chars[d.c]; if (!gm || !c || !c.sadj) break; const old = c.sadj; delete c.sadj; toast(v, 'Fixes undone.', () => { c.sadj = old; }); renderAll(); return; }
   case 'heroStats': ui.heroStats = val || null; if (!val) ui.statEd = false; v.root.querySelector('[data-sk=hero],[data-sk=herostats]')?.scrollTo?.(0, 0); break;
   /* the chat already open in the other column: just make that column the active one */
+  case 'ch': if (v._duo === 'open' && !ui.shelfOff) ui.shelfOff = true;
   case 'ch': if (N.splitOn(v) && ui.s2.ch === val) { close(); ui.tab = 'chat'; N.splitSwap(v); ui.side = ui.side === 'R' ? 'L' : 'R'; break; }
     close(); if (ui.ch !== val) ui.reply = null; ui.tab = 'chat'; ui.ch = val; ui.stick = true; focusFight(v); if (v.dev === 'phone' && N.fightAvail(v)) ui.fightPane = 'chat'; break;
   case 'shelf': ui.shelf = !ui.shelf; ui.pop = null; break;
