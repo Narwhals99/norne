@@ -1338,6 +1338,8 @@ function change(v, el){
   if (i === 'calCh') { v.ui.calCh = val; v.ui.calV = null; v.ui.calSel = null; render(v); }
   if (i === 'cdTo') v.ui.cd[+el.dataset.n].to = val;
   if (i === 'mapName' || i === 'mapFlName' || i === 'whName' || i === 'whT') renderAll();
+  if ((i === 'debtN' || i === 'debtTo') && isGM(v)) { const g = G(), o = el.dataset.c ? g.chars[el.dataset.c] : g.npcs.find(x => x.id === el.dataset.n), x = o && (o.debts || []).find(y => y.id === el.dataset.k);
+    if (x) { if (i === 'debtN') x.n = clamp(parseInt(val, 10) || 0, 0, N.GOLD_MAX); else x.to = val; renderAll(); } }
   if (i === 'gold' && isGM(v)) { const g = G(), o = el.dataset.c ? g.chars[el.dataset.c] : g.npcs.find(x => x.id === el.dataset.n);
     if (o) { const before = parseInt(o.gold, 10) || 0; o.gold = clamp(parseInt(val, 10) || 0, 0, N.GOLD_MAX); if (el.dataset.c) N.purseNote(o, 'gold', before); renderAll(); } }
   if (i === 'shopName' || i === 'shopPrice') renderAll();
@@ -3432,6 +3434,13 @@ function act(v, a, el, e){
   /* an NPC's fate points change right on its card, without opening Edit. Secret, so nothing is posted */
   case 'npcFp': { const n = g.npcs.find(x => x.id === d.n); if (!n || !gm) break; n.fp = clamp((+n.fp || 0) + (+d.d), 0, 10); renderAll(); return; }
   /* Gold on a character (data-c) or NPC (data-n) card, whole numbers only, GM only */
+  /* Debts (Jake 2026-12-08): several per card, each gold owed to another character */
+  case 'debtAdd': case 'debt': case 'debtDel': { if (!gm) break; const o = d.c ? g.chars[d.c] : g.npcs.find(x => x.id === d.n); if (!o) break;
+    const l = Array.isArray(o.debts) ? o.debts : (o.debts = []);
+    if (a === 'debtAdd') { l.push({id:uid('db'), n:0, to:''}); renderAll(); setTimeout(() => v.root.querySelector(`#debt-${CSS.escape(l[l.length - 1].id)}`)?.focus?.(), 30); return; }
+    const i = l.findIndex(x => x.id === d.k); if (i < 0) break;
+    if (a === 'debtDel') { const x = l[i]; l.splice(i, 1); if (!l.length) delete o.debts; toast(v, 'Debt removed.', () => { (o.debts = o.debts || []).splice(i, 0, x); }); renderAll(); return; }
+    l[i].n = clamp((parseInt(l[i].n, 10) || 0) + (+d.d), 0, N.GOLD_MAX); renderAll(); return; }
   case 'gold': { if (!gm) break; const o = d.c ? g.chars[d.c] : g.npcs.find(x => x.id === d.n); if (!o) break; const before = parseInt(o.gold, 10) || 0; o.gold = clamp(before + (+d.d), 0, N.GOLD_MAX); if (d.c) N.purseNote(o, 'gold', before); renderAll(); return; }
   /* Transfer (GM): gold or fate points from one card to another. data-v is who gives ('c:<id>' or 'n:<id>'), data-k what */
   case 'xfer': if (!gm || !N.itemTo(val)) break; ui.pop = null; ui.sheet = 'xfer'; ui.sheetArg = null; ui.xf = {from:val, to:'', k:d.k === 'fp' ? 'fp' : 'gold', q:1}; break;
@@ -3703,7 +3712,7 @@ function act(v, a, el, e){
   case 'picUpload': { if (!gm) break; const dir = ui.sheet === 'piclib' && N.plDir(ui.plDir) ? ui.plDir : '';
     uploadMany(v, dir, got => { if (got.length === 1) ui.picSel = got[0].id; if (ui.sheet !== 'piclib' && got.length) openSheet(v, 'piclib', {}); }); return; }
   case 'picLib': if (!gm) break; ui.pop = null; ui.plDir = ui.plDir || ''; if (val) ui.picSel = val; openSheet(v, 'piclib', {v:d.m || ''}); break;
-  case 'plDir': ui.plDir = val || ''; ui.plDirEd = false; if (ui.picSel && !N.plIn(g.pics.find(x => x.id === ui.picSel), ui.plDir)) ui.picSel = null; break;
+  case 'plDir': ui.plDir = val || ''; ui.plDirEd = false; ui.plDirSee = false; if (ui.picSel && !N.plIn(g.pics.find(x => x.id === ui.picSel), ui.plDir)) ui.picSel = null; break;
   case 'plDirNew': { if (!gm) break; const el2 = v.root.querySelector(`#pldn-${v.id}`), nm = (el2 && el2.value || '').trim().slice(0, 30);
     if (!nm) { ui.plNew = true; render(v); setTimeout(() => v.root.querySelector(`#pldn-${v.id}`)?.focus(), 30); return; }
     const dd = {id:uid('pd'), name:nm}; g.picDirs = [...(g.picDirs || []), dd]; ui.plNew = false;
@@ -3714,6 +3723,13 @@ function act(v, a, el, e){
   case 'plDirDel': { if (!gm) break; const at = (g.picDirs || []).findIndex(x => x.id === val); if (at < 0) break; const [x] = g.picDirs.splice(at, 1);
     const had = g.pics.filter(p => p.dir === x.id); had.forEach(p => delete p.dir); ui.plDir = ''; ui.plDirEd = false;
     toast(v, `Deleted the ${x.name} folder. Its ${had.length} picture${had.length === 1 ? '' : 's'} moved to Unsorted.`, () => { g.picDirs.splice(at, 0, x); had.forEach(p => { p.dir = x.id; }); renderAll(); }); renderAll(); return; }
+  /* Jake 2026-12-09: show a library picture (data-k) or a whole folder (data-f) to some players; '*' = all of them or none */
+  case 'plSee': { if (!gm) break; const x = d.f ? N.plDir(d.f) : g.pics.find(p => p.id === d.k); if (!x) break; const st = N.seats(), cur = (x.see || []).filter(s => st.includes(s));
+    const nu = val === '*' ? (st.every(s => cur.includes(s)) ? [] : [...st]) : cur.includes(val) ? cur.filter(s => s !== val) : [...cur, val];
+    if (nu.length) x.see = nu.sort((a2, b) => a2.slice(1) - b.slice(1)); else delete x.see; renderAll(); return; }
+  case 'plDirSee': ui.plDirSee = !ui.plDirSee; break;
+  case 'plvOpen': ui.sheet = 'plView'; ui.sheetArg = val || ''; break;
+  case 'plvDir': ui.plvDir = val || ''; break;
   case 'picChat': { const p = gm && g.pics.find(x => x.id === val); if (!p) break; const fromChat = ui.sheet === 'piclib' && ui.sheetArg === 'chat';
     if (!plSend(v, p, fromChat)) break; toast(v, `Sent to ${N.chName(ui.ch, v.role)}.`); if (fromChat) { ui.sheet = null; ui.picSel = null; } renderAll(); return; }
   case 'picDevice': ui.sheet = null; sendPic(v); return;

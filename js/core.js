@@ -874,7 +874,7 @@ N.calEvents = seat => { const g = N.G;
   return [...(g.calPub || []), ...(g.calMine || [])]; };
 /* Jake's 8 colours for events; the GM can write a label for each (G.calLabels = {red:'Holidays', ...}) */
 N.CAL_COLORS = [['red', 'Red', '#e5484d'], ['blue', 'Blue', '#3e8ef7'], ['green', 'Green', '#30a46c'], ['yellow', 'Yellow', '#e9b400'],
-  ['purple', 'Purple', '#8e4ec6'], ['cyan', 'Cyan', '#05a2c2'], ['orange', 'Orange', '#f76b15'], ['pink', 'Pink', '#e93d82']];
+  ['purple', 'Purple', '#8e4ec6'], ['cyan', 'Cyan', '#05a2c2'], ['orange', 'Orange', '#f76b15'], ['pink', 'Pink', '#f78fc4']];
 N.calColor = k => (N.CAL_COLORS.find(c => c[0] === k) || [])[2] || '';
 N.calColorName = k => { const c = N.CAL_COLORS.find(x => x[0] === k); return c ? ((N.G.calLabels || {})[k] || '').trim() || c[1] : ''; };
 /* days are counted on one line across years: year * 364 + day of the year. A year that isn't a number counts as 0 */
