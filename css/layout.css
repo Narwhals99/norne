@@ -62,6 +62,7 @@
 .app:where([data-lay="new"]) .nl-asp em{font-style:normal;font-weight:700;color:var(--nlb)}
 .app:where([data-lay="new"]) .nl-btn{height:38px;padding:0 14px;border-radius:10px;font:600 14px/1 var(--f-ui);background:var(--raise);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .app:where([data-lay="new"]) .nl-btn.a{background:var(--nla);color:var(--accent-ink)}
+.app:where([data-lay="new"]) .nl-btn svg{width:18px;height:18px;flex:none}
 .app:where([data-lay="new"]) .nl-empty{display:grid;gap:10px;justify-items:start;color:var(--ink-3);font:400 14px/1.4 var(--f-ui)}
 .app:where([data-lay="new"]) .nl-empty p{margin:0}
 .app:where([data-lay="new"]) .nl-party{display:grid}
