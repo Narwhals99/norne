@@ -122,12 +122,14 @@ N.splitSwap = v => { const ui = v.ui, o = ui.s2 || {}, cur = {}; for (const k of
    screen opened sideways is a small tablet (951x669). Judged by size and touch, not by name, so any screen like them
    gets the same help. 'open' = desktop layout on a short touch screen: chat list slides over the chat, one side panel,
    scene folded, finger-sized buttons, fight controls that fit (css/app.css "iPhone Duo"). 'cover' = phone layout on a
-   short wide phone: scene folded, scene hidden while typing. '' everywhere else. */
+   short wide phone: scene folded, scene hidden while typing. '' everywhere else.
+   Real sizes (WebKit, Safari 27.1): cover 382x580 in Safari (its controls take a column on the right), inner 669x867
+   upright and 951x585 sideways; a normal iPhone in Safari is about 393x660 (taller than 1.6x its width). */
 const duoOf = N.duoOf = v => {
   if (!TOUCH.matches) return '';
   const W = innerWidth, H = innerHeight;
   if (v.dev === 'desktop') return H < 760 && W < 1200 ? 'open' : '';
-  return W >= 430 && H < W * 1.6 ? 'cover' : '';
+  return W >= 360 && H < W * 1.6 ? 'cover' : '';
 };
 /* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
 const duoSet = v => {
@@ -4584,8 +4586,8 @@ N.kbInit = function(){
 };
 
 /* iPhone Duo cover screen (Jack, 2026-12-09): the app was laid out wider than the screen and its right side ran off the
-   edge. If the browser's layout is wider than what is actually visible (the visual viewport, or on a touch screen held
-   upright the screen itself), the app is sized to the visible width instead. On every normal screen both match and this
+   edge. If the browser's layout is wider than what is actually visible (the visual viewport), the app is sized to the
+   visible width instead. On every normal screen both match and this
    does nothing. N.screenInfo() lists the numbers, shown to Jack in Profile > Screen check. */
 N.fitInit = function(){
   const dev = document.querySelector('.device'); if (!dev) return;
@@ -4593,8 +4595,7 @@ N.fitInit = function(){
     const vv = window.visualViewport, W = window.innerWidth;
     let vis = W;
     if (vv && Math.abs(vv.scale - 1) < .02 && vv.width > 200) vis = Math.min(vis, vv.width);
-    const sw = screen.width, sh = screen.height;
-    if (TOUCH.matches && innerHeight > W && sw > 200 && sw < sh) vis = Math.min(vis, sw);
+    /* not screen.width: on the Duo it stays 466 (the cover) even when the phone is open, so it would squeeze the inner screen */
     vis = Math.floor(vis);
     if (vis < W - 4) { dev.style.width = vis + 'px'; dev.style.right = 'auto'; } else { dev.style.width = ''; dev.style.right = ''; }
     N._fit = vis < W - 4 ? vis : 0;
