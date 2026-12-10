@@ -911,6 +911,47 @@ function bind(v){
     swEnd(v, s, vel > -.2 && (g > .4 || (vel > .3 && g > .04)), vel);
   });
   root.addEventListener('touchcancel', () => { const s = sw; sw = null; if (s?.on) swEnd(v, s, false, 0); else if (s?.built) { sw = s; drop(); } });
+  /* iPhone Duo open screen (Jack, 2026-12-10): the desktop layout on a touch screen swipes like the phone does. In the side
+     panel a swipe left or right moves between its tabs (Sheet, Rolls, Inventory); on World and Character it moves the
+     switch at the top (Wiki | News, Sheet | Inventory). The panel follows the finger a little and slides in from the side
+     it came from. Things that scroll sideways or are dragged themselves keep their own gesture. */
+  let dsw = null;
+  /* the top switch on World and Character; from the Character tab's Inventory a swipe right returns to the Sheet */
+  const dseg = d => v.ui.tab === 'hero' && v.ui.heroInv && !isGM(v) ? (d < 0 ? u => { u.heroInv = false; } : null) : pageBack(v) ? null : nlSegTo(v, d);
+  const dswBody = () => root.querySelector('.rail.nlr .pane > :last-child');
+  const dswEl = k => k === 'side' ? dswBody() : root.querySelector('main.page');
+  root.addEventListener('touchstart', e => {
+    dsw = null;
+    if (v.dev !== 'desktop' || !v._duo || !N.nlOn(v) || e.touches.length !== 1 || v.ui.sheet || v.ui.pop) return;
+    if (e.target.closest(NOSWIPE + ',.railgrip,.rowgrip,.navgrip,.shelfgrip,.scenegrip,.nl-tabs,.nl-more,[data-board],.nav') || hScroll(e.target, root)) return;
+    const t = e.touches[0], k = e.target.closest('.rail.nlr') ? 'side' : e.target.closest('main.page') && (dseg(1) || dseg(-1)) ? 'seg' : '';
+    if (k) dsw = {k, x:t.clientX, y:t.clientY, on:false, dx:0};
+  }, {passive:true});
+  root.addEventListener('touchmove', e => {
+    if (!dsw) return;
+    const t = e.touches[0], dx = t.clientX - dsw.x, dy = t.clientY - dsw.y;
+    if (!dsw.on) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (e.touches.length > 1 || Math.abs(dx) < Math.abs(dy) * 1.5) { dsw = null; return; }
+      dsw.on = true; dsw.can = dsw.k === 'side' ? d => N.nl.sideStep(v, d) : dseg;
+    }
+    if (e.cancelable) e.preventDefault();
+    dsw.dx = dx;
+    /* nothing that way: the panel barely gives */
+    const el = dswEl(dsw.k); if (el) el.style.transform = `translateX(${(dx * (dsw.can(dx < 0 ? 1 : -1) ? .45 : .12)).toFixed(1)}px)`;
+  }, {passive:false});
+  const dswEnd = take => {
+    const s = dsw; dsw = null; if (!s?.on) return;
+    const el = dswEl(s.k); if (el) el.style.transform = '';
+    const d = s.dx < 0 ? 1 : -1, to = take && Math.abs(s.dx) > 48 && s.can(d);
+    if (!to) return;
+    if (s.k === 'side') { v.ui.nlSide = to; v.ui.nlMore = false; try { localStorage.setItem('norne-nlside', to); } catch(err) {} } else to(v.ui);
+    render(v);
+    const n = dswEl(s.k);
+    if (n && n.animate && !tyCalm.matches) n.animate([{transform:`translateX(${d * 36}px)`, opacity:.35}, {transform:'none', opacity:1}], {duration:190, easing:'cubic-bezier(.2,.8,.2,1)'});
+  };
+  root.addEventListener('touchend', () => dswEnd(true));
+  root.addEventListener('touchcancel', () => dswEnd(false));
 }
 
 /* ---------------- swipes ----------------
@@ -4515,6 +4556,10 @@ N.kbInit = function(){
   };
   const settle = () => {
     tw = null; pinned.clear(); tuckBars();
+    /* Keyboard away: the frame carries no measured height at all and simply fills the screen (index.html, .device inset 0).
+       A height measured once could go stale: after the app was left and reopened, or the iPhone Duo was folded or opened,
+       the old number stayed and left black bars or a black screen (Jack, 2026-12-10). */
+    if (!kbOn) dev.style.height = '';
     const a = document.activeElement;
     if (kbOn && KB_FIELD(a) && a.closest('.app') && !a.closest('.composer')) reveal(a);
     if (window.scrollY) window.scrollTo(0, 0);
@@ -4599,19 +4644,30 @@ N.kbInit = function(){
    visible width instead. On every normal screen both match and this
    does nothing. N.screenInfo() lists the numbers, shown to Jack in Profile > Screen check. */
 N.fitInit = function(){
+  /* (2026-12-10) This used to size the app to the visual viewport's width. That was a guess that fixed nothing (the cover's
+     cut-off was the side safe area, see index.html) and a number read in the middle of a fold could stick. Now the frame is
+     laid out by CSS alone. What stays: a short log of what the screen reported each time it changed, shown in Screen check,
+     so one screenshot afterwards tells what happened on a device nobody can simulate. */
   const dev = document.querySelector('.device'); if (!dev) return;
-  const fit = () => {
-    const vv = window.visualViewport, W = window.innerWidth;
-    let vis = W;
-    if (vv && Math.abs(vv.scale - 1) < .02 && vv.width > 200) vis = Math.min(vis, vv.width);
-    /* not screen.width: on the Duo it stays 466 (the cover) even when the phone is open, so it would squeeze the inner screen */
-    vis = Math.floor(vis);
-    if (vis < W - 4) { dev.style.width = vis + 'px'; dev.style.right = 'auto'; } else { dev.style.width = ''; dev.style.right = ''; }
-    N._fit = vis < W - 4 ? vis : 0;
+  dev.style.width = ''; dev.style.right = '';
+  const log = N._geo = [], t0 = Date.now();
+  const note = why => {
+    const vv = window.visualViewport, r = dev.getBoundingClientRect(), ins = safeIns();
+    const line = `${innerWidth}×${innerHeight} v${vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + '+' + Math.round(vv.offsetTop) : '?'} a${Math.round(r.width)}×${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)} s${ins} y${Math.round(scrollY)} S${screen.width}×${screen.height}`;
+    if (log.length && log[log.length - 1].line === line) return;
+    log.push({t:Math.round((Date.now() - t0) / 1000), why, line}); if (log.length > 6) log.shift();
   };
-  fit();
-  addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit);
-  addEventListener('orientationchange', () => setTimeout(fit, 350));
+  const later = why => [0, 400, 1500].forEach(ms => setTimeout(() => note(why), ms));
+  later('start');
+  addEventListener('resize', () => later('size')); window.visualViewport?.addEventListener('resize', () => later('vis'));
+  addEventListener('orientationchange', () => later('turn')); addEventListener('pageshow', () => later('show'));
+  document.addEventListener('visibilitychange', () => later(document.hidden ? 'away' : 'back'));
+};
+const safeIns = () => {
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(p); const c = getComputedStyle(p), ins = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => Math.round(parseFloat(x) || 0)).join('/'); p.remove();
+  return ins;
 };
 N.screenInfo = () => {
   const vv = window.visualViewport, d = document.documentElement, p = document.createElement('div');
@@ -4621,6 +4677,6 @@ N.screenInfo = () => {
   const ar = document.querySelector('.app')?.getBoundingClientRect();
   return [`app ${ar ? r(ar.width) + '×' + r(ar.height) + ' at ' + r(ar.left) : '?'}`, `window ${innerWidth}×${innerHeight}`, `page ${d.clientWidth}×${d.clientHeight}`, vv ? `visible ${r(vv.width)}×${r(vv.height)} @${r(vv.scale)} +${r(vv.offsetLeft)}` : 'visible ?',
     `screen ${screen.width}×${screen.height}`, `dpr ${r(devicePixelRatio)}`, `safe ${ins}`, `${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'home screen' : 'browser'}`,
-    `fit ${N._fit || 'off'}`, `layout ${views[0]?.dev || '?'}${views[0]?._duo ? ' ' + views[0]._duo : ''}`].join(' · ');
+    `layout ${views[0]?.dev || '?'}${views[0]?._duo ? ' ' + views[0]._duo : ''}`].join(' · ') + (N._geo?.length ? ' · LOG ' + N._geo.map(g => `[${g.t}s ${g.why} ${g.line}]`).join(' ') : '');
 };
 })();
