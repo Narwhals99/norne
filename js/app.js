@@ -4609,7 +4609,8 @@ N.screenInfo = () => {
   p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
   document.body.appendChild(p); const c = getComputedStyle(p), ins = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => parseFloat(x) || 0).join('/'); p.remove();
   const r = n => Math.round(n * 10) / 10;
-  return [`window ${innerWidth}×${innerHeight}`, `page ${d.clientWidth}×${d.clientHeight}`, vv ? `visible ${r(vv.width)}×${r(vv.height)} @${r(vv.scale)} +${r(vv.offsetLeft)}` : 'visible ?',
+  const ar = document.querySelector('.app')?.getBoundingClientRect();
+  return [`app ${ar ? r(ar.width) + '×' + r(ar.height) + ' at ' + r(ar.left) : '?'}`, `window ${innerWidth}×${innerHeight}`, `page ${d.clientWidth}×${d.clientHeight}`, vv ? `visible ${r(vv.width)}×${r(vv.height)} @${r(vv.scale)} +${r(vv.offsetLeft)}` : 'visible ?',
     `screen ${screen.width}×${screen.height}`, `dpr ${r(devicePixelRatio)}`, `safe ${ins}`, `${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'home screen' : 'browser'}`,
     `fit ${N._fit || 'off'}`, `layout ${views[0]?.dev || '?'}${views[0]?._duo ? ' ' + views[0]._duo : ''}`].join(' · ');
 };

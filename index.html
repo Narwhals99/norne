@@ -35,9 +35,13 @@
 /* The page is only a frame: the app fills the visible screen (js/app.js kbInit sizes it to the part above the phone keyboard). */
 html,body{height:100%;margin:0;background:#060819;overflow:hidden;overscroll-behavior:none}
 body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.device{container:dev / inline-size;position:fixed;inset:0 0 auto;height:100dvh;overflow:hidden}
-.app{--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
-  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+/* Side safe areas (a notch when sideways, the iPhone Duo cover's status pill: 84pt on the right) belong to the frame, so the
+   app and everything it opens stays inside them. They used to be padding on .app, which is width:100% and content-box,
+   so the padding was ADDED to the width and the app ran off the right edge by exactly the inset (Jack's Duo cover:
+   461 + 84 = 545 wide). --sal/--sar are variables so a test can set them. */
+html{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+.device{container:dev / inline-size;position:fixed;inset:0 var(--sar) auto var(--sal);height:100dvh;overflow:hidden}
+.app{--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);box-sizing:border-box}
 .app.kb{--safe-b:0px}
 body:has(.app[data-theme="day"]){background:#f1e9d0}
 body:has(.app[data-style="parchment"]){background:#0e0906}
