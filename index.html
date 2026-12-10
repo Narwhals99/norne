@@ -40,7 +40,9 @@ body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    so the padding was ADDED to the width and the app ran off the right edge by exactly the inset (Jack's Duo cover:
    461 + 84 = 545 wide). --sal/--sar are variables so a test can set them. */
 html{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
-.device{container:dev / inline-size;position:fixed;inset:0 var(--sar) auto var(--sal);height:100dvh;overflow:hidden}
+/* The frame fills the screen by itself (all four edges pinned); js/app.js kbInit only gives it a height while the phone
+   keyboard is up. */
+.device{container:dev / inline-size;position:fixed;inset:0 var(--sar) 0 var(--sal);overflow:hidden}
 .app{--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);box-sizing:border-box}
 .app.kb{--safe-b:0px}
 body:has(.app[data-theme="day"]){background:#f1e9d0}
@@ -97,6 +99,20 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;col
   const v = N.mount(root, {role:null, dev:wide.matches ? 'desktop' : 'phone', theme, style, fz});
   const onWide = () => { v.dev = wide.matches ? 'desktop' : 'phone'; N.render(v); };
   wide.addEventListener ? wide.addEventListener('change', onWide) : wide.addListener(onWide);
+  /* A folding phone (iPhone Duo) changes screen while the app is in the background or mid-animation, and the change above
+     doesn't always arrive: the app then stayed on the other screen's layout, or black. So whenever the app is shown again
+     or its size changes, check a few times over the next second and a half that the layout still matches the screen, put
+     the page back at the top, and redraw if it doesn't match. */
+  const sync = () => {
+    if (document.hidden) return;
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    if ((wide.matches ? 'desktop' : 'phone') !== v.dev) onWide();
+    else if (N.duoOf && N.duoOf(v) !== (v._duo || '')) N.render(v);
+  };
+  const syncSoon = () => [0, 250, 700, 1500].forEach(ms => setTimeout(sync, ms));
+  addEventListener('resize', syncSoon); addEventListener('pageshow', syncSoon); addEventListener('orientationchange', syncSoon);
+  document.addEventListener('visibilitychange', syncSoon);
+  if (window.visualViewport) visualViewport.addEventListener('resize', syncSoon);
   N.kbInit(); N.fitInit();
   N.boot(v);
   /* A phone can keep Norne open for days (an iPhone home-screen app is never reloaded, only woken), still running

@@ -4281,3 +4281,6 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app[data-duo="open"][data-lay="new"] .nav .sub button .badge{position:absolute;top:-3px;right:-3px;margin:0}
 .app[data-duo="open"][data-lay="new"] .nav .who{justify-content:center;padding:6px 0;background:none;box-shadow:none}
 .app[data-duo="open"][data-lay="new"] .nav .who>span:not(.av){display:none}
+/* the side panel is too narrow there for the figure and the name side by side: the name, count, gold and button go under it */
+.app[data-duo="open"] .rail .inv-me{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px}
+.app[data-duo="open"] .rail .inv-who{justify-items:center;text-align:center}
