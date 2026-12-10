@@ -121,7 +121,7 @@ function chanIcon(v, c){
 N.chanIcon = chanIcon;
 function chanBtn(v, c){
   const n = N.unread(v.role, c), cur = v.ui.tab === 'chat' && v.ui.ch === c;
-  return `<button type="button" data-a="ch" data-v="${c}" ${cur?'aria-current="true"':''} class="${n&&!cur?'new':''}">${chanIcon(v,c)}<span>${esc(N.chName(c, v.role))}</span>${n&&!cur?`<span class="badge">${n}</span>`:''}</button>`;
+  return `<button type="button" data-a="ch" data-v="${c}" title="${esc(N.chName(c, v.role))}" aria-label="${esc(N.chName(c, v.role))}" ${cur?'aria-current="true"':''} class="${n&&!cur?'new':''}">${chanIcon(v,c)}<span>${esc(N.chName(c, v.role))}</span>${n&&!cur?`<span class="badge">${n}</span>`:''}</button>`;
 }
 /* the Discord-style list of chats: always beside the chat on desktop, a drawer from the left on phones */
 function chanLast(v, c){

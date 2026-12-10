@@ -4200,7 +4200,7 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 /* inner screen, round 2 (Jack's screenshot 2026-12-09, new layout): the menu and side panel give the chat room,
    the chat header keeps its name, the side panel tabs scroll */
 .app[data-duo="open"] .shell:not(.shelved)>.nav{width:var(--navw,190px)}
-.app[data-duo="open"] .page.with-rail:not([style*="--railw"]){--railw:280px}
+.app[data-duo="open"] .page.with-rail:not([style*="--railw"]){--railw:232px}
 .app[data-duo="open"] .top.dt{gap:2px;padding-left:16px;padding-right:12px}
 .app[data-duo="open"] .top.dt>div:first-child{min-width:90px}
 .app[data-duo="open"] .top.dt h1{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4260,3 +4260,24 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app .debt.ed .gold-ed{flex:none}
 .app .debt.ed .ibtn{flex:none}
 @media (max-width:899px){.app .pc-hero .fp > .debtf .debt-to{flex:1 1 60px;width:0}}
+
+/* inner screen, round 3 (Jack, 2026-12-10): in the new layout the menu is a slim strip. Chats are picture bubbles only
+   (no names), sections are icons only, so the chat gets the width. The side panel also starts narrower (232). */
+.app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{width:76px;padding-left:8px;padding-right:8px}
+.app[data-duo="open"][data-lay="new"] .nav .mark{justify-content:center;padding:4px 0 8px}
+.app[data-duo="open"][data-lay="new"] .nav .mark b,.app[data-duo="open"][data-lay="new"] .nav .art,.app[data-duo="open"][data-lay="new"] .navgrip{display:none}
+.app[data-duo="open"][data-lay="new"] .nav .ni{justify-content:center;padding:0;height:46px}
+.app[data-duo="open"][data-lay="new"] .nav .ni>span:not(.end){display:none}
+.app[data-duo="open"][data-lay="new"] .nav .ni>svg{width:24px;height:24px}
+.app[data-duo="open"][data-lay="new"] .nav .ni .end{position:absolute;top:2px;right:4px;margin:0}
+.app[data-duo="open"][data-lay="new"] .nav .ni .end .tag{padding:0 4px;font-size:0;gap:0}
+.app[data-duo="open"][data-lay="new"] .nav .sub{margin:4px 0 10px;padding:0;border:0;justify-items:center;gap:6px}
+.app[data-duo="open"][data-lay="new"] .nav .sub button{width:52px;height:52px;padding:0;justify-content:center;border-radius:50%;position:relative;flex:none}
+.app[data-duo="open"][data-lay="new"] .nav .sub button>span:not(.av):not(.cic):not(.badge){display:none}
+.app[data-duo="open"][data-lay="new"] .nav .sub button .av{--s:44px !important;font-size:16px}
+.app[data-duo="open"][data-lay="new"] .nav .sub button .cic{width:44px;height:44px}
+.app[data-duo="open"][data-lay="new"] .nav .sub button .cic svg{width:20px;height:20px}
+.app[data-duo="open"][data-lay="new"] .nav .sub button[aria-current="true"]{background:none;box-shadow:0 0 0 2px var(--accent),0 0 14px -2px var(--accent-glow)}
+.app[data-duo="open"][data-lay="new"] .nav .sub button .badge{position:absolute;top:-3px;right:-3px;margin:0}
+.app[data-duo="open"][data-lay="new"] .nav .who{justify-content:center;padding:6px 0;background:none;box-shadow:none}
+.app[data-duo="open"][data-lay="new"] .nav .who>span:not(.av){display:none}

@@ -640,7 +640,7 @@ function bind(v){
   const GRIPS = {
     /* the new layout's labelled nav | the chat (Jack, 2026-12-09, iPhone Duo) */
     navgrip:{box:g => g.closest('.nav'), key:() => 'navW', css:'--navw', host:b => b.closest('.shell'), size:(r, ev) => Math.min(340, Math.max(170, ev.clientX - r.left))},
-    railgrip:{box:g => g.closest('.page'), key:b => b.dataset.wk || 'railW', css:'--railw', size:(r, ev) => Math.min(r.width - (v._duo ? 300 : 380), Math.max(v._duo ? 220 : 260, r.right - ev.clientX))},
+    railgrip:{box:g => g.closest('.page'), key:b => b.dataset.wk || 'railW', css:'--railw', size:(r, ev) => Math.min(r.width - (v._duo ? 300 : 380), Math.max(v._duo ? 200 : 260, r.right - ev.clientX))},
     rowgrip:{box:g => g.closest('.rail'), key:b => b.closest('.page').dataset.hk || 'rcH', css:'--rch', size:(r, ev) => Math.min(r.height - 140, Math.max(120, r.bottom - ev.clientY))},
     shelfgrip:{box:g => g.closest('.shelf'), key:() => 'shelfW', css:'--shelfw', host:b => b.closest('.shell'), size:(r, ev) => Math.min(420, Math.max(190, ev.clientX - r.left))},
     /* the scene banner's bottom edge: from a slim strip up to two thirds of the chat */
@@ -656,7 +656,16 @@ function bind(v){
     /* a chat read at its newest line stays at its newest line while the scene above it grows or shrinks */
     const ml = grip.classList.contains('scenegrip') && box.parentElement?.querySelector(':scope > .msgs'), low = ml && ml.scrollHeight - ml.scrollTop - ml.clientHeight < 60;
     const move = ev => { v.ui[k] = Math.round(G2.size(r, ev, box)); host.style.setProperty(G2.css, v.ui[k] + 'px'); if (low) ml.scrollTop = ml.scrollHeight; if (paneShows(v, 'map')) mapFrame(v); };
-    const up = () => { grip.removeEventListener('pointermove', move); page.classList.remove('resizing'); grip.classList.remove('on'); try { localStorage.setItem('norne-' + k.toLowerCase(), v.ui[k]); } catch(err) {} };
+    /* iPhone Duo (Jack, 2026-12-10): dragging a line by finger could leave the whole app shifted down with a blank bar on top.
+       touch-action:none only covers the grip itself; a second finger or the heel of the hand elsewhere on the screen still
+       starts the page's own pan or pinch. While a line is held the page takes no touch gestures at all, and once it is let
+       go the page is put back at the top. */
+    const hold = ev => { if (ev.cancelable) ev.preventDefault(); };
+    document.addEventListener('touchmove', hold, {passive:false}); document.addEventListener('gesturestart', hold, {passive:false});
+    const home = () => { if (window.scrollY || window.scrollX || window.visualViewport?.offsetTop) window.scrollTo(0, 0); };
+    const up = () => { grip.removeEventListener('pointermove', move); page.classList.remove('resizing'); grip.classList.remove('on');
+      document.removeEventListener('touchmove', hold, {passive:false}); document.removeEventListener('gesturestart', hold, {passive:false});
+      home(); setTimeout(home, 250); dispatchEvent(new Event('resize')); try { localStorage.setItem('norne-' + k.toLowerCase(), v.ui[k]); } catch(err) {} };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, {once:true}); grip.addEventListener('pointercancel', up, {once:true});
   });
   root.addEventListener('dblclick', e => {
