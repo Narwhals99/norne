@@ -93,7 +93,7 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;col
   const v = N.mount(root, {role:null, dev:wide.matches ? 'desktop' : 'phone', theme, style, fz});
   const onWide = () => { v.dev = wide.matches ? 'desktop' : 'phone'; N.render(v); };
   wide.addEventListener ? wide.addEventListener('change', onWide) : wide.addListener(onWide);
-  N.kbInit();
+  N.kbInit(); N.fitInit();
   N.boot(v);
   /* A phone can keep Norne open for days (an iPhone home-screen app is never reloaded, only woken), still running
      the scripts it loaded back then, so a fix merged since never reaches it. When Norne comes back on screen (and every
