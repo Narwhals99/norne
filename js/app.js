@@ -640,7 +640,7 @@ function bind(v){
   const GRIPS = {
     /* the new layout's labelled nav | the chat (Jack, 2026-12-09, iPhone Duo) */
     navgrip:{box:g => g.closest('.nav'), key:() => 'navW', css:'--navw', host:b => b.closest('.shell'), size:(r, ev) => Math.min(340, Math.max(170, ev.clientX - r.left))},
-    railgrip:{box:g => g.closest('.page'), key:b => b.dataset.wk || 'railW', css:'--railw', size:(r, ev) => Math.min(r.width - (v._duo ? 300 : 380), Math.max(v._duo ? 220 : 260, r.right - ev.clientX))},
+    railgrip:{box:g => g.closest('.page'), key:b => b.dataset.wk || 'railW', css:'--railw', size:(r, ev) => Math.min(r.width - (v._duo ? 300 : 380), Math.max(v._duo ? 200 : 260, r.right - ev.clientX))},
     rowgrip:{box:g => g.closest('.rail'), key:b => b.closest('.page').dataset.hk || 'rcH', css:'--rch', size:(r, ev) => Math.min(r.height - 140, Math.max(120, r.bottom - ev.clientY))},
     shelfgrip:{box:g => g.closest('.shelf'), key:() => 'shelfW', css:'--shelfw', host:b => b.closest('.shell'), size:(r, ev) => Math.min(420, Math.max(190, ev.clientX - r.left))},
     /* the scene banner's bottom edge: from a slim strip up to two thirds of the chat */
