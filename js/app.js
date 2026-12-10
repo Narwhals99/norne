@@ -44,6 +44,7 @@ N.msgSnip = m => {
   if (m.kind === 'news') return 'News: ' + m.text;
   if (m.kind === 'gif') return 'GIF';
   if (m.kind === 'dram') return 'Dramatic narration';
+  if (m.kind === 'game') return m.text || 'Minigame';
   if (m.kind === 'pic') return m.text ? 'Picture: ' + m.text : 'Picture';
   const x = N.plainText(m.text || '').replace(/\s+/g, ' ').trim();
   return x.length > 90 ? x.slice(0, 90) + '…' : x;
@@ -435,7 +436,7 @@ function nextDayRefresh(d, ch){
 }
 function conSettle(o, h, oc){ N.healDo(o, h, oc); N.autoAspTidy(o); if (h.gn) { const m = sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
 function conUnsettle(o, h){ if (h.gnId && N.delMsg) N.delMsg(h.gnId); delete h.gnId; N.healUndo(o, h); }
-const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } try { askCheck(); views.forEach(askPop); } catch(e) { console.warn(e); } views.forEach(render); };
+const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } try { askCheck(); views.forEach(askPop); } catch(e) { console.warn(e); } try { N.mg && N.mg.check(); } catch(e) { console.warn(e); } views.forEach(render); };
 /* Jake 2026-12-04: a drag and drop (js/dnd.js) puts these in the new order: NPC folders (d.o), NPCs in one folder (n.ord),
    custom emoji (their place in g.emoji). Music folders and songs go to js/music.js. GM only, like the up/down buttons */
 N.dndDrop = (v, kind, keys) => {
@@ -1191,6 +1192,7 @@ function input(v, el, ev){
     case 'pnQ': case 'pnDirName': case 'pnRenName': case 'pnTitle': case 'pnText': N.pn.input(v, el, i); return;
     case 'muDir': case 'muRen': case 'muVol': case 'muMyVol': case 'muSeek': N.mu.input(v, el, i); return;
     case 'dnX': case 'dnT': case 'dnSeek': N.dn.input(v, el, i); return;
+    case 'mgAnte': N.mg.input(v, el); return;
     case 'ndLead': if (v.ui.nd) v.ui.nd.lead = val; return;
     case 'cr': if (v.ui.crowd) { const c = v.ui.crowd; if (k === 'name') { c.name = val; const b = v.root.querySelector('[data-a="crowdAdd"]'); if (b) { b.disabled = !val.trim(); } } else c[k] = +val || 0; } return;
     case 'lv': if (v.ui.lv) v.ui.lv[k] = val; return;
@@ -2477,6 +2479,7 @@ function act(v, a, el, e){
   case 'sa': N.sa.act(v, el); return;
   case 'mu': N.mu.act(v, el); return;
   case 'dn': N.dn.act(v, el); return;
+  case 'mg': N.mg.act(v, el); return;
   case 'closeSheet': if (ui.sheet === 'scenePics') { ui.sheet = 'scene'; break; } if (!askTell(v)) { ui.sheet = null; ui.tellAsk = null; } break;
   /* the GM's answer to "Send notifications?" after revealing something */
   case 'tellTog': { const it = ui.tellAsk?.items[+val]; if (it) it.on = !it.on; break; }

@@ -505,6 +505,9 @@ N.sheetHtml = function(v){
   /* music the GM plays in a chat (js/music.js) */
   /* Jake 2026-12-05: dramatic narration, a Minstrel song with lines that unveil on its moments (js/dramatic.js) */
   case 'dram': return N.dn ? sheet(N.dn.title(v), N.dn.html(v), N.dn.foot(v), {cls:'dn-sheet', wide:true}) : '';
+  /* Jake 2026-12-10: minigames (js/games.js): the GM's setup, and the table of one game (arg = its message) */
+  case 'games': return N.mg && gm ? sheet(N.mg.setupTitle(v), N.mg.setupHtml(v), N.mg.setupFoot(v), {wide:true, cls:'mg-setup'}) : '';
+  case 'game': { const m = N.mg && g.msgs.find(x => x.id === arg && x.kind === 'game'); return N.mg ? sheet(N.mg.title(v, m), N.mg.html(v, m), N.mg.foot(v, m), {wide:true, cls:'mg-sheet'}) : ''; }
   case 'music': return N.mu ? sheet(N.mu.title(v), N.mu.html(v), '', {cls:'mu-sheet'}) : '';
   /* State Affairs (js/statecraft.js): the GM's political and nation tool */
   case 'state': return N.sa && gm ? sheet(N.sa.title(v), N.sa.html(v), `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`, {wide:true, cls:'sa-sheet'}) : '';
@@ -1695,6 +1698,9 @@ function rollText(r){
   const pl = N.plusInvokes(r), rr = r.invokes.filter(i => i.reroll), ag = r.invokes.filter(i => i.opp), by = i => i.by ? ` by ${i.by}` : '';
   return `${r.who}, ${r.skill} ${sgn(r.bonus)}${r.gear?` incl. gear ${sgn(r.gear)}`:''}${r.dist?` incl. distance −${r.dist}`:''}${r.mod || r.buf ? ` incl. ${N.bufDebTxt(r, (w, x) => w + ' ' + x, ' and ')}` : ''} (${r.event ? `event${typeof r.event === 'string' ? ` “${r.event}”` : ''}, ` : ''}${r.action}${r.target?` on ${r.target}`:''}${r.oppDice?`, opposed roll ${r.oppDice.map(d => d > 0 ? '+' : d < 0 ? '−' : '0').join(' ')} ${sgn(r.oppBase)}`:''}${r.vs?` against ${r.vs.name ? r.vs.name + (r.vs.skill ? `’s ${r.vs.skill}` : '') : r.vs.skill}`:''}). Dice ${r.dice.map(d => d > 0 ? '+' : d < 0 ? '−' : '0').join(' ')}${pl?`, invoked ${r.invokes.filter(i => !i.reroll && !i.opp).map(i => '“' + i.aspect + '”' + by(i)).join(', ')} (+${2*pl})`:''}${rr.length?`, rerolled with ${rr.map(i => '“' + i.aspect + '”' + by(i)).join(', ')}`:''}${ag.length?`, the other side invoked ${ag.map(i => '“' + i.aspect + '”' + by(i)).join(', ')} (+${2*ag.length} to beat)`:''} → ${sgn(tot)} (${ladderWord(tot)})${o?` vs ${sgn(r.opp)} (${ladderWord(r.opp)}): ${o.t}${o.sh?`, ${Math.abs(o.sh)} shift${Math.abs(o.sh)===1?'':'s'}`:''}${r.shift?` (GM ${sgn(r.shift)} shift${Math.abs(r.shift)===1?'':'s'} after the roll)`:''}`:''}.`;
 }
+/* Jake 2026-12-09: a dramatic narration in the export reads as its lines, in the order they unveil, with the song named */
+const dramLines = m => ((m.dram && m.dram.lines) || []).filter(l => String(l.x || '').trim()).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).map(l => ({t:l.t || 0, x:N.plainText ? N.plainText(String(l.x)).trim() : String(l.x).trim()}));
+const dramSong = m => m.dram && m.dram.name ? ` (to the song “${m.dram.name}”)` : '';
 function exLine(m){
   const t = `[${hhmm(m.t)}]`;
   if (m.kind === 'sys') return `${t} — ${m.text}`;
@@ -1704,6 +1710,8 @@ function exLine(m){
   if (m.kind === 'scene') return `\n### ${m.scene.title}${m.scene.where ? ` · ${m.scene.where}` : ''}${m.scene.date ? ` · ${m.scene.date}` : ''}\n`;
   if (m.kind === 'news') return `${t} — New edition of the paper: ${m.text}`;
   if (m.kind === 'note') return `${t} NOTE: ${m.text}`;
+  if (m.kind === 'game') return `${t} — ${m.text || 'Minigame'}`;
+  if (m.kind === 'dram') return `${t} DRAMATIC NARRATION${dramSong(m)}:\n${dramLines(m).map(l => `> ${l.x.replace(/\n+/g, '\n> ')}`).join('\n>\n')}`;
   const sp = N.speakerObj(m);
   return sp.narr ? `${t} NARRATOR: ${m.text}` : `${t} ${sp.name}${m.by === 'gm' ? ' (NPC)' : ''}: ${m.text}`;
 }
@@ -1719,6 +1727,8 @@ function exEntry(m){
   if (m.kind === 'scene') return {t, type:'scene', title:m.scene.title, where:m.scene.where || null, date:m.scene.date || null};
   if (m.kind === 'news') return {t, type:'news', title:m.text};
   if (m.kind === 'note') return {t, type:'gm_note', text:m.text};
+  if (m.kind === 'game') return {t, type:'minigame', text:m.text || 'Minigame'};
+  if (m.kind === 'dram') return {t, type:'dramatic_narration', song:(m.dram && m.dram.name) || null, lines:dramLines(m).map(l => ({at:`${Math.floor(l.t / 60000)}:${String(Math.floor(l.t / 1000) % 60).padStart(2, '0')}`, text:l.x}))};
   const sp = N.speakerObj(m);
   return sp.narr ? {t, type:'narration', text:m.text} : {t, type:'speech', speaker:sp.name, npc:m.by === 'gm', text:m.text};
 }
@@ -1732,7 +1742,7 @@ N.cap1 = x => x.charAt(0).toUpperCase() + x.slice(1);
 /* "2026-11-04T19:30" for a datetime-local field, in this device's time */
 N.expStamp = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 function buildJson(sel){
-  const keep = m => !m.fc && inRange(m, sel) && !(m.kind === 'scene' && (m.quiet || !m.scene)) && (((m.kind === 'rp' || m.kind === 'sys' || m.kind === 'scene' || m.kind === 'combat' || m.kind === 'fight' || m.kind === 'news' || m.kind === 'note') && sel.rp) || (m.kind === 'roll' && sel.roll) || ((m.kind === 'meta' || m.kind === 'ooc') && sel.meta));
+  const keep = m => !m.fc && inRange(m, sel) && !(m.kind === 'scene' && (m.quiet || !m.scene)) && (((m.kind === 'rp' || m.kind === 'sys' || m.kind === 'scene' || m.kind === 'combat' || m.kind === 'fight' || m.kind === 'news' || m.kind === 'note' || (m.kind === 'dram' && m.dram) || (m.kind === 'game' && m.mg)) && sel.rp) || (m.kind === 'roll' && sel.roll) || ((m.kind === 'meta' || m.kind === 'ooc') && sel.meta));
   const chats = [];
   for (const c of N.channelsFor('gm', true)) {
     if (!sel.ch.has(c)) continue;
@@ -1816,7 +1826,7 @@ N.buildExport = sel => {
   const out = ['# Nörne: session log', `Exported ${new Date().toLocaleString()} · includes ${kinds.join(', ') || 'nothing'} · ${rangeWords(sel)}`];
   for (const c of N.channelsFor('gm', true)) {
     if (!sel.ch.has(c)) continue;
-    const ms = G().msgs.filter(m => m.ch === c && !m.fc && inRange(m, sel) && !(m.kind === 'scene' && (m.quiet || !m.scene)) && (((m.kind === 'rp' || m.kind === 'sys' || m.kind === 'scene' || m.kind === 'combat' || m.kind === 'fight' || m.kind === 'news' || m.kind === 'note') && sel.rp) || (m.kind === 'roll' && sel.roll) || ((m.kind === 'meta' || m.kind === 'ooc') && sel.meta)));
+    const ms = G().msgs.filter(m => m.ch === c && !m.fc && inRange(m, sel) && !(m.kind === 'scene' && (m.quiet || !m.scene)) && (((m.kind === 'rp' || m.kind === 'sys' || m.kind === 'scene' || m.kind === 'combat' || m.kind === 'fight' || m.kind === 'news' || m.kind === 'note' || (m.kind === 'dram' && m.dram) || (m.kind === 'game' && m.mg)) && sel.rp) || (m.kind === 'roll' && sel.roll) || ((m.kind === 'meta' || m.kind === 'ooc') && sel.meta)));
     if (!ms.length) continue;
     /* each real-world day the chat was used starts with its date, since the lines only carry the time */
     let lastDay = '';

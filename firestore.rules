@@ -121,7 +121,8 @@ service cloud.firestore {
                     && request.resource.data.by in get(groupPath(request.resource.data.ch.split('-')[1])).data.seats
                     && request.resource.data.aud == get(groupPath(request.resource.data.ch.split('-')[1])).data.seats)))));
       // Players may change a roll (invokes), the words of their own messages, the voice of their own typed
-      // messages (their character or Meta), and their own reactions (rx.p1 is p1's list of emoji on this message).
+      // messages (their character or Meta), their own reactions (rx.p1 is p1's list of emoji on this message), and their
+      // own moves in a minigame (mv.p1: what p1 bet, hit, anted...).
       allow update: if (isDeveloper() && resource.data.get('kind', '') == 'dev'
              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'ed'])
              && request.resource.data.text is string)
@@ -134,6 +135,10 @@ service cloud.firestore {
                 || (resource.data.kind in ['rp', 'meta', 'ooc'] && request.resource.data.kind in ['rp', 'meta'])))
         || (canReadMsg(resource.data)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['roll']))
+        || (canReadMsg(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mv'])
+            && request.resource.data.mv is map
+            && request.resource.data.mv.diff(resource.data.get('mv', {})).affectedKeys().hasOnly(mySeats()))
         || (canReadMsg(resource.data)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rx'])
             && request.resource.data.rx is map

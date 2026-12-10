@@ -567,6 +567,7 @@ function rMsg(v, m, prev, firstNarr){
   /* Jake 2026-12-02: a roll the GM sent to a player, waiting for them. Once rolled the roll itself takes its place */
   if (m.kind === 'ask') return askCard(v, m);
   if (m.kind === 'dram') return N.dn ? N.dn.card(v, m) : '';
+  if (m.kind === 'game') return N.mg ? N.mg.card(v, m) : '';
   m = N.metaRoll(m);
   if (m.kind === 'roll' && v.dev === 'phone') { const rn = rnoteRow(v, m); return rn ? `<div class="rlwrap">${rollLine(v, m)}<div class="rlnote">${rn}</div></div>` : rollLine(v, m); }
   if (m.kind === 'roll') {
@@ -853,7 +854,7 @@ function gmScreen(v){
   const pcs = N.pcs(), npc1 = g.npcs[0], waiting = N.MEMBERS.filter(m => m.role === 'pending').length;
   const tiles = [['roll', 'eyeoff', 'Secret roll', 'data-secret="1"'], ['roll', 'dice', 'Roll for an NPC', npc1 ? `data-npc="${npc1.id}"` : ''], ['npcNew', 'npc', 'New NPC', ''],
     ['writeNews', 'newsL', 'Write news', ''], ['wNew', 'quill', 'New wiki entry', ''], ['mapEditGo', 'map', 'Edit the map', ''],
-    ['sheet', 'crown', 'State Affairs', 'data-v="state"'], ['sheet', 'items', 'Item catalog', 'data-v="items"'], ['picLib', 'image', 'Picture library', ''], ['fightAreas', 'swords', '3D fight areas', ''], ['sheet', 'music', 'Dramatic narration', 'data-v="dram"'], ['sheet', 'wheel', 'Encounter wheel', 'data-v="wheel"'], ['sheet', 'star', 'Level up', 'data-v="lvlGive"'],
+    ['sheet', 'crown', 'State Affairs', 'data-v="state"'], ['sheet', 'items', 'Item catalog', 'data-v="items"'], ['picLib', 'image', 'Picture library', ''], ['fightAreas', 'swords', '3D fight areas', ''], ['sheet', 'music', 'Dramatic narration', 'data-v="dram"'], ['sheet', 'wheel', 'Encounter wheel', 'data-v="wheel"'], ['sheet', 'cards', 'Minigames', 'data-v="games"'], ['sheet', 'star', 'Level up', 'data-v="lvlGive"'],
     ['sheet', 'userplus', waiting ? `Players · ${waiting} waiting` : 'Players', 'data-v="players"'], ['sheet', 'export', 'Export logs, wiki, news', 'data-v="export"'], ['sheet', 'smile', 'Emoji and GIFs', 'data-v="emoji"'], ['sheet', 'upload', 'Import lore', 'data-v="import"'], ['sheet', 'trash', 'Wipe a chat', 'data-v="wipe"']];
   const scenes = N.channelsFor('gm').filter(c => c !== 'gm' && g.scenes[c]).length;
   return `<div class="gs">
