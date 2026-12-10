@@ -656,7 +656,16 @@ function bind(v){
     /* a chat read at its newest line stays at its newest line while the scene above it grows or shrinks */
     const ml = grip.classList.contains('scenegrip') && box.parentElement?.querySelector(':scope > .msgs'), low = ml && ml.scrollHeight - ml.scrollTop - ml.clientHeight < 60;
     const move = ev => { v.ui[k] = Math.round(G2.size(r, ev, box)); host.style.setProperty(G2.css, v.ui[k] + 'px'); if (low) ml.scrollTop = ml.scrollHeight; if (paneShows(v, 'map')) mapFrame(v); };
-    const up = () => { grip.removeEventListener('pointermove', move); page.classList.remove('resizing'); grip.classList.remove('on'); try { localStorage.setItem('norne-' + k.toLowerCase(), v.ui[k]); } catch(err) {} };
+    /* iPhone Duo (Jack, 2026-12-10): dragging a line by finger could leave the whole app shifted down with a blank bar on top.
+       touch-action:none only covers the grip itself; a second finger or the heel of the hand elsewhere on the screen still
+       starts the page's own pan or pinch. While a line is held the page takes no touch gestures at all, and once it is let
+       go the page is put back at the top. */
+    const hold = ev => { if (ev.cancelable) ev.preventDefault(); };
+    document.addEventListener('touchmove', hold, {passive:false}); document.addEventListener('gesturestart', hold, {passive:false});
+    const home = () => { if (window.scrollY || window.scrollX || window.visualViewport?.offsetTop) window.scrollTo(0, 0); };
+    const up = () => { grip.removeEventListener('pointermove', move); page.classList.remove('resizing'); grip.classList.remove('on');
+      document.removeEventListener('touchmove', hold, {passive:false}); document.removeEventListener('gesturestart', hold, {passive:false});
+      home(); setTimeout(home, 250); dispatchEvent(new Event('resize')); try { localStorage.setItem('norne-' + k.toLowerCase(), v.ui[k]); } catch(err) {} };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, {once:true}); grip.addEventListener('pointercancel', up, {once:true});
   });
   root.addEventListener('dblclick', e => {
