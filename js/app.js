@@ -4582,4 +4582,34 @@ N.kbInit = function(){
     }, 450);
   });
 };
+
+/* iPhone Duo cover screen (Jack, 2026-12-09): the app was laid out wider than the screen and its right side ran off the
+   edge. If the browser's layout is wider than what is actually visible (the visual viewport, or on a touch screen held
+   upright the screen itself), the app is sized to the visible width instead. On every normal screen both match and this
+   does nothing. N.screenInfo() lists the numbers, shown to Jack in Profile > Screen check. */
+N.fitInit = function(){
+  const dev = document.querySelector('.device'); if (!dev) return;
+  const fit = () => {
+    const vv = window.visualViewport, W = window.innerWidth;
+    let vis = W;
+    if (vv && Math.abs(vv.scale - 1) < .02 && vv.width > 200) vis = Math.min(vis, vv.width);
+    const sw = screen.width, sh = screen.height;
+    if (TOUCH.matches && innerHeight > W && sw > 200 && sw < sh) vis = Math.min(vis, sw);
+    vis = Math.floor(vis);
+    if (vis < W - 4) { dev.style.width = vis + 'px'; dev.style.right = 'auto'; } else { dev.style.width = ''; dev.style.right = ''; }
+    N._fit = vis < W - 4 ? vis : 0;
+  };
+  fit();
+  addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit);
+  addEventListener('orientationchange', () => setTimeout(fit, 350));
+};
+N.screenInfo = () => {
+  const vv = window.visualViewport, d = document.documentElement, p = document.createElement('div');
+  p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(p); const c = getComputedStyle(p), ins = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => parseFloat(x) || 0).join('/'); p.remove();
+  const r = n => Math.round(n * 10) / 10;
+  return [`window ${innerWidth}×${innerHeight}`, `page ${d.clientWidth}×${d.clientHeight}`, vv ? `visible ${r(vv.width)}×${r(vv.height)} @${r(vv.scale)} +${r(vv.offsetLeft)}` : 'visible ?',
+    `screen ${screen.width}×${screen.height}`, `dpr ${r(devicePixelRatio)}`, `safe ${ins}`, `${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'home screen' : 'browser'}`,
+    `fit ${N._fit || 'off'}`, `layout ${views[0]?.dev || '?'}${views[0]?._duo ? ' ' + views[0]._duo : ''}`].join(' · ');
+};
 })();
