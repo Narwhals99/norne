@@ -54,16 +54,16 @@ const WHEEL = [0,1,2,3,4,5,6,7,9,8,10,12,11,14,13,15,17,16,18,19,20,23,21,24,22,
 const colOf = n => n === 0 ? 'oasis' : DUNE.includes(n) ? 'dune' : 'moon';
 /* a spot: n:<num> (a number, or 0 for the Oasis), s:a-b (two side by side), c:a-b-c-d (four in a square), col:1..3, q:1..4, dune, moon */
 const SPOT = {
-  n:{mult:35, w:'Number'}, s:{mult:17, w:'Split'}, c:{mult:8, w:'Corner'}, col:{mult:2, w:'Column'}, q:{mult:3, w:'Quarter'}, dune:{mult:1, w:'Dune'}, moon:{mult:1, w:'Moon'}};
+  n:{mult:35, w:'Number'}, s:{mult:17, w:'Split'}, c:{mult:8, w:'Corner'}, r:{mult:11, w:'Row'}, col:{mult:2, w:'Column'}, q:{mult:3, w:'Quarter'}, dune:{mult:1, w:'Dune'}, moon:{mult:1, w:'Moon'}};
 const spotKind = s => s.split(':')[0];
-const spotNums = s => { const [k, x] = s.split(':'); return k === 'n' || k === 's' || k === 'c' ? x.split('-').map(Number) : []; };
+const spotNums = s => { const [k, x] = s.split(':'); return k === 'n' || k === 's' || k === 'c' ? x.split('-').map(Number) : k === 'r' ? [3 * x - 2, 3 * x - 1, 3 * x] : []; };
 const spotWins = (s, n) => { const k = spotKind(s), x = +(s.split(':')[1] || 0);
-  if (k === 'n' || k === 's' || k === 'c') return spotNums(s).includes(n);
+  if (k === 'n' || k === 's' || k === 'c' || k === 'r') return spotNums(s).includes(n);
   if (n === 0) return false;
   if (k === 'col') return (n - 1) % 3 === x - 1; if (k === 'q') return Math.ceil(n / 9) === x;
   if (k === 'dune') return DUNE.includes(n); if (k === 'moon') return MOON.includes(n); return false; };
 const spotName = s => { const k = spotKind(s), x = s.split(':')[1];
-  return k === 'n' ? (x === '0' ? 'Oasis' : 'Number ' + x) : k === 's' ? 'Split ' + x.replace(/-/g, ' & ') : k === 'c' ? 'Corner ' + x.replace(/-/g, ', ') : k === 'col' ? 'Column ' + x : k === 'q' ? 'Quarter ' + x : k === 'dune' ? 'Dune' : 'Moon'; };
+  return k === 'n' ? (x === '0' ? 'Oasis' : 'Number ' + x) : k === 's' ? 'Split ' + x.replace(/-/g, ' & ') : k === 'c' ? 'Corner ' + x.replace(/-/g, ', ') : k === 'r' ? `Row ${3 * x - 2}, ${3 * x - 1}, ${3 * x}` : k === 'col' ? 'Column ' + x : k === 'q' ? 'Quarter ' + x : k === 'dune' ? 'Dune' : 'Moon'; };
 const rowCol = n => [Math.ceil(n / 3), (n - 1) % 3];
 /* two numbers picked: side by side makes a split, corner to corner a square of four */
 function pairSpot(a, b){
@@ -92,8 +92,9 @@ function fkHtml(v, m, p){
   const tot = s => all.reduce((a, [, b]) => a + b.filter(x => x[0] === s).reduce((q, x) => q + x[1], 0), 0);
   const myOn = s => mine.some(x => x[0] === s), won = s => sp && !spin && spotWins(s, sp.n);
   const can = open && !!p;
-  const cell = (s, label, cls, extra = '') => { const t = tot(s), nums = spotNums(s), pk = nums.length === 1 && sel.includes(nums[0]);
-    return `<button type="button" class="fk-c ${cls}${myOn(s) ? ' mine' : ''}${won(s) ? ' won' : ''}${pk ? ' pick' : ''}"${extra} data-a="mg" data-v="fkTap" data-k="${s}" ${can ? '' : 'disabled'} aria-label="${esc(spotName(s))}${t ? `, ${t} gold on it` : ''}"><span>${label}</span>${t ? `<i class="fk-chip">${t}</i>` : ''}</button>`; };
+  const rowOf = s => { const nums = spotNums(s); return spotKind(s) === 'n' && nums[0] > 0 && nums[0] % 3 === 1 ? 'r:' + Math.ceil(nums[0] / 3) : null; };
+  const cell = (s, label, cls, extra = '') => { const rs = rowOf(s), rt = rs ? tot(rs) : 0, t = tot(s), nums = spotNums(s), pk = nums.length === 1 && sel.includes(nums[0]);
+    return `<button type="button" class="fk-c ${cls}${myOn(s) ? ' mine' : ''}${won(s) ? ' won' : ''}${pk ? ' pick' : ''}"${extra} data-a="mg" data-v="fkTap" data-k="${s}" ${can ? '' : 'disabled'} aria-label="${esc(spotName(s))}${t ? `, ${t} gold on it` : ''}"><span>${label}</span>${t ? `<i class="fk-chip">${t}</i>` : ''}${rt ? `<i class="fk-chip row${myOn(rs) ? ' mine' : ''}" title="${rt} gold on ${esc(spotName(rs))}">${rt}</i>` : ''}</button>`; };
   let grid = cell('n:0', 'Oasis', 'oasis', ' style="grid-column:1/4;grid-row:1"');
   for (let n = 1; n <= 36; n++) { const [r, c] = rowCol(n); grid += cell('n:' + n, n, colOf(n) + (r % 3 === 0 && r < 12 ? ' qe' : '') + (c < 2 ? ' ce' : ''), ` style="grid-column:${c + 1};grid-row:${r + 1}"`); }
   const QC = ['q1', 'q2', 'q3', 'q4'], CC = ['c1', 'c2', 'c3'];
@@ -103,8 +104,8 @@ function fkHtml(v, m, p){
   const res = sp ? `<div class="fk-res${spin ? ' wait' : ''}" style="${spin ? `animation-delay:${FK_MS - age}ms` : ''}"><span class="fk-ball ${colOf(sp.n)}">${sp.n}</span><span><small>${sp.n === 0 ? 'The Oasis' : colOf(sp.n) === 'dune' ? 'Dune' : 'Moon'}</small><b>${sp.n === 0 ? 'Oasis' : 'Lands on ' + sp.n}</b></span></div>` : '';
   const chips = [1, 5, 10, 25, 50, 100];
   const ctrl = can ? `<div class="mg-ctl"><div class="mg-row"><small>Chip</small><div class="seg fk-chips" role="group" aria-label="Chip size">${chips.map(x => `<button type="button" data-a="mg" data-v="chip" data-k="${x}" aria-pressed="${chip === x}">${x}</button>`).join('')}</div></div>
-      <div class="mg-row"><small>Bet on</small><div class="seg" role="group" aria-label="Kind of bet">${[['one', 'One spot'], ['two', 'Split or corner']].map(([k, l]) => `<button type="button" data-a="mg" data-v="mode" data-k="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>
-      ${mode === 'two' ? `<p class="mg-hint">${sel.length ? `Picked ${sel[0]}. Now tap a number next to it for a split, or corner to corner for four.` : 'Tap two numbers side by side for a split (17 to 1), or two corner to corner for the four between them (8 to 1).'}</p>` : ''}</div>` : '';
+      <div class="mg-row"><small>Bet on</small><div class="seg" role="group" aria-label="Kind of bet">${[['one', 'One spot'], ['row', 'Row'], ['two', 'Split or corner']].map(([k, l]) => `<button type="button" data-a="mg" data-v="mode" data-k="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>
+      ${mode === 'row' ? `<p class="mg-hint">Tap any number to bet on its row of three (11 to 1).</p>` : ''}${mode === 'two' ? `<p class="mg-hint">${sel.length ? `Picked ${sel[0]}. Now tap a number next to it for a split, or corner to corner for four.` : 'Tap two numbers side by side for a split (17 to 1), or two corner to corner for the four between them (8 to 1).'}</p>` : ''}</div>` : '';
   const goldLeft = p && g.gold && goldOf(p) != null ? goldOf(p) - fkStake(m, p.k) : null;
   const betList = all.filter(([, b]) => b.length).map(([x, b]) => { const net = sp && !spin ? fkNet(b, sp.n) : null;
     return `<div class="mg-bl">${plAv(x, 24)}<span class="mg-bt"><b>${esc(plName(x))}</b><small>${b.map(([s, a]) => `<span class="${sp && !spin ? (spotWins(s, sp.n) ? 'w' : 'l') : ''}">${esc(spotName(s))} · ${a}</span>`).join('')}</small></span>${net != null ? `<em class="${net > 0 ? 'up' : net < 0 ? 'dn' : ''}">${sg(net)}</em>` : `<em>${fkStake(m, x.k)}</em>`}</div>`; }).join('');
@@ -117,7 +118,8 @@ function fkHtml(v, m, p){
 function fkTap(v, m, s){
   const g = m.mg, p = me(v, m); if (!p || (g.sp || [])[g.r] || g.over) return;
   const ui = v.ui, chip = ui.mgChip || 5;
-  if ((ui.mgMode || 'one') === 'two') { const nums = spotNums(s); if (nums.length !== 1 || nums[0] === 0) { N.toast(v, 'Pick numbers from 1 to 36 for a split or corner.'); return; }
+  if (ui.mgMode === 'row') { const nums = spotNums(s); if (nums.length !== 1 || nums[0] === 0) { N.toast(v, 'Tap a number from 1 to 36 for its row.'); return; } s = 'r:' + Math.ceil(nums[0] / 3); }
+  else if ((ui.mgMode || 'one') === 'two') { const nums = spotNums(s); if (nums.length !== 1 || nums[0] === 0) { N.toast(v, 'Pick numbers from 1 to 36 for a split or corner.'); return; }
     const sel = ui.mgSel || []; if (!sel.length || sel[0] === nums[0]) { ui.mgSel = sel[0] === nums[0] ? [] : [nums[0]]; N.render(v); return; }
     const sp2 = pairSpot(sel[0], nums[0]); if (!sp2) { ui.mgSel = [nums[0]]; N.toast(v, 'Those two aren’t side by side or corner to corner. Picked the new one instead.'); N.render(v); return; }
     ui.mgSel = []; s = sp2; }
@@ -159,6 +161,7 @@ function fzState(m){
 const cardHtml = (g, c, sm) => { const pic = c && (g.pics || {})[c];
   if (pic) return `<span class="fz-card pic${sm ? ' sm' : ''}" title="${esc(cardName(c))}">${N.bgPic(pic)}</span>`;
   return `<span class="fz-card ${c ? 'fz-' + c[0] : ''}${sm ? ' sm' : ''}" title="${c ? esc(cardName(c)) : ''}"><b>${c ? rankOf(c) === 1 ? '1/8' : rankOf(c) : ''}</b><span>${c ? mg.RANKS[rankOf(c) - 1] : ''}</span><small>${c ? (mg.SUITS.find(s => s[0] === c[0]) || [, ''])[1] : ''}</small></span>`; };
+const backHtml = (g, sm) => { const pic = (g.pics || {}).back; return pic ? `<span class="fz-card pic back${sm ? ' sm' : ''}" title="Card back">${N.bgPic(pic)}</span>` : `<span class="fz-card back none${sm ? ' sm' : ''}" title="No card back yet"></span>`; };
 function fzHtml(v, m, p){
   const g = m.mg, S = fzState(m); if (!S) return '';
   const seats = S.st.map(s => { const tn = S.turn === s, lab = s.dia ? 'Diamond!' : s.bust ? `Bust · ${s.v}` : `${s.v}`;
@@ -172,7 +175,8 @@ function fzHtml(v, m, p){
   const gmSkip = isGM(v) && S.turn && !S.over && !S.turn.p.k.startsWith('n:') ? `<button type="button" class="btn sm ghost" data-a="mg" data-v="fzForce" data-k="${esc(S.turn.p.k)}">${IC('next')}Stand for ${esc(plName(S.turn.p))}</button>` : '';
   void cur;
   const end = S.over ? `<p class="mg-you won">${IC('crown')}<span>${S.win.length ? `${S.win.map(s => `<b>${esc(plName(s.p))}</b>`).join(' and ')} ${S.win.length > 1 ? 'split' : 'takes'} the pot of ${gold(S.pot)}${S.win[0].dia ? ' with a Diamond' : ` with ${S.win[0].v}`}.` : `Everyone went bust. The pot of ${gold(S.pot)} goes back.`}</span></p>` : '';
-  return `<div class="fz"><div class="mg-pot">${IC('coins')}<span>Pot <b>${gold(S.pot)}</b> · hand ${g.h + 1} · ante ${gold(g.ante || 0)}</span></div>${end}${who}${acts}<div class="fz-seats">${seats}</div>${gmSkip ? `<div class="mg-acts">${gmSkip}</div>` : ''}</div>`;
+  const inDeck = cardsOf(((g.hands || [])[g.h] || {}).deck || '').length - S.st.reduce((a, s) => a + s.cards.length, 0);
+  return `<div class="fz"><div class="fz-top">${(g.pics || {}).back ? `<span class="fz-deck">${backHtml(g, true)}<small>${inDeck} left</small></span>` : ''}<div class="mg-pot">${IC('coins')}<span>Pot <b>${gold(S.pot)}</b> · hand ${g.h + 1} · ante ${gold(g.ante || 0)}</span></div></div>${end}${who}${acts}<div class="fz-seats">${seats}</div>${gmSkip ? `<div class="mg-acts">${gmSkip}</div>` : ''}</div>`;
 }
 
 /* ======================= Gorfog (Fate dice) ======================= */
@@ -278,7 +282,7 @@ mg.foot = (v, m) => {
 };
 function rulesHtml(k){
   const R = {
-    fanik:['Bet chips on spots, then the GM spins. A winning bet gets the chips back plus:', 'Dune or Moon: 1 to 1 · Column: 2 to 1 · Quarter: 3 to 1 · Corner of four: 8 to 1 · Split of two: 17 to 1 · One number or the Oasis: 35 to 1.', 'On the Oasis (0) only bets on the Oasis win.'],
+    fanik:['Bet chips on spots, then the GM spins. A winning bet gets the chips back plus:', 'Dune or Moon: 1 to 1 · Column: 2 to 1 · Quarter: 3 to 1 · Corner of four: 8 to 1 · Row of three: 11 to 1 · Split of two: 17 to 1 · One number or the Oasis: 35 to 1.', 'On the Oasis (0) only bets on the Oasis win.'],
     firz:['Get as close to 15 as you can without going over. The dealer doesn’t play: the best hand takes the pot, ties split it.', 'Miner 1 or 8 · Soldier 2 · Captain 3 · Commander 4 · Prince 5 · Queen 6 · King 7.', 'Miner and King as your first two cards is a Diamond: it wins unless someone else has one too.', 'Double: ante again and take exactly one more card.'],
     gorfog:['Everyone antes and rolls six dice, unseen by the others. Victories and defeats are counted and set aside; peace dice are rolled again next round.', 'Six defeats and you are out. Between rounds, fewest dice left antes first: ante, double (the rest must match or drop out), or drop out.', 'The game ends after round 4, or when one player or no one has dice left. Most victories takes the pot.']};
   return `<details class="mg-rules"><summary>${IC('info')}How to play</summary>${(R[k] || []).map(x => `<p>${esc(x)}</p>`).join('')}</details>`;
@@ -315,10 +319,10 @@ mg.setupFoot = v => { const u = su(v), ch = chOf(v, u), pick = u.pcs || scenePcs
   return `<button type="button" class="btn primary" data-a="mg" data-v="start" ${ok ? '' : 'disabled'}>${IC('play')}Start ${G0.n}${ch ? ` in ${esc(N.chName(ch, 'gm'))}` : ''}</button>`; };
 /* Firzhbal card pictures: the GM's own (gm/misc cardpics: {G1:'fs:..', ..., back}), copied onto each game when it starts */
 function picsHtml(v){
-  const P = G().cardPics || {}, n = DECK.filter(c => P[c]).length;
+  const P = G().cardPics || {}, n = DECK.filter(c => P[c]).length + (P.back ? 1 : 0);
   const open = !!v.ui.mgPics;
-  return `<div class="mg-pics"><button type="button" class="revrow" data-a="mg" data-v="pics" aria-expanded="${open}"><span class="rck">${IC('image')}</span><span><b>Card pictures · ${n} of 28</b><small>Optional. Cards without a picture show their name and value.</small></span></button>
-    ${open ? mg.SUITS.map(([s, sn]) => `<div class="mg-suit"><h5>${sn}</h5><div class="mg-cards">${[1,2,3,4,5,6,7].map(r => { const c = s + r;
+  return `<div class="mg-pics"><button type="button" class="revrow" data-a="mg" data-v="pics" aria-expanded="${open}"><span class="rck">${IC('image')}</span><span><b>Card pictures · ${n} of 29</b><small>The 28 faces and the back. Cards without a picture show their name and value.</small></span></button>
+    ${open ? `<div class="mg-suit"><h5>Card back</h5><div class="mg-cards"><div class="mg-pc">${backHtml({pics:P}, true)}<span class="mg-pcn">Back</span><span class="mg-pcb"><button type="button" class="ibtn sm" data-a="mg" data-v="picUp" data-k="back" aria-label="Upload the card back" title="Upload">${IC('upload')}</button>${P.back ? `<button type="button" class="ibtn sm" data-a="mg" data-v="picDel" data-k="back" aria-label="Remove the card back" title="Remove">${IC('trash')}</button>` : ''}</span></div></div></div>` : ''}${open ? mg.SUITS.map(([s, sn]) => `<div class="mg-suit"><h5>${sn}</h5><div class="mg-cards">${[1,2,3,4,5,6,7].map(r => { const c = s + r;
       return `<div class="mg-pc">${cardHtml({pics:P}, c, true)}<span class="mg-pcn">${mg.RANKS[r - 1]}</span><span class="mg-pcb"><button type="button" class="ibtn sm" data-a="mg" data-v="picUp" data-k="${c}" aria-label="Upload a picture for the ${esc(cardName(c))}" title="Upload">${IC('upload')}</button>${P[c] ? `<button type="button" class="ibtn sm" data-a="mg" data-v="picDel" data-k="${c}" aria-label="Remove the picture of the ${esc(cardName(c))}" title="Remove">${IC('trash')}</button>` : ''}</span></div>`; }).join('')}</div></div>`).join('') : ''}</div>`;
 }
 function start(v){
@@ -371,7 +375,7 @@ mg.act = (v, el) => {
       case 'ante': u.ante = Math.max(1, (parseInt(u.ante, 10) || 0) + (+k || 0)); break;
       case 'sgold': u.gold = !u.gold; break;
       case 'pics': ui.mgPics = !ui.mgPics; break;
-      case 'picUp': N.pickImage(img => { const g = G(); g.cardPics = {...(g.cardPics || {}), [k]:N.storeImg(N.shrink(img, 420, 140000), true)}; N.toast(v, `Picture set for the ${cardName(k)}.`); N.renderAll(); }); return;
+      case 'picUp': N.pickImage(img => { const g = G(); g.cardPics = {...(g.cardPics || {}), [k]:N.storeImg(N.shrink(img, 420, 140000), true)}; N.toast(v, k === 'back' ? 'Card back set.' : `Picture set for the ${cardName(k)}.`); N.renderAll(); }); return;
       case 'picDel': { const g = G(), P = {...(g.cardPics || {})}; delete P[k]; g.cardPics = P; break; }
       case 'start': start(v); return;
     }
