@@ -1246,7 +1246,7 @@ function input(v, el, ev){
     case 'pnQ': case 'pnDirName': case 'pnRenName': case 'pnTitle': case 'pnText': N.pn.input(v, el, i); return;
     case 'muDir': case 'muRen': case 'muVol': case 'muMyVol': case 'muSeek': N.mu.input(v, el, i); return;
     case 'dnX': case 'dnT': case 'dnSeek': N.dn.input(v, el, i); return;
-    case 'mgAnte': N.mg.input(v, el); return;
+    case 'mgAnte': case 'mgNpc': N.mg.input(v, el); return;
     case 'ndLead': if (v.ui.nd) v.ui.nd.lead = val; return;
     case 'cr': if (v.ui.crowd) { const c = v.ui.crowd; if (k === 'name') { c.name = val; const b = v.root.querySelector('[data-a="crowdAdd"]'); if (b) { b.disabled = !val.trim(); } } else c[k] = +val || 0; } return;
     case 'lv': if (v.ui.lv) v.ui.lv[k] = val; return;
@@ -3614,7 +3614,9 @@ function act(v, a, el, e){
     let x = sd.extras.find(e => e.name.toLowerCase() === name.toLowerCase());
     if (!x) { if (N.npcByName(name)) { toast(v, `${name} already has an NPC card. Pick them under NPCs in this scene.`); break; } x = {id:uid('o'), name, skills:{}}; sd.extras.push(x); }
     if (sd.oneSkill) x.skills[sd.oneSkill] = +sd.oneRate || 0;
-    sd.oneName = ''; sd.oneSkill = ''; break; }
+    /* a gold balance for the one-off (Jake 2026-12-11): they can pay and win at the minigames with it */
+    if (sd.oneGold != null && String(sd.oneGold).trim() !== '') x.gold = Math.min(N.GOLD_MAX, Math.max(0, parseInt(sd.oneGold, 10) || 0));
+    sd.oneName = ''; sd.oneSkill = ''; sd.oneGold = ''; break; }
   case 'sdOneDel': ui.sd.extras.splice(+val, 1); break;
   case 'sdSave': { const s = ui.sd; sdKeep(s); if (!editScene(v, s)) { toast(v, 'That scene has ended. Start a new one instead.'); sdLoad(s, 'new'); break; } ui.sheet = null; renderAll(); return; }
   case 'sdTab': ui.sd.tab = val; break;
@@ -3657,7 +3659,7 @@ function act(v, a, el, e){
   case 'sdCopy': { const s = ui.sd, to = val, g = G(); if (!s.title.trim() || !(s.art || s.place) || !to || to === s.ch) break; const back = castSnap(to);
     if (s.cast.length) g.casts[to] = [...s.cast]; else delete g.casts[to];
     g.cpics = {...(g.cpics || {})}; if (Object.keys(s.cpics || {}).length) g.cpics[to] = {...s.cpics}; else delete g.cpics[to];
-    if (s.extras.length) g.extras[to] = s.extras.map(x => ({id:x.id, name:x.name, skills:{...x.skills}})); else delete g.extras[to];
+    if (s.extras.length) g.extras[to] = s.extras.map(x => ({id:x.id, name:x.name, skills:{...x.skills}, ...(x.gold != null ? {gold:x.gold} : {})})); else delete g.extras[to];
     setScene(v, to, {title:s.title.trim(), where:s.where.trim(), date:s.date.trim(), tod:s.tod || '', art:s.art, place:s.place, aspects:s.aspects.map(a => ({t:a.t, free:a.free || 0, ...(a.on ? {on:a.on} : {})})), loc:s.loc, share:s.share}, true, back);
     const kit = copyKit(s.ch, to), more = [kit.done.length ? 'Also copied: ' + kit.done.join(', ') + '.' : '', kit.kept.length ? `${N.chName(to, 'gm')} already had ${kit.kept.join(' and ')}, so that stays.` : ''].filter(Boolean).join(' ');
     toast(v, `Scene copied to ${N.chName(to, 'gm')}: ${s.title.trim()}${more ? '. ' + more : ''}`);
@@ -3670,7 +3672,7 @@ function act(v, a, el, e){
     const L = g.sdrafts || (g.sdrafts = []), old = s.draft && L.find(x => x.id === s.draft);
     const x = {id:old ? old.id : uid('sdr'), title, where:(s.where || '').trim(), date:(s.date || '').trim(), tod:s.tod || '', art:s.art || null, place:s.place || null,
       aspects:s.aspects.map(a => ({t:a.t, free:a.free || 0, ...(a.on ? {on:a.on} : {})})), loc:{...(s.loc || {c:'', t:'', n:''})}, share:s.share !== false,
-      cast:[...s.cast], extras:s.extras.map(e => ({id:e.id, name:e.name, skills:{...e.skills}})), cpics:Object.fromEntries(Object.entries(s.cpics || {}).filter(([n]) => s.cast.includes(n))), t:N.now()};
+      cast:[...s.cast], extras:s.extras.map(e => ({id:e.id, name:e.name, skills:{...e.skills}, ...(e.gold != null ? {gold:e.gold} : {})})), cpics:Object.fromEntries(Object.entries(s.cpics || {}).filter(([n]) => s.cast.includes(n))), t:N.now()};
     if (old) Object.assign(old, x); else L.unshift(x);
     ui.sheet = null; toast(v, `${old ? 'Draft updated' : 'Saved as a draft'}: ${title}. Open the scene changer to start it in any chat.`); renderAll(); return; }
   case 'sdDraftLoad': { const s = ui.sd, x = (g.sdrafts || []).find(y => y.id === val); if (!x) break;
@@ -4154,7 +4156,7 @@ function sdLoad(sd, mode){
 function sdKeep(s){
   const g = G();
   if (s.cast.length) g.casts[s.ch] = [...s.cast]; else delete g.casts[s.ch];
-  if (s.extras.length) g.extras[s.ch] = s.extras.map(x => ({id:x.id, name:x.name, skills:{...x.skills}})); else delete g.extras[s.ch];
+  if (s.extras.length) g.extras[s.ch] = s.extras.map(x => ({id:x.id, name:x.name, skills:{...x.skills}, ...(x.gold != null ? {gold:x.gold} : {})})); else delete g.extras[s.ch];
   /* the picture picked for each NPC in this scene (only those still in it, and only real choices) */
   const pk = {}; for (const [nm, p] of Object.entries(s.cpics || {})) if (s.cast.includes(nm) && N.npcPics(N.npcByName(nm)).includes(p) && p !== N.npcByName(nm)?.portrait) pk[nm] = p;
   g.cpics = {...(g.cpics || {})}; if (Object.keys(pk).length) g.cpics[s.ch] = pk; else delete g.cpics[s.ch];
