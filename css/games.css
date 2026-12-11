@@ -175,3 +175,11 @@
 .app .gf-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .app .gf-foot small{font:600 12px/1.2 var(--f-ui);color:var(--ink-3)}
 @media (prefers-reduced-motion:reduce){ .app .gf-die.roll,.app .fk-c.won{animation:none} }
+
+/* Jake 2026-12-10 (round 2): a row bet's chip sits on the row's left edge; the card back and the deck */
+.app .fk-chip.row{left:2px;right:auto;background:radial-gradient(circle at 35% 30%,#e6f2ff,#5b8fd6 70%);color:#0b1d36}
+.app .fk-chip.row.mine{box-shadow:0 0 0 2px var(--gold),0 1px 3px rgba(0,0,0,.5)}
+.app .fz-top{display:flex;align-items:center;gap:12px}
+.app .fz-deck{display:grid;justify-items:center;gap:3px}
+.app .fz-deck small{font:700 10.5px/1 var(--f-ui);color:var(--ink-3)}
+.app .fz-card.back.none{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 10%,transparent) 0 5px,transparent 5px 10px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 25%,transparent)}
