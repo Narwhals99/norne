@@ -638,6 +638,7 @@ function bind(v){
   });
   /* desktop: drag a line between panels to share the room (chat list | page, main panel | side panel, top | bottom of the side panel);
      double-click a line puts it back */
+  let gripLive = null;
   const GRIPS = {
     /* the new layout's labelled nav | the chat (Jack, 2026-12-09, iPhone Duo) */
     navgrip:{box:g => g.closest('.nav'), key:() => 'navW', css:'--navw', host:b => b.closest('.shell'), size:(r, ev) => Math.min(340, Math.max(170, ev.clientX - r.left))},
@@ -651,24 +652,36 @@ function bind(v){
   root.addEventListener('pointerdown', e => {
     const [grip, G2] = gripOf(e.target), box = grip && G2.box(grip);
     if (!box || e.button !== 0) return;
-    e.preventDefault(); grip.setPointerCapture(e.pointerId);
+    if (gripLive) gripLive();
+    e.preventDefault(); try { grip.setPointerCapture(e.pointerId); } catch(err) {}
     const page = grip.closest('.page') || grip.closest('.shell'); page.classList.add('resizing'); grip.classList.add('on');
     const r = box.getBoundingClientRect(), k = G2.key(box), host = G2.host ? G2.host(box) : box;
     /* a chat read at its newest line stays at its newest line while the scene above it grows or shrinks */
     const ml = grip.classList.contains('scenegrip') && box.parentElement?.querySelector(':scope > .msgs'), low = ml && ml.scrollHeight - ml.scrollTop - ml.clientHeight < 60;
     const move = ev => { v.ui[k] = Math.round(G2.size(r, ev, box)); host.style.setProperty(G2.css, v.ui[k] + 'px'); if (low) ml.scrollTop = ml.scrollHeight; if (paneShows(v, 'map')) mapFrame(v); };
-    /* iPhone Duo (Jack, 2026-12-10): dragging a line by finger could leave the whole app shifted down with a blank bar on top.
-       touch-action:none only covers the grip itself; a second finger or the heel of the hand elsewhere on the screen still
-       starts the page's own pan or pinch. While a line is held the page takes no touch gestures at all, and once it is let
-       go the page is put back at the top. */
-    const hold = ev => { if (ev.cancelable) ev.preventDefault(); };
-    document.addEventListener('touchmove', hold, {passive:false}); document.addEventListener('gesturestart', hold, {passive:false});
-    const home = () => { if (window.scrollY || window.scrollX || window.visualViewport?.offsetTop) window.scrollTo(0, 0); };
-    const up = () => { grip.removeEventListener('pointermove', move); page.classList.remove('resizing'); grip.classList.remove('on');
-      document.removeEventListener('touchmove', hold, {passive:false}); document.removeEventListener('gesturestart', hold, {passive:false});
-      home(); setTimeout(home, 250); dispatchEvent(new Event('resize')); try { localStorage.setItem('norne-' + k.toLowerCase(), v.ui[k]); } catch(err) {} };
-    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, {once:true}); grip.addEventListener('pointercancel', up, {once:true});
+    /* The drag always ends, whatever the phone does with the finger (Jack, 2026-12-10, iPhone Duo: "half the buttons don't
+       react"). While a line is held the page under it takes no taps (.resizing), so a drag whose end never arrived left
+       that part of the screen dead. The end is now taken from the line, from the window, and from the finger itself;
+       gripFree below also clears a held line the next time anything is touched. (The page-wide touch block added
+       earlier the same day is gone: it could outlive the drag and swallow taps everywhere.) */
+    let done = false;
+    const up = () => { if (done) return; done = true; gripLive = null;
+      grip.removeEventListener('pointermove', move); page.classList.remove('resizing'); grip.classList.remove('on');
+      for (const t of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) window.removeEventListener(t, up, true);
+      grip.removeEventListener('lostpointercapture', up);
+      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+      if (v.ui[k] != null) try { localStorage.setItem('norne-' + k.toLowerCase(), v.ui[k]); } catch(err) {} };
+    gripLive = up;
+    grip.addEventListener('pointermove', move); grip.addEventListener('lostpointercapture', up);
+    for (const t of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) window.addEventListener(t, up, true);
   });
+  /* nothing is being dragged, yet a line is still marked as held: let go of it before this touch is handled */
+  const gripFree = e => {
+    if (gripLive && !gripOf(e.target)[0]) gripLive();
+    if (!gripLive) root.querySelectorAll('.resizing').forEach(x => x.classList.remove('resizing')), root.querySelectorAll('.railgrip.on,.navgrip.on,.rowgrip.on,.shelfgrip.on,.scenegrip.on').forEach(x => x.classList.remove('on'));
+  };
+  root.addEventListener('pointerdown', gripFree, true); root.addEventListener('touchstart', gripFree, {capture:true, passive:true});
+  document.addEventListener('visibilitychange', () => { if (gripLive) gripLive(); });
   root.addEventListener('dblclick', e => {
     const [grip, G2] = gripOf(e.target), box = grip && G2.box(grip); if (!box) return;
     const k = G2.key(box); v.ui[k] = null; try { localStorage.removeItem('norne-' + k.toLowerCase()); } catch(err) {} render(v);
@@ -932,7 +945,7 @@ function bind(v){
     if (!dsw) return;
     const t = e.touches[0], dx = t.clientX - dsw.x, dy = t.clientY - dsw.y;
     if (!dsw.on) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
       if (e.touches.length > 1 || Math.abs(dx) < Math.abs(dy) * 1.5) { dsw = null; return; }
       dsw.on = true; dsw.can = dsw.k === 'side' ? d => N.nl.sideStep(v, d) : dseg;
     }
