@@ -44,6 +44,8 @@ html{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 /* The frame fills the screen by itself (all four edges pinned); js/app.js kbInit only gives it a height while the phone
    keyboard is up. */
 .device{container:dev / inline-size;position:fixed;inset:0 var(--sar) 0 var(--sal);overflow:hidden}
+/* experiment B for the iPhone Duo's short screen after a resume (js/app.js fitInit): pinned to the page, not the screen */
+html.duo-abs .device{position:absolute;inset:0 var(--sar) auto var(--sal);height:100%}
 .app{--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);box-sizing:border-box}
 .app.kb{--safe-b:0px}
 body:has(.app[data-theme="day"]){background:#f1e9d0}

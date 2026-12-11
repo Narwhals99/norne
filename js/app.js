@@ -4696,7 +4696,8 @@ N.fitInit = function(){
   const lost = () => { if (!was || KB_FIELD(document.activeElement)) return 0; const b = box(), d = was.h - b.h; return b.w === was.w && d >= 40 && d <= 170 ? d : 0; };
   const readout = why => {
     document.getElementById('shrinkline')?.remove();
-    if (!why || !N.isJack || !N.isJack()) return;
+    /* (2026-12-11) the small line at the top (chip, below) carries these numbers all the time now */
+    if (why !== 'big' || !N.isJack || !N.isJack()) return;
     const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect();
     const el = document.createElement('button'); el.id = 'shrinkline'; el.type = 'button';
     el.style.cssText = 'position:absolute;z-index:2147483000;left:0;right:0;top:0;padding:6px 10px;border:0;background:#ffd166;color:#111;font:700 11.5px/1.35 system-ui,sans-serif;text-align:left';
@@ -4723,9 +4724,47 @@ N.fitInit = function(){
     if (fn() !== false) { tried.push(name); note('try ' + name); }
     setTimeout(() => check(id, i + 1), 650);
   };
-  const back = () => { if (!home() || !views[0]?._duo || !was) return; const id = ++run; tried = []; setTimeout(() => check(id, 0), 400); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!lost()) was = box(); run++; } else back(); });
-  addEventListener('pageshow', back);
+  /* (2026-12-11) The first version only compared with the size at the moment the app was left, and never fired on Jack's
+     phone: iOS seems to have shrunk the app before telling it that it was being left, or told it nothing. Now the
+     yardstick is the tallest the frame has been at this width since the app was opened, and the check runs after every
+     sign of life (shown, focused, resized), not only after a "you were away". It is only a yardstick for noticing:
+     nothing is ever sized from it. */
+  const tall = {};
+  const learn = () => { if (document.hidden || KB_FIELD(document.activeElement)) return; const b = box(); if (b.h > (tall[b.w] || 0)) tall[b.w] = b.h; if (tall[b.w] && (!was || was.w !== b.w || was.h < tall[b.w])) was = {w:b.w, h:tall[b.w]}; };
+  let wait = 0, quiet = 0;
+  const back = () => {
+    learn(); chip();
+    if (!home() || !views[0]?._duo || !was || !lost() || Date.now() < quiet) return;
+    clearTimeout(wait); const id = ++run; tried = [];
+    /* one round of tries, then leave it alone for a while: a short frame that nothing cures must not loop */
+    wait = setTimeout(() => { if (lost()) { quiet = Date.now() + 15000; check(id, 0); } }, 400);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) run++; else [0, 500, 1500].forEach(ms => setTimeout(back, ms)); });
+  for (const t of ['pageshow', 'focus', 'resize', 'orientationchange']) addEventListener(t, () => [0, 500, 1500].forEach(ms => setTimeout(back, ms)));
+  window.visualViewport?.addEventListener('resize', () => setTimeout(back, 300));
+  /* Jack only, on a Duo-sized screen, for as long as this bug is open: a small line with what the phone reports right now.
+     It rides along on any screenshot he sends, so nobody has to open a settings page while the bug is showing. Tapping it
+     switches the frame between A (pinned to the screen, as always) and B (pinned to the page instead), an experiment for
+     the short-screen state; the choice is remembered. */
+  const BUILD = 'b323';
+  let modeB = false; try { modeB = localStorage.getItem('norne-duo-b') === '1'; } catch(e) {}
+  const setB = on => { modeB = on; document.documentElement.classList.toggle('duo-abs', on); try { localStorage.setItem('norne-duo-b', on ? '1' : '0'); } catch(e) {} };
+  function chip(){
+    let el = document.getElementById('duochip');
+    const on = N.isJack && N.isJack() && !!views[0]?._duo;
+    if (!on) { el?.remove(); if (modeB && document.documentElement.classList.contains('duo-abs') && !views[0]?._duo) document.documentElement.classList.remove('duo-abs'); return; }
+    if (modeB && !document.documentElement.classList.contains('duo-abs')) document.documentElement.classList.add('duo-abs');
+    if (!el) {
+      el = document.createElement('button'); el.id = 'duochip'; el.type = 'button';
+      el.style.cssText = 'position:absolute;z-index:2147482000;left:50%;top:0;transform:translateX(-50%);max-width:96%;padding:1px 8px;border:0;border-radius:0 0 8px 8px;font:700 9px/1.3 ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85';
+      el.onclick = () => { setB(!modeB); setTimeout(chip, 60); };
+      dev.appendChild(el);
+    }
+    const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect(), short = lost();
+    el.style.background = short ? '#ff5d5d' : '#ffd166'; el.style.color = '#111';
+    el.textContent = `${BUILD} ${modeB ? 'B' : 'A'}${home() ? 'h' : 's'}${short ? ' SHORT ' + short : ''} · win ${innerWidth}×${innerHeight} · out ${outerHeight} · page ${d.clientHeight} · body ${Math.round(br.height)}@${Math.round(br.top)} · frame ${Math.round(r.height)}@${Math.round(r.top)} · vis ${vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) + '/' + Math.round(vv.pageTop) : '?'} · sy ${Math.round(scrollY)} · safe ${safeIns()} · max ${was ? was.h : '?'} · ${tried.join('>') || '-'}`;
+  }
+  setInterval(chip, 1000); setTimeout(back, 2500);
   /* the app was loaded again because of this: is the screen whole now? */
   setTimeout(() => {
     try {
