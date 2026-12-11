@@ -125,7 +125,7 @@ function syncMsgs(){
     if (!isGM() && (m.ch === 'gm' || (m.by !== G().role && MKNOWN.has(m.id) && !m.roll))) continue;
     const fresh = !MKNOWN.has(m.id), was = MKNOWN.get(m.id);
     /* reactions are written on their own (saveRx), so a message saved again never overwrites someone else's */
-    MKNOWN.set(m.id, j); const {roll, rx, ...rest} = m;
+    MKNOWN.set(m.id, j); const {roll, rx, mv, ...rest} = m;
     /* a message already saved keeps who may read it: a member added later without the chat's history never gets it
        back because someone invoked on an old roll or the GM fixed a typo */
     const aud = !fresh && MDOCS.get(m.id)?.aud || audOf(m.ch);
@@ -134,7 +134,7 @@ function syncMsgs(){
        (an edited scene kept its old neighborhood, or a location the GM stopped sharing, on the players' maps) */
     if (!fresh && isGM()) {
       let old = {}; try { old = JSON.parse(was) || {}; } catch(e) {}
-      for (const k of Object.keys(old)) if (!(k in body) && k !== 'rx') body[k] = F.deleteField();
+      for (const k of Object.keys(old)) if (!(k in body) && k !== 'rx' && k !== 'mv') body[k] = F.deleteField();
       track(F.updateDoc(dref('msgs/' + m.id), body));
       continue;
     }
@@ -182,6 +182,13 @@ N.saveRx = (m, who) => {
   MKNOWN.set(m.id, JSON.stringify(m));
   const l = (m.rx || {})[who];
   track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('rx', who), l && l.length ? l : F.deleteField()));
+};
+/* Jake 2026-12-10, minigames (js/games.js): what each player does in a game is their own field (mv.<seat>), written alone */
+N.saveMv = (m, who) => {
+  if (!F || !MKNOWN.has(m.id)) return;
+  MKNOWN.set(m.id, JSON.stringify(m));
+  const x = (m.mv || {})[who];
+  track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('mv', who), x ? x : F.deleteField()));
 };
 /* the GM can take any message back (an undone scene change); a player only their own typed words, pictures and GIFs */
 N.delMsg = id => {
@@ -692,7 +699,7 @@ function syncNow(){
     writeUnits('gm/states', asUnits(g.states || []));
     /* test fights: each card as it was before the test, put back when it ends (GM only) */
     writeUnits('gm/tests', g.tsnap || {});
-    writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], pcx:g.pcx || {}, wheels:g.wheels || []});
+    writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], pcx:g.pcx || {}, wheels:g.wheels || [], cardpics:g.cardPics || {}});
     /* Jake 2026-12-09: the picture library pictures and folders the GM showed a player (N.plFor), in their only/<seat> (pl).
        Until gm/misc has loaded, each player keeps the ones they have */
     for (const st of N.seats()) { if (!only[st]) continue;
@@ -1063,7 +1070,7 @@ async function start(role){
     'gm/tests': u => { g.tsnap = Object.fromEntries(Object.entries(u).map(([k, j]) => [k, JSON.parse(j)]).filter(e => e[1])); },
     'gm/states': u => { g.states = vals(u).sort(byO).map(({o, ...x}) => x); },
     'gm/items': u => { g.items = vals(u).map(({o, ...x}) => N.ammoFix(x)).sort((a,b) => a.name.localeCompare(b.name)); },
-    'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; },
+    'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; g.cardPics = u.cardpics ? JSON.parse(u.cardpics) : {}; },
     'game/news': u => { PUB.news = u; mergeView(); },
     'gm/news': u => { for (const k of Object.keys(GMNEWS)) delete GMNEWS[k]; Object.assign(GMNEWS, u); mergeView(); },
     'game/maps': u => { PUB.maps = u; mergeView(); },

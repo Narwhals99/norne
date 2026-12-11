@@ -349,7 +349,7 @@ function libHtml(v, pc){
       <button type="button" class="btn sm ghost" data-a="mu" data-v="${v.ui.muArm === s.id ? 'delSongGo' : 'delSong'}" data-k="${s.id}">${IC('trash')}${v.ui.muArm === s.id ? 'Delete it' : ''}</button>`
       : `<button type="button" class="ibtn mu-c sm" data-a="mu" data-v="edit" data-k="${s.id}" aria-label="Move or delete" title="Move or delete">${IC('dots')}</button>`}</div>`; };
   return `<div class="mu-lib"><div class="mu-dirs"${arr ? ' data-dnd="mudir"' : ''}>
-    ${dirs.map((x, di) => { const l = inDir(x.id), op = !arr && open[x.id || '_'] !== false, shown = gm && x.id && Array.isArray(x.pcs) ? seats.filter(st => x.pcs.includes(st)) : [];
+    ${dirs.map((x, di) => { const l = inDir(x.id), op = !arr && (open[x.id || '_'] === true || dirs.length === 1), shown = gm && x.id && Array.isArray(x.pcs) ? seats.filter(st => x.pcs.includes(st)) : [];
       const real = S.lib.dirs.length;
       /* Jake 2026-12-04: the players who may play the folder go on their own line under its name, which they used to squeeze out */
       return `<div class="mu-dir${arr ? ' arr' : ''}"${arr && x.id ? ` data-dk="${x.id}"` : ''}><div class="mu-dh">${arr && x.id ? N.dndGrip('the folder ' + x.name) : ''}<button type="button" class="mu-dt" data-a="mu" data-v="fold" data-k="${x.id || '_'}" aria-expanded="${op}">${IC('folder')}<span class="mu-dn"><span class="mu-dn1"><b>${esc(x.name)}</b><small>${l.length} song${l.length === 1 ? '' : 's'}</small></span>${shown.length ? `<small class="mu-seen" title="Players who can play this folder themselves">${IC('eye')}<span>${esc(N.namesList ? N.namesList(shown) : shown.map(tgtName).join(', '))}</span></small>` : ''}</span>${arr ? '' : IC('caret')}</button>
@@ -464,8 +464,10 @@ mu.act = (v, el) => {
       /* the folder playing in order right now follows the new order from the song it is on */
       if (isGM(v)) for (const [who, d] of Object.entries(S.docs)) if (d && d.mode === 'dir' && !d.shuf && (d.dir || '') === (s0.dir || '')) cmd(who, 'through');
       break; }
-    case 'fold': { const o = ui.muOpen = ui.muOpen || {}; o[k] = o[k] === false; break; }
-    case 'up': pickSongs(fs => upload(fs, k)); return;
+    /* Jake 2026-12-09: every folder starts folded; a tap opens it (kept open until folded again on this screen) */
+    case 'fold': { const o = ui.muOpen = ui.muOpen || {}; o[k] = o[k] !== true; break; }
+    
+    case 'up': (ui.muOpen = ui.muOpen || {})[k || '_'] = true; pickSongs(fs => upload(fs, k)); return;
     case 'newDir': { const name = String(ui.muDir || '').trim(); if (!name) return; S.lib.dirs.push({id:'d' + uid(), name:name.slice(0, 40)}); ui.muDir = ''; saveLib(); break; }
     case 'ren': ui.muRen = ui.muRen === k ? null : k; ui.muRenName = null; break;
     case 'renGo': { const x = S.lib.dirs.find(d => d.id === k), name = String(ui.muRenName ?? '').trim(); if (x && name) { x.name = name.slice(0, 40); saveLib(); } ui.muRen = null; break; }
