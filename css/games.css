@@ -154,8 +154,9 @@
 .app .fz-card>span{align-self:center;max-width:100%;font:700 8.5px/1.1 var(--f-ui);text-align:center;letter-spacing:-.03em}
 .app .fz-card small{max-width:100%;overflow:hidden;font:700 6.5px/1 var(--f-ui);letter-spacing:0;text-transform:uppercase;color:var(--suit,#8a7a5a)}
 .app .fz-card.fz-G{--suit:#b88a1e}.app .fz-card.fz-S{--suit:#7d8792}.app .fz-card.fz-M{--suit:#7a4a9a}.app .fz-card.fz-O{--suit:#1d1d22}
-.app .fz-card.pic{padding:0;display:block}
-.app .fz-card.pic>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
+.app .fz-card.hasimg{padding:0;display:block}
+.app .fz-card.hasimg{isolation:isolate}
+.app .fz-card.hasimg>.fz-img{position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
 .app .fz-card.sm{width:46px;height:64px}
 .app .fz-card.sm b{font-size:12px}.app .fz-card.sm>span{font-size:8px}.app .fz-card.sm small{font-size:6.5px}
 
@@ -183,3 +184,44 @@
 .app .fz-deck{display:grid;justify-items:center;gap:3px}
 .app .fz-deck small{font:700 10.5px/1 var(--f-ui);color:var(--ink-3)}
 .app .fz-card.back.none{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 10%,transparent) 0 5px,transparent 5px 10px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 25%,transparent)}
+
+/* Jake 2026-12-11 (round 3): seating order, card faces turning over, Gorfog rolling in turn, NPC-only tables */
+.app .mg-seats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.app .mg-seats li{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;border-radius:999px;background:var(--raise);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+.app .mg-seats b{font:700 13px/1.2 var(--f-ui);color:var(--ink);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .mg-sn{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 11px/1 var(--f-ui);background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold-tx)}
+.app .mg-seats .ibtn{width:28px;height:28px}
+.app .mg-seats .ibtn:disabled{opacity:.3}
+.app .mg-add{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin-top:8px}
+.app .mg-add .inp{flex:1;min-width:0;min-height:38px;padding:6px 10px}
+.app .forwho button svg{width:14px;height:14px}
+
+/* a card's value sits in the corner of its picture */
+.app .fz-card.hasimg .fz-val{position:absolute;left:3px;top:3px;z-index:1;width:auto;height:auto;min-width:22px;padding:2px 4px;border-radius:5px;font:800 12px/1 var(--f-ui);text-align:center;
+  background:rgba(251,246,234,.92);color:#2a2116;box-shadow:inset 0 0 0 1.5px var(--suit,#8a7a5a)}
+.app .fz-card.sm.hasimg .fz-val{font-size:10px;min-width:18px}
+/* the plain back a dealt card shows when the GM hasn't given one */
+.app .fz-card.back.deal{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--gold) 55%,#3a2a12) 0 9px,transparent 10px),
+  repeating-linear-gradient(45deg,color-mix(in srgb,var(--gold) 42%,#3a2a12) 0 5px,color-mix(in srgb,var(--gold) 24%,#3a2a12) 5px 10px);box-shadow:0 3px 8px -3px rgba(0,0,0,.5),inset 0 0 0 3px #f3e7c6}
+/* a dealt card: lands face down, then turns over */
+.app .fz-flip{position:relative;display:inline-block;width:60px;height:82px;transform-style:preserve-3d;animation:fzflip .62s cubic-bezier(.3,.7,.3,1) both}
+.app .fz-flip>span{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.app .fz-flip>span>.fz-card{width:100%;height:100%}
+.app .fz-flip .fz-fb{transform:rotateY(180deg)}
+@keyframes fzflip{0%{transform:perspective(400px) translateY(-10px) rotateY(180deg)}45%{transform:perspective(400px) translateY(-12px) rotateY(90deg)}100%{transform:perspective(400px) rotateY(0deg)}}
+
+/* Gorfog: dice in play beside the ones set aside */
+.app .gf-table{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:34px}
+.app .gf-dice{gap:0}
+.app .gf-dice>.gf-die{margin-right:6px}
+.app .gf-dice>small{font:600 12px/34px var(--f-ui)}
+.app .gf-die.idle{background:linear-gradient(160deg,#fbf6ea,#e2d7bd);opacity:.75}
+.app .gf-die.roll.out{animation:gfroll .8s cubic-bezier(.2,.8,.3,1) both,gfout .55s ease-in both}
+@keyframes gfout{0%{transform:none;opacity:1;width:34px;margin-right:6px}60%{transform:translate(18px,-16px) scale(.7);opacity:.35}100%{transform:translate(26px,-18px) scale(.5);opacity:0;width:0;margin-right:0}}
+.app .gf-side{display:grid;justify-items:end;gap:3px}
+.app .gf-side>small{font:800 9.5px/1 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.app .gf-aside{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;max-width:120px}
+.app .gf-mini{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:linear-gradient(160deg,#fbf6ea,#e2d7bd);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.app .gf-mini svg{width:12px;height:12px}
+.app .gf-mini.back{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--gold) 45%,#3a2a12) 0 3px,color-mix(in srgb,var(--gold) 25%,#3a2a12) 3px 6px)}
+@media (prefers-reduced-motion:reduce){ .app .fz-flip,.app .gf-die.roll.out{animation-duration:.01ms} }
