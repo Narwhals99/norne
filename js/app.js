@@ -4670,14 +4670,70 @@ N.fitInit = function(){
   const note = why => {
     const vv = window.visualViewport, r = dev.getBoundingClientRect(), ins = safeIns();
     const line = `${innerWidth}×${innerHeight} v${vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + '+' + Math.round(vv.offsetTop) : '?'} a${Math.round(r.width)}×${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)} s${ins} y${Math.round(scrollY)} S${screen.width}×${screen.height}`;
-    if (log.length && log[log.length - 1].line === line) return;
-    log.push({t:Math.round((Date.now() - t0) / 1000), why, line}); if (log.length > 6) log.shift();
+    if (log.length && log[log.length - 1].line === line && log[log.length - 1].why === why) return;
+    log.push({t:Math.round((Date.now() - t0) / 1000), why, line}); if (log.length > 8) log.shift();
   };
   const later = why => [0, 400, 1500].forEach(ms => setTimeout(() => note(why), ms));
   later('start');
   addEventListener('resize', () => later('size')); window.visualViewport?.addEventListener('resize', () => later('vis'));
   addEventListener('orientationchange', () => later('turn')); addEventListener('pageshow', () => later('show'));
   document.addEventListener('visibilitychange', () => later(document.hidden ? 'away' : 'back'));
+
+  /* iPhone Duo, home-screen app (Jack, 2026-12-10, three screenshots): after the app is left and reopened on the open
+     screen, iOS gives it a shorter area, about 82 points less, pushed down from the top. The page itself still covers the
+     whole screen (the empty band is the page's own background colour), so the page can see it happen: the frame is shorter
+     than it was when the app was left, at the same width, with no keyboard. Nobody can run a Duo here, so this tries the
+     known ways to make iOS measure again, one after the other, and stops at the first that works:
+       1. write the viewport setting again   2. hide and show the frame   3. load the app again (only with nothing typed,
+     at most once every two minutes).
+     If the frame is still short after all that, Jack (only) gets one line of numbers on top of the app, so the next
+     screenshot says exactly what the phone reported. Only on a Duo-sized touch screen as a home-screen app. */
+  const home = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const box = () => { const r = dev.getBoundingClientRect(); return {w:innerWidth, h:Math.round(r.height)}; };
+  let was = null, run = 0, tried = [];
+  const lost = () => { if (!was || KB_FIELD(document.activeElement)) return 0; const b = box(), d = was.h - b.h; return b.w === was.w && d >= 40 && d <= 170 ? d : 0; };
+  const readout = why => {
+    document.getElementById('shrinkline')?.remove();
+    if (!why || !N.isJack || !N.isJack()) return;
+    const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect();
+    const el = document.createElement('button'); el.id = 'shrinkline'; el.type = 'button';
+    el.style.cssText = 'position:absolute;z-index:2147483000;left:0;right:0;top:0;padding:6px 10px;border:0;background:#ffd166;color:#111;font:700 11.5px/1.35 system-ui,sans-serif;text-align:left';
+    el.textContent = `Screen came back short (${why}). Tap to hide. was ${was ? was.w + '×' + was.h : '?'} · now frame ${Math.round(r.width)}×${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)} · window ${innerWidth}×${innerHeight} · outer ${outerWidth}×${outerHeight} · page ${d.clientWidth}×${d.clientHeight} · body ${Math.round(br.height)} at ${Math.round(br.top)} · visible ${vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' +' + Math.round(vv.offsetTop) + ' page+' + Math.round(vv.pageTop) : '?'} · scroll ${Math.round(scrollY)} · screen ${screen.width}×${screen.height} · safe ${safeIns()} · tried ${tried.join(', ') || 'nothing'}`;
+    el.onclick = () => el.remove();
+    dev.appendChild(el);
+  };
+  const steps = [
+    ['viewport', () => { const m = document.querySelector('meta[name="viewport"]'); if (!m) return; const c = m.content; m.content = c.replace('viewport-fit=cover', 'viewport-fit=auto'); requestAnimationFrame(() => { m.content = c; }); }],
+    ['redraw', () => { dev.style.display = 'none'; void dev.offsetHeight; dev.style.display = ''; window.scrollTo(0, 0); dispatchEvent(new Event('resize')); }],
+    ['reload', () => {
+      let last = 0; try { last = +sessionStorage.getItem('norne-shrink-t') || 0; } catch(e) {}
+      const busy = views.some(v => (v.ui.draft || '').trim() || v.ui.sheet || v.ui.pop);
+      if (busy || Date.now() - last < 120000) return false;
+      try { sessionStorage.setItem('norne-shrink-t', Date.now()); sessionStorage.setItem('norne-shrink-was', JSON.stringify(was)); } catch(e) { return false; }
+      location.reload(); }]
+  ];
+  const check = (id, i) => {
+    if (id !== run || document.hidden) return;
+    const d = lost();
+    if (!d) { if (i) note('fixed by ' + tried[tried.length - 1]); readout(''); return; }
+    if (i >= steps.length) { note('still short'); readout(d + ' points'); return; }
+    const [name, fn] = steps[i];
+    if (fn() !== false) { tried.push(name); note('try ' + name); }
+    setTimeout(() => check(id, i + 1), 650);
+  };
+  const back = () => { if (!home() || !views[0]?._duo || !was) return; const id = ++run; tried = []; setTimeout(() => check(id, 0), 400); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!lost()) was = box(); run++; } else back(); });
+  addEventListener('pageshow', back);
+  /* the app was loaded again because of this: is the screen whole now? */
+  setTimeout(() => {
+    try {
+      const t = +sessionStorage.getItem('norne-shrink-t') || 0, w = JSON.parse(sessionStorage.getItem('norne-shrink-was') || 'null');
+      sessionStorage.removeItem('norne-shrink-was');
+      if (!w || Date.now() - t > 20000) return;
+      was = w; tried = ['viewport', 'redraw', 'reload'];
+      const d = lost(); note(d ? 'short after reload' : 'fixed by reload'); if (d) readout(d + ' points, also after loading again'); else was = null;
+    } catch(e) {}
+  }, 1500);
 };
 const safeIns = () => {
   const p = document.createElement('div');
