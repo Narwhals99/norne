@@ -7,3 +7,14 @@ Before presenting work for review, commit the exact editable revision to a cloud
 For user-facing changes, provide an interactive preview that Jack can open on his phone from the saved revision. Use the actual changed code and assets. Test the affected interaction and report what was verified. Keep preview data and edits isolated from the live campaign. For changes without a visible interface, provide the relevant verification result and revision.
 
 Include the commit link with each review. When Jack approves a version, record the approved commit in a durable review record so later sessions can resume from that exact revision.
+
+## Norne house rules
+
+- Work on a branch and open a pull request. Never push straight to `main`; Jack merges.
+- This repo is public. Never commit GM lore secrets, hidden wiki text, personal emails or private notes. GM-only lore lives outside the repo.
+- Every UI change: show Jack a phone screenshot AND a desktop screenshot before asking for review.
+- Themes: only Storybook, Black & White and 4-the-gerleez are kept. The others are parked in `css/parked/`; leave them out of new work.
+- Jack hates filler text. No repeated subtitles, eyebrow labels or explainer lines in the UI.
+- When `firestore.rules` changes, the merge does not deploy it. Give Jack step-by-step instructions to paste the file into the Firebase console Rules tab and press Publish, and never assume he has done it.
+- GitHub Pages caches: phones can run the old JS for about 10 minutes after a merge. The app shows a "Norne was updated / Reload" toast.
+- `maker/` and `fight/` are generated. Do not hand-edit them; change the source and re-run its `build_app.py <repo>` (see `maker/README.md` and `fight/README.md`).
