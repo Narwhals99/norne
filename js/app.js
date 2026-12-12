@@ -4693,7 +4693,16 @@ N.fitInit = function(){
   const home = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const box = () => { const r = dev.getBoundingClientRect(); return {w:innerWidth, h:Math.round(r.height)}; };
   let was = null, run = 0, tried = [];
-  const lost = () => { if (!was || KB_FIELD(document.activeElement)) return 0; const b = box(), d = was.h - b.h; return b.w === was.w && d >= 40 && d <= 170 ? d : 0; };
+  /* Jack's numbers (2026-12-11): whole = window 951x669, outer 669; short = window 951x587, outer still 669, safe areas
+     unchanged, nothing scrolled. So iOS hands the whole page a window 82 points shorter and parks it lower; the page is
+     not laid out wrong inside it. The sure sign is the window being shorter than the outer height. */
+  /* only after the window has been whole at this width since the app was opened: a screen that always has such a gap is not this bug */
+  const whole = {};
+  const gap = () => { const o = outerHeight - innerHeight; return home() && o >= 40 && o <= 170 ? o : 0; };
+  const lost = () => {
+    if (KB_FIELD(document.activeElement)) return 0;
+    const o = gap(); if (o && whole[innerWidth]) return o;
+    if (!was) return 0; const b = box(), d = was.h - b.h; return b.w === was.w && d >= 40 && d <= 170 ? d : 0; };
   const readout = why => {
     document.getElementById('shrinkline')?.remove();
     /* (2026-12-11) the small line at the top (chip, below) carries these numbers all the time now */
@@ -4705,16 +4714,23 @@ N.fitInit = function(){
     el.onclick = () => el.remove();
     dev.appendChild(el);
   };
-  const steps = [
-    ['viewport', () => { const m = document.querySelector('meta[name="viewport"]'); if (!m) return; const c = m.content; m.content = c.replace('viewport-fit=cover', 'viewport-fit=auto'); requestAnimationFrame(() => { m.content = c; }); }],
-    ['redraw', () => { dev.style.display = 'none'; void dev.offsetHeight; dev.style.display = ''; window.scrollTo(0, 0); dispatchEvent(new Event('resize')); }],
-    ['reload', () => {
-      let last = 0; try { last = +sessionStorage.getItem('norne-shrink-t') || 0; } catch(e) {}
-      const busy = views.some(v => (v.ui.draft || '').trim() || v.ui.sheet || v.ui.pop);
-      if (busy || Date.now() - last < 120000) return false;
-      try { sessionStorage.setItem('norne-shrink-t', Date.now()); sessionStorage.setItem('norne-shrink-was', JSON.stringify(was)); } catch(e) { return false; }
-      location.reload(); }]
-  ];
+  /* Rewriting the viewport setting and redrawing changed nothing on the phone (and the redraw lost the chat's place), so
+     they are gone. What is left is loading the app again, and finding out whether that helps at all: the outcome is kept
+     for this session (R:ok / R:no on Jack's line). Once it has not helped, it is not tried again by itself. */
+  const rGet = k => { try { return sessionStorage.getItem('norne-shrink-' + k) || ''; } catch(e) { return ''; } };
+  const rSet = (k, x) => { try { sessionStorage.setItem('norne-shrink-' + k, x); } catch(e) {} };
+  let rWhy = '';
+  const reload = force => {
+    const busy = views.some(v => (v.ui.draft || '').trim() || v.ui.sheet || v.ui.pop);
+    if (!force) {
+      if (rGet('r') === 'no') { rWhy = 'no-help'; return false; }
+      if (busy) { rWhy = 'skip-typed'; return false; }
+      if (Date.now() - (+rGet('t') || 0) < 20000) { rWhy = 'skip-recent'; return false; }
+    }
+    rSet('t', Date.now()); rSet('was', JSON.stringify(was || box())); rSet('r', 'wait');
+    location.reload();
+  };
+  const steps = [['reload', () => reload(false)]];
   const check = (id, i) => {
     if (id !== run || document.hidden) return;
     const d = lost();
@@ -4730,7 +4746,7 @@ N.fitInit = function(){
      sign of life (shown, focused, resized), not only after a "you were away". It is only a yardstick for noticing:
      nothing is ever sized from it. */
   const tall = {};
-  const learn = () => { if (document.hidden || KB_FIELD(document.activeElement)) return; const b = box(); if (b.h > (tall[b.w] || 0)) tall[b.w] = b.h; if (tall[b.w] && (!was || was.w !== b.w || was.h < tall[b.w])) was = {w:b.w, h:tall[b.w]}; };
+  const learn = () => { if (document.hidden || KB_FIELD(document.activeElement)) return; if (home() && Math.abs(outerHeight - innerHeight) < 40) whole[innerWidth] = true; const b = box(); if (b.h > (tall[b.w] || 0)) tall[b.w] = b.h; if (tall[b.w] && (!was || was.w !== b.w || was.h < tall[b.w])) was = {w:b.w, h:tall[b.w]}; };
   let wait = 0, quiet = 0;
   const back = () => {
     learn(); chip();
@@ -4743,37 +4759,29 @@ N.fitInit = function(){
   for (const t of ['pageshow', 'focus', 'resize', 'orientationchange']) addEventListener(t, () => [0, 500, 1500].forEach(ms => setTimeout(back, ms)));
   window.visualViewport?.addEventListener('resize', () => setTimeout(back, 300));
   /* Jack only, on a Duo-sized screen, for as long as this bug is open: a small line with what the phone reports right now.
-     It rides along on any screenshot he sends, so nobody has to open a settings page while the bug is showing. Tapping it
-     switches the frame between A (pinned to the screen, as always) and B (pinned to the page instead), an experiment for
-     the short-screen state; the choice is remembered. */
-  const BUILD = 'b323';
-  let modeB = false; try { modeB = localStorage.getItem('norne-duo-b') === '1'; } catch(e) {}
-  const setB = on => { modeB = on; document.documentElement.classList.toggle('duo-abs', on); try { localStorage.setItem('norne-duo-b', on ? '1' : '0'); } catch(e) {} };
+     It rides along on any screenshot he sends, so nobody has to open a settings page while the bug is showing. While the
+     screen is short, tapping it loads the app again (a test of whether that brings the full screen back). */
+  const BUILD = 'b324';
+  try { localStorage.removeItem('norne-duo-b'); } catch(e) {}
   function chip(){
     let el = document.getElementById('duochip');
     const on = N.isJack && N.isJack() && !!views[0]?._duo;
-    if (!on) { el?.remove(); if (modeB && document.documentElement.classList.contains('duo-abs') && !views[0]?._duo) document.documentElement.classList.remove('duo-abs'); return; }
-    if (modeB && !document.documentElement.classList.contains('duo-abs')) document.documentElement.classList.add('duo-abs');
+    if (!on) { el?.remove(); return; }
     if (!el) {
       el = document.createElement('button'); el.id = 'duochip'; el.type = 'button';
       el.style.cssText = 'position:absolute;z-index:2147482000;left:50%;top:0;transform:translateX(-50%);max-width:96%;padding:1px 8px;border:0;border-radius:0 0 8px 8px;font:700 9px/1.3 ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85';
-      el.onclick = () => { setB(!modeB); setTimeout(chip, 60); };
+      el.onclick = () => { if (gap() || lost()) reload(true); };
       dev.appendChild(el);
     }
-    const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect(), short = lost();
+    const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect(), short = gap() || lost();
     el.style.background = short ? '#ff5d5d' : '#ffd166'; el.style.color = '#111';
-    el.textContent = `${BUILD} ${modeB ? 'B' : 'A'}${home() ? 'h' : 's'}${short ? ' SHORT ' + short : ''} · win ${innerWidth}×${innerHeight} · out ${outerHeight} · page ${d.clientHeight} · body ${Math.round(br.height)}@${Math.round(br.top)} · frame ${Math.round(r.height)}@${Math.round(r.top)} · vis ${vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) + '/' + Math.round(vv.pageTop) : '?'} · sy ${Math.round(scrollY)} · safe ${safeIns()} · max ${was ? was.h : '?'} · ${tried.join('>') || '-'}`;
+    el.textContent = `${BUILD} ${home() ? 'home' : 'browser'}${short ? ' SHORT ' + short + ' (tap to reload)' : ''} · R:${rGet('r') || '-'}${rWhy ? '/' + rWhy : ''} · win ${innerWidth}×${innerHeight} · out ${outerHeight} · page ${d.clientHeight} · body ${Math.round(br.height)}@${Math.round(br.top)} · frame ${Math.round(r.height)}@${Math.round(r.top)} · vis ${vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) + '/' + Math.round(vv.pageTop) : '?'} · sy ${Math.round(scrollY)} · safe ${safeIns()} · max ${was ? was.h : '?'} · ${tried.join('>') || '-'}`;
   }
   setInterval(chip, 1000); setTimeout(back, 2500);
   /* the app was loaded again because of this: is the screen whole now? */
   setTimeout(() => {
-    try {
-      const t = +sessionStorage.getItem('norne-shrink-t') || 0, w = JSON.parse(sessionStorage.getItem('norne-shrink-was') || 'null');
-      sessionStorage.removeItem('norne-shrink-was');
-      if (!w || Date.now() - t > 20000) return;
-      was = w; tried = ['viewport', 'redraw', 'reload'];
-      const d = lost(); note(d ? 'short after reload' : 'fixed by reload'); if (d) readout(d + ' points, also after loading again'); else was = null;
-    } catch(e) {}
+    if (rGet('r') !== 'wait') return;
+    const d = gap(); rSet('r', d ? 'no' : 'ok'); tried = ['reload']; note(d ? 'short after reload' : 'fixed by reload'); chip();
   }, 1500);
 };
 const safeIns = () => {
