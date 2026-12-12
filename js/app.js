@@ -4761,7 +4761,7 @@ N.fitInit = function(){
   /* Jack only, on a Duo-sized screen, for as long as this bug is open: a small line with what the phone reports right now.
      It rides along on any screenshot he sends, so nobody has to open a settings page while the bug is showing. While the
      screen is short, tapping it loads the app again (a test of whether that brings the full screen back). */
-  const BUILD = 'b324';
+  const BUILD = 'b325' + (window.NORNE_SB ? ' sb:' + window.NORNE_SB : '');
   try { localStorage.removeItem('norne-duo-b'); } catch(e) {}
   function chip(){
     let el = document.getElementById('duochip');
