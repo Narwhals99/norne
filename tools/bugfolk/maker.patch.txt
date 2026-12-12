@@ -1,0 +1,86 @@
+@@ original
+  const t = B.parts.Body_Torso, d = t && t.morphTargetDictionary;
+@@ replacement
+  const t = B.parts.Body_Torso || (raceDef(state.race).exo && BUG_HEADS[lzHeadChoice(raceDef(state.race))]?.lod ? B.parts.LOD_Torso : null), d = t && t.morphTargetDictionary;
+@@ original
+  const ex = r.exo || null, k = ex ? JSON.stringify(ex) : '';
+@@ replacement
+  const ex = r.exo || null, choice = ex && lzHeadChoice(r);
+  const shell = choice && bugShell[choice];
+  const k = shell ? choice : ex ? JSON.stringify(ex) : '';
+@@ original
+  if (eOn && !B.exo[k]) B.exo[k] = buildExo(B, ex);
+@@ replacement
+  if (eOn && !B.exo[k]) B.exo[k] = shell ? striderBody(B,k) : buildExo(B, ex);
+@@ original
+  // plates take the skin colour and shine; the soft skin between them runs darker; the head is plate too
+@@ replacement
+  const custom=eOn && !!shell;
+  const pieces=(custom && B.exo[k]) || B.exo.spined || B.exo.strider || B.exo.shade || B.exo.longjaw;
+  if(pieces) {
+    striderClothing(B,custom,pieces,shell||striderShell);
+    for(const m of pieces) {
+      const src=m.userData.src;
+      if(custom) {
+        if(src.material!==striderHidden){src.userData.bugOriginal=src.material;src.material=striderHidden;}
+      } else if(src.material===striderHidden) {
+        src.material=src.userData.bugOriginal||clay;
+        delete src.userData.bugOriginal;
+      }
+    }
+  }
+  // plates take the skin colour and shine; the soft skin between them runs darker; the head is plate too
+@@ original
+    for (const [id, ms] of Object.entries(B.lzHeads || {})) if (BUG_HEADS[id]) for (const m of ms) if (m.name === 'Race_LizardHead') m.material = exoMat;
+@@ replacement
+    if(shell && shell!==striderShell){
+      shell.color.set(skin);shell.roughness=lk.rough||(choice==='spined'?.46:.43);
+    }
+    striderShell.color.set(skin); striderHead.color.set(skin); striderHorn.color.set(skin);
+    striderShell.roughness=striderHead.roughness=lk.rough||clay.roughness;
+    striderHorn.roughness=Math.max(.27,striderShell.roughness-.07);
+    for (const [id, ms] of Object.entries(B.lzHeads || {})) if (BUG_HEADS[id]) for (const m of ms) if (m.name === 'Race_LizardHead') m.material = id === 'strider' ? striderHead : bugShell[id] || exoMat;
+@@ original
+  const e = LIZARD_HEADS[id], bin = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+@@ replacement
+  const e = lod && BUG_HEADS[id]?.lod ? BUG_HEADS[id].lod : LIZARD_HEADS[id], bin = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+@@ original
+  const head = lzMesh(pm, g, clay, 'Race_LizardHead');
+@@ replacement
+  const sp=id==='spined',shade=id==='shade',longjaw=id==='longjaw';
+  const striderAsset=bugShell[id] ? (B.lod ? BUG_HEADS[id].lod : BUG_HEADS[id]) : null;
+  if(striderAsset){ striderPigment(g,striderAsset.tone); striderThroat(B,g,id); }
+  const head = lzMesh(pm, g, id === 'strider' ? striderHead : bugShell[id] || clay, 'Race_LizardHead');
+@@ original
+    const fishEye = D.iris === 'fish';
+    const ball = new THREE.SphereGeometry(er, fishEye ? 36 : 24, fishEye ? 24 : 16), bp = ball.attributes.position, cols = [];
+@@ replacement
+    const fishEye = D.iris === 'fish' || id === 'strider';
+    const ball = new THREE.SphereGeometry(er, longjaw ? 56 : fishEye ? 36 : 24, longjaw ? 38 : fishEye ? 24 : 16), bp = ball.attributes.position, cols = [];
+@@ original
+      cols.push(k, k, k); bp.setXYZ(i, c.x + bp.getX(i), c.y + bp.getY(i), c.z + bp.getZ(i)); }
+@@ replacement
+      if(id==='strider'){
+        const az=Math.atan2(v.y,v.x*ax.z-v.z*ax.x);
+        k*=(.1+.8*smooth(.57,.94,a))*(.79+.21*Math.sin(az*21+3*Math.cos(az*5)));
+      }
+      if(shade){
+        const az=Math.atan2(v.y,v.x*ax.z-v.z*ax.x);
+        k=.014+(.72+.108*Math.cos(22*az)) * smooth(.54,.79,a)*(1-smooth(.86,.95,a));
+      }
+      if(longjaw){
+        const az=Math.atan2(v.y,v.x*ax.z-v.z*ax.x);
+        const band=smooth(.61,.76,a)*(1-smooth(.942,.978,a));
+        k=.017+band*(.81+.28*Math.cos(25*az+.4*Math.sin(7*az))+.36*smooth(.77,.93,a));
+      }
+      if(sp)k=.024+.26*smooth(.42,.63,a)*(1-smooth(.74,.94,a));
+      cols.push(k, k, k); bp.setXYZ(i, c.x + bp.getX(i), c.y + bp.getY(i), c.z + bp.getZ(i)); }
+@@ original
+      const rp = D.pupil === 'round', pr = D.iris === 'fish' ? 0.4 : 0.46, lx = pp.getX(i) * er * (rp ? pr : 0.16), ly = pp.getY(i) * er * (rp ? pr : 0.72), lz = pp.getZ(i) * er * 0.12;
+@@ replacement
+      const rp = D.pupil === 'round', pr = longjaw ? .385 : id==='shade' ? .53 : id==='strider' ? .44 : D.iris === 'fish' ? 0.4 : 0.46, lx = pp.getX(i) * er * (rp ? pr : 0.16), ly = pp.getY(i) * er * (rp ? pr : 0.72), lz = pp.getZ(i) * er * 0.12;
+@@ original
+    out.push(lzMesh(pm, r4.g, lzBeakMats[id], 'Race_KenkuBeak'));
+@@ replacement
+    if(striderAsset)striderPigment(r4.g,striderAsset.beak.tone);
+    out.push(lzMesh(pm, r4.g, id === 'strider' ? striderHorn : bugShell[id] || lzBeakMats[id], 'Race_KenkuBeak'));
