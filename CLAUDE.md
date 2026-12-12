@@ -1,1 +1,3 @@
-Read and follow [AGENTS.md](AGENTS.md); it holds the rules for this repo.
+Read and follow the rules in AGENTS.md:
+
+@AGENTS.md
