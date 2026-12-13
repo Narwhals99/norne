@@ -29,8 +29,36 @@ const isGM = () => G().role === 'gm';
 /* ---------- the gate in front of the app (sign-in, waiting, loading) ---------- */
 function gate(body){
   N.gated = body || null;
-  if (V) N.render(V);
+  if (!V) return;
+  /* (2026-12-13) Jack was left on "Opening the campaign book…" with no way out. If drawing the app throws while this
+     screen is being taken away, the old screen used to stay up for good. Now the error is shown, with a way out. */
+  try { N.render(V); }
+  catch(e) {
+    console.error(e);
+    if (!body) { const at = String(e?.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:\/\/[^/]+\//g, '').slice(0, 260);
+      N.gated = `<p>Norne opened the campaign but could not draw the screen.</p><p class="fine">${esc(String(e?.message || e)).slice(0, 200)}</p><p class="fine">${esc(at)}</p>${wayOut()}`;
+      try { N.render(V); } catch(e2) { console.error(e2); } }
+  }
 }
+/* the opening screen must never be a dead end: every step that can wait on the network or on this device's saved
+   copy gets 12 seconds, then the screen says which step it is and offers Reload, Sign out and a clean start */
+const OPENING = '<p class="fine">Opening the campaign book…</p>';
+const STEPS = {code:'loading the app', account:'checking who is signed in', seat:'finding your seat at the table', campaign:'loading the campaign'};
+let STEP = '', STEP_T = 0;
+const wayOut = () => `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn gold" data-a="appReload">Reload</button>${F && auth?.currentUser ? outBtn : ''}<button type="button" class="btn ghost" data-a="appWipe">Clear this device’s copy</button></div>`;
+function opening(step){
+  STEP = step; clearTimeout(STEP_T); if (N.gated !== OPENING) gate(OPENING);
+  STEP_T = setTimeout(() => { if (STEP === step && N.gated === OPENING) gate(OPENING + `<p>This is taking longer than it should. It stopped while ${STEPS[step]}.</p>${wayOut()}`); }, 12000);
+}
+/* forget everything this device keeps for Norne's database and sign-in, then start again (the campaign itself is online) */
+N.wipeDevice = async () => {
+  OUT = true;
+  const done = new Promise(r => setTimeout(r, 2500));
+  try { const list = indexedDB.databases ? await Promise.race([indexedDB.databases(), done.then(() => [])]) : [];
+    const names = new Set([...(list || []).map(d => d.name), 'firebaseLocalStorageDb', 'firebase-heartbeat-database', 'firebase-installations-database']);
+    for (const n of names) if (n) try { indexedDB.deleteDatabase(n); } catch(e) {} } catch(e) { console.warn('wipe', e); }
+  await done; location.reload();
+};
 N.gateHtml = body => `<div class="stars" aria-hidden="true"></div><div class="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
   <div class="gcard"><div class="gmark">${N.MARK}</div><h1 id="gateT">N<small>ORNE</small></h1>${body}</div></div>`;
 const outBtn = '<button type="button" class="btn ghost" data-a="signOut">Sign out</button>';
@@ -979,7 +1007,7 @@ addEventListener('storage', e => { if (!started || !ME || e.key !== LKEY()) retu
 /* ---------- start-up ---------- */
 async function boot(view){
   V = view;
-  gate('<p class="fine">Opening the campaign book…</p>');
+  opening('code');
   try { F = await import('../vendor/firebase.js'); } catch(e) { gate('<p>Norne couldn’t load. Check your connection, then reload the page.</p>'); return; }
   const app = F.initializeApp(FB); auth = F.getAuth(app);
   /* keep a copy of the campaign on this device, so the next start shows it at once and only fetches what changed */
@@ -990,12 +1018,13 @@ async function boot(view){
     window.__emu = {F, db};
     window.__emuSignIn = (email, name) => F.signInWithCredential(auth, F.GoogleAuthProvider.credential(JSON.stringify({sub:email, email, name, email_verified:true})));
   }
+  opening('account');
   F.onAuthStateChanged(auth, u => { if (started) { if (!OUT) location.reload(); return; } if (u) enter(u).catch(fail); else signInGate(); });
 }
 N.boot = boot;
 async function enter(u){
   const email = (u.email || '').toLowerCase(), mref = dref('members/' + u.uid), gm = email === GM_EMAIL;
-  gate('<p class="fine">Opening the campaign book…</p>');
+  opening('seat');
   /* Jack's GM test mode: a pretend table. The real campaign is never opened, read or written while it is on */
   let test = false; try { test = localStorage.getItem('norne-gmtest') === '1'; } catch(e) {}
   if (test && email === N.JACK && u.emailVerified === true) return startTest(u, email);
@@ -1050,7 +1079,7 @@ async function startTest(u, email){
 const keepTabSeat = s => { try { sessionStorage.setItem(TKEY(ME.uid), s); } catch(e) {} };
 let MEMJ = false;
 async function start(role){
-  started = true;
+  started = true; if (N.gated === OPENING) opening('campaign');
   const g = G(); g.role = role; V.role = role; V.ui = N.newUi(role); g.me = ME;
   if (isSeat(role)) keepTabSeat(role);
   loadLocal(); listenSeen();
