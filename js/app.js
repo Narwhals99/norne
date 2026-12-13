@@ -4703,19 +4703,8 @@ N.fitInit = function(){
     if (KB_FIELD(document.activeElement)) return 0;
     const o = gap(); if (o && whole[innerWidth]) return o;
     if (!was) return 0; const b = box(), d = was.h - b.h; return b.w === was.w && d >= 40 && d <= 170 ? d : 0; };
-  const readout = why => {
-    document.getElementById('shrinkline')?.remove();
-    /* (2026-12-11) the small line at the top (chip, below) carries these numbers all the time now */
-    if (why !== 'big' || !N.isJack || !N.isJack()) return;
-    const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect();
-    const el = document.createElement('button'); el.id = 'shrinkline'; el.type = 'button';
-    el.style.cssText = 'position:absolute;z-index:2147483000;left:0;right:0;top:0;padding:6px 10px;border:0;background:#ffd166;color:#111;font:700 11.5px/1.35 system-ui,sans-serif;text-align:left';
-    el.textContent = `Screen came back short (${why}). Tap to hide. was ${was ? was.w + '×' + was.h : '?'} · now frame ${Math.round(r.width)}×${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)} · window ${innerWidth}×${innerHeight} · outer ${outerWidth}×${outerHeight} · page ${d.clientWidth}×${d.clientHeight} · body ${Math.round(br.height)} at ${Math.round(br.top)} · visible ${vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' +' + Math.round(vv.offsetTop) + ' page+' + Math.round(vv.pageTop) : '?'} · scroll ${Math.round(scrollY)} · screen ${screen.width}×${screen.height} · safe ${safeIns()} · tried ${tried.join(', ') || 'nothing'}`;
-    el.onclick = () => el.remove();
-    dev.appendChild(el);
-  };
-  /* (2026-12-12) Found on the phone with a bare test page (duo-test.html): the short window is iOS's own bug (a page with
-     nothing but our head tags shrinks the same way), a reload does not cure it, but switching the viewport setting to
+  /* (2026-12-12) Found on the phone with a bare test page (since removed): the short window is iOS's own bug (a page with
+     nothing but our head tags shrinks the same way; Jack's Apple report is filed), a reload does not cure it, but switching the viewport setting to
      viewport-fit=contain and back to cover does: iOS measures the window again and hands back the full height (587 -> 669
      in Jack's log). Writing the SAME setting again, which is what the first attempt did, changes nothing. The app is
      narrower for the moment in between (the side safe area), so it is covered for that long. Two misses in a row and it
@@ -4729,14 +4718,14 @@ N.fitInit = function(){
     m.content = 'width=device-width,initial-scale=1,viewport-fit=contain';
     setTimeout(() => { m.content = c; }, 400);
     setTimeout(() => document.documentElement.classList.remove('duo-refit'), 650);
-    setTimeout(() => { const d = gap(); vRes = d ? 'no' : 'ok'; vFail = d ? vFail + 1 : 0; if (!d) quiet = 0; note(d ? 'short after refit' : 'fixed by refit'); chip(); }, 1100);
+    setTimeout(() => { const d = gap(); vRes = d ? 'no' : 'ok'; vFail = d ? vFail + 1 : 0; if (!d) quiet = 0; note(d ? 'short after refit' : 'fixed by refit'); }, 1100);
   };
   const steps = [['refit', () => refit(false)]];
   const check = (id, i) => {
     if (id !== run || document.hidden) return;
     const d = lost();
-    if (!d) { if (i) note('fixed by ' + tried[tried.length - 1]); readout(''); return; }
-    if (i >= steps.length) { note('still short'); readout(d + ' points'); return; }
+    if (!d) { if (i) note('fixed by ' + tried[tried.length - 1]); return; }
+    if (i >= steps.length) { note('still short'); return; }
     const [name, fn] = steps[i];
     if (fn() !== false) { tried.push(name); note('try ' + name); }
     setTimeout(() => check(id, i + 1), 1300);
@@ -4750,7 +4739,7 @@ N.fitInit = function(){
   const learn = () => { if (document.hidden || KB_FIELD(document.activeElement)) return; if (home() && Math.abs(outerHeight - innerHeight) < 40) whole[innerWidth] = true; const b = box(); if (b.h > (tall[b.w] || 0)) tall[b.w] = b.h; if (tall[b.w] && (!was || was.w !== b.w || was.h < tall[b.w])) was = {w:b.w, h:tall[b.w]}; };
   let wait = 0, quiet = 0;
   const back = () => {
-    learn(); chip();
+    learn();
     if (!home() || !views[0]?._duo || !was || !lost() || Date.now() < quiet) return;
     clearTimeout(wait); const id = ++run; tried = [];
     /* one round of tries, then leave it alone for a while: a short frame that nothing cures must not loop */
@@ -4759,29 +4748,10 @@ N.fitInit = function(){
   document.addEventListener('visibilitychange', () => { if (document.hidden) { run++; vFail = 0; quiet = 0; } else [0, 500, 1500].forEach(ms => setTimeout(back, ms)); });
   for (const t of ['pageshow', 'focus', 'resize', 'orientationchange']) addEventListener(t, () => [0, 500, 1500].forEach(ms => setTimeout(back, ms)));
   window.visualViewport?.addEventListener('resize', () => setTimeout(back, 300));
-  /* Jack only, on a Duo-sized screen, for as long as this bug is open: a small line with what the phone reports right now.
-     It rides along on any screenshot he sends, so nobody has to open a settings page while the bug is showing. While the
-     screen is short, tapping it loads the app again (a test of whether that brings the full screen back). */
-  const BUILD = 'b327';
-  try { localStorage.removeItem('norne-duo-b'); } catch(e) {}
-  function chip(){
-    let el = document.getElementById('duochip');
-    const on = N.isJack && N.isJack() && !!views[0]?._duo;
-    if (!on) { el?.remove(); return; }
-    if (!el) {
-      el = document.createElement('button'); el.id = 'duochip'; el.type = 'button';
-      el.style.cssText = 'position:absolute;z-index:2147482000;left:50%;top:0;transform:translateX(-50%);max-width:96%;padding:1px 8px;border:0;border-radius:0 0 8px 8px;font:700 9px/1.3 ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85';
-      el.onclick = () => { if (gap() || lost()) refit(true); };
-      dev.appendChild(el);
-    }
-    const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect(), short = gap() || lost();
-    el.style.background = short ? '#ff5d5d' : '#ffd166'; el.style.color = '#111';
-    el.textContent = `${BUILD} ${home() ? 'home' : 'browser'}${short ? ' SHORT ' + short + ' (tap to fix)' : ''} · V:${vRes || '-'}${rWhy ? '/' + rWhy : ''} · win ${innerWidth}×${innerHeight} · out ${outerHeight} · page ${d.clientHeight} · body ${Math.round(br.height)}@${Math.round(br.top)} · frame ${Math.round(r.height)}@${Math.round(r.top)} · vis ${vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) + '/' + Math.round(vv.pageTop) : '?'} · sy ${Math.round(scrollY)} · safe ${safeIns()} · max ${was ? was.h : '?'} · ${tried.join('>') || '-'}`;
-  }
   /* (2026-12-12) Jack: it fixed itself only every other time. The 15 second rest after a round was also swallowing the
      next return to the app. The rest now ends when the fix worked or the app is left, and the check also runs on a
      slow tick, in case iOS brings the app back without telling it. */
-  setInterval(() => { chip(); if (!document.hidden) back(); }, 1500); setTimeout(back, 2500);
+  setInterval(() => { if (!document.hidden) back(); }, 1500); setTimeout(back, 2500);
 };
 const safeIns = () => {
   const p = document.createElement('div');
