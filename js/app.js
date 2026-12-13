@@ -373,6 +373,7 @@ function render(v){
   [...root.querySelectorAll(HS)].forEach((e,i) => { if (hs[i]) e.scrollLeft = hs[i]; });
   v.ui.stick = false;
   { const ml = root.querySelector('.chat > .msgs[data-sk="msgs"]'); if (ml) pastCheck(v, ml); else if (v.ui.past && v.ui.tab !== 'chat') v.ui.past = null; }
+  root.querySelectorAll('.chat > .msgs[data-sk]').forEach(downBtn);
   if (focus) { const f = root.querySelector('#' + CSS.escape(focus.id)); if (f) { f.focus({preventScroll:true}); try { if (focus.s != null) f.setSelectionRange(focus.s, focus.e); } catch(e){} } }
   root.querySelectorAll('.composer textarea').forEach(grow);
   hsArrows(root);
@@ -590,6 +591,31 @@ function pastCheck(v, el){
 }
 N.pastCheck = pastCheck;
 
+/* Jack 2026-12-13: once someone has scrolled a chat a fair way up, a round arrow floats over its bottom corner and takes
+   them back to the newest line; it goes away again near the bottom. Shown past about one screen up, hidden under 160px
+   (two marks, so it can't flicker on the edge). It is a data-keep element of the .chat box, put there and changed only here */
+function downBtn(el){
+  const box = el.parentElement; if (!box || !box.classList.contains('chat')) return;
+  let b = box.querySelector(':scope > .tobot');
+  const gap = el.scrollHeight - el.scrollTop - el.clientHeight, on = b && b.classList.contains('on');
+  const want = on ? gap > 160 : gap > Math.max(320, el.clientHeight * .9);
+  if (!want && !b) return;
+  if (!b) {
+    b = document.createElement('button'); b.type = 'button'; b.className = 'tobot'; b.id = 'tobot-' + (++downBtn.n); b.setAttribute('data-keep', '');
+    b.setAttribute('aria-label', 'Newest messages'); b.tabIndex = -1; b.innerHTML = IC('caret');
+    /* a straight jump, not a glide: a tap redraws the screen, and a redraw puts a list's scroll back, which stopped a glide dead */
+    b.addEventListener('click', () => { const c = b.parentElement, l = c && c.querySelector(':scope > .msgs[data-sk]'); if (!l) return;
+      const v = views.find(x => x.root.contains(c)); if (v) { v._jump = null; (v._sb || (v._sb = {}))[l.dataset.sk] = true; }
+      l.scrollTop = l.scrollHeight; downBtn(l); });
+    box.appendChild(b);
+  }
+  if (want) { const r = el.getBoundingClientRect(), br = box.getBoundingClientRect();
+    b.style.bottom = Math.round(br.bottom - r.bottom + 14) + 'px'; b.style.right = Math.round(br.right - r.right + 14) + 'px'; }
+  if (want !== on) { b.classList.toggle('on', want); b.tabIndex = want ? 0 : -1; }
+}
+downBtn.n = 0;
+N.downBtn = downBtn;
+
 /* ---------------- binding ---------------- */
 function bind(v){
   const root = v.root;
@@ -599,7 +625,7 @@ function bind(v){
   /* measured once per frame, not once per scroll event: asking a list for its height makes the browser work out the page's styles on the spot */
   { const due = new Set(); let raf = 0;
     root.addEventListener('scroll', e => { const el = e.target; if (!el.dataset?.bottom || !el.dataset.sk) return; due.add(el);
-      if (!raf) raf = requestAnimationFrame(() => { raf = 0; for (const l of due) if (l.isConnected) sb[l.dataset.sk] = l.scrollHeight - l.scrollTop - l.clientHeight < 60; due.clear(); }); }, true); }
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; for (const l of due) if (l.isConnected) { sb[l.dataset.sk] = l.scrollHeight - l.scrollTop - l.clientHeight < 60; if (l.matches('.chat > .msgs')) downBtn(l); } due.clear(); }); }, true); }
   /* Storybook Night's glinting stars hold still while a finger is down or a list is moving: a running animation makes the
      browser work the page's styles out again on every frame of the scroll, right when it should be doing nothing but scrolling */
   { let tm = 0; const de = document.documentElement;
