@@ -4729,7 +4729,7 @@ N.fitInit = function(){
     m.content = 'width=device-width,initial-scale=1,viewport-fit=contain';
     setTimeout(() => { m.content = c; }, 400);
     setTimeout(() => document.documentElement.classList.remove('duo-refit'), 650);
-    setTimeout(() => { const d = gap(); vRes = d ? 'no' : 'ok'; vFail = d ? vFail + 1 : 0; note(d ? 'short after refit' : 'fixed by refit'); chip(); }, 1100);
+    setTimeout(() => { const d = gap(); vRes = d ? 'no' : 'ok'; vFail = d ? vFail + 1 : 0; if (!d) quiet = 0; note(d ? 'short after refit' : 'fixed by refit'); chip(); }, 1100);
   };
   const steps = [['refit', () => refit(false)]];
   const check = (id, i) => {
@@ -4756,13 +4756,13 @@ N.fitInit = function(){
     /* one round of tries, then leave it alone for a while: a short frame that nothing cures must not loop */
     wait = setTimeout(() => { if (lost()) { quiet = Date.now() + 15000; check(id, 0); } }, 400);
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { run++; vFail = 0; } else [0, 500, 1500].forEach(ms => setTimeout(back, ms)); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { run++; vFail = 0; quiet = 0; } else [0, 500, 1500].forEach(ms => setTimeout(back, ms)); });
   for (const t of ['pageshow', 'focus', 'resize', 'orientationchange']) addEventListener(t, () => [0, 500, 1500].forEach(ms => setTimeout(back, ms)));
   window.visualViewport?.addEventListener('resize', () => setTimeout(back, 300));
   /* Jack only, on a Duo-sized screen, for as long as this bug is open: a small line with what the phone reports right now.
      It rides along on any screenshot he sends, so nobody has to open a settings page while the bug is showing. While the
      screen is short, tapping it loads the app again (a test of whether that brings the full screen back). */
-  const BUILD = 'b326';
+  const BUILD = 'b327';
   try { localStorage.removeItem('norne-duo-b'); } catch(e) {}
   function chip(){
     let el = document.getElementById('duochip');
@@ -4778,7 +4778,10 @@ N.fitInit = function(){
     el.style.background = short ? '#ff5d5d' : '#ffd166'; el.style.color = '#111';
     el.textContent = `${BUILD} ${home() ? 'home' : 'browser'}${short ? ' SHORT ' + short + ' (tap to fix)' : ''} · V:${vRes || '-'}${rWhy ? '/' + rWhy : ''} · win ${innerWidth}×${innerHeight} · out ${outerHeight} · page ${d.clientHeight} · body ${Math.round(br.height)}@${Math.round(br.top)} · frame ${Math.round(r.height)}@${Math.round(r.top)} · vis ${vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) + '/' + Math.round(vv.pageTop) : '?'} · sy ${Math.round(scrollY)} · safe ${safeIns()} · max ${was ? was.h : '?'} · ${tried.join('>') || '-'}`;
   }
-  setInterval(chip, 1000); setTimeout(back, 2500);
+  /* (2026-12-12) Jack: it fixed itself only every other time. The 15 second rest after a round was also swallowing the
+     next return to the app. The rest now ends when the fix worked or the app is left, and the check also runs on a
+     slow tick, in case iOS brings the app back without telling it. */
+  setInterval(() => { chip(); if (!document.hidden) back(); }, 1500); setTimeout(back, 2500);
 };
 const safeIns = () => {
   const p = document.createElement('div');
