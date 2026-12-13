@@ -1,0 +1,384 @@
+/* Tidelight · a player-only tabletop. Keep the page behind the device the
+   same colour as the rails, including safe areas on a folded phone. */
+body:has(.app[data-style="tidelight"]){background:#0c1925}
+body:has(.app[data-style="tidelight"][data-theme="day"]){background:#e4eeec}
+.app:where([data-style="tidelight"]){
+  --sky-0:#08141f;--sky-1:#0d1c29;--sky-2:#142d3c;
+  --page:#101f2d;--page-solid:#101f2d;--raise:#192f40;--raise-2:#203e51;--sunk:#0a1723;
+  --line:#9cc8dd21;--line-2:#a6ced836;--line-3:#a3ccdc60;
+  --ink:#f1f5f7;--ink-2:#c6d7e0;--ink-3:#a5bbca;--ink-4:#8ca6b8;
+  --accent:#75dfd2;--accent-2:#176e72;--accent-3:#125560;--accent-ink:#fff;
+  --accent-soft:#42c8ba20;--accent-glow:#56e3d636;--accent-tx:#82e4d9;
+  --gold:#f2cb89;--gold-2:#dba554;--gold-3:#96602d;--gold-ink:#301f0f;--gold-soft:#dfa85520;--gold-tx:#f2ce91;
+  --jade:#80dfb7;--jade-soft:#49ce9d24;--ember:#ff957b;--ember-ink:#33130c;--ember-soft:#f06f502a;--link:#8bd8ff;
+  --c-p1:#8ce7da;--c-p2:#e7b8e7;--c-p3:#f2bf82;--c-p4:#a1c8ff;--c-p5:#eba798;--c-p6:#c4d785;--c-p7:#c6baff;--c-p8:#9be1fa;
+  --c-gm:#efd398;--c-npc:#f6ac85;--c-foe:#ffa598;--say-top:12%;--say-bot:7%;
+  --glass-tint:#5897e536;--glass-tint-2:#5179af21;--glass-mine:#32b9af55;--glass-mine-2:#2e99933a;--glass-mine-rim:#64e9cf9c;
+  --glass-sheen:#c3f6ff38;--glass-rim:#d4f2ff8a;--glass-rim-2:#b3dcf117;--glass-rim-3:#86bceb66;--glass-shadow:0 6px 14px -9px #0009;--glass-filter:blur(5px) saturate(135%);
+  --card-paper:#ede6cd;--card-ink:#293137;--card-rule:#ae6242;--card-line:#496c8726;
+  --map-grade:saturate(.84) brightness(.82);--map-tint:linear-gradient(#091f3312,#00152630);
+  --r-xs:6px;--r-sm:9px;--r-md:12px;--r-lg:15px;--r-xl:19px;
+  --shadow-1:0 2px 10px #01091228;--shadow-2:0 14px 44px #01091375,0 0 0 1px var(--line-2);--scrim:#030c16a8;
+  --f-mark:Georgia,serif;--f-display:'Iowan Old Style',Georgia,serif;
+  --f-ui:-apple-system,'Segoe UI',system-ui,sans-serif;--f-paper:'IM Fell English',Georgia,serif;--f-mast:'UnifrakturMaguntia',Georgia,serif;
+  --sky-art:linear-gradient(158deg,var(--sky-2),var(--sky-0) 70%);
+  --engrave:var(--accent);--vg-rgb:2,9,15;--dp-rgb:2,9,15;
+  --tl-rail:#0e1c29;--tl-cap:#0a1723;--tl-chat:#102231;--tl-cut:#091723;--tl-dawn:#fff3d9;
+  --tl-wave:#4f9eaf45;--tl-own:#164c51;--tl-own2:#143d46;--tl-letter:#f7ead2;
+  color-scheme:dark;
+}
+.app:where([data-style="tidelight"])[data-theme="day"]{
+  --sky-0:#d9e8e8;--sky-1:#e7f1ef;--sky-2:#f7fbf9;
+  --page:#f7faf8;--page-solid:#f7faf8;--raise:#fff;--raise-2:#dcebea;--sunk:#d9e6e6;
+  --line:#153d4f22;--line-2:#143c4d38;--line-3:#143c4d63;
+  --ink:#102e3e;--ink-2:#264452;--ink-3:#405e6c;--ink-4:#4a6572;
+  --accent:#126e70;--accent-2:#10666c;--accent-3:#0c555f;--accent-ink:#fff;--accent-tx:#0d6566;
+  --accent-soft:#0a857b18;--accent-glow:#176f702e;
+  --gold:#d69c4c;--gold-2:#c18a43;--gold-3:#975821;--gold-ink:#2c1c0d;--gold-soft:#bd75131a;--gold-tx:#87521a;
+  --jade:#0e6953;--jade-soft:#1681541b;--ember:#af3725;--ember-soft:#c14e3522;--ember-ink:white;--link:#145b87;
+  --c-p1:#12675d;--c-p2:#854d83;--c-p3:#854711;--c-p4:#215b96;--c-p5:#903428;--c-p6:#4c651c;--c-p7:#634e98;--c-p8:#146078;
+  --c-gm:#87521a;--c-npc:#984627;--c-foe:#9d3330;--say-top:7%;--say-bot:4%;
+  --glass-tint:#a5c7ee82;--glass-tint-2:#c1d9f89c;--glass-mine:#59bdb58c;--glass-mine-2:#86d4c995;--glass-mine-rim:#11796970;
+  --glass-sheen:#ffffffb3;--glass-rim:#fff;--glass-rim-2:#f3fcff52;--glass-rim-3:#2f6b985e;--glass-shadow:0 7px 24px -14px #3b607151;--glass-filter:blur(5px) saturate(130%);
+  --card-paper:#fff9e7;--card-ink:#35291e;--card-rule:#a86642;--card-line:#64513520;
+  --map-grade:saturate(.97);--map-tint:linear-gradient(#e9f5f408,#a4c4bf12);
+  --shadow-1:0 2px 10px #072f4412;--shadow-2:0 14px 42px #17334530,0 0 0 1px var(--line-2);--scrim:#0b262d62;
+  --vg-rgb:40,85,95;--dp-rgb:40,85,95;
+  --tl-rail:#e9f1f0;--tl-cap:#f8fbfa;--tl-chat:#f8faf8;--tl-dawn:#123543;--tl-cut:#fff;
+  --tl-wave:#18768136;--tl-own:#c9e9e3;--tl-own2:#d5eeea;--tl-letter:#213d45;
+  color-scheme:light;
+}
+.app:where([data-style="tidelight"]) .stars{display:none}
+.app:where([data-style="tidelight"]) :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.app:where([data-style="tidelight"]) button{transition:background-color .14s,color .14s}
+.app:where([data-style="tidelight"]) .tl-mast,.app:where([data-style="tidelight"]) .tl-dock,.app:where([data-style="tidelight"]) .tl-foot,.app:where([data-style="tidelight"]) .tl-pins{--fz:var(--fzh)}
+.app:where([data-style="tidelight"]) .tl-mast{grid-column:1/-1;grid-row:1;display:flex;position:relative;z-index:9;align-items:stretch;justify-content:space-between;
+  padding:var(--safe-t) 22px 0;gap:14px;min-height:calc(70px + var(--safe-t));background:var(--tl-cap);border-bottom:1px solid var(--line-2)}
+.app:where([data-style="tidelight"]) :is(.tl-brand,.tl-user,.tl-profile,.tl-compass,.tl-links,.tl-links button,.tl-foot,.tl-foot button){display:flex;align-items:center;gap:10px}
+.app:where([data-style="tidelight"]) .tl-brand,.app:where([data-style="tidelight"]) .tl-user{flex-shrink:0;min-width:174px}
+.app:where([data-style="tidelight"]) .tl-user{justify-content:end}
+.app:where([data-style="tidelight"]) .tl-compass{color:var(--gold-tx);gap:12px}
+.app:where([data-style="tidelight"]) .tl-rose{width:42px;height:42px;transition:transform .55s ease}
+.app:where([data-style="tidelight"]) .tl-compass:hover .tl-rose{transform:rotate(30deg)}
+.app:where([data-style="tidelight"]) .tl-compass span{font:600 23px/1 var(--f-mark);color:var(--tl-dawn);text-transform:uppercase;letter-spacing:.14em}
+.app:where([data-style="tidelight"]) .tl-mast .tl-links{align-items:stretch;gap:2px;overflow:auto;scrollbar-width:none}
+.app:where([data-style="tidelight"]) .tl-links button{position:relative;flex:none;gap:8px;padding:0 clamp(10px,1.18vw,24px);color:var(--ink-3);font:500 15px/1.2 var(--f-ui)}
+.app:where([data-style="tidelight"]) .tl-links button>svg{width:21px;height:21px}
+.app:where([data-style="tidelight"]) .tl-links button:hover,.app:where([data-style="tidelight"]) .tl-pins button:hover,.app:where([data-style="tidelight"]) .tl-foot button:hover{color:var(--ink);background:var(--line)}
+.app:where([data-style="tidelight"]) .tl-links button[aria-current]{background:linear-gradient(0deg,var(--accent-soft),transparent 90%);color:var(--accent-tx)}
+.app:where([data-style="tidelight"]) .tl-links button[aria-current]::after,.app:where([data-style="tidelight"]) .tl-dock button[aria-current]::before{content:"";position:absolute;inset:auto 12% -1px;height:3px;background:var(--accent);border-radius:3px}
+.app:where([data-style="tidelight"]) .tl-profile{padding:5px 0 5px 16px;border-left:1px solid var(--line-2);color:var(--ink);font:550 15px/1 var(--f-ui)}
+.app:where([data-style="tidelight"]) .tl-profile>span:not(.av){max-width:10ch;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.app:where([data-style="tidelight"]) .tl-profile>svg,.app:where([data-style="tidelight"]) .tl-user .ibtn svg{width:20px;height:20px;color:var(--ink-3)}
+.app:where([data-style="tidelight"]) .tl-profile:hover>svg{color:var(--accent-tx)}
+.app:where([data-style="tidelight"]) :is(.tl-num,.tl-live,.tl-unread){position:absolute;top:calc(50% - 23px);right:2px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;background:var(--gold);color:var(--gold-ink);border-radius:20px;font:700 11px/1 var(--f-ui)}
+.app:where([data-style="tidelight"]) .tl-unread{min-width:8px;height:8px;top:calc(50% - 15px);right:5px;background:var(--accent)}
+.app:where([data-style="tidelight"]) .tl-live{background:var(--ember);color:var(--ember-ink);padding:2px}
+.app:where([data-style="tidelight"]) .tl-live svg{width:13px;height:13px}
+@container dev (min-width:760px){
+  .app:where([data-style="tidelight"]) .shell.shelved{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .app:where([data-style="tidelight"]) .shell.shelved.shelf-off{grid-template-columns:minmax(0,1fr)}
+  .app:where([data-style="tidelight"]) .shell>.page{grid-row:2;grid-column:-2/-1;margin:0;border-radius:0;box-shadow:none;border:0;min-width:0}
+  .app:where([data-style="tidelight"]) .shelf:not(.drawer):not(.mini){width:var(--shelfw,clamp(244px,20vw,320px));padding:0 14px;grid-row:2;grid-column:1}
+  .app:where([data-style="tidelight"]) .page.with-rail:not(.rail-off):not(:has(>.fight)){grid-template-columns:minmax(0,1fr) clamp(246px,var(--railw,24vw),min(48%,620px))}
+  .app:where([data-style="tidelight"]) .shell>.page.with-rail:has(>.chatpair):not(.rail-off){grid-template-columns:minmax(0,1fr) min(30%,var(--railw,300px))}
+  .app:where([data-style="tidelight"]) .rail:not(.rc-off):not(.sp):has(.tl-pins){grid-template-rows:minmax(0,1fr) var(--rch,33%)}
+  .app:where([data-style="tidelight"]) .shell.shelved:has(.chatpair) .shelf:not(.drawer):not(.mini){width:min(18vw,var(--shelfw,250px))}
+}
+@container dev (min-width:760px) and (max-width:1120px){
+  .app:where([data-style="tidelight"]) .tl-mast{padding-inline:12px;min-height:calc(58px + var(--safe-t));gap:6px}
+  .app:where([data-style="tidelight"]) .tl-brand,.app:where([data-style="tidelight"]) .tl-user{min-width:0;gap:3px}
+  .app:where([data-style="tidelight"]) .tl-profile{padding:4px 0 4px 9px}
+  .app:where([data-style="tidelight"]) .tl-profile>span:not(.av),.app:where([data-style="tidelight"]) .tl-compass>span{display:none}
+  .app:where([data-style="tidelight"]) .tl-links button{padding:0 10px;font-size:14px}
+  .app:where([data-style="tidelight"]) .tl-links button>svg{width:18px;height:18px}
+  .app:where([data-style="tidelight"]) .shelf:not(.drawer):not(.mini){width:clamp(182px,var(--shelfw,21vw),26vw);padding-inline:8px}
+  .app:where([data-style="tidelight"]) .page.with-rail:not(.rail-off):not(:has(>.fight)){grid-template-columns:minmax(0,1fr) clamp(220px,var(--railw,26vw),40%)}
+}
+@container dev (min-width:760px) and (max-width:940px){
+  .app:where([data-style="tidelight"]) .tl-links button{flex-direction:column;justify-content:center;gap:3px;font-size:12px}
+  .app:where([data-style="tidelight"]) .tl-user .tl-profile>svg{display:none}
+  .app:where([data-style="tidelight"]) .tl-mast .tl-rose{width:34px;height:34px}
+}
+.app:where([data-style="tidelight"])[data-duo="open"] .shell.shelved:not(.shelf-off){grid-template-columns:1fr}
+.app:where([data-style="tidelight"])[data-duo="open"] .shell.shelved:not(.shelf-off)>.shelf,
+.app:where([data-style="tidelight"])[data-duo="open"] .shell.shelved:not(.shelf-off)>.page,
+.app:where([data-style="tidelight"])[data-duo="open"] .shell.shelved>.duo-scrim{grid-column:1;grid-row:2}
+
+/* Conversation index */
+.app:where([data-style="tidelight"]) .shelf{background:var(--tl-rail);border-right:1px solid var(--line-2);isolation:isolate;min-width:0;grid-template-columns:minmax(0,1fr)}
+.app:where([data-style="tidelight"]) .shelf.drawer{background:var(--tl-rail)}
+.app:where([data-style="tidelight"]) .shelf:not(.mini) .shh{padding:0 4px 0 8px;min-height:61px;border-bottom:1px solid var(--line)}
+.app:where([data-style="tidelight"]) .shelf .shh .st,.app:where([data-style="tidelight"]) .shsec::before,.app:where([data-style="tidelight"]) .shsh .shi{display:none}
+.app:where([data-style="tidelight"]) .shh h2{text-transform:none;font:500 22px/1.15 var(--f-display);color:var(--tl-dawn);letter-spacing:.01em}
+.app:where([data-style="tidelight"]) .shh .shx{margin-left:auto;width:38px;height:38px}
+.app:where([data-style="tidelight"]) .shelf .shl{gap:9px;grid-template-columns:minmax(0,1fr);padding-block:4px 14px;scrollbar-width:thin}
+.app:where([data-style="tidelight"])[data-theme] .shsec{--sk:var(--accent);--sk-tx:var(--ink-3);padding:0;border:0;box-shadow:none;background:none;border-radius:0;grid-template-columns:minmax(0,1fr)}
+.app:where([data-style="tidelight"]) .shsec .shsh{min-height:34px;padding:4px 8px 2px 10px;gap:8px;border:0;margin:0}
+.app:where([data-style="tidelight"]) .shsec .shsh h3{font-weight:600;font-size:11.5px;letter-spacing:.13em}
+.app:where([data-style="tidelight"]) .shsec .shrs{grid-template-columns:minmax(0,1fr)}
+.app:where([data-style="tidelight"]) .shsec .shr{border-radius:10px;gap:12px;min-height:57px;padding:9px 10px}
+.app:where([data-style="tidelight"]) .shsec .shr .cic{height:33px;width:33px;border-radius:50%;background:var(--raise);color:var(--ink-2);box-shadow:0 0 0 1px var(--line)}
+.app:where([data-style="tidelight"]) .shsec .shr>.av{--s:33px!important}
+.app:where([data-style="tidelight"]) .shsec .shr .t b{font:550 15px/1.25 var(--f-ui)}
+.app:where([data-style="tidelight"]) .shsec .shr .t small{font:400 13px/1.35 var(--f-ui);color:var(--ink-3)}
+.app:where([data-style="tidelight"]) .shsec .shr[aria-current="true"]{background:var(--accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.app:where([data-style="tidelight"]) .shsec .shr[aria-current] .cic{background:var(--accent);color:var(--tl-cut)}
+.app:where([data-style="tidelight"]) .shsec .shr[aria-current] b{color:var(--accent-tx)}
+.app:where([data-style="tidelight"]) .shsec .shr[aria-current="true"]::before,.app:where([data-style="tidelight"]) .shsec .shr.new::before{display:none}
+.app:where([data-style="tidelight"]) .shsec .shdot{background:var(--accent);box-shadow:none}
+.app:where([data-style="tidelight"]) .shsec .badge{background:var(--accent);color:var(--tl-cut);box-shadow:none}
+.app:where([data-style="tidelight"]) .shelf:not(.mini):not(.drawer)::after{content:"";position:absolute;inset:auto 0 61px;z-index:-1;pointer-events:none;height:min(180px,22%);background:var(--tl-wave);mask:url(../img/norne-engrave.png) center bottom/cover no-repeat;opacity:.52}
+.app:where([data-style="tidelight"]) .tl-foot{border-top:1px solid var(--line-2);min-height:61px;justify-content:space-between}
+.app:where([data-style="tidelight"]) .tl-foot button{border-radius:9px;padding:0 8px;min-height:42px;font:550 15px/1 var(--f-ui);color:var(--ink-2)}
+.app:where([data-style="tidelight"]) .tl-foot svg{height:20px;width:20px}
+.app:where([data-style="tidelight"]) .shelf.mini .shsh .shi{display:grid}
+.app:where([data-style="tidelight"]) .shelf.mini .shsec .shr{padding:0;min-height:46px}
+.app:where([data-style="tidelight"]) .shelf.mini .shsec .shsh{padding:0}
+
+/* Scene and messages */
+.app:where([data-style="tidelight"]) .chat{background:linear-gradient(180deg,transparent,var(--tl-chat) 62%,var(--page));isolation:isolate}
+.app:where([data-style="tidelight"]) .chat>.top{border-bottom:1px solid var(--line);background:var(--tl-rail)}
+.app:where([data-style="tidelight"]) .chat>.top.dt{padding:7px 21px;min-height:61px;gap:4px}
+.app:where([data-style="tidelight"]) .top.dt h1{font:550 21px/1.15 var(--f-display);letter-spacing:.005em}
+.app:where([data-style="tidelight"]) .top .sub{font-size:12px;font-weight:400}
+.app:where([data-style="tidelight"]) .chat>.top .ibtn{color:var(--ink-2)}
+.app:where([data-style="tidelight"]) .chat .scene{margin:0;border-radius:0;box-shadow:inset 0 -1px 0 #f5d89a42;--ink-3:#f5dec4;--ink-2:#f7f0e4;--ink:#fff;color:#fff}
+.app:where([data-style="tidelight"])[data-theme] .scene::before{background:linear-gradient(90deg,#061220a6,transparent 79%),linear-gradient(0deg,#04121edb,transparent 83%)}
+.app:where([data-style="tidelight"]) .chat .scene:not(.min):not(.empty){min-height:min(var(--sceneh,clamp(152px,23vh,288px)),52vh);max-height:55vh;overflow:hidden}
+.app:where([data-style="tidelight"]) .chat .scene:not(.min) .in{padding:26px 30px 22px;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center}
+.app:where([data-style="tidelight"]) .chat .scene .eyebrow{font:600 11.5px/1.3 var(--f-ui);color:#f2d199;letter-spacing:.13em;grid-column:1/-1;padding-right:56px;text-shadow:0 1px 5px #041524}
+.app:where([data-style="tidelight"]) .chat .scene h2{font:500 clamp(29px,2.65vw,46px)/1.04 var(--f-display);letter-spacing:-.025em;color:#fff6e5;text-shadow:0 2px 11px #010b17;grid-column:1/-1}
+.app:where([data-style="tidelight"]) .chat .scene.min h2{font-size:18px;grid-column:auto;padding-right:44px}
+.app:where([data-style="tidelight"]) .chat .scene.min .in{padding:12px 18px}
+.app:where([data-style="tidelight"]) .chat .scene .where,.app:where([data-style="tidelight"]) .chat .scene .tod{font:500 14px/1.4 var(--f-ui);color:#faf4e9;text-shadow:0 1px 5px #000;grid-row:auto;margin:0}
+.app:where([data-style="tidelight"]) .chat .scene .where{grid-column:1/-1}
+.app:where([data-style="tidelight"]) .chat .scene:not(.min) .tod+.where{grid-column:2;border-left:1px solid #fff7;padding-left:12px}
+.app:where([data-style="tidelight"]) .chat .scene .icards{grid-column:1/-1;gap:8px}
+.app:where([data-style="tidelight"]) .scene .ctl{right:12px;top:10px}
+.app:where([data-style="tidelight"])[data-theme] .scene .ctl .btn{min-height:34px;background:#081420a6;color:#fff;box-shadow:0 0 0 1px #ffffff40;border:0;border-radius:50px}
+.app:where([data-style="tidelight"]) .scene.min .ctl{top:6px}
+.app:where([data-style="tidelight"]) .chat .icard,.app:where([data-style="tidelight"]) .gs .icard{font:500 13px/1.24 var(--f-ui);border-radius:4px;transform:none;rotate:none;box-shadow:0 1px 4px #09152220;padding:5px 10px;background:var(--card-paper);color:var(--card-ink)}
+.app:where([data-style="tidelight"]) .chat .icard::before,.app:where([data-style="tidelight"]) .gs .icard::before{content:none}
+.app:where([data-style="tidelight"]) .chat .msgs{padding:12px clamp(18px,2vw,38px) 14px}
+.app:where([data-style="tidelight"]) .m{gap:12px;margin-top:14px;align-items:flex-start}
+.app:where([data-style="tidelight"]) .m .av{--s:37px!important;margin-top:2px;background-color:var(--raise-2)}
+.app:where([data-style="tidelight"]) .m .body{gap:7px;max-width:min(81%,610px)}
+.app:where([data-style="tidelight"]) .m .who{font-weight:600;font-size:13px;padding-inline:1px}
+.app:where([data-style="tidelight"]) .m .who time,.app:where([data-style="tidelight"]) .narr .who time{font-size:11.5px;font-weight:400}
+.app:where([data-style="tidelight"]) .m .bub{font-weight:400;font-size:15px;line-height:1.48;padding:11px 15px;border-radius:3px 14px 14px 14px}
+.app:where([data-style="tidelight"]) .m.say:not(.mine):not(.npc) .bub{box-shadow:inset 2px 0 0 var(--spk),0 0 0 1px var(--line)}
+.app:where([data-style="tidelight"]) .m.mine .bub{border-radius:14px 3px 14px 14px}
+.app:where([data-style="tidelight"]) .m.mine.say .bub{background:linear-gradient(145deg,var(--tl-own),var(--tl-own2));color:var(--ink);box-shadow:inset -2px 0 var(--accent),0 0 0 1px var(--line)}
+.app:where([data-style="tidelight"]) .m.say .bub :is(.rpd,em){color:var(--ink-2);font-size:1.08em}
+.app:where([data-style="tidelight"]) .narr{width:min(100%,720px);margin:19px auto 5px;padding:0 4%;text-align:center}
+.app:where([data-style="tidelight"]) .narr::before{content:none}
+.app:where([data-style="tidelight"]) .narr .who{justify-content:center;align-items:center;font-size:11.5px;font-weight:600;gap:9px;letter-spacing:.15em;margin-bottom:8px}
+.app:where([data-style="tidelight"]) .narr .who::before,.app:where([data-style="tidelight"]) .narr .who::after{content:"";height:1px;flex:1;max-width:110px;background:linear-gradient(90deg,transparent,var(--gold));opacity:.5}
+.app:where([data-style="tidelight"]) .narr .who::after{rotate:180deg}
+.app:where([data-style="tidelight"]) .narr p{color:var(--tl-letter);font-size:18px;line-height:1.48}
+.app:where([data-style="tidelight"]) .narr.first p::first-letter{float:none;font:inherit;color:inherit;margin:0}
+.app:where([data-style="tidelight"]) .chat .composer{padding:10px 20px 13px;gap:7px}
+.app:where([data-style="tidelight"]) .composer .box{border-radius:15px;padding:7px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line-2),var(--shadow-1);gap:5px}
+.app:where([data-style="tidelight"]) .composer.ooc .box{background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line-3)}
+.app:where([data-style="tidelight"]) .composer .box:focus-within{box-shadow:inset 0 0 0 1px var(--accent)}
+.app:where([data-style="tidelight"]) .composer .voice{border-radius:10px;color:var(--accent-tx);background:var(--accent-soft);box-shadow:none}
+.app:where([data-style="tidelight"]) .composer .sendb{background:var(--accent);color:var(--tl-cut);border-radius:11px;box-shadow:none}
+.app:where([data-style="tidelight"]) .composer textarea{font-size:16px;font-weight:400}
+.app:where([data-style="tidelight"]) .composer .nlhint{font-weight:400}
+.app:where([data-style="tidelight"]) .chatpair .chat .top.dt{padding-inline:7px;flex-wrap:wrap}
+.app:where([data-style="tidelight"]) .chatpair .chat .scene:not(.min) .in{padding:18px 12px 12px}
+.app:where([data-style="tidelight"]) .chatpair .chat .scene h2{font-size:24px}
+.app:where([data-style="tidelight"]) .chatpair .chat .composer{padding:7px}
+.app:where([data-style="tidelight"]) .chatpair .chat .voice b{display:none}
+
+/* Right column and tools */
+.app:where([data-style="tidelight"]) .rail{background:var(--tl-rail);border-left-color:var(--line-2)}
+.app:where([data-style="tidelight"]) .rail .pane.pa>.pane-h{padding:0 43px 0 10px;min-height:60px}
+.app:where([data-style="tidelight"]) .rail .pane-pick{text-transform:none;letter-spacing:0;color:var(--ink);font:500 18px/1.2 var(--f-display);gap:9px;background:none;box-shadow:none}
+.app:where([data-style="tidelight"]) .rail .pane-pick b{font:inherit}
+.app:where([data-style="tidelight"]) .rail .pane-pick>svg:first-child{color:var(--gold-tx)}
+.app:where([data-style="tidelight"]) .rail .railx{left:auto;top:30px;right:10px;opacity:.9;box-shadow:none;background:var(--raise)}
+.app:where([data-style="tidelight"]) .rail>.pane>.tl-pins{display:flex;gap:3px;flex:none;padding:0 12px 8px;border-bottom:1px solid var(--line)}
+.app:where([data-style="tidelight"]) .tl-pins button{display:grid;place-items:center;height:38px;flex:1;border-radius:8px;color:var(--ink-3)}
+.app:where([data-style="tidelight"]) .tl-pins button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-tx);box-shadow:inset 0 0 0 1px var(--line)}
+.app:where([data-style="tidelight"]) .tl-pins svg{width:21px;height:21px}
+.app:where([data-style="tidelight"]) .rail .gs{gap:18px;padding:16px 18px 22px}
+.app:where([data-style="tidelight"]) .gs .hero-top{gap:14px;padding:3px 0 16px;border-bottom:1px solid var(--line)}
+.app:where([data-style="tidelight"]) .gs .hero-top .av,.app:where([data-style="tidelight"]) .tl-person .av,.app:where([data-style="tidelight"]) .pc-hero .av{background-color:var(--raise-2);box-shadow:0 0 0 2px var(--tl-rail),0 0 0 3px var(--gold)}
+.app:where([data-style="tidelight"]) .gs .hero-top b{font:550 21px/1.12 var(--f-display);color:var(--tl-dawn)}
+.app:where([data-style="tidelight"]) .gs .hero-top .hq-gold b{font:600 15px/1 var(--f-ui)}
+.app:where([data-style="tidelight"]) .gs .gs-sec{gap:10px}
+.app:where([data-style="tidelight"]) .gs .gs-h h3{font:600 12px/1.25 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.app:where([data-style="tidelight"]) .gs .icards{gap:7px}
+.app:where([data-style="tidelight"]) .gs .quick-sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:4px 16px}
+.app:where([data-style="tidelight"]) .gs .quick-sk>span{display:flex;justify-content:space-between;padding:4px 0;color:var(--ink);background:none;box-shadow:none;font-weight:450;font-size:14px;border-radius:0;border-bottom:1px solid var(--line)}
+.app:where([data-style="tidelight"]) .gs .quick-sk i{color:var(--accent-tx)}
+.app:where([data-style="tidelight"]) .gs .sbox{border-radius:6px}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll,.app:where([data-style="tidelight"]) .roll,.app:where([data-style="tidelight"]) .resm{border-radius:11px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line-2)}
+.app:where([data-style="tidelight"]) .rail .ff-list{gap:12px}
+.app:where([data-style="tidelight"]) .rail .rc-roll .who{color:var(--ink-2);font-size:13px}
+.app:where([data-style="tidelight"]) .btn{border-radius:10px}
+.app:where([data-style="tidelight"]) .btn.primary{background:linear-gradient(175deg,var(--accent-2),var(--accent-3));color:white}
+.app:where([data-style="tidelight"]) .btn.gold{background:var(--gold);color:var(--gold-ink)}
+.app:where([data-style="tidelight"]) .sheet,.app:where([data-style="tidelight"]) .pop{background:var(--page-solid);box-shadow:var(--shadow-2)}
+.app:where([data-style="tidelight"]) .sh-h .ttl{font-size:25px;font-weight:500}
+.app:where([data-style="tidelight"]) :is(.inp,.field input,.field textarea){border-radius:9px}
+.app:where([data-style="tidelight"]) .pc-hero{border-radius:14px;background:linear-gradient(120deg,var(--raise-2),var(--raise) 55%,var(--accent-soft));box-shadow:inset 0 0 0 1px var(--line-2)}
+.app:where([data-style="tidelight"]) .sheetv .sec,.app:where([data-style="tidelight"]) .inv,.app:where([data-style="tidelight"]) .cat,.app:where([data-style="tidelight"]) .ent{border-radius:11px}
+.app:where([data-style="tidelight"]) .sheetv .sec h3{font-family:var(--f-display);letter-spacing:.01em;font-size:20px;text-transform:none;font-weight:550}
+.app:where([data-style="tidelight"]) .tl-choice{width:100%}
+.app:where([data-style="tidelight"]) .tl-choice button{flex:1;justify-content:center}
+.app:where([data-style="tidelight"]) .tl-modal .sh-b{padding-top:8px}
+.app:where([data-style="tidelight"]) .tl-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:8px}
+.app:where([data-style="tidelight"]) .tl-tools button{min-height:70px;padding:12px;display:flex;align-items:center;text-align:left;gap:12px;font:500 15px/1.2 var(--f-ui);border-radius:12px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
+.app:where([data-style="tidelight"]) .tl-tools button:hover{background:var(--accent-soft)}
+.app:where([data-style="tidelight"]) .tl-tools button svg{width:24px;height:24px;color:var(--accent-tx);flex:none}
+.app:where([data-style="tidelight"]) .tl-tools .tl-person{grid-column:1/-1;background:linear-gradient(120deg,var(--accent-soft),var(--raise));padding:17px;gap:18px;margin-bottom:4px}
+.app:where([data-style="tidelight"]) .tl-tools .tl-person b{font:550 23px/1.16 var(--f-display);color:var(--tl-dawn);overflow-wrap:anywhere}
+.app:where([data-style="tidelight"]) .tl-tools .tl-person small{display:block;font-size:14px;margin-top:4px;color:var(--gold-tx)}
+.app:where([data-style="tidelight"]) .tl-tools .tl-person svg{margin-left:auto}
+@container dev (max-width:759px){
+  .app:where([data-style="tidelight"]) .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .app:where([data-style="tidelight"]) .page{min-width:0;grid-template-columns:minmax(0,1fr);background:var(--page)}
+  .app:where([data-style="tidelight"]) .chat .top.ph{gap:3px;padding:calc(var(--safe-t) + 5px) 10px 5px 5px}
+  .app:where([data-style="tidelight"]) .chat .chname b{font-size:19px}
+  .app:where([data-style="tidelight"]) .top.ph .chname>.cic{display:none}
+  .app:where([data-style="tidelight"]) .chat .scene:not(.min):not(.empty){min-height:clamp(112px,17vh,166px);max-height:32vh}
+  .app:where([data-style="tidelight"]) .chat .scene:not(.min) .in{padding:17px 16px 13px;gap:4px 9px}
+  .app:where([data-style="tidelight"]) .chat .scene h2{font-size:27px;padding-right:34px}
+  .app:where([data-style="tidelight"]) .chat .scene .eyebrow{font-size:11px}
+  .app:where([data-style="tidelight"]) .chat .scene .where,.app:where([data-style="tidelight"]) .chat .scene .tod{font-size:13px}
+  .app:where([data-style="tidelight"]) .chat .scene .icards{margin-top:3px}
+  .app:where([data-style="tidelight"]) .chat .scene .icard{font-size:12px;padding:4px 7px}
+  .app:where([data-style="tidelight"]) .chat .msgs{padding:8px 13px 12px}
+  .app:where([data-style="tidelight"]) .m{gap:9px;margin-top:12px}
+  .app:where([data-style="tidelight"]) .m .av{--s:32px!important}
+  .app:where([data-style="tidelight"]) .m .bub{padding:9px 12px}
+  .app:where([data-style="tidelight"]) .narr{margin:13px auto 4px;padding:0 8px}
+  .app:where([data-style="tidelight"]) .narr p{font-size:17px;line-height:1.4}
+  .app:where([data-style="tidelight"]) .chat .composer{padding:6px 10px 10px}
+  .app:where([data-style="tidelight"]) .composer .box{padding:5px;gap:1px}
+  .app:where([data-style="tidelight"]) .tl-dock{background:var(--tl-cap);border-top:1px solid var(--line-2);padding:0 4px var(--safe-b);min-height:calc(63px + var(--safe-b));grid-template-columns:1fr 1fr 1fr 1fr 1fr;align-items:stretch}
+  .app:where([data-style="tidelight"]) .tl-dock button{min-width:0;align-content:center;padding:5px 0;gap:4px;font:500 12px/1.15 var(--f-ui);letter-spacing:0}
+  .app:where([data-style="tidelight"]) .tl-dock button[aria-current]{color:var(--accent-tx)}
+  .app:where([data-style="tidelight"]) .tl-dock button[aria-current]::before{inset:-1px 24% auto;height:2px}
+  .app:where([data-style="tidelight"]) .tl-dock .tl-compass{justify-content:center;color:var(--gold-tx);place-items:center}
+  .app:where([data-style="tidelight"]) .tl-dock .tl-rose{width:44px;height:44px}
+  .app:where([data-style="tidelight"]) .tl-dock :is(.tl-unread,.tl-live,.tl-num){top:6px;right:calc(50% - 25px)}
+  .app:where([data-style="tidelight"]) .page.nlw{grid-template-rows:auto minmax(0,1fr)}
+  .app:where([data-style="tidelight"]) .page.nlw .top.ph{padding-top:5px}
+  .app:where([data-style="tidelight"]) .nl-segbar{padding:calc(var(--safe-t) + 6px) 12px 4px}
+  .app:where([data-style="tidelight"]) .nl-seg{display:flex;background:var(--sunk);border-radius:11px;padding:3px}
+  .app:where([data-style="tidelight"]) .nl-seg button{flex:1;min-height:38px;border-radius:9px;font:550 15px/1.2 var(--f-ui)}
+  .app:where([data-style="tidelight"]) .nl-seg button[aria-pressed=true]{background:var(--raise);color:var(--accent-tx)}
+  .app:where([data-style="tidelight"]) .nl-n{font-style:normal;color:var(--gold-tx);margin-left:8px}
+  .app:where([data-style="tidelight"]).kb .chat>.scene{display:none}
+}
+@container dev (max-width:380px){
+  .app:where([data-style="tidelight"]) .tl-tools button{flex-direction:column;justify-content:center;text-align:center;padding:10px;gap:6px}
+  .app:where([data-style="tidelight"]) .tl-tools .tl-person{flex-direction:row;text-align:left}
+  .app:where([data-style="tidelight"]) .tl-dock button{font-size:11px}
+  .app:where([data-style="tidelight"]) .chat .top.ph .ibtn{width:35px}
+}
+@media (prefers-reduced-motion:reduce){.app:where([data-style="tidelight"]) button,.app:where([data-style="tidelight"]) .tl-rose{transition:none}}
+
+.app:where([data-style="tidelight"]) .scene .art{transform:none}
+.app:where([data-style="tidelight"]) .scene:not(.min) .in{max-height:52vh;overflow:auto;scrollbar-width:thin}
+.app:where([data-style="tidelight"]) .scene:not(.min) .tod svg{color:#f8d899}
+.app:where([data-style="tidelight"]) .chat>.scene .icard{font-family:var(--f-ui);background:#0c1b2abb;color:#fff0c8;border:1px solid #ffdaa665;box-shadow:inset 0 1px #ffffff08;border-radius:5px}
+.app:where([data-style="tidelight"]) .chat>.scene .icard .fi i{background:#f7c566;box-shadow:0 0 3px #140d06}
+.app:where([data-style="tidelight"]) .chat>.scene .icard .k{color:#ffedc7}
+.app:where([data-style="tidelight"]) .chat>.scene h2{padding-right:36px}
+.app:where([data-style="tidelight"]) .chat .msgs{scrollbar-color:var(--line-2) transparent;scrollbar-width:thin}
+.app:where([data-style="tidelight"]) .tl-links button[aria-current]::after{bottom:0}
+.app:where([data-style="tidelight"]) .tl-links .tl-num{top:calc(50% - 19px);right:0}
+.app:where([data-style="tidelight"]) .rail .ff-list .rc-roll{margin-bottom:4px}
+.app:where([data-style="tidelight"]) .gs .icard{border-left:2px solid var(--gold-2);background:linear-gradient(103deg,#e9dfc4,#f7f0de);font:500 15px/1.25 var(--f-display);margin:0;padding:4px 8px}
+.app:where([data-style="tidelight"]) .rail .gs .icards{align-items:start;flex-direction:column;gap:5px}
+.app:where([data-style="tidelight"]) .rail .gs .gs-sec:nth-of-type(3){order:-1}
+.app:where([data-style="tidelight"]) .rail .gs .hero-top{order:-2}
+.app:where([data-style="tidelight"]) .rail .gs .hero-top .hq-res{flex-shrink:0}
+.app:where([data-style="tidelight"]) .rail .gs .gs-sec .gs-h h3{color:var(--gold-tx)}
+.app:where([data-style="tidelight"]) .rail .gs{gap:17px}
+.app:where([data-style="tidelight"]) .rail .gs .tracks{grid-template-columns:auto 1fr auto 1fr}
+.app:where([data-style="tidelight"]) .rail .gs .tracks .boxes{flex-wrap:wrap}
+.app:where([data-style="tidelight"]) .sheet .stylepick .stc small{color:var(--ink-3);display:block;font-size:12px}
+.app:where([data-style="tidelight"]) .rail .pane.pa.pane-is-def .rail-a{scrollbar-width:thin}
+.app:where([data-style="tidelight"]) .sheet,.app:where([data-style="tidelight"]) .pop{border:1px solid var(--line-2)}
+@container dev (max-width:759px){
+  .app:where([data-style="tidelight"]) .chat>.scene:not(.min) .in{max-height:32vh}
+  .app:where([data-style="tidelight"]) .chat .scene.min h2{padding-right:42px}
+  .app:where([data-style="tidelight"]) .top.ph .chname>span small{font-weight:400}
+  .app:where([data-style="tidelight"]) .tl-dock button{overflow-wrap:anywhere}
+  .app:where([data-style="tidelight"]) .tl-dock .tl-compass{display:grid;justify-content:center}
+  .app:where([data-style="tidelight"]) .chat .composer .box{border-radius:13px}
+  .app:where([data-style="tidelight"]) .chat .composer .sendb{min-height:39px}
+  .app:where([data-style="tidelight"]) .chat>.scene .ctl .btn{min-width:38px;min-height:38px}
+}
+
+@container dev (min-width:760px){
+  .app:where([data-style="tidelight"])[data-dev] .shell.shelved.tl-focused,
+  .app:where([data-style="tidelight"])[data-dev] .shell.shelved.tl-focused>.page.with-rail{grid-template-columns:minmax(0,1fr)}
+  .app:where([data-style="tidelight"])[data-dev] .shell.tl-focused>.shelf,
+  .app:where([data-style="tidelight"])[data-dev] .shell.tl-focused>.duo-scrim,
+  .app:where([data-style="tidelight"])[data-dev] .shell.tl-focused>.page.with-rail>.rail{display:none!important}
+  .app:where([data-style="tidelight"]) .tl-focused .page>.chat>.msgs,.app:where([data-style="tidelight"]) .tl-focused .page>.chat>.composer{width:100%;max-width:990px;align-self:center}
+  .app:where([data-style="tidelight"]) .tl-focused [data-a="tlFocus"]{background:var(--accent-soft);color:var(--accent-tx)}
+  .app:where([data-style="tidelight"]) .shell:has(.chatpair) .chatpair .chat .top.dt{padding-inline:5px;gap:1px}
+  .app:where([data-style="tidelight"]) .shell:has(.chatpair) .chatpair .chat .top.dt>.ibtn{width:30px}
+}
+
+/* Compact roll and stress tracks are responsive to the user-resized panel. */
+.app:where([data-style="tidelight"]) .rail .gs .gs-sec:has(.tracks){container:tracks / inline-size}
+@container tracks (max-width:268px){
+  .app:where([data-style="tidelight"]) .rail .gs .tracks{grid-template-columns:auto minmax(0,1fr)}
+}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .rb{gap:6px;padding:8px 10px;flex-wrap:wrap}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .rf{gap:6px 8px;padding:7px 10px}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .rf .math{flex:1 0 100%;font-weight:450}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .die{width:24px;height:24px;font-size:16px;border-radius:6px}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .dice{gap:4px}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .tot b{font-size:24px}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .tot.vs{gap:5px}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .tot.vs .n>span{letter-spacing:.03em}
+.app:where([data-style="tidelight"]) .rail .rc-roll .roll .rh{padding:7px 10px 0;gap:4px}
+.app:where([data-style="tidelight"]) .rail .rcnt .ff-list{padding:4px;box-shadow:none;background:none;border-radius:0;scrollbar-width:thin}
+.app:where([data-style="tidelight"]) .tl-foot button{width:100%;color:var(--ink-2)}
+.app:where([data-style="tidelight"]) .tl-foot svg:last-child{margin-left:auto;width:23px}
+.app:where([data-style="tidelight"]) .tl-foot .tl-rose{width:27px;height:27px;color:var(--gold-tx)}
+.app:where([data-style="tidelight"]) .tl-links button[aria-current]{box-shadow:none}
+.app:where([data-style="tidelight"]) .shelf .shl{mask-image:linear-gradient(transparent,#000 6px,#000 calc(100% - 8px),transparent)}
+.app:where([data-style="tidelight"]) .chat>.msgs{mask-image:linear-gradient(transparent,#000 24px,#000 99%,transparent)}
+.app:where([data-style="tidelight"]) .chat .scene h2{padding-right:45px}
+.app:where([data-style="tidelight"]) .chat .scene.min.past h2{padding-right:105px}
+.app:where([data-style="tidelight"]) .chat>.scene:not(.min) .in{grid-template-columns:auto minmax(0,1fr)}
+.app:where([data-style="tidelight"]) .scene .where,.app:where([data-style="tidelight"]) .scene h2{overflow-wrap:anywhere}
+.app:where([data-style="tidelight"]) .tl-dock button[aria-current]::after{content:none}
+@container dev (min-width:760px) and (max-width:1119px){
+  .app:where([data-style="tidelight"]) .chat>.top.dt{min-height:52px;padding:5px 7px;flex-wrap:wrap;gap:1px}
+  .app:where([data-style="tidelight"]) .chat>.top.dt .ibtn{width:33px}
+  .app:where([data-style="tidelight"]) .rail .pane.pa>.pane-h{min-height:52px}
+  .app:where([data-style="tidelight"]) .rail .gs{padding:10px 12px 18px;gap:12px}
+  .app:where([data-style="tidelight"]) .gs .hero-top .av{--s:42px!important}
+  .app:where([data-style="tidelight"]) .gs .hero-top b{font-size:17px}
+  .app:where([data-style="tidelight"]) .chat .composer{padding:8px}
+  .app:where([data-style="tidelight"]) .chat .composer .voice b.only-dt{display:none}
+  .app:where([data-style="tidelight"]) .chat .scene:not(.min) .in{padding:14px}
+  .app:where([data-style="tidelight"]) .chat .msgs{padding:8px 12px}
+  .app:where([data-style="tidelight"]) .shelf:not(.mini) .shh{min-height:52px}
+}
+@container dev (min-width:760px) and (max-width:880px){
+  .app:where([data-style="tidelight"]) .tl-links button{padding-inline:7px}
+  .app:where([data-style="tidelight"]) .tl-user .tl-profile{border:none}
+  .app:where([data-style="tidelight"]) .rail .tl-pins{padding-inline:6px}
+  .app:where([data-style="tidelight"]) .rail .pane-pick{font-size:15px}
+  .app:where([data-style="tidelight"]) .tl-links .tl-num{top:0}
+  .app:where([data-style="tidelight"]) .chat .composer .box{gap:0}
+}
+@container dev (max-width:759px){
+  .app:where([data-style="tidelight"]) .chat .scene:not(.min) .in{padding:16px}
+  .app:where([data-style="tidelight"]) .tl-dock button[data-v="hero"]{letter-spacing:-.03em}
+  .app:where([data-style="tidelight"]) .shelf.drawer .shh{padding-top:var(--safe-t)}
+  .app:where([data-style="tidelight"]) .chatpair .composer .voice{max-width:25%}
+}
