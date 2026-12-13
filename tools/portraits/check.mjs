@@ -32,7 +32,7 @@ raceSkinsInit();
 state.race='human';
 state.outfit='none';
 state.hairStyle={male:'none',female:'none'};
-let faces=0,expressions=0,beards=0,races=0;
+let stubble=0,faces=0,expressions=0,beards=0,races=0;
 const assert=(ok,label)=>{if(!ok)throw Error(label)};
 const vector = new THREE.Vector3();
 function ensureGeometry(m,id) {
@@ -75,6 +75,28 @@ for(const tag of ['male','female'])for(const lod of [false,true]){
       await loadBeardData(bd.files[Number(lod)]);
       setBeard(bd.id);tick();
       const hair=beardMeshes(cur),key=id+' '+bd.id;
+      const skin=head.userData.own;
+      if(bd.id==='stubble'){
+        assert(hair.length===0 && skin.alphaMap?.image?.width===768,key+' expected skin mask');
+        const shader={...THREE.ShaderLib.standard,uniforms:{}};
+        skin.onBeforeCompile(shader);
+        assert(shader.fragmentShader.includes('whiskerCover') && shader.fragmentShader.includes('pigmentFace'),key+' mask shader');
+        const saved=skin.alphaMap;
+        const pixels=saved.image.data;
+        assert(saved.format===THREE.RedFormat && pixels.length===768*832,key+' coverage dimensions');
+        assert(pixels.some(value=>value>0) && !pixels.subarray(439*768).some(Boolean),key+' coverage area');
+        for(const [mood] of MOODS){
+          setMood(mood,true);tick();sample(head,key);
+          assert(skin.alphaMap===saved,key+' expression mask');
+        }
+        setBeard('none');tick();
+        assert(!skin.alphaMap&&!beardMeshes(cur).length,key+' mask not cleared');
+        setBeard('stubble');tick();
+        assert(skin.alphaMap===saved,key+' mask not restored');
+        stubble++;
+        continue;
+      }
+      assert(!skin.alphaMap,key+' stale mask');
       assert(hair.length,key+' missing beard');
       for(const m of hair) {
         const b=m.userData.bind;
@@ -110,7 +132,7 @@ for(const id of ['human','elf','half-elf','dwarf','gnome','goblin','ogre','vampi
 setRace('human');await setFace('none');tick();
 assert(cur.parts[cur.headPart].visible,'base head did not return');
 await Promise.all(Object.values(texCache));
-return {faces,expressions,beards,races};
+return {faces,expressions,beards,races,stubble};
 
 `)(...Object.values(sandbox));
 console.log(engine);

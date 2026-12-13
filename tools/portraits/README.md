@@ -21,7 +21,11 @@ The builder needs NumPy and Pillow with WebP support. The reviewed build used Nu
 - `paint.py` makes skin and lip pigment in RGB and an inverted eyebrow mask in alpha. The maker applies the player's skin and hair colours at runtime.
 - `portrait-face.js` fits eyes, sculpts features and assigns materials. `surface.js` blends the normals. `refine.js` adjusts expression deltas and subdivides the higher detail surface. Keep the original vertex indices intact because the beard data uses them as attachment points.
 
+## Stubble
+
+The male portrait presets use a seeded coverage mask from `stubble.js` in the same coordinates as the skin texture. It follows the mouth and chin through expressions. The shader uses the selected hair colour. Changing beard style clears the mask. The base head still uses the maker's original stubble mesh.
+
 ## Verification
 
-The Node.js 24 test runs the maker with Three.js and the repository assets. It stubs browser controls and texture decoding. It checks both detail levels, every expression, the portrait material hook, all seven beard attachments on the male presets, changing humanoid races, and returning to the base head. Attachment checks verify the mesh anchors and posed vertices. They cannot detect every instance of skin showing through a beard. Check the chin, upper lip and jaw visually after sculpt changes.
+The Node.js 24 test runs the maker with Three.js and the repository assets. It stubs browser controls and texture decoding. It checks both detail levels, every expression, the portrait material hook, switching stubble on and off, six mesh beards per male preset, changing humanoid races and returning to the base head. Attachment checks verify the mesh anchors and posed vertices. They cannot detect every instance of skin showing through a beard. Check the chin, upper lip and jaw visually after sculpt changes.
 

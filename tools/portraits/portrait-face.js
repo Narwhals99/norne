@@ -69,6 +69,9 @@ function portraitMaterial(mt,map) {
   mt.transparent=false;mt.alphaTest=0;
   mt.onBeforeCompile=sh=>{
     sh.uniforms.portraitBrow=portraitBrow;
+    if (mt.alphaMap) sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>',
+      'float whiskerCover = texture2D(alphaMap,vMapUv).r;\n'+
+      'diffuseColor.rgb = mix(diffuseColor.rgb,portraitBrow*(0.46+0.46*diffuseColor.rgb),whiskerCover);');
     sh.fragmentShader='uniform vec3 portraitBrow;\n'+sh.fragmentShader.replace('#include <map_fragment>',
      'vec4 pigmentFace=texture2D(map,vMapUv);\n'+
      'diffuseColor.rgb=mix(portraitBrow, diffuseColor.rgb*pigmentFace.rgb/0.7084,pigmentFace.a);');

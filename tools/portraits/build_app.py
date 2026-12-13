@@ -9,6 +9,9 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 START = '// Per-preset dimensions and contours are measured in the unposed FACE_FRAME (mm).'
 END = 'async function loadFace(B, id) {'
+STUBBLE_START = '// Facial hair clipped close to the skin.'
+STUBBLE_END = 'function syncBeard() {'
+STUBBLE_SWITCH = 'setPortraitStubble(B) ? null : '
 HOOKS = (
     ('  B.faces[id] = ms;', '  await sculptPortrait(B,ms,fd);\n'),
     ("    case 'Sclera': mt.color.set",
@@ -35,6 +38,15 @@ def integrate(page, profiles):
         page = page[:a] + page[b:]
         for anchor, extra in HOOKS:
             once(extra, '')
+        if STUBBLE_START in page:
+            if page.count(STUBBLE_START) != 1 or page.count(STUBBLE_END) != 1:
+                raise ValueError('Ambiguous stubble section')
+            a = page.index(STUBBLE_START)
+            b = page.index(STUBBLE_END, a)
+            if not page[a:b].rstrip().endswith('return !!map;\n}'):
+                raise ValueError('Unexpected code before syncBeard. Check the template.')
+            page = page[:a] + page[b:]
+            once(STUBBLE_SWITCH, '')
 
     script = '\n'.join((HERE / name).read_text('utf8')
                        for name in ('portrait-face.js', 'surface.js', 'refine.js'))
@@ -44,6 +56,9 @@ def integrate(page, profiles):
     for anchor, extra in HOOKS:
         once(anchor, anchor + extra if anchor.startswith('function ') else extra + anchor)
     once(END, script + '\n' + END)
+    beard = 'beardDefs(B.tag).find'
+    once('const bd = ' + beard, 'const bd = ' + STUBBLE_SWITCH + beard)
+    once(STUBBLE_END, (HERE / 'stubble.js').read_text('utf8') + '\n' + STUBBLE_END)
     return page
 
 
