@@ -4714,23 +4714,24 @@ N.fitInit = function(){
     el.onclick = () => el.remove();
     dev.appendChild(el);
   };
-  /* Rewriting the viewport setting and redrawing changed nothing on the phone (and the redraw lost the chat's place), so
-     they are gone. What is left is loading the app again, and finding out whether that helps at all: the outcome is kept
-     for this session (R:ok / R:no on Jack's line). Once it has not helped, it is not tried again by itself. */
-  const rGet = k => { try { return sessionStorage.getItem('norne-shrink-' + k) || ''; } catch(e) { return ''; } };
-  const rSet = (k, x) => { try { sessionStorage.setItem('norne-shrink-' + k, x); } catch(e) {} };
-  let rWhy = '';
-  const reload = force => {
-    const busy = views.some(v => (v.ui.draft || '').trim() || v.ui.sheet || v.ui.pop);
-    if (!force) {
-      if (rGet('r') === 'no') { rWhy = 'no-help'; return false; }
-      if (busy) { rWhy = 'skip-typed'; return false; }
-      if (Date.now() - (+rGet('t') || 0) < 20000) { rWhy = 'skip-recent'; return false; }
-    }
-    rSet('t', Date.now()); rSet('was', JSON.stringify(was || box())); rSet('r', 'wait');
-    location.reload();
+  /* (2026-12-12) Found on the phone with a bare test page (duo-test.html): the short window is iOS's own bug (a page with
+     nothing but our head tags shrinks the same way), a reload does not cure it, but switching the viewport setting to
+     viewport-fit=contain and back to cover does: iOS measures the window again and hands back the full height (587 -> 669
+     in Jack's log). Writing the SAME setting again, which is what the first attempt did, changes nothing. The app is
+     narrower for the moment in between (the side safe area), so it is covered for that long. Two misses in a row and it
+     is left alone until the app is next left and reopened. */
+  let vRes = '', vFail = 0, rWhy = '';
+  const refit = force => {
+    const m = document.querySelector('meta[name="viewport"]'); if (!m) return false;
+    if (!force && vFail >= 2) { rWhy = 'gave-up'; return false; }
+    const c = m.content; if (/viewport-fit=contain/.test(c)) return false;
+    document.documentElement.classList.add('duo-refit');
+    m.content = 'width=device-width,initial-scale=1,viewport-fit=contain';
+    setTimeout(() => { m.content = c; }, 400);
+    setTimeout(() => document.documentElement.classList.remove('duo-refit'), 650);
+    setTimeout(() => { const d = gap(); vRes = d ? 'no' : 'ok'; vFail = d ? vFail + 1 : 0; note(d ? 'short after refit' : 'fixed by refit'); chip(); }, 1100);
   };
-  const steps = [['reload', () => reload(false)]];
+  const steps = [['refit', () => refit(false)]];
   const check = (id, i) => {
     if (id !== run || document.hidden) return;
     const d = lost();
@@ -4738,7 +4739,7 @@ N.fitInit = function(){
     if (i >= steps.length) { note('still short'); readout(d + ' points'); return; }
     const [name, fn] = steps[i];
     if (fn() !== false) { tried.push(name); note('try ' + name); }
-    setTimeout(() => check(id, i + 1), 650);
+    setTimeout(() => check(id, i + 1), 1300);
   };
   /* (2026-12-11) The first version only compared with the size at the moment the app was left, and never fired on Jack's
      phone: iOS seems to have shrunk the app before telling it that it was being left, or told it nothing. Now the
@@ -4755,13 +4756,13 @@ N.fitInit = function(){
     /* one round of tries, then leave it alone for a while: a short frame that nothing cures must not loop */
     wait = setTimeout(() => { if (lost()) { quiet = Date.now() + 15000; check(id, 0); } }, 400);
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) run++; else [0, 500, 1500].forEach(ms => setTimeout(back, ms)); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { run++; vFail = 0; } else [0, 500, 1500].forEach(ms => setTimeout(back, ms)); });
   for (const t of ['pageshow', 'focus', 'resize', 'orientationchange']) addEventListener(t, () => [0, 500, 1500].forEach(ms => setTimeout(back, ms)));
   window.visualViewport?.addEventListener('resize', () => setTimeout(back, 300));
   /* Jack only, on a Duo-sized screen, for as long as this bug is open: a small line with what the phone reports right now.
      It rides along on any screenshot he sends, so nobody has to open a settings page while the bug is showing. While the
      screen is short, tapping it loads the app again (a test of whether that brings the full screen back). */
-  const BUILD = 'b325' + (window.NORNE_SB ? ' sb:' + window.NORNE_SB : '');
+  const BUILD = 'b326';
   try { localStorage.removeItem('norne-duo-b'); } catch(e) {}
   function chip(){
     let el = document.getElementById('duochip');
@@ -4770,19 +4771,14 @@ N.fitInit = function(){
     if (!el) {
       el = document.createElement('button'); el.id = 'duochip'; el.type = 'button';
       el.style.cssText = 'position:absolute;z-index:2147482000;left:50%;top:0;transform:translateX(-50%);max-width:96%;padding:1px 8px;border:0;border-radius:0 0 8px 8px;font:700 9px/1.3 ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85';
-      el.onclick = () => { if (gap() || lost()) reload(true); };
+      el.onclick = () => { if (gap() || lost()) refit(true); };
       dev.appendChild(el);
     }
     const vv = window.visualViewport, d = document.documentElement, r = dev.getBoundingClientRect(), br = document.body.getBoundingClientRect(), short = gap() || lost();
     el.style.background = short ? '#ff5d5d' : '#ffd166'; el.style.color = '#111';
-    el.textContent = `${BUILD} ${home() ? 'home' : 'browser'}${short ? ' SHORT ' + short + ' (tap to reload)' : ''} · R:${rGet('r') || '-'}${rWhy ? '/' + rWhy : ''} · win ${innerWidth}×${innerHeight} · out ${outerHeight} · page ${d.clientHeight} · body ${Math.round(br.height)}@${Math.round(br.top)} · frame ${Math.round(r.height)}@${Math.round(r.top)} · vis ${vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) + '/' + Math.round(vv.pageTop) : '?'} · sy ${Math.round(scrollY)} · safe ${safeIns()} · max ${was ? was.h : '?'} · ${tried.join('>') || '-'}`;
+    el.textContent = `${BUILD} ${home() ? 'home' : 'browser'}${short ? ' SHORT ' + short + ' (tap to fix)' : ''} · V:${vRes || '-'}${rWhy ? '/' + rWhy : ''} · win ${innerWidth}×${innerHeight} · out ${outerHeight} · page ${d.clientHeight} · body ${Math.round(br.height)}@${Math.round(br.top)} · frame ${Math.round(r.height)}@${Math.round(r.top)} · vis ${vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) + '/' + Math.round(vv.pageTop) : '?'} · sy ${Math.round(scrollY)} · safe ${safeIns()} · max ${was ? was.h : '?'} · ${tried.join('>') || '-'}`;
   }
   setInterval(chip, 1000); setTimeout(back, 2500);
-  /* the app was loaded again because of this: is the screen whole now? */
-  setTimeout(() => {
-    if (rGet('r') !== 'wait') return;
-    const d = gap(); rSet('r', d ? 'no' : 'ok'); tried = ['reload']; note(d ? 'short after reload' : 'fixed by reload'); chip();
-  }, 1500);
 };
 const safeIns = () => {
   const p = document.createElement('div');
