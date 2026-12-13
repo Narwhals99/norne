@@ -137,8 +137,9 @@ const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
   if (!v._duoScene) { v._duoScene = true; v.ui.sceneMin = true; v.ui.sceneBig = false; }
   if (d === 'open' && !v._duoOpen) { v._duoOpen = true;
-    /* (2026-12-13) Jack: the open Duo keeps both side panels, like desktop; only the chat list starts tucked away */
-    try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; } catch(e) {} }
+    /* (2026-12-13) Jack asked for both side panels here, like desktop (#337). Minutes later his Duo stopped at the opening
+       screen. Nothing ties the two together, but until that is understood the earlier default is back: second panel folded. */
+    try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; if (localStorage.getItem('norne-recent') === null) v.ui.recentOff = true; } catch(e) {} }
 };
 addEventListener('resize', () => { for (const v of views) if (v.root.isConnected && duoOf(v) !== (v._duo || '')) render(v); });
 N.splitOn = v => { const s2 = v.ui.s2; return v.dev !== 'phone' && !!s2 && s2.ch !== v.ui.ch && v.ui.ch !== 'gm' && N.channelsFor(v.role).includes(s2.ch); };
@@ -2580,6 +2581,7 @@ function act(v, a, el, e){
       ui.pop.fld = f?.id; ui.pop.sel = f && last ? [f.selectionStart ?? f.value.length, f.selectionEnd ?? f.value.length] : f ? [f.value.length, f.value.length] : null; } if (val === 'emo' && ui.emoTab === 'gif' && !ui.gifRes?.length && g.gifKey) gifSearch(v); } break;
   case 'toast': toast(v, val); break;
   case 'appReload': location.reload(); return;
+  case 'appWipe': N.wipeDevice(); return;
   case 'appLater': N.updReady = false; N.updSeen = N.updNew; renderAll(); return;
   case 'undo': if (ui.toast && ui.toast.undo) { ui.toast.undo(); ui.toast = null; renderAll(); return; } break;
   case 'notify': N.toggleNotify(v); return;
