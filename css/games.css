@@ -52,6 +52,10 @@
 .app .mg-setup h4 small{margin-left:8px;font:600 11.5px/1 var(--f-ui);letter-spacing:0;text-transform:none;color:var(--ink-3)}
 .app .mg-npcs{margin-top:8px}
 .app .mg-setup .forwho button{display:inline-flex;align-items:center;gap:6px}
+.app .mg-setup .forwho button:has(.mg-pn small){height:auto;min-height:36px;padding-top:4px;padding-bottom:4px}
+.app .mg-pn{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left}
+.app .mg-pn small{display:inline-flex;align-items:center;gap:3px;font:700 11px/1 var(--f-ui);color:var(--gold-tx)}
+.app .mg-pn small svg{width:11px;height:11px}
 .app .mg-ante{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px}
 .app .mg-ante .inp{width:90px;text-align:center}
 .app .mg-ante span{font:700 13px/1 var(--f-ui);color:var(--ink-2)}
