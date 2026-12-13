@@ -137,7 +137,8 @@ const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
   if (!v._duoScene) { v._duoScene = true; v.ui.sceneMin = true; v.ui.sceneBig = false; }
   if (d === 'open' && !v._duoOpen) { v._duoOpen = true;
-    try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; if (localStorage.getItem('norne-recent') === null) v.ui.recentOff = true; } catch(e) {} }
+    /* (2026-12-13) Jack: the open Duo keeps both side panels, like desktop; only the chat list starts tucked away */
+    try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; } catch(e) {} }
 };
 addEventListener('resize', () => { for (const v of views) if (v.root.isConnected && duoOf(v) !== (v._duo || '')) render(v); });
 N.splitOn = v => { const s2 = v.ui.s2; return v.dev !== 'phone' && !!s2 && s2.ch !== v.ui.ch && v.ui.ch !== 'gm' && N.channelsFor(v.role).includes(s2.ch); };
