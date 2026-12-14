@@ -1,0 +1,17 @@
+/* The 3D map on the Map tab (js/map3d.js, map3d/). Its picture has its own parchment look in every style; the bar, chips,
+   place card, beacon and party banner over it are the app's own (css/app.css) */
+@font-face{font-family:"Grenze Gotisch";font-weight:100 900;font-display:swap;src:url(../map3d/fonts/grenze-gotisch-600.woff2) format("woff2")}
+@font-face{font-family:"IM Fell English SC";font-display:swap;src:url(../map3d/fonts/im-fell-english-sc.woff2) format("woff2")}
+.app .m3dhost{position:absolute;inset:0;background:#1a100a}
+.app .m3d-stage{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.app .m3d-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.app .m3d-gl{touch-action:none;outline:none;cursor:grab}
+.app .m3d-gl:active{cursor:grabbing}
+.app .m3d-lab{pointer-events:none}
+/* Night dims it like the flat maps */
+.app .m3d-stage.night canvas{filter:saturate(.85) brightness(.88)}
+.app .m3d-marks{position:absolute;inset:0;pointer-events:none}
+.app .m3d-marks>*{left:0;top:0;will-change:transform}
+.app .m3d-rose{position:absolute;right:12px;bottom:12px;width:44px;height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;z-index:2}
+.app .m3d-rose[hidden]{display:none}
+.app .m3d-rose svg{width:24px;height:24px}

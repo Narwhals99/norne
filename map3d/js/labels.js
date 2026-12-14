@@ -7,27 +7,30 @@ const F_SC = '"IM Fell English SC", "IM Fell English", Georgia, serif';
 const F_TEXT = '"IM Fell English", Georgia, serif';
 const INK = '#2a1b10', HALO = 'rgba(238,225,190,0.92)', RED = '#5c1a10', BLUE = '#1c3c58', HALO_SEA = 'rgba(226,238,232,0.55)', GREEN = '#33401c';
 
-export function makeLabels(canvas, W, camera, towns) {
+// live(key): the host's own name for a place it knows ({ text, sub }), null to hide the name, undefined to use the baked one.
+export function makeLabels(canvas, W, camera, towns, live) {
   const ctx = canvas.getContext('2d'), D = W.data;
   let vw = 1, vh = 1, dpr = 1;
-  const L = [];
+  let L = [];
+  let extra = [], keep = null, sel = null;                         // the host's own pins, its filter (key -> bool), the chosen place
+  let taken = [];                                                  // parts of the view the host has covered with its own controls: no names there
   const yAt = (x, z) => Math.max(0, W.heightAt(x, z));
 
-  for (const n of D.nations) L.push({ t: 'nation', text: n.n, sub: n.r, x: n.x, z: n.z, y: yAt(n.x, n.z) + 0.3, span: n.span, pr: 0, zmin: 0.028, zmax: 9 });
+  for (const n of D.nations) L.push({ t: 'nation', key: n.key, text: n.n, sub: n.r, x: n.x, z: n.z, y: yAt(n.x, n.z) + 0.3, span: n.span, pr: 0, zmin: 0.028, zmax: 9 });
   for (const s of D.labels.filter((l) => l.t === 'sea')) L.push({ t: 'sea', text: s.n, x: s.x, z: s.z, y: 0, size: s.size, pr: 2, zmin: s.size === 2 ? 0.05 : 0.02, zmax: s.size === 2 ? 9 : 0.5 });
   for (const p of D.places) {
     const y = yAt(p.x, p.z);
     if (p.k === 'city') {
       const plan = (D.cities || []).find((c) => c.n === p.n);       // a city with boroughs is wide: a tap on its name must show all of it
-      L.push({ t: p.cap ? 'capital' : 'city', text: p.n, sub: p.sub, x: p.x, z: p.z, y, pr: p.cap ? 1 : 3, zmin: 0, zmax: p.cap ? 0.5 : 0.33,
+      L.push({ t: p.cap ? 'capital' : 'city', key: p.key, text: p.n, sub: p.sub, x: p.x, z: p.z, y, pr: p.cap ? 1 : 3, zmin: 0, zmax: p.cap ? 0.5 : 0.33,
         fly: plan ? { x: (plan.box[0] + plan.box[2]) / 2, z: (plan.box[1] + plan.box[3]) / 2 + 0.3, d: Math.max(plan.box[2] - plan.box[0], (plan.box[3] - plan.box[1]) * 1.3) * 2.0 } : null });
     }
-    else if (p.k === 'town') L.push({ t: 'town', text: p.n, sub: p.sub, x: p.x, z: p.z, y, pr: 7, zmin: 0, zmax: 0.09 });
-    else if (p.k === 'region') L.push({ t: 'region', text: p.n, x: p.x, z: p.z, y, pr: 6, zmin: 0.012, zmax: 0.13 });
-    else if (p.k === 'landmark') L.push({ t: /^Mount /.test(p.n) ? 'mount' : 'landmark', text: p.n, x: p.x, z: p.z, y, pr: 8, zmin: 0, zmax: /^Mount |Lake /.test(p.n) ? 0.2 : 0.06 });
+    else if (p.k === 'town') L.push({ t: 'town', key: p.key, text: p.n, sub: p.sub, x: p.x, z: p.z, y, pr: 7, zmin: 0, zmax: 0.09 });
+    else if (p.k === 'region') L.push({ t: 'region', key: p.key, text: p.n, x: p.x, z: p.z, y, pr: 6, zmin: 0.012, zmax: 0.13 });
+    else if (p.k === 'landmark') L.push({ t: /^Mount /.test(p.n) ? 'mount' : 'landmark', key: p.key, text: p.n, x: p.x, z: p.z, y, pr: 8, zmin: 0, zmax: /^Mount |Lake /.test(p.n) ? 0.2 : 0.06 });
   }
   // borough names of the cities that have a plan: only close up, the roomier boroughs first
-  for (const c of D.cities || []) for (const h of c.zones) L.push({ t: 'hood', text: h.n, x: h.x, z: h.z, y: yAt(h.x, h.z) + 0.05, pr: 9.9 - Math.min(0.8, h.a * h.b * 0.4), zmin: 0, zmax: 0.0185 });
+  for (const c of D.cities || []) for (const h of c.zones) L.push({ t: 'hood', key: h.key, text: h.n, x: h.x, z: h.z, y: yAt(h.x, h.z) + 0.05, pr: 9.9 - Math.min(0.8, h.a * h.b * 0.4), zmin: 0, zmax: 0.0185 });
   for (const m of D.labels.filter((l) => l.t === 'mount')) L.push({ t: 'mount', text: m.n, x: m.x, z: m.z, y: yAt(m.x, m.z), pr: 4, zmin: 0, zmax: 0.2 });
   for (const g of D.labels.filter((l) => l.t === 'geo')) L.push({ t: 'geo', text: g.n, x: g.x, z: g.z, y: yAt(g.x, g.z), pr: 5, zmin: 0.008, zmax: 0.16 });
   // river names follow the water: keep the stretch of river nearest each name
@@ -41,8 +44,15 @@ export function makeLabels(canvas, W, camera, towns) {
     for (let i = a; i <= b; i++) pts.push(new THREE.Vector3(p[i * 3], p[i * 3 + 2] + 0.02, p[i * 3 + 1]));
     L.push({ t: 'river', text: r.n, x: p[best.i * 3], z: p[best.i * 3 + 1], y: p[best.i * 3 + 2], pts, mid: best.i - a, pr: r.rank ? 9 : 5.5, zmin: 0.004, zmax: r.rank ? 0.06 : 0.15 });
   }
-  L.sort((a, b) => a.pr - b.pr);
-  L.forEach((l, i) => { l.id = i; l.a = 0; });
+  const base = L, known = new Set(base.map((l) => l.key).filter(Boolean));
+  function order() { L = base.concat(extra); L.sort((a, b) => a.pr - b.pr); L.forEach((l, i) => { l.id = i; l.a = 0; }); }
+  order();
+  /* the host's pins that the baked map does not know: { key, text, sub, x, z, col, zmax, pr, dim }. Each gets a dot in its colour */
+  function setPins(list) {
+    extra = (list || []).filter((p) => !known.has(p.key)).map((p) => ({ t: 'pin', key: p.key, text: p.text, sub: p.sub, x: p.x, z: p.z, y: yAt(p.x, p.z), col: p.col || INK, dim: !!p.dim,
+      d: p.d, pr: p.pr ?? 8.5, zmin: 0, zmax: p.zmax || 0.05 }));
+    order();
+  }
 
   const STYLE = {
     nation: { font: F_TITLE, weight: 600, color: RED, halo: HALO },
@@ -56,6 +66,7 @@ export function makeLabels(canvas, W, camera, towns) {
     geo: { font: F_TEXT, italic: true, size: 15, color: GREEN, halo: HALO, space: 0.2 },
     river: { font: F_TEXT, italic: true, size: 13, color: BLUE, halo: HALO_SEA },
     hood: { font: F_SC, size: 11.5, color: '#3a2413', halo: 'rgba(240,229,198,0.86)', space: 0.05 },
+    pin: { font: F_TEXT, size: 12.5, color: INK, halo: HALO, mark: 'pin' },
   };
   const fontOf = (s, size) => `${s.italic ? 'italic ' : ''}${s.weight || 400} ${size}px ${s.font}`;
   const wcache = new Map();
@@ -74,8 +85,9 @@ export function makeLabels(canvas, W, camera, towns) {
     if (halo) { ctx.strokeStyle = halo; ctx.lineWidth = hw; [...text].forEach((ch, i) => ctx.strokeText(ch, xs[i], y)); }
     ctx.fillStyle = color; [...text].forEach((ch, i) => ctx.fillText(ch, xs[i], y));
   }
-  function mark(kind, x, y) {
+  function mark(kind, x, y, col) {
     ctx.lineWidth = 1.4;
+    if (kind === 'pin') { ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 7); ctx.fill(); ctx.stroke(); return; }
     if (kind === 'cap') { ctx.fillStyle = HALO; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(x, y, 5.2, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); }
     else if (kind === 'city') { ctx.fillStyle = HALO; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill(); }
     else if (kind === 'town') { ctx.fillStyle = INK; ctx.strokeStyle = HALO; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -90,7 +102,8 @@ export function makeLabels(canvas, W, camera, towns) {
     out.x = (v.x * 0.5 + 0.5) * vw; out.y = (-v.y * 0.5 + 0.5) * vh; return true;
   }
   const clash = (b) => boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
-  const fade = (l, z) => sstep(l.zmin * 0.8, l.zmin, z) * (1 - sstep(l.zmax * 0.86, l.zmax, z));
+  // a phone that has just fitted a whole city in view is a little further out than a wide screen: borough names start sooner there
+  const fade = (l, z) => { const zm = l.t === 'hood' && vw < 520 ? l.zmax * 1.35 : l.zmax; return sstep(l.zmin * 0.8, l.zmin, z) * (1 - sstep(zm * 0.86, zm, z)); };
   let px = 0.001;                                                  // world units per pixel, per unit of distance
   // in a tilted view far places are small on screen: judge each name by the scale where it stands
   const scaleAt = (l, z) => Math.max(z, Math.hypot(l.x - camera.position.x, l.y - camera.position.y, l.z - camera.position.z) * px);
@@ -130,14 +143,32 @@ export function makeLabels(canvas, W, camera, towns) {
     ctx.globalAlpha = 1;
   }
 
+  // the chosen place: a gold line round its name
+  function ring(b) {
+    const a = ctx.globalAlpha; ctx.globalAlpha = 1; ctx.strokeStyle = '#b08a3c'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(239,226,189,0.5)';
+    const x = b.x0 - 3, y = b.y0 - 2, w = b.x1 - b.x0 + 6, h = b.y1 - b.y0 + 4, r = Math.min(8, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.globalAlpha = a;
+  }
   function draw(z) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
     ctx.lineJoin = 'round'; ctx.textBaseline = 'alphabetic';
     boxes.length = 0; hits.length = 0;
+    for (const t of taken) boxes.push(t);
     const small = vw < 520;
     px = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
-    for (const l of L) {
-      const alpha = l.t === 'nation' || l.t === 'sea' ? fade(l, z) : fade(l, scaleAt(l, z)); if (alpha < 0.02) continue;
+    for (const l0 of L) {
+      let l = l0;
+      if (l.key) {
+        if (keep && !keep(l.key)) continue;
+        const lv = live ? live(l.key) : undefined;
+        if (lv === null) continue;
+        if (lv && (lv.text !== l.text || lv.sub !== l.sub)) l = Object.assign(Object.create(l0), { text: lv.text, sub: lv.sub });
+      }
+      let alpha = l.t === 'nation' || l.t === 'sea' ? fade(l, z) : fade(l, scaleAt(l, z));
+      if (l.key && l.key === sel) alpha = Math.max(alpha, 1);          // the chosen place keeps its name at any distance
+      if (alpha < 0.02) continue;
+      if (l.dim) alpha *= 0.62;
       const s = STYLE[l.t];
       if (l.t === 'river') { riverText(l, s, alpha, z); continue; }
       if (!project(l.x, l.y, l.z, P)) continue;
@@ -153,7 +184,7 @@ export function makeLabels(canvas, W, camera, towns) {
         const subSize = clamp(size * 0.5, 11, 19), showSub = l.sub && size >= 15.5;
         const b = { x0: P.x - w / 2 - 6, x1: P.x + w / 2 + 6, y0: P.y - hgt / 2 - 4, y1: P.y + hgt / 2 + (showSub ? subSize * 1.3 : 0) + 4 };
         if (clash(b)) { ctx.globalAlpha = 1; continue; }
-        boxes.push(b); hits.push({ b, l });
+        boxes.push(b); hits.push({ b, l: l0 });
         lines.forEach((t, i) => spaced(t, P.x, P.y - hgt / 2 + lh * (i + 0.78), font, space, s.color, s.halo, Math.max(3, size * 0.16)));
         if (showSub) spaced(l.sub, P.x, P.y + hgt / 2 + subSize * 1.0, fontOf({ font: F_TEXT, italic: true }, subSize), 0, INK, HALO, 3);
         ctx.globalAlpha = 1; continue;
@@ -170,7 +201,8 @@ export function makeLabels(canvas, W, camera, towns) {
         const w = Math.max(...lines.map((t) => width(t, font, space))), lh = size * 1.02, hgt = lh * lines.length;
         const b = { x0: P.x - w / 2 - 3, x1: P.x + w / 2 + 3, y0: P.y - hgt / 2 - 2, y1: P.y + hgt / 2 + 2 };
         if (clash(b)) { ctx.globalAlpha = 1; continue; }
-        boxes.push(b); hits.push({ b, l });
+        boxes.push(b); hits.push({ b, l: l0 });
+        if (l.key === sel) ring(b);
         lines.forEach((t, i) => spaced(t, P.x, P.y - hgt / 2 + lh * (i + 0.8), font, space, s.color, s.halo, 3));
         ctx.globalAlpha = 1; continue;
       }
@@ -178,18 +210,19 @@ export function makeLabels(canvas, W, camera, towns) {
       // lift the name clear of the buildings it belongs to
       const up = s.mark === 'cap' || s.mark === 'city' || s.mark === 'town' ? clamp((l.t === 'capital' ? 0.5 : l.t === 'city' ? 0.36 : 0.2) / z * 0.5, 7, 46) : s.mark ? 8 : 0;
       const opts = s.mark ? [[0, -up - 5], [w / 2 + 9, 4], [-w / 2 - 9, 4], [0, up * 0.5 + size + 3]] : [[0, size * 0.35]];
-      const pref = l.opt || 0; let placed = null;
+      const pref = l0.opt || 0; let placed = null;
       for (let k = 0; k < opts.length; k++) {
         const o = opts[(k + pref) % opts.length], cx = P.x + o[0], cy = P.y + o[1];
         const b = { x0: cx - w / 2 - 3, x1: cx + w / 2 + 3, y0: cy - size - 1, y1: cy + 4 };
-        if (!clash(b)) { placed = { b, cx, cy }; l.opt = (k + pref) % opts.length; break; }
+        if (!clash(b) || (l.key === sel && k === opts.length - 1)) { placed = { b, cx, cy }; l0.opt = (k + pref) % opts.length; break; }
       }
       if (!placed) { ctx.globalAlpha = 1; continue; }
-      boxes.push(placed.b); hits.push({ b: placed.b, l });
-      if (s.mark && s.mark !== 'cap' && s.mark !== 'city' && s.mark !== 'town') { mark(s.mark, P.x, P.y); boxes.push({ x0: P.x - 6, x1: P.x + 6, y0: P.y - 6, y1: P.y + 6 }); }
+      boxes.push(placed.b); hits.push({ b: placed.b, l: l0 });
+      if (l.key === sel) ring(placed.b);
+      if (s.mark && s.mark !== 'cap' && s.mark !== 'city' && s.mark !== 'town') { mark(s.mark, P.x, P.y, l.col); boxes.push({ x0: P.x - 6, x1: P.x + 6, y0: P.y - 6, y1: P.y + 6 }); }
       else if (s.mark && z > (l.t === 'capital' ? 0.05 : l.t === 'city' ? 0.035 : 0.02)) { mark(s.mark, P.x, P.y); boxes.push({ x0: P.x - 6, x1: P.x + 6, y0: P.y - 6, y1: P.y + 6 }); }
       spaced(l.text, placed.cx, placed.cy, font, space, s.color, s.halo, l.t === 'capital' ? 4 : 3.2);
-      if (l.sub && z < 0.022 && (l.opt || 0) === 0) {
+      if (l.sub && z < 0.022 && (l0.opt || 0) === 0) {
         const sf = fontOf({ font: F_TEXT, italic: true }, 11.5); ctx.globalAlpha = alpha * sstep(0.022, 0.016, z);
         spaced(l.sub, placed.cx, placed.cy - size - 3, sf, 0, INK, HALO, 3);
       }
@@ -204,5 +237,9 @@ export function makeLabels(canvas, W, camera, towns) {
     await Promise.race([Promise.all(want.map((f) => document.fonts.load(f, 'Nörne ùé'))), new Promise((r) => setTimeout(r, 2500))]);
     wcache.clear();
   }
-  return { draw, resize, hit, fonts, list: L };
+  return { draw, resize, hit, fonts, setPins, get list() { return L; },
+    byKey: (key) => L.find((l) => l.key === key) || null,
+    setFilter(fn) { keep = fn || null; }, setSel(key) { sel = key || null; },
+    /* boxes ({ x0, y0, x1, y1 } in CSS px) where names must not be drawn */
+    setTaken(list) { taken = list || []; } };
 }

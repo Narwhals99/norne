@@ -1,15 +1,18 @@
-// The land, the sea around it, the parchment the sea fades into, and the lake on the Windy Steppe.
+// The land, the sea around it, the parchment the sea fades into, and the lake up on the mesa.
 import * as THREE from '../vendor/three.module.min.js';
 import { NOISE, LIGHT, loadBitmap, pixels, clamp } from './util.js';
 
 const TILE = 15, NX = 16, NZ = 14, SEGS = [128, 64, 32, 16, 8];
 
-export async function loadWorld(base, onStep) {
+// src: the folder the baked files are in ('data/'), or a function that gives each file's address or Blob by name
+export async function loadWorld(src, onStep) {
   const step = (n) => onStep && onStep(n);
-  const data = await (await fetch(base + 'world.json')).json(); step(1);
+  const at = typeof src === 'function' ? src : (name) => src + name;
+  const blobOf = async (name) => { const f = await at(name); return f instanceof Blob ? f : (await fetch(f)).blob(); };
+  const data = JSON.parse(await (await blobOf('world.json')).text()); step(1);
   const W = { data, w: data.w, h: data.h };
   // heights: 16 bit in the red and green bytes of a PNG
-  const hb = await loadBitmap(base + 'height.png'); step(2);
+  const hb = await loadBitmap(await blobOf('height.png')); step(2);
   const hp = pixels(hb); const hw = hp.width, hh = hp.height, n = hw * hh;
   const H = new Float32Array(n), half = new Uint16Array(n);
   const k = (data.hmax - data.hmin) / 65535, d = hp.data;
@@ -19,7 +22,7 @@ export async function loadWorld(base, onStep) {
   ht.minFilter = ht.magFilter = THREE.LinearFilter; ht.wrapS = ht.wrapT = THREE.ClampToEdgeWrapping; ht.needsUpdate = true;
   step(3);
   const tex = async (name, keep) => {
-    const b = await loadBitmap(base + name);
+    const b = await loadBitmap(await blobOf(name));
     const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
     return keep ? [t, pixels(b)] : [t, null];
@@ -29,7 +32,7 @@ export async function loadWorld(base, onStep) {
   const [m2] = await tex('mask2.png'); step(5);
   const [canopy] = await tex('canopy.jpg');
   const [light] = await tex('light.jpg'); step(6);
-  const rb = await loadBitmap(base + 'regions.png'); const rp = pixels(rb);
+  const rb = await loadBitmap(await blobOf('regions.png')); const rp = pixels(rb);
   W.tex = { h: ht, ground, m1, m2, canopy, light };
   W.m1 = m1px; W.reg = rp; step(7);
 

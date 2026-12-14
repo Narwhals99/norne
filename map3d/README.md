@@ -1,10 +1,16 @@
 # Nörne in 3D
 
-A zoomable 3D map of the world, built from the GM's world map. Preview only: nothing in the app links to it yet.
+A zoomable 3D map of the world, built from the GM's world map. It runs in two places from the same code:
+
+- **In the app**, as the Map tab's own map for whoever switches it on (Profile > 3D map; Jack and Jake only for now).
+  `js/map3d.js` in the app is the glue; see "In the app" below.
+- **On its own page** (`index.html` here), for previews.
 
 ## What is here
 
-- `index.html`, `js/`, `fonts/`: the page. It loads three.js from the repo's `vendor/three.module.min.js`.
+- `index.html`, `js/`, `fonts/`: the page. It loads three.js from the repo's `vendor/three.module.min.js`
+  (`vendor/three.module.min.js` in this folder only passes that one copy on, so the app never loads three.js twice;
+  `build.py` puts the real file there in a built page).
 - `build.py`: puts a runnable copy together from this folder, three.js and the baked data.
 
 The baked data (a height map, ground colours, masks and `world.json` with the place names) is made from the
@@ -18,7 +24,8 @@ next to the tools that bake it.
 
 | File | Job |
 | --- | --- |
-| `js/main.js` | Start-up, the draw loop, easing the sharpness and the forests on slow devices |
+| `js/engine.js` | The map as a part any page can hold: `createMap({ gl, lab, data, ... })` builds it and gives back fly, fit, project, start, stop and dispose. Also the draw loop and easing the sharpness and the forests on slow devices |
+| `js/main.js` | The stand-alone page: starts the engine on its two canvases, the loading bar, the compass |
 | `js/terrain.js` | Loads the data; land tiles in five levels of detail; sea, lake and ponds |
 | `js/lines.js` | Rivers, roads, borders, tunnels and ferry routes as ribbons; where bridges go |
 | `js/trees.js` | Forests: a few big trees from far off, many true-size trees close up |
@@ -34,6 +41,39 @@ A city with a plan comes in `world.json` under `cities`: its boroughs as rounded
 width, turn, corner radius, the plan's colour, a kind such as homes, port, keep or park) and its bridges. Those
 cities are built from their boroughs instead of as a cluster, stay in place at every zoom and thin out with
 distance. Their borders and names show only when the view is close.
+
+## In the app
+
+The switch is `N.map3dOn()` (js/map3d.js): `localStorage` `norne-map3d` on this device, offered to `N.map3dOk()`
+(today the same two people as the new layout). With it on, `mapPage` (js/views.js) draws an empty box
+(`[data-m3d]`) where the map picture would go and keeps everything else: the map picker, search, chips, the place
+card. After each redraw `N.map3dSync` puts the 3D canvas (one element, kept across redraws) into that box.
+
+- **Places are the app's pins.** Every name in `world.json` carries `key`, "map id|pin id". A tap on a name goes to
+  `N.map3dTap` (js/app.js), which opens that pin's map and then does what a tap on the pin does. A pin the bake does
+  not know is drawn as a dot with its name, at once, with no new bake. A pin hidden from the viewer loses its name.
+- **Maps are places on the world.** `world.json` has `frames`: map id to `[x, z, width, height]` in world units.
+  Picking a map flies to its frame; the map the view comes to rest over becomes the open map (`over` in
+  js/map3d.js), so Back, the picker and the GM's Edit map always mean the map in view. A map without a frame, another
+  floor of a map, and Edit map show the flat picture exactly as before.
+- **The data is private.** `N.map3dDocs` (js/sync.js) reads it from the database: `mapimgs/map3d` (what there is) and
+  `mapimgs/map3d_<i>` (the files end to end, base64, in pieces). They carry the same `vis` / `aud` fields as a map
+  picture, so `firestore.rules` already lets only the GM and the seats it was baked for read them. A copy is kept in
+  Cache storage (`norne-map3d`) and reused until `v` changes. `tools/publish.js` in the private repository writes
+  the documents; its workflow runs when a new bake is merged there.
+- **It can always step aside.** No data for this person, no WebGL 2, or data in a format this copy of the app does
+  not know (`fmt`): the flat maps show and Profile says why in one line. A mark on the device while the map is on
+  screen (`norne-map3d-live`) turns the switch off if the page died there, and `#safe` in the address turns it off.
+  The drawing stops when the Map tab is left, and the graphics memory is given back a minute later.
+
+To offer it to everyone: widen `N.map3dOk`, and publish the data for more seats. The bake only holds what the seats
+it was made for can see, so either bake once per audience or share one bake only with seats that see the same maps.
+
+Checks: the private repository's `map3d/tools/` has a harness (the app on real maps, the data from a local folder)
+and `app.cjs`, which walks through the switch, place cards, Open map, Back, the picker, chips, search, the party,
+the scene beacon, the GM's Edit map, a phone, and every fallback. `N.map3dState()` shows the glue's state.
+
+## The stand-alone page
 
 Add `?still` to the address to stop the draw loop for screenshots (`window.__map.frame()` draws one frame), and
 `&x=..&z=..&d=..` to start at a spot.

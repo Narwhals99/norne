@@ -45,8 +45,8 @@ vec3 knee(vec3 c){ return min(c, vec3(0.7)) + 0.3 * tanh(max(c - 0.7, 0.0) / 0.3
 vec3 haze(vec3 col, vec3 w){ float d = length(w - uCam); return mix(knee(col), uHaze, smoothstep(uFog.x, uFog.y, d)); }
 `;
 
-export async function loadBitmap(url) {
-  const blob = await (await fetch(url)).blob();
+export async function loadBitmap(src) {
+  const blob = src instanceof Blob ? src : await (await fetch(src)).blob();
   try { return await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
   catch (e) { return await createImageBitmap(blob); }
 }
