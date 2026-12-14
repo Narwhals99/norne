@@ -143,7 +143,8 @@ const sarOf = () => {
   return sarPx;
 };
 const duoSide = v => { if (v !== views[0]) return;
-  document.documentElement.classList.toggle('duo-side', v._duo === 'open' && N.nlOn(v) && sarOf() >= 60); };
+  /* (2026-12-13) Jack confirmed taps work in that strip, and asked for the same on the folded screen: there the tab bar goes in it */
+  document.documentElement.classList.toggle('duo-side', (v._duo === 'cover' || v._duo === 'open' && N.nlOn(v)) && sarOf() >= 60); };
 /* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
 const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
