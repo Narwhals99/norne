@@ -1,0 +1,158 @@
+// Nörne in 3D: the map itself, as a part any page can hold. The stand-alone page (main.js) and the app's Map tab
+// (js/map3d.js in the app) both start it with createMap().
+import * as THREE from '../vendor/three.module.min.js';
+import { loadWorld, makeLand, makeWater } from './terrain.js';
+import { makeLines } from './lines.js';
+import { makeTrees } from './trees.js';
+import { makeTowns } from './towns.js';
+import { makeZones } from './cities.js';
+import { makeLabels } from './labels.js';
+import { makeRig } from './controls.js';
+
+// how close a tap on a name flies in, by the kind of thing named
+const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7, mount: 16, region: 30, geo: 30, pin: 6 };
+
+/* opts:
+     gl, lab     the two canvases: the picture, and the clear sheet of names over it
+     data        where the baked files are: a folder address ('data/'), or a function name -> address or Blob
+     onStep(n)   called 8 times while loading
+     see(key)    optional. The host may hide what a viewer has not been shown: false leaves a place, borough or nation out
+     live(key)   optional. The host's own name for a place: { text, sub }, or null to hide its name
+     onPick(l)   a tap on a name (l.key is set when the host knows the place), or null for a tap on open map.
+                 Return true and the map stays where it is; otherwise it flies to the name
+     onDraw(s)   after every drawn frame that moved: s.turn is the compass angle
+     phone, calm, still  small screen, no water movement, no draw loop (the host calls frame()) */
+export async function createMap(opts) {
+  const glc = opts.gl, labc = opts.lab;
+  const W = await loadWorld(opts.data, opts.onStep);
+  const D = W.data, see = opts.see;
+  if (see) {                                                           // the viewer's own share of the world, settled before anything is built
+    D.nations = D.nations.filter((n) => !n.key || see(n.key));
+    D.places = D.places.filter((p) => !p.key || see(p.key));
+    D.cities = (D.cities || []).filter((c) => (!c.key || see(c.key)) && (!c.map || see(c.map)))
+      .map((c) => ({ ...c, zones: c.zones.filter((z) => !z.key || see(z.key)) })).filter((c) => c.zones.length);
+  }
+  const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+  if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('WebGL 2 is needed'); }
+  renderer.setClearColor(0x1a100a);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+  const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
+  const land = makeLand(W), water = makeWater(W), lines = makeLines(W);
+  let budget = phone ? 24000 : 48000;
+  const towns = makeTowns(W, lines.bridges), trees = makeTrees(W, 48000, towns.clear);
+  trees.setBudget(budget);
+  lines.addStreets(towns.streets);
+  const zones = makeZones(W, D.cities || []);
+  zones.group.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
+  scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group);
+  // sky, only seen when the view is tilted right down
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, depthTest: false,
+    vertexShader: 'out vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(position * 100.0 + cameraPosition, 1.0); gl_Position = p.xyww; }',
+    fragmentShader: 'in vec3 vD; void main(){ float h = normalize(vD).y; vec3 c = mix(vec3(0.80, 0.77, 0.68), vec3(0.46, 0.61, 0.77), smoothstep(0.0, 0.2, h)); gl_FragColor = vec4(c, 1.0); }',
+  }));
+  sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+
+  const labels = makeLabels(labc, W, camera, towns.towns, opts.live);
+  function flyToLabel(l) {
+    const d = l.t === 'nation' ? l.span * 1.5 : l.d || FLY[l.t] || 12;
+    if (l.fly && rig.goal.dist > l.fly.d * 1.05) { rig.flyTo(l.fly.x, l.fly.z, l.fly.d); return; }
+    rig.flyTo(l.x, l.z, Math.min(rig.goal.dist, d) === rig.goal.dist && rig.goal.dist < d * 1.4 ? rig.goal.dist : d);
+  }
+  const rig = makeRig(glc, W, camera, (x, y) => {
+    const l = labels.hit(x, y);
+    if (opts.onPick && opts.onPick(l || null)) return !!l;
+    if (!l) return false;
+    flyToLabel(l); return true;
+  });
+
+  let ratio = 1, vw = 1, vh = 1, dirty = true, gone = false;
+  const maxRatio = Math.min(devicePixelRatio || 1, phone ? 1.75 : 2);
+  function resize() {
+    const w = glc.clientWidth, h = glc.clientHeight;
+    if (!w || !h || gone) return false;                                // not on the page just now
+    if (w === vw && h === vh && !resize.first) return false;
+    resize.first = false; vw = w; vh = h;
+    renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false);
+    labels.resize(vw, vh, Math.min(devicePixelRatio || 1, 2));
+    rig.resize(vw, vh); dirty = true; return true;
+  }
+  resize.first = true; ratio = maxRatio; resize();
+  towns.setMinPx(phone ? 8 : 7);
+
+  const nv = new THREE.Vector3(), tv = new THREE.Vector3(), pv = new THREE.Vector3();
+  const calm = !!opts.calm, still = !!opts.still;
+  let last = performance.now(), time = 0, slow = 0, frames = 0, labelZ = -1, raf = 0, running = false;
+  function frame(now) {
+    raf = 0; if (gone) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (!calm) time += dt;
+    const moved = rig.update(dt) || dirty; dirty = false;
+    const u = W.u; u.uTime.value = time; u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
+    const z = u.uZ.value;
+    land.update(camera, vh, phone ? 9 : 7);
+    lines.update(z); zones.update(z);
+    const growing = trees.update(camera, z, rig.cur, phone);
+    renderer.render(scene, camera);
+    if (moved || growing || labelZ < 0) {
+      labels.draw(z); labelZ = z;
+      if (opts.onDraw) {
+        tv.set(rig.cur.x, rig.cur.ty, rig.cur.z).project(camera); nv.set(rig.cur.x, rig.cur.ty, rig.cur.z - z * 40).project(camera);
+        opts.onDraw({ turn: Math.atan2((nv.x - tv.x) * vw, (nv.y - tv.y) * vh), z, moving: moved });
+      }
+    }
+    // ease off the sharpness if the device is struggling
+    frames++; if (dt > 0.034 && !still) slow++;
+    if (frames >= 90) {
+      if (slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false); }
+      else if (slow > 45 && budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); }      // then thin the forests
+      frames = slow = 0;
+    }
+    if (running) raf = requestAnimationFrame(frame);
+  }
+  await labels.fonts();
+
+  const api = {
+    W, rig, camera, renderer, land, trees, towns, labels, zones,
+    resize,
+    /* the draw loop: start() when the map is on screen, stop() when it is not */
+    start() { if (running || gone || still) return; running = true; last = performance.now(); dirty = true; raf = requestAnimationFrame(frame); },
+    stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
+    get running() { return running; },
+    /** true once the camera is where it was sent: a flight or a zoom is over */
+    get settled() { const c = rig.cur, g = rig.goal; return Math.abs(c.dist - g.dist) < g.dist * 0.012 && Math.hypot(c.x - g.x, c.z - g.z) < g.dist * 0.012; },
+    frame(t) { dirty = true; frame(t ?? performance.now()); },
+    redraw() { dirty = true; labelZ = -1; },
+    /* where a spot on the ground is on screen (CSS px), or null when it is behind the view */
+    project(x, z, out) {
+      pv.set(x, Math.max(0, W.heightAt(x, z)), z).project(camera);
+      if (pv.z > 1 || pv.z < -1) return null;
+      out = out || {}; out.x = (pv.x * 0.5 + 0.5) * vw; out.y = (-pv.y * 0.5 + 0.5) * vh; return out;
+    },
+    /* fly so that a box of the world (x0, z0, x1, z1) fills the view. near = { x, z, k }: stand over that spot instead of the
+       middle of the box, k times as close (a phone opening a wide map on the place that matters). top: px at the top of
+       the view that the host's own controls cover, so the box is fitted into what is left below them */
+    fit(x0, z0, x1, z1, snap, near, top = 0) {
+      const w = Math.max(0.5, x1 - x0), h = Math.max(0.5, z1 - z0), asp = vw / vh, t = Math.tan(camera.fov * Math.PI / 360);
+      const whole = w >= W.w * 0.97 && h >= W.h * 0.97, free = Math.max(0.5, 1 - top / vh);
+      if (whole && !near) { rig.home(); if (snap) rig.snap(); return; }
+      const d = Math.min(rig.far, Math.max(w / (2 * t * asp), h * 0.78 / (2 * t) / free) * 1.12);
+      const g = near ? { x: near.x, z: near.z, dist: d * (near.k || 1) } : { x: (x0 + x1) / 2, z: (z0 + z1) / 2 + h * 0.03, dist: d };
+      g.z -= top * g.dist * t / vh * 1.2;                               // half the covered strip, as ground
+      if (snap) rig.set({ ...g, yaw: 0, tilt: 0 }); else { rig.goal.yaw = Math.round(rig.cur.yaw / (2 * Math.PI)) * 2 * Math.PI; rig.goal.tilt = 0; rig.flyTo(g.x, g.z, g.dist); }
+    },
+    /* what the view is over: the spot in the middle and how much ground the screen holds, in world units */
+    view: () => ({ x: rig.cur.x, z: rig.cur.z, w: W.u.uZ.value * vw, h: W.u.uZ.value * vh }),
+    flyTo(x, z, d) { rig.flyTo(x, z, d); },
+    flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
+    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget }),
+    /* gives the graphics memory back. The canvases are finished with after this */
+    dispose() {
+      if (gone) return; gone = true; api.stop();
+      scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose()); });
+      for (const t of Object.values(W.tex)) t.dispose();
+      renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
+    },
+  };
+  return api;
+}

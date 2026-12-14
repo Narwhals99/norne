@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Nörne in 3D</title>
+<meta name="claude:search" content="A zoomable 3D map of the world of Nörne, drawn as a painted chart on parchment. Zooming in brings out rivers, lakes, forests, roads and towns built as small clusters of houses.">
+<meta name="color-scheme" content="dark">
+<style>
+@font-face { font-family: "Grenze Gotisch"; font-weight: 100 900; font-display: swap; src: url(fonts/grenze-gotisch-600.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell English"; font-style: normal; font-display: swap; src: url(fonts/im-fell-english.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell English"; font-style: italic; font-display: swap; src: url(fonts/im-fell-english-italic.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell English SC"; font-display: swap; src: url(fonts/im-fell-english-sc.woff2) format("woff2"); }
+:root { --table: #1a100a; --parch: #e8d9b0; --parch-deep: #cdb887; --ink: #2a1b10; --red: #5c1a10; --gold: #b08a3c; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--table); color: var(--parch); overflow: hidden; overscroll-behavior: none; }
+body { font-family: "IM Fell English", Georgia, serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#gl { touch-action: none; outline: none; cursor: grab; }
+#gl:active { cursor: grabbing; }
+#gl:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
+#lab { pointer-events: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+#title {
+  position: fixed; left: calc(12px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top));
+  font-family: "Grenze Gotisch", "IM Fell English SC", Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1; letter-spacing: .02em;
+  color: var(--ink); padding: 7px 18px 9px; border-radius: 3px;
+  background: linear-gradient(180deg, #efe2bd, #dcc995); border: 1px solid #7b5f33;
+  box-shadow: inset 0 0 0 3px #e8d9b0, inset 0 0 0 4px #9a7c48, 0 3px 12px rgba(0, 0, 0, .45);
+}
+#rose {
+  position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom));
+  width: 62px; height: 62px; border-radius: 50%; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .5));
+}
+#rose svg { width: 100%; height: 100%; display: block; }
+#rose .needle { transform-origin: 50px 50px; transform: rotate(var(--turn, 0rad)); }
+#load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: radial-gradient(ellipse at 50% 40%, #3a2717, var(--table) 70%); transition: opacity .8s ease; }
+#load.gone { opacity: 0; pointer-events: none; }
+#load b { font-family: "Grenze Gotisch", "IM Fell English SC", Georgia, serif; font-weight: 600; font-size: 64px; color: var(--parch); letter-spacing: .03em; }
+#load span { display: block; width: 180px; height: 3px; background: rgba(232, 217, 176, .18); border-radius: 2px; overflow: hidden; }
+#bar { display: block; width: 100%; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
+[hidden] { display: none !important; }
+#err { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; font-size: 18px; }
+@media (max-width: 520px) { #title { font-size: 25px; padding: 5px 14px 7px; } #rose { width: 54px; height: 54px; } }
+@media (prefers-reduced-motion: reduce) { #load, #bar { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" role="img" aria-label="3D map of Nörne. Drag to move, scroll or pinch to zoom."></canvas>
+<canvas id="lab" aria-hidden="true"></canvas>
+<button id="title" type="button" aria-label="Nörne, show the whole map">Nörne</button>
+<button id="rose" type="button" aria-label="Turn the map north up">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="#e8d9b0" stroke="#7b5f33" stroke-width="2"/>
+    <circle cx="50" cy="50" r="39" fill="none" stroke="#9a7c48" stroke-width="1"/>
+    <g class="needle">
+      <path d="M50 50 L22 22 L50 40 L78 22 Z M50 50 L78 78 L50 60 L22 78 Z" fill="#cdb887" stroke="#7b5f33" stroke-width=".8"/>
+      <path d="M50 8 L58 50 L50 92 L42 50 Z" fill="#efe2bd" stroke="#2a1b10" stroke-width="1"/>
+      <path d="M8 50 L50 42 L92 50 L50 58 Z" fill="#efe2bd" stroke="#2a1b10" stroke-width="1"/>
+      <path d="M50 8 L58 50 L50 50 Z" fill="#5c1a10"/><path d="M50 92 L42 50 L50 50 Z" fill="#2a1b10"/>
+      <path d="M92 50 L50 58 L50 50 Z" fill="#2a1b10"/><path d="M8 50 L50 42 L50 50 Z" fill="#2a1b10"/>
+      <text x="50" y="7" text-anchor="middle" font-family="'IM Fell English SC', Georgia, serif" font-size="13" fill="#2a1b10" stroke="#e8d9b0" stroke-width="3" paint-order="stroke">N</text>
+    </g>
+  </svg>
+</button>
+<div id="load"><b>Nörne</b><span><i id="bar"></i></span></div>
+<div id="err" hidden>The map could not be drawn on this device.</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

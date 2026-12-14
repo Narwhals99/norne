@@ -1,0 +1,270 @@
+/* The 3D map: the Map tab as one zoomable 3D world (the map3d/ folder) in place of the flat map pictures.
+   A switch in Profile, kept on this device, for Jack and Jake while it is tried out (N.map3dOk).
+
+   What stays the app's own: the maps, their pins and who sees them. The 3D picture is baked ahead of time from the maps
+   (map3d/README.md), and every name on it is tied to its pin by "map id|pin id". So a tap on a name is a tap on that pin:
+   the same card, the same Open map, the same Set as scene (N.map3dTap in js/app.js). A pin the bake has never heard of
+   shows as a dot with its name. Each map lies somewhere on the world (frames, in the baked data), and the map the view is
+   over is the open map: its name is on the picker, Back goes up from it, the GM's Edit map opens it.
+
+   What keeps the flat picture: a map with no place on the world, another floor of a map, and the GM's Edit map. And if
+   the baked data or WebGL 2 is missing, every map does, with a line in Profile saying why.
+
+   The baked data (heights, ground, names) stays out of this public repo, like the map pictures: it is in the database
+   beside them, in pieces (mapimgs/map3d says what there is, mapimgs/map3d_<i> hold it), shared with the seats it was
+   baked for. A copy stays on the device (Cache storage) until a newer bake arrives. */
+(function(){
+  const N = window.N, {esc, IC, clamp} = N;
+  const KEY = 'norne-map3d', LIVE = 'norne-map3d-live', FMT = 1, STORE = 'norne-map3d', KEPT = '/_norne-map3d/pack';
+  let pref = false; try { pref = localStorage.getItem(KEY) === '1'; } catch(e) {}
+  /* the same safety catch as Earth zoom (js/earth.js): a phone that runs out of memory kills the page without a word, so a
+     mark sits on the device while the 3D map is on screen. Finding it at start means the page died there: the switch
+     turns itself off and Profile says so */
+  let live = false;
+  try { if (localStorage.getItem(LIVE)) { localStorage.removeItem(LIVE); if (pref) { pref = false; localStorage.removeItem(KEY); N.map3dCrashed = true; } } } catch(e) {}
+  const mark = on => { if (live === !!on) return; live = !!on; try { if (live) localStorage.setItem(LIVE, '1'); else localStorage.removeItem(LIVE); } catch(e) {} };
+  if (/[?#&]safe\b/.test(location.search + location.hash)) { pref = false; try { localStorage.removeItem(KEY); localStorage.removeItem(LIVE); } catch(e) {} }
+  /* the same address typed into a page that is already open only changes the hash, which does not reload it */
+  addEventListener('hashchange', () => { if (pref && /[#&]safe\b/.test(location.hash)) { N.map3dSet(false); N.renderAll(); } });
+
+  /* S.data {v, file(name), world}: the baked data. S.eng: the running map (map3d/js/engine.js). S.stage: the element that
+     holds its canvases, kept across redraws and moved into whichever [data-m3d] box the Map tab draws. S.view: the view
+     showing it. S.fail: why the 3D map cannot show ('' while it can) */
+  const S = {data:null, dataP:null, eng:null, engP:null, stage:null, view:null, fail:'', bye:0, rest:0, marks:[], pinSig:'', markSig:''};
+  N.map3dOk = () => !!N.MAP3D_ALL || N.nlOk();
+  N.map3dOn = () => pref && N.map3dOk();
+  N.map3dSet = on => {
+    pref = !!on; N.map3dCrashed = false; S.fail = '';
+    try { if (pref) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch(e) {}
+    if (!pref) drop();
+  };
+  /* what Profile says when the switch is on but the flat maps are showing */
+  N.map3dNote = () => N.map3dCrashed ? 'It turned itself off because the page ran out of memory with it on.'
+    : !pref ? '' : S.fail === 'gl' ? 'This device can’t draw it, so the flat maps are showing.'
+    : S.fail === 'step' ? 'Reload Norne to get the newest map.' : S.fail ? 'The 3D map isn’t loaded for you yet, so the flat maps are showing.' : '';
+
+  const frames = () => (S.data && S.data.world.frames) || {};
+  /* does the 3D map draw this map? Before the data is in, it can't tell which maps lie on the world, so it says yes */
+  N.map3dShow = (v, m) => !!m && N.map3dOn() && !S.fail && (!S.view || S.view === v || !S.view.root.isConnected) && (!S.data || !!frames()[m.id]);
+  N.map3dReady = () => !!S.eng;
+  N.map3dState = () => S;                 /* for the checks (map3d/README.md) */
+  const sees = (v, m) => v.role === 'gm' || m.vis !== false;
+  /* every place the 3D map shows this viewer: the pins of each map that lies on the world, first picture only */
+  const pinsOf = v => {
+    const gm = v.role === 'gm', F = frames(), out = [];
+    for (const m of N.G.maps) { const f = F[m.id]; if (!f || !sees(v, m)) continue;
+      for (const p of m.pins || []) if (p.type !== 'party' && !p.fl && (gm || p.vis)) out.push({m, p, f, key:m.id + '|' + p.id}); }
+    return out;
+  };
+  N.map3dPins = v => pinsOf(v).map(o => o.p);
+
+  /* ---- the maps as a tree: the map above a map is the one with a pin that opens it ---- */
+  let upSig = '', upOf = new Map();
+  const ups = (v, id) => {
+    const ms = N.G.maps.filter(m => sees(v, m)), gm = v.role === 'gm', sig = v.role + ':' + ms.map(m => m.id + '.' + (m.pins || []).length).join(',');
+    if (sig !== upSig) { upSig = sig; upOf = new Map();
+      for (const m of ms) for (const p of m.pins || []) { if (p.type === 'party' || !(gm || p.vis)) continue; const to = N.pinTo(m, p); if (to && to !== m.id && !upOf.has(to) && ms.some(x => x.id === to)) upOf.set(to, m.id); } }
+    const out = []; let at = id;
+    while (upOf.has(at) && out.length < 5 && !out.includes(upOf.get(at))) { at = upOf.get(at); out.unshift(at); }
+    return out;
+  };
+  N.map3dUps = ups;
+  /* the map the view is over: the deepest map that is in view (half of it on screen, or half of the screen once it is
+     larger than the screen) and is not just a detail there (at least 0.7 of the view across, one way or the other).
+     Maps overlap, and a nation's map is a rectangle round a ragged country, so among equals the land in the middle of
+     the screen says whose map it is, then the open map keeps its hold, then a map above the open one. Those three also
+     hold on with less in view (0.3) */
+  const over = v => {
+    const e = S.eng; if (!e) return null;
+    const V = e.view(), F = frames(), W = e.W, cur = N.curMap(v), above = cur ? ups(v, cur.id) : [];
+    const x0 = V.x - V.w / 2, x1 = V.x + V.w / 2, z0 = V.z - V.h / 2, z1 = V.z + V.h / 2;
+    const nat = W.data.nations.find(n => n.reg === W.data.regions[W.regionAt(V.x, V.z)]), np = nat && S.vis.get(nat.key), land = np ? N.pinTo(np.m, np.p) : null;
+    let best = null;
+    for (const m of N.G.maps) { const f = F[m.id]; if (!f || !sees(v, m)) continue;
+      const ow = Math.min(x1, f[0] + f[2]) - Math.max(x0, f[0]), oh = Math.min(z1, f[1] + f[3]) - Math.max(z0, f[1]);
+      const on = ow > 0 && oh > 0 ? ow * oh / (V.w * V.h) : 0, fill = Math.max(f[2] / V.w, f[3] / V.h);
+      /* seen: how much of the map is on screen while it is smaller than the screen, how much of the screen it covers once it
+         is larger. A wide city on an upright phone never covers half the screen, yet all of it is in view */
+      const seen = on * V.w * V.h / Math.min(f[2] * f[3], V.w * V.h);
+      const open = !!cur && m.id === cur.id, up = above.includes(m.id), here = m.id === land;
+      if (seen < (open || up || here ? .3 : .5) || fill < (open || up ? .45 : .7)) continue;
+      const c = {m, deep:ups(v, m.id).length, rank:(here ? 4 : 0) + (open ? 2 : 0) + (up ? 1 : 0) + on};
+      if (!best || c.deep > best.deep || (c.deep === best.deep && c.rank > best.rank)) best = c; }
+    return best ? best.m : null;
+  };
+  const follow = () => {
+    const v = S.view; if (!v || !S.eng || !S.stage || !S.stage.isConnected) return;
+    if (v.ui.pinSel || v.ui.pop || v.ui.sheet || !v.ui.mapT) return;          /* a card or a list is open, or a flight is about to start */
+    if (!S.eng.settled) { clearTimeout(S.rest); S.rest = setTimeout(follow, 320); return; }   /* still flying (a slow device draws few frames): ask again */
+    const m = over(v), cur = N.curMap(v); if (!m || !cur || m.id === cur.id) return;
+    N.map3dOpen(v, m.id); N.render(v);
+  };
+
+  /* ---- the baked data ---- */
+  const TYPES = {json:'application/json', png:'image/png', jpg:'image/jpeg'};
+  const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const store = async () => { try { return window.caches ? await caches.open(STORE) : null; } catch(e) { return null; } };
+  /* the pieces from the database, or the copy on this device when it is still the newest (or the database can't be asked) */
+  async function pack(){
+    const docs = N.map3dDocs; if (!docs) throw new Error('data');
+    let meta; try { meta = await docs.meta(); } catch(e) { meta = undefined; }
+    if (meta && meta.fmt !== FMT) throw new Error('step');
+    const st = await store(); let kept = null, buf = null;
+    try { const r = st && await st.match(KEPT); if (r) { kept = JSON.parse(r.headers.get('x-map3d') || 'null'); if (kept && kept.fmt === FMT && (!meta || kept.v === meta.v)) buf = new Uint8Array(await r.arrayBuffer()); } } catch(e) { kept = null; buf = null; }
+    if (buf && buf.length === kept.size) meta = kept;
+    else {
+      if (!meta) throw new Error('data');
+      const parts = (await Promise.all(Array.from({length:meta.n}, (_, i) => docs.part(i)))).map(b64);
+      const size = parts.reduce((n, p) => n + p.length, 0); if (size !== meta.size) throw new Error('data');
+      buf = new Uint8Array(size); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+      meta = {fmt:meta.fmt, v:meta.v, size:meta.size, files:meta.files};
+      try { if (st) await st.put(KEPT, new Response(new Blob([buf]), {headers:{'x-map3d':JSON.stringify(meta)}})); } catch(e) {}
+    }
+    const files = new Map(); let o = 0;
+    for (const f of meta.files) { files.set(f.n, new Blob([buf.subarray(o, o + f.s)], {type:TYPES[f.n.split('.').pop()] || ''})); o += f.s; }
+    return {v:meta.v, file:n => files.get(n)};
+  }
+  const load = () => S.dataP || (S.dataP = (async () => {
+    /* N.map3dSource: a test page's own copy of the files, in place of the database */
+    const src = N.map3dSource ? await N.map3dSource() : await pack();
+    const w = src.file('world.json'); if (!w) throw new Error('data');
+    const world = JSON.parse(await (w instanceof Blob ? w : await (await fetch(w)).blob()).text());
+    if (!world.frames) throw new Error('step');
+    S.data = {v:src.v, file:src.file, world};
+  })().then(() => { N.renderAll(); }, e => { fail(e); }));
+  const fail = e => { console.warn('3D map', e); S.fail = /WebGL/.test(String(e && e.message)) ? 'gl' : e && e.message === 'step' ? 'step' : 'data'; S.dataP = null; drop(); N.renderAll(); };
+
+  /* ---- the map on the page ---- */
+  const liveName = key => S.names.get(key);
+  S.names = new Map(); S.vis = new Map();
+  async function build(v){
+    if (S.engP) return;
+    const stage = document.createElement('div'); stage.className = 'm3d-stage'; stage.id = 'm3d-stage'; stage.setAttribute('data-keep', '');
+    stage.innerHTML = `<canvas class="m3d-gl" tabindex="0" role="img" aria-label="3D map. Drag to move, scroll or pinch to zoom."></canvas><canvas class="m3d-lab" aria-hidden="true"></canvas><div class="m3d-marks"></div>
+      <button type="button" class="m3d-rose glass" aria-label="Turn the map north up" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 16.5 13H7.500z" fill="currentColor"/><path d="M12 21.500 7.500 13H16.500z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg></button>`;
+    const host = v.root.querySelector('[data-m3d]'); if (!host) return;
+    host.appendChild(stage);
+    const vis = new Map(pinsOf(v).map(o => [o.key, o]));
+    const see = key => key.includes('|') ? vis.has(key) : N.G.maps.some(m => m.id === key && sees(v, m));
+    S.engP = import(new URL('map3d/js/engine.js', document.baseURI).href).then(E => E.createMap({
+      gl:stage.querySelector('.m3d-gl'), lab:stage.querySelector('.m3d-lab'), data:S.data.file, phone:v.dev === 'phone', calm:!!v.lite,
+      see, live:liveName, onPick:pick, onDraw:drawn,
+    })).then(eng => {
+      S.engP = null;
+      if (!N.map3dOn() || S.fail) { eng.dispose(); stage.remove(); return; }
+      S.eng = eng; S.stage = stage; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = ''; S.fresh = true;
+      stage.querySelector('.m3d-rose').addEventListener('click', () => eng.rig.north());
+      /* the wheel over a marker or the compass still zooms the map under it */
+      stage.addEventListener('wheel', ev => { if (ev.target.tagName === 'CANVAS') return; ev.preventDefault(); stage.querySelector('.m3d-gl').dispatchEvent(new WheelEvent('wheel', ev)); }, {passive:false});
+      if (window.ResizeObserver) { S.ro = new ResizeObserver(() => { if (S.eng && S.eng.resize()) place(); }); S.ro.observe(stage); }
+      N.renderAll();
+    }, e => { S.engP = null; stage.remove(); fail(e); });
+  }
+  /* the map leaves the page: the drawing stops at once, and a minute later the graphics memory is given back */
+  function away(){ if (!S.eng) return; S.eng.stop(); mark(false); clearTimeout(S.bye); S.bye = setTimeout(drop, 60000); }
+  function drop(){
+    clearTimeout(S.bye); clearTimeout(S.rest); mark(false);
+    if (S.ro) { S.ro.disconnect(); S.ro = null; }
+    if (S.eng) S.eng.dispose(); if (S.stage) S.stage.remove();
+    S.eng = S.stage = S.view = null; S.marks = [];
+  }
+  addEventListener('pagehide', () => mark(false));
+  document.addEventListener('visibilitychange', () => { if (!S.eng) return; if (document.hidden) { S.eng.stop(); mark(false); } else if (S.stage && S.stage.isConnected) { S.eng.start(); mark(true); } });
+  addEventListener('resize', () => { if (S.eng && S.eng.resize()) place(); });
+
+  /* a tap on a name is a tap on its pin; a tap on open map closes the card. true: the app took it, the map stays put */
+  function pick(l){
+    const v = S.view; if (!v) return false;
+    if (!l) return N.map3dTap(v, null, null);
+    if (!l.key) return false;
+    const [mid, pid] = l.key.split('|');
+    return N.map3dTap(v, mid, pid);
+  }
+  /* after every drawn frame that moved: the markers ride along, the compass turns, and once the view rests the map it is
+     over becomes the open map */
+  const P = {};
+  function place(){
+    const e = S.eng; if (!e) return;
+    for (const k of S.marks) { const p = e.project(k.x, k.z, P); k.el.style.display = p ? '' : 'none'; if (p) k.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; }
+  }
+  function drawn(s){
+    place();
+    const rose = S.stage && S.stage.querySelector('.m3d-rose');
+    if (rose) { const on = Math.abs(s.turn) > .03; if (rose.hidden === on) rose.hidden = !on; if (on) rose.firstElementChild.style.rotate = (-s.turn).toFixed(3) + 'rad'; }
+    if (s.moving) { clearTimeout(S.rest); S.rest = setTimeout(follow, 320); }
+  }
+
+  /* where a pin stands on the world: where the bake put its name, else by its place on its map */
+  const spot = o => { const l = S.eng && S.eng.labels.byKey(o.key); return l ? {x:l.x, z:l.z} : {x:o.f[0] + o.p.rx * o.f[2], z:o.f[1] + o.p.ry * o.f[3]}; };
+  const ZMAX = {nation:9, region:.13, city:.33, town:.09, landmark:.06, hood:.0185}, PR = {nation:.5, region:6, city:3, town:7, landmark:8, hood:9.5};
+  /* the app's own state onto the map: who sees what, the names as they read now, the filter, the chosen place, the party
+     banner and the "you are here" beacon */
+  function refresh(v){
+    const e = S.eng, g = N.G, ui = v.ui, gm = v.role === 'gm', L = e.labels, cur = N.curMap(v);
+    const list = pinsOf(v); S.vis = new Map(list.map(o => [o.key, o]));
+    /* a name the bake knows: hidden when its pin is no longer shown to this viewer, reworded when the pin was renamed */
+    S.names.clear();
+    for (const l of S.baked) {
+      const o = S.vis.get(l.key); if (!o) { S.names.set(l.key, null); continue; }
+      const was = l.t === 'nation' && l.sub ? `${l.text} (${l.sub})` : l.text, sub = l.t === 'nation' ? '' : l.sub || '';
+      if (o.p.label === was && (o.p.sub || '') === sub) continue;
+      const mm = l.t === 'nation' && /^(.*?)\s*\((.*)\)\s*$/.exec(o.p.label);
+      S.names.set(l.key, mm ? {text:mm[1], sub:mm[2]} : {text:o.p.label, sub:o.p.sub || undefined});
+    }
+    const known = new Set(S.baked.map(l => l.key)), extra = list.filter(o => !known.has(o.key));
+    const sig = extra.map(o => [o.key, o.p.label, o.p.sub || '', o.p.type, o.p.rx, o.p.ry, o.p.vis ? 1 : 0].join('~')).join('|');
+    if (sig !== S.pinSig) { S.pinSig = sig;
+      L.setPins(extra.map(o => ({key:o.key, text:o.p.label, sub:o.p.sub || undefined, x:o.f[0] + o.p.rx * o.f[2], z:o.f[1] + o.p.ry * o.f[3], col:(N.PINT[o.p.type] || N.PINT.note).col,
+        zmax:ZMAX[o.p.type] || clamp(o.f[2] / 900, .012, .05), pr:PR[o.p.type] || 8.5, dim:!o.p.vis, d:clamp(o.f[2] * .12, 3.6, 14)}))); }
+    const q = (ui.mapQ || '').trim().toLowerCase(), type = ui.mapType || 'all';
+    const hit = p => (type === 'all' || p.type === type) && (!q || p.label.toLowerCase().includes(q) || (p.sub || '').toLowerCase().includes(q) || (p.note || '').toLowerCase().includes(q));
+    L.setFilter(type === 'all' && !q ? null : key => { const o = S.vis.get(key); return !!o && hit(o.p); });
+    L.setSel(cur && ui.pinSel && ui.pinSel !== '__party' ? cur.id + '|' + ui.pinSel : null);
+    /* the markers: the app's own beacon and party pin (css/app.css), set over the 3D picture */
+    const F = frames(), marks = [];
+    const loc = N.myLoc(gm ? 'gm' : v.role, ui.ch), bk = loc && ['n', 't', 'r', 'c'].find(k => loc[k] && F[loc[k].m] && g.maps.some(m => m.id === loc[k].m && sees(v, m)));
+    if (bk) { const o = loc[bk], f = F[o.m], at = spot({key:N.locKey(o), f, p:o}), next = o.to && g.maps.find(x => x.id === o.to && sees(v, x));
+      marks.push({k:'b', x:at.x, z:at.z, html:`<button type="button" class="beacon" data-a="locGo" data-v="${bk}" aria-label="${gm ? 'The scene is' : 'You are'} in ${esc(o.l)}${next ? `. Open ${esc(next.name)}` : ''}"><span class="bd"></span><span class="bl">${gm ? 'Scene' : 'You'} · ${esc(o.l)}${next ? IC('right') : ''}</span></button>`}); }
+    const pf = g.party.map && F[g.party.map];
+    if (pf) marks.push({k:'p', x:pf[0] + g.party.rx * pf[2], z:pf[1] + g.party.ry * pf[3], html:`<button type="button" class="pin party" data-a="findParty" aria-label="The party is here"><span class="pm">${IC('banner')}</span><span class="pl">The party</span></button>`});
+    const ms = marks.map(k => k.k + k.x.toFixed(2) + ',' + k.z.toFixed(2) + k.html).join('\n');
+    if (ms !== S.markSig) { S.markSig = ms; const box = S.stage.querySelector('.m3d-marks'); box.innerHTML = marks.map(k => k.html).join(''); S.marks = marks.map((k, i) => ({x:k.x, z:k.z, kind:k.k, el:box.children[i]})); }
+    S.loc = bk ? S.marks.find(k => k.kind === 'b') : null; S.party = pf ? S.marks.find(k => k.kind === 'p') : null;
+    /* the bar and chips lie over the top of the map: names keep out from under them, and a map is fitted below them */
+    const sb = S.stage.getBoundingClientRect(), taken = []; S.top = 0;
+    for (const row of v.root.querySelectorAll('.mapov .row1, .mapov .chips')) { const ks = [...row.children].map(c => c.getBoundingClientRect()).filter(r => r.width && r.height); if (!ks.length) continue;
+      const t = {x0:Math.max(0, Math.min(...ks.map(r => r.left)) - sb.left - 6), x1:Math.min(sb.width, Math.max(...ks.map(r => r.right)) - sb.left + 6), y0:Math.min(...ks.map(r => r.top)) - sb.top - 6, y1:Math.max(...ks.map(r => r.bottom)) - sb.top + 4};
+      taken.push(t); S.top = Math.max(S.top, t.y1); }
+    L.setTaken(taken);
+    e.redraw();
+  }
+  /* the app asked for a map, a place or the party (v.ui.mapT is empty): the view goes there. first: no flight, it opens there */
+  function go(v, first){
+    const e = S.eng, ui = v.ui, m = N.curMap(v), f = m && frames()[m.id]; if (!m || !f) return;
+    const o = ui.pinSel && ui.pinSel !== '__party' && S.vis.get(m.id + '|' + ui.pinSel);
+    if (ui.pinSel === '__party' && S.party) { if (first) e.rig.set({x:S.party.x, z:S.party.z, dist:11, yaw:0, tilt:0}); else e.flyTo(S.party.x, S.party.z, 11); return; }
+    if (o) { const at = spot(o); if (first) e.fit(f[0], f[1], f[0] + f[2], f[1] + f[3], true, null, S.top); if (!e.flyToKey(o.key)) e.flyTo(at.x, at.z, 8); return; }
+    /* like the flat map, a phone opens a wide map closer in, on your beacon or the party */
+    const inF = k => k && k.x >= f[0] && k.x <= f[0] + f[2] && k.z >= f[1] && k.z <= f[1] + f[3], near = v.dev === 'phone' && f[2] > 40 ? (inF(S.loc) ? S.loc : inF(S.party) ? S.party : null) : null;
+    e.fit(f[0], f[1], f[0] + f[2], f[1] + f[3], first, near ? {x:near.x, z:near.z, k:.42} : null, S.top);
+  }
+  /* the view goes to where the scene is (the "You're in ..." chip) */
+  N.map3dHere = v => { if (!S.eng || !S.loc || S.view !== v || !S.stage.isConnected) return false; S.eng.flyTo(S.loc.x, S.loc.z, 9); return true; };
+
+  /* called after every redraw of a view (js/app.js) */
+  N.map3dSync = v => {
+    if (!S.stage && !S.engP && !N.map3dOn()) return;
+    if (S.view && S.view !== v && S.view.root.isConnected) return;
+    const host = N.map3dOn() && !S.fail ? v.root.querySelector('[data-m3d]') : null;
+    if (!host) { if (S.view === v) away(); return; }
+    S.view = v; clearTimeout(S.bye);
+    if (!S.data) { load(); return; }
+    if (!S.eng) { build(v); return; }
+    if (S.stage.parentNode !== host) host.appendChild(S.stage);
+    const night = v.theme === 'night'; if (S.stage.classList.contains('night') !== night) S.stage.classList.toggle('night', night);
+    S.eng.resize(); if (!document.hidden) { S.eng.start(); mark(true); }
+    refresh(v);
+    if (!v.ui.mapT) { const m = N.curMap(v); go(v, S.fresh); S.fresh = false; if (m) v.ui.mapT = {id:m.id, m3:1}; }
+    place();
+  };
+})();

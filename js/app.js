@@ -431,6 +431,8 @@ function render(v){
   root.querySelectorAll('.wcar-s').forEach(s => { if (s.scrollLeft > 2) carSync(s); });
   /* a redraw keeps the map element but sets its pins back to the markup, so their size is put on again */
   if (v.ui.tab === 'map' || paneShows(v, 'map')) { root.querySelectorAll('.mapst').forEach(e => { e._k = null; }); applyMap(v); }
+  /* the 3D map (js/map3d.js): its canvas is put back in its box, or stopped when the Map tab is not on screen */
+  if (N.map3dSync) N.map3dSync(v);
   if (v.ui.fresh) setTimeout(() => { v.ui.fresh = null; }, 900);
   if (N.onRender) N.onRender(v);
   tyPaintV(v);
@@ -944,7 +946,7 @@ function bind(v){
      In from the left edge, or across a page that has its own back arrow: one step back. At the top of a chat: the chat list,
      and pushing the list left puts it away. With a fight in this chat, swipe left for combat and right for roleplay. */
   /* things that are dragged themselves (the map, the fight board, the picture framer) never start a swipe, not even at the edge */
-  const DRAGS = 'input,textarea,select,.tok,[data-rs],[data-zl],[data-mapcv],.fr-stage';
+  const DRAGS = 'input,textarea,select,.tok,[data-rs],[data-zl],[data-mapcv],[data-m3d],.fr-stage';
   const NOSWIPE = HS + ',' + DRAGS + ',.pop,.sheet';
   let sw = null;
   /* a swipe that never took hold gives back the page it had already built underneath */
@@ -2289,6 +2291,7 @@ function centerOn(v, rx, ry, k){
 }
 function applyMap(v){
   const b = mapBox(v); if (!b || !b.w) return;
+  if (v.ui.mapT && v.ui.mapT.m3) v.ui.mapT = null;      /* left by the 3D map: the flat map opens afresh */
   const m = curMap(v), g = G(); if (!m || !m.w) return;
   if (!v.ui.mapT || v.ui.mapT.id !== m.id || v.ui.mapT.bw !== b.w || v.ui.mapT.bh !== b.h) {
     const keep = v.ui.mapT && v.ui.mapT.id === m.id;
@@ -2392,6 +2395,23 @@ function pinGo(v, pid, force){
   if (earthInto(v, mp.id)) return true;
   openMapFrom(v, mp.id); Object.assign(v.ui, {pinSel:null, mapT:null, mapType:'all', pop:null}); render(v); return true;
 }
+/* ---- the 3D map (js/map3d.js) ----
+   The map its view is over becomes the open map, without moving the view: its name on the picker, Back to the maps above
+   it, the GM's Edit map */
+N.map3dOpen = (v, id) => {
+  const cur = curMap(v); if (cur && cur.id === id && !cur.__fl) return;
+  Object.assign(v.ui, {mapId:id, mapBack:N.map3dUps(v, id), mapT:{id, m3:1}}); if (v.ui.mapFl) delete v.ui.mapFl[id];
+};
+/* a tap on a name there is a tap on that place's pin, on the map the pin belongs to: its own map or article opens, or its
+   card. No pin (open map) closes the card. true: the 3D view stays where it is; false: it flies to the name */
+N.map3dTap = (v, mid, pid) => {
+  const ui = v.ui;
+  if (!pid) { if (!ui.pinSel) return false; ui.pinSel = null; render(v); return true; }
+  const m = G().maps.find(x => x.id === mid && seeMap(v, x)), p = m && (m.pins || []).find(x => x.id === pid && (isGM(v) || x.vis)); if (!p) return false;
+  N.map3dOpen(v, m.id);
+  if (pinGo(v, pid)) return true;
+  ui.pinSel = ui.pinSel === pid ? null : pid; render(v); return false;
+};
 function addPinAt(v, e){
   const m = curMap(v), T = v.ui.mapT, cv = v.root.querySelector('[data-mapcv]').getBoundingClientRect();
   const rx = ((e.clientX - cv.left) - T.x) / T.k / m.w, ry = ((e.clientY - cv.top) - T.y) / T.k / m.h;
@@ -2679,6 +2699,7 @@ function act(v, a, el, e){
     return act(v, d.act, fake, e); }
   /* Jack's GM test mode: a pretend table where nothing is saved. The page reloads into it and out of it */
   case 'earth': if (!N.earthOk()) break; N.earthSet(val === 'on'); ui.mapT = null; break;
+  case 'map3d': if (!N.map3dOk()) break; N.map3dSet(val === 'on'); ui.mapT = null; break;
   case 'gmTest': if (!N.isJack()) break; try { if (val === 'on') localStorage.setItem('norne-gmtest', '1'); else localStorage.removeItem('norne-gmtest'); } catch(e) {} location.reload(); return;
   case 'sceneLive': { v._jump = null; const ml = v.root.querySelector('.chat > .msgs[data-sk="msgs"]'); if (ml) ml.scrollTo({top:ml.scrollHeight, behavior:'smooth'}); return; }
   case 'fold': ui.folded.set(d.id, !d.f); break;
@@ -3012,7 +3033,8 @@ function act(v, a, el, e){
   case 'castNpcs': close(); ui.tab = 'cast'; ui.castSeg = 'npcs'; ui.castSel = null; break;
   /* map */
   case 'mapBack': { const b = ui.mapBack || [], top = b[b.length - 1]; if (top && earthOut(v, top)) return; const to = b.pop(); if (!to) break; ui.mapId = to; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break; }
-  case 'mapGo': ui.mapBack = []; ui.mapId = val; ui.pop = null; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break;
+  /* on the 3D map every map lies inside the ones above it, so Back leads out through them wherever the pick came from */
+  case 'mapGo': ui.mapBack = N.map3dOn && N.map3dOn() ? N.map3dUps(v, val) : []; ui.mapId = val; ui.pop = null; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break;
   case 'mapEdit': ui.mapEdit = !ui.mapEdit; ui.addPin = false; break;
   /* map folders: open one in the maps dropdown, make, rename, move or delete one (GM) */
   case 'mapDirGo': ui.mapDir = N.dirById(val) ? val : null; break;
@@ -3774,6 +3796,7 @@ function act(v, a, el, e){
     if (to) { openMapFrom(v, to.id); ui.pop = null; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break; }
     toast(v, o.to ? `You’re in ${o.l}. ${N.gmName()} hasn’t shared that map yet.` : `You’re in ${o.l}.`); return; }
   case 'locHere': { const loc = N.myLoc(v.role, ui.ch); if (!loc) break;
+    if (N.map3dHere && N.map3dHere(v)) { ui.pop = null; if (ui.pinSel) { ui.pinSel = null; render(v); } return; }
     const k = N.LOCK.find(k => loc[k] && g.maps.some(m => m.id === loc[k].m && seeMap(v, m))); if (!k) { toast(v, `You’re in ${N.locText(loc)}.`); return; }
     ui.mapId = loc[k].m; if (ui.mapFl) delete ui.mapFl[loc[k].m]; ui.pop = null; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break; }
   case 'sdApply': { const s = ui.sd, back = castSnap(s.ch); sdKeep(s); setScene(v, s.ch, {title:s.title.trim(), where:s.where.trim(), date:s.date.trim(), tod:s.tod || '', art:s.art, place:s.place, aspects:s.aspects, loc:s.loc, share:s.share}, s.post, back); ui.sheet = null;

@@ -1138,6 +1138,10 @@ function listenNotes(seat){
     if (N.pn) N.pn.load(seat, snap.exists() ? snap.data() : null, !snap.metadata.fromCache);
   }, e => { console.warn('notes', e?.code); if (N.pn) N.pn.denied(seat); }); } catch(e) { console.warn('notes', e); }
 }
+/* the 3D map's baked data (js/map3d.js): mapimgs/map3d says what there is, mapimgs/map3d_<i> hold it in pieces. It is read
+   like a map picture, so the rules let the GM and the seats it is shared with (aud) load it, and no one else */
+N.map3dDocs = {meta:() => F.getDoc(dref('mapimgs/map3d')).then(s => s.exists() ? s.data() : null),
+  part:i => F.getDoc(dref('mapimgs/map3d_' + i)).then(s => s.exists() ? s.data().d || '' : '')};
 /* music (js/music.js): music/lib is the GM's song library (folders and song list), songparts/<id>_<i> the song files in
    pieces, music/all the music everyone hears and music/<seat> a player's own. A player listens to all and their seat,
    the GM to all and every seat (the list is handed over on each draw) */
