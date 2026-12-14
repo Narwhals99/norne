@@ -440,39 +440,7 @@ N.sheetHtml = function(v){
   case 'tok': { const t = N.tokById(arg); return t ? sheet(esc(N.tokName(t)), N.tokCard(v, t)) : ''; }
   case 'zone': { const z = g.combat.zones.find(x => x.id === arg); return z ? sheet('Edit zone', N.zoneForm(v, z), `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`) : ''; }
   /* ---------------- profile ---------------- */
-  case 'profile': {
-    const me = N.personObj(v.role), mp = N.metaPic(v.role);
-    const c = !gm && N.charOf(v.role);
-    const pending = N.MEMBERS.filter(m => m.role === 'pending').length, my = N.me();
-    const meta = `<div><h4>Meta picture</h4><div class="row" style="flex-wrap:wrap;gap:8px">
-        <button type="button" class="btn sm ${mp ? 'ghost' : 'primary'}" data-a="metaUp">${IC('upload')}${mp ? 'Change' : 'Upload a picture'}</button>
-        ${mp ? `<button type="button" class="btn sm ghost" data-a="metaFrame">${IC('fit')}Adjust</button><button type="button" class="btn sm ghost" data-a="metaNone">${IC('trash')}Remove</button>` : ''}</div></div>`;
-    const body = `<div class="prof"><button type="button" class="facebtn" data-a="metaUp" aria-label="Change my Meta picture">${N.av(me,56)}<span class="badge">${IC('image')}</span></button><span><b>${esc(my?.name || me.name)}</b><small>${gm?'Game master':'Player'} · ${esc(my?.email || 'signed in with Google')}</small></span></div>
-      ${meta}
-      ${mySeats(v)}
-      ${N.isJack() ? `<div class="nl-only"><h4>GM test mode<small>Only you see this switch. You become the GM of a pretend table. Nothing you do there is saved, sent or shown to anyone</small></h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="gmTest" data-v="on" aria-pressed="${!!N.TEST}">On</button><button type="button" style="flex:1;justify-content:center" data-a="gmTest" data-v="off" aria-pressed="${!(!!N.TEST)}">Off</button></div></div>` : ''}
-      ${N.dtopOk && N.dtopOk(v) ? `<div class="nl-only"><h4>Screen real estate test</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="dtop" data-v="on" aria-pressed="${N.dtopSaved()}">On</button><button type="button" style="flex:1;justify-content:center" data-a="dtop" data-v="off" aria-pressed="${!N.dtopSaved()}">Off</button></div></div>` : ''}
-      ${N.map3dOk && N.map3dOk() ? `<div class="nl-only"><h4>3D map${N.map3dNote() ? `<small><b>${esc(N.map3dNote())}</b></small>` : ''}</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="map3d" data-v="on" aria-pressed="${N.map3dOn()}">On</button><button type="button" style="flex:1;justify-content:center" data-a="map3d" data-v="off" aria-pressed="${!N.map3dOn()}">Off</button></div></div>` : ''}
-      <div><h4>Appearance</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="theme" data-v="night" aria-pressed="${v.theme==='night'}">${IC('moon')}Night</button><button type="button" style="flex:1;justify-content:center" data-a="theme" data-v="day" aria-pressed="${v.theme==='day'}">${IC('sun')}Day</button></div></div>
-      <div><h4>Theme</h4>${stylePick(v)}</div>
-      ${N.nlAny() && !N.nlLookOnly() ? `<div><h4>Layout</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="lay" data-v="classic" aria-pressed="${v.lay !== 'new'}">Classic</button><button type="button" style="flex:1;justify-content:center" data-a="lay" data-v="new" aria-pressed="${v.lay === 'new'}">New</button></div></div>` : ''}
-      ${N.nlLook(v) ? '' : `<div><h4>Depth</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="dp" data-v="on" aria-pressed="${v.dp!==false}">On</button><button type="button" style="flex:1;justify-content:center" data-a="dp" data-v="off" aria-pressed="${v.dp===false}">Off</button></div></div>`}
-      <div><h4>Time of day tint</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="todTint" data-v="on" aria-pressed="${v.tod!==false}">On</button><button type="button" style="flex:1;justify-content:center" data-a="todTint" data-v="off" aria-pressed="${v.tod===false}">Off</button></div></div>
-      <div><h4>Smooth mode</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="lite" data-v="on" aria-pressed="${v.lite}">On</button><button type="button" style="flex:1;justify-content:center" data-a="lite" data-v="off" aria-pressed="${!v.lite}">Off</button></div></div>
-      <div><h4>Text size</h4>${fzPick(v)}</div>
-      <div><h4>Notifications</h4>${notifyToggle()}</div>
-      <div class="menu">
-        ${gm ? `<button type="button" data-a="sheet" data-v="players">${IC('userplus')}<span>Players and sign-ins</span><span class="end">${pending?`<span class="badge">${pending}</span>`:IC('right')}</span></button>
-        <button type="button" data-a="sheet" data-v="import">${IC('upload')}<span>Import lore</span><span class="end">${IC('right')}</span></button>
-        <button type="button" data-a="sheet" data-v="export">${IC('export')}<span>Export</span><span class="end">${IC('right')}</span></button>`
-        : `<button type="button" data-a="tab" data-v="hero">${IC('hero')}<span>My character${c && c.built ? '' : '<small>Not made yet</small>'}</span><span class="end">${IC('right')}</span></button>`}
-        ${!gm && N.figOk && N.figOk() ? `<button type="button" data-a="figOpen">${IC('hero')}<span>Toy figure maker</span><span class="end">${IC('right')}</span></button>` : ''}
-        <button type="button" data-a="sheet" data-v="credits">${IC('heart')}<span>Art credits</span><span class="end">${IC('right')}</span></button>
-        <button type="button" data-a="signOut">${IC('signout')}<span>Sign out</span></button>
-      </div>
-      ${N.nl.tipKeepOk() ? `<div class="nl-only"><h4>Keep showing tips<small>Only you see this switch. While it is on, the New layout's tips come back every time you return to a screen, so you can keep checking them. On this device only</small></h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="tipKeep" data-v="on" aria-pressed="${N.nl.tipKeep()}">On</button><button type="button" style="flex:1;justify-content:center" data-a="tipKeep" data-v="off" aria-pressed="${!N.nl.tipKeep()}">Off</button></div></div>` : ''}`;
-    return sheet('You', body);
-  }
+  case 'profile': return profSheet(v);
   case 'players': {
     const rank = m => m.role === 'pending' ? 0 : /^p\d+$/.test(m.role) ? 1 : 2;
     const list = N.MEMBERS.filter(m => m.role !== 'gm').sort((a,b) => rank(a) - rank(b) || (a.t||0) - (b.t||0));
@@ -1409,6 +1377,53 @@ function medLook(v, m, d, cur){
   return `${l.names.length > 1 ? `<div class="field medv"><span>Name</span><div class="seg medseg wrap" role="group" aria-label="Name it shows">${l.names.map(n => `<button type="button" data-a="medLook" data-k="n" data-v="${esc(n)}" aria-pressed="${n === an}">${esc(n)}</button>`).join('')}</div><small class="muted">${esc(c.short)}’s own name or one of their aliases.</small></div>` : ''}
     ${l.pics.length > 1 ? `<div class="field medv"><span>Picture</span><div class="pcas-pics" role="group" aria-label="Picture it shows">${l.pics.map((p, i) => `<button type="button" data-a="medLook" data-k="p" data-v="${i}" aria-pressed="${p === ap}" aria-label="${i ? 'Picture ' + (i + 1) : 'Main portrait'}">${N.av({name:an, portrait:p, color:c.color}, 40)}</button>`).join('')}</div></div>` : ''}`;
 }
+/* Profile (Jack, 2026-12-14: "organize the settings"): the same groups on every screen. A phone gets one scrolling list of
+   cards; a computer gets a wider window with the groups down the left and the open group on the right (ui.profSec).
+   Two-way settings are switches (a tap flips them: data-v is the value it turns to). Switching character is not here:
+   press and hold your picture (js/app.js seatWheel). */
+const swRow = (a, on, label, ic, sub = '') => `<button type="button" class="toggle setrow" data-a="${a}" data-v="${on ? 'off' : 'on'}" aria-pressed="${!!on}">${ic ? IC(ic) : ''}<span>${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="sw"></span></button>`;
+const linkRow = (attrs, ic, label, end = IC('right')) => `<button type="button" class="setlink" ${attrs}>${IC(ic)}<span>${label}</span><span class="end">${end}</span></button>`;
+function profSecs(v){
+  const g = G(), gm = isGM(v), me = N.personObj(v.role), mp = N.metaPic(v.role), my = N.me(), c = !gm && N.charOf(v.role);
+  const pending = N.MEMBERS.filter(m => m.role === 'pending').length, nl = N.nlLook(v);
+  const S = [];
+  S.push({id:'you', ic:'user', name:'You', body:`<div class="prof"><button type="button" class="facebtn" data-a="metaUp" aria-label="Change my Meta picture">${N.av(me,56)}<span class="badge">${IC('image')}</span></button><span><b>${esc(my?.name || me.name)}</b><small>${gm?'Game master':'Player'} · ${esc(my?.email || 'signed in with Google')}</small></span></div>
+    <div class="setcard">
+      <div class="setrow2"><span>${IC('image')}Meta picture</span><span class="row" style="gap:6px">${mp ? `<button type="button" class="btn sm ghost" data-a="metaFrame">${IC('fit')}Adjust</button><button type="button" class="btn sm ghost" data-a="metaNone" aria-label="Remove my Meta picture">${IC('trash')}</button>` : ''}<button type="button" class="btn sm${mp ? ' ghost' : ' primary'}" data-a="metaUp">${IC('upload')}${mp ? 'Change' : 'Upload'}</button></span></div>
+      ${gm ? '' : linkRow('data-a="tab" data-v="hero"', 'hero', `My character${c && c.built ? '' : '<small>Not made yet</small>'}`)}
+      ${!gm && N.figOk && N.figOk() ? linkRow('data-a="figOpen"', 'helm', 'Toy figure maker') : ''}
+    </div>
+    <div class="setcard">${linkRow('data-a="sheet" data-v="credits"', 'heart', 'Art credits')}${linkRow('data-a="signOut"', 'signout', 'Sign out', '')}</div>`});
+  if (gm) S.push({id:'table', ic:'crown', name:'Table', body:`<div class="setcard">
+    ${linkRow('data-a="sheet" data-v="players"', 'userplus', 'Players and sign-ins', pending ? `<span class="badge">${pending}</span>` : IC('right'))}
+    ${linkRow('data-a="sheet" data-v="import"', 'upload', 'Import lore')}
+    ${linkRow('data-a="sheet" data-v="export"', 'export', 'Export')}</div>`});
+  S.push({id:'look', ic:'sun', name:'Look', body:`<div class="setcard">
+      <div class="setrow2"><span>${IC(v.theme === 'day' ? 'sun' : 'moon')}Appearance</span><div class="seg" role="group" aria-label="Appearance"><button type="button" data-a="theme" data-v="night" aria-pressed="${v.theme==='night'}">${IC('moon')}Night</button><button type="button" data-a="theme" data-v="day" aria-pressed="${v.theme==='day'}">${IC('sun')}Day</button></div></div>
+      ${swRow('todTint', v.tod !== false, 'Time of day tint', 'clock')}
+      ${nl ? '' : swRow('dp', v.dp !== false, 'Depth', 'cards')}
+    </div>
+    <div><h4>Theme</h4>${stylePick(v)}</div>
+    <div><h4>Text size</h4>${fzPick(v)}</div>`});
+  S.push({id:'device', ic:'sparkle', name:'This device', body:`<div class="setcard">
+      ${swRow('lite', v.lite, 'Smooth mode', 'sparkle')}
+      ${notifyToggle()}</div>`});
+  const T = [
+    N.isJack() ? swRow('gmTest', !!N.TEST, 'GM test mode', 'potion') : '',
+    N.map3dOk && N.map3dOk() ? swRow('map3d', N.map3dSaved(), '3D map', 'globe', N.map3dNote() ? `<b>${esc(N.map3dNote())}</b>` : '') : '',
+    N.dtopOk && N.dtopOk(v) ? swRow('dtop', N.dtopSaved(), 'Screen real estate test', 'split') : '',
+    N.nlAny() && !N.nlLookOnly() ? `<div class="setrow2"><span>${IC('rows2')}Layout</span><div class="seg" role="group" aria-label="Layout"><button type="button" data-a="lay" data-v="classic" aria-pressed="${v.lay !== 'new'}">Classic</button><button type="button" data-a="lay" data-v="new" aria-pressed="${v.lay === 'new'}">New</button></div></div>` : '',
+    N.nl.tipKeepOk() ? swRow('tipKeep', N.nl.tipKeep(), 'Keep showing tips', 'info') : ''].filter(Boolean);
+  if (T.length) S.push({id:'tests', ic:'potion', name:'Tests', body:`<div class="setcard">${T.join('')}</div>`});
+  return S;
+}
+function profSheet(v){
+  const S = profSecs(v);
+  if (v.dev === 'phone') return sheet('Settings', S.map((x, i) => i ? `<section class="setsec"><h4>${x.name}</h4>${x.body}</section>` : `<section class="setsec">${x.body}</section>`).join(''), '', {cls:'setsh'});
+  const cur = S.find(x => x.id === v.ui.profSec) || S[0];
+  return sheet('Settings', `<div class="setdt"><nav class="setnav" aria-label="Settings">${S.map(x => `<button type="button" data-a="profSec" data-v="${x.id}" aria-current="${x === cur ? 'page' : 'false'}">${IC(x.ic)}<span>${x.name}</span></button>`).join('')}</nav>
+    <div class="setpane scroll" data-sk="setpane"><h3>${cur.name}</h3>${cur.body}</div></div>`, '', {wide:true, cls:'setsh dt'});
+}
 function notifyToggle(){
   const st = N.notifyState ? N.notifyState() : 'none';
   const sub = {on:N.notifyPush && N.notifyPush() ? 'You get a ping for new messages, rolls and news, even with Norne closed.' : 'You get a ping for new messages, rolls and news while Norne is open but not in front.', off:'Get a ping for new messages, rolls and news on this device.',
@@ -1436,18 +1451,6 @@ function portraitPick(sel, act, up){
   /* Upload and your own picture come first, so the new picture is in view right after the framing editor closes;
      tapping your own picture opens the framing editor again */
   return `<div class="who-row"><button type="button" data-a="${up}"><span class="av" style="--s:52px;--c:var(--line-3);background:var(--sunk);color:var(--ink-3);box-shadow:inset 0 0 0 1.5px var(--line-2)">${IC('upload').replace('<svg','<svg style="width:20px;height:20px"')}</span><span>Upload</span></button>${custom ? `<button type="button" aria-pressed="true" data-a="${up.replace('Upload', 'Frame')}" title="Adjust framing"><span class="av" style="--s:52px;--c:var(--gold)"><img src="${esc(custom)}" alt="" style="${N.frameCss(sel)}"></span><span>Adjust</span></button>` : ''}${PORTRAITS.map(p => `<button type="button" data-a="${act}" data-v="${p}" aria-pressed="${sel===p}"><span class="av" style="--s:52px;--c:var(--gold)"><img src="${N.FACE(p)}" alt="" loading="lazy"></span></button>`).join('')}</div>`;
-}
-/* a player with several characters picks which one to play; switching reloads Norne as that character */
-function mySeats(v){
-  const my = N.me(); if (!my || isGM(v)) return '';
-  const ss = N.seatsOf(my); if (ss.length < 2) return '';
-  const g = G();
-  return `<div><h4>Your characters<small>Each has its own chats, party and memory. Switching reloads this tab only, so another tab can play a different one.</small></h4><div class="seatpick">${ss.map(s => {
-    const c = g.chars[g.P[s]?.char || 'pc' + s.slice(1)], cur = s === v.role;
-    /* a character in a party this seat can't read: use what this device remembers from playing it */
-    const k = c?.built ? {short:c.short, portrait:c.portrait} : N.seatCard(s);
-    const sub = cur ? 'Playing now' : k ? 'Tap to switch' : c ? 'No card yet · tap to switch' : 'Tap to switch';
-    return `<button type="button" class="seatb" data-a="seatGo" data-v="${s}" aria-pressed="${cur}" ${cur ? 'disabled' : ''}>${N.av({name:k?.short || '?', portrait:k?.portrait || null, color:g.P[s]?.color}, 40)}<span><b>${esc(k?.short || (c ? 'New character' : 'Your other character'))}</b><small>${sub}</small></span>${cur ? IC('check') : IC('swap')}</button>`; }).join('')}</div></div>`;
 }
 /* a skill ladder editor: rungs from top to bottom, each with a cap (or none) */
 function skillLadder(v, d, sel, del, rungs){
