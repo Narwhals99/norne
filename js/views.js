@@ -65,12 +65,13 @@ N.appHtml = function(v){
   const shelfOn = v.ui.tab === 'chat' && !(nl && !ph);
   /* desktop (old layout): the nav is always the slim icon rail, on every tab, so it never jumps between a labelled list and icons (Jack, 2026-11-28). The chat list sits beside it on the Chat tab only. */
   const railOn = v.dev === 'desktop' && !nl;
+  const strip = !!(N.duoStrip && N.duoStrip(v));
   const nav = `<nav class="nav" aria-label="Sections">
     <div class="mark">${MARK}<b>N<small>ORNE</small></b></div>
     <div class="navl scroll">
       ${shelfOn && v.dev === 'desktop' && v.ui.shelfOff ? `<button type="button" class="ni shopen" data-a="shelfDt" title="Show the chat list" aria-label="Show the chat list">${IC('list')}<span>Chats</span></button>` : ''}
       ${tabs.map(([id,l,ic]) => `<button type="button" class="ni" title="${l}" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}>${IC(ic)}<span>${l}</span><span class="end">${id==='chat'&&fightLive?`<span class="tag ember">${IC('swords')}Fight</span>`:''}${id==='chat'&&(shelfOn||gm||railOn)&&!nl&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?`<span class="badge gold">${newsNew}</span>`:''}${id===lvlTab&&lvlN?`<span class="badge gold" title="Level up">${lvlN}</span>`:''}</span></button>
-        ${id==='chat' && !shelfOn && !railOn && (!gm || nl) ? `<div class="sub" role="group" aria-label="Chats">${N.channelsFor(v.role).filter(c => !N.chArchived(c) || c === v.ui.ch).map(c => chanBtn(v,c)).join('')}</div>` : ''}`).join('')}
+        ${id==='chat' && (strip || !shelfOn && !railOn && (!gm || nl)) ? `<div class="sub" role="group" aria-label="Chats">${N.channelsFor(v.role).filter(c => !N.chArchived(c) || c === v.ui.ch).map(c => chanBtn(v,c)).join('')}</div>` : ''}`).join('')}
     </div>
     <div class="art" aria-hidden="true"></div>
     ${nl && !ph ? '<div class="navgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the menu" title="Drag to resize"></div>' : ''}<button type="button" class="who" data-a="sheet" data-v="profile">${N.av(me,38)}<span><b>${esc(me.name)}</b><small>${gm?'Game master':'Player'}</small></span><span class="end">${IC('gear')}</span></button>

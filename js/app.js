@@ -142,8 +142,10 @@ const sarOf = () => {
     document.body.appendChild(p); sarPx = parseFloat(getComputedStyle(p).paddingRight) || 0; p.remove(); }
   return sarPx;
 };
+/* folded Duo with the strip: views.js puts the chats into the (otherwise hidden) menu strip */
+N.duoStrip = v => v === views[0] && duoOf(v) === 'cover' && sarOf() >= 60;
 const duoSide = v => { if (v !== views[0]) return;
-  /* (2026-12-13) Jack confirmed taps work in that strip, and asked for the same on the folded screen: there the tab bar goes in it */
+  /* (2026-12-13) Jack confirmed taps work in that strip, and asked for the folded screen to use it too: there it holds the chats */
   document.documentElement.classList.toggle('duo-side', (v._duo === 'cover' || v._duo === 'open' && N.nlOn(v)) && sarOf() >= 60); };
 /* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
 const duoSet = v => {

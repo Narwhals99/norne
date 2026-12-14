@@ -4281,9 +4281,20 @@ html.duo-side .device>.app{width:calc(100% - var(--sar));overflow:visible}
 html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved){grid-template-columns:minmax(0,1fr)}
 html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:116px 4px calc(10px + var(--safe-b,0px));border:0;background:none}
 html.duo-side .app[data-duo="open"][data-lay="new"] .nav .mark{display:none}
-/* folded Duo: the tab bar stands in the same strip as a column, and stays there while the keyboard is up */
-html.duo-side .app[data-duo="cover"] .shell>.tabbar{position:absolute;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;display:grid !important;grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:max-content;align-content:start;gap:10px;margin:0 !important;padding:168px 2px 10px !important;border:0;background:none;box-shadow:none}
-html.duo-side .app[data-duo="cover"] .shell>.tabbar::before,html.duo-side .app[data-duo="cover"] .shell>.tabbar::after{display:none}
+/* folded Duo (Jack, 2026-12-13): the bottom tab bar stays; the strip under the clock holds the chats as picture bubbles, so
+   switching chats needs no swipe to the chat list. The menu strip is reused for it with everything but the chats hidden. */
+html.duo-side .app[data-duo="cover"] .shell>.nav{display:block;position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:168px 0 calc(10px + var(--safe-b,0px));border:0;background:none;overflow:hidden}
+html.duo-side .app[data-duo="cover"] .nav>:not(.navl),html.duo-side .app[data-duo="cover"] .nav .navl>:not(.sub){display:none}
+html.duo-side .app[data-duo="cover"] .nav .navl{display:block;height:100%;overflow-y:auto;scrollbar-width:none}
+html.duo-side .app[data-duo="cover"] .nav .navl::-webkit-scrollbar{display:none}
+html.duo-side .app[data-duo="cover"] .nav .sub{display:grid;margin:0;padding:4px 0;border:0;justify-items:center;gap:10px}
+html.duo-side .app[data-duo="cover"] .nav .sub button{width:56px;height:56px;padding:0;display:grid;place-items:center;border-radius:50%;position:relative;flex:none;background:none}
+html.duo-side .app[data-duo="cover"] .nav .sub button>span:not(.av):not(.cic):not(.badge){display:none}
+html.duo-side .app[data-duo="cover"] .nav .sub button .av{--s:46px !important;font-size:16px}
+html.duo-side .app[data-duo="cover"] .nav .sub button .cic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2)}
+html.duo-side .app[data-duo="cover"] .nav .sub button .cic svg{width:22px;height:22px}
+html.duo-side .app[data-duo="cover"] .nav .sub button[aria-current="true"]{box-shadow:0 0 0 2px var(--accent)}
+html.duo-side .app[data-duo="cover"] .nav .sub button .badge{position:absolute;top:-2px;right:-2px}
 
 .app[data-duo="open"][data-lay="new"] .nav .mark b,.app[data-duo="open"][data-lay="new"] .nav .art,.app[data-duo="open"][data-lay="new"] .navgrip{display:none}
 .app[data-duo="open"][data-lay="new"] .nav .ni{justify-content:center;padding:0;height:46px}
