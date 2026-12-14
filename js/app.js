@@ -132,6 +132,18 @@ const duoOf = N.duoOf = v => {
   if (v.dev === 'desktop') return H < 760 && W < 1200 ? 'open' : '';
   return W >= 360 && H < W * 1.6 ? 'cover' : '';
 };
+/* (2026-12-13) Jack: on the unfolded Duo iOS keeps a strip on the right for the clock and battery (safe-area-inset-right,
+   84pt). The app used to leave all of it empty. In the new layout the menu strip now lives there, under the clock, and the
+   chat gets the width back. html.duo-side switches it on (css/app.css); only when that inset is really there. */
+let sarPx = -1;
+addEventListener('resize', () => { sarPx = -1; });
+const sarOf = () => {
+  if (sarPx < 0) { const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-right:var(--sar,0px)';
+    document.body.appendChild(p); sarPx = parseFloat(getComputedStyle(p).paddingRight) || 0; p.remove(); }
+  return sarPx;
+};
+const duoSide = v => { if (v !== views[0]) return;
+  document.documentElement.classList.toggle('duo-side', v._duo === 'open' && N.nlOn(v) && sarOf() >= 60); };
 /* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
 const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
@@ -331,7 +343,7 @@ function render(v){
   const nl = N.nlLook(v);
   root.dataset.theme = v.theme; const st = N.styleOf(v); root.dataset.style = st; if (nl) { root.dataset.nl = '1'; root.dataset.nlp = N.palOk('plain', v.pal); } else { delete root.dataset.nl; delete root.dataset.nlp; }
   if (N.nlOn(v)) root.dataset.lay = 'new'; else delete root.dataset.lay;
-  if (N.TEST) root.dataset.test = '1'; root.dataset.pal = N.palOk(st, v.pal); root.dataset.dev = v.dev; root.dataset.role = v.role || ''; duoSet(v); if (v._duo) root.dataset.duo = v._duo; else delete root.dataset.duo;
+  if (N.TEST) root.dataset.test = '1'; root.dataset.pal = N.palOk(st, v.pal); root.dataset.dev = v.dev; root.dataset.role = v.role || ''; duoSet(v); duoSide(v); if (v._duo) root.dataset.duo = v._duo; else delete root.dataset.duo;
   /* shading + depth: on by default, strong at night and soft by day (css/vignette.css, css/depth.css) */
   { const k = v.theme === 'day' ? 'soft' : 'strong'; if (v.vg === false || v.lite || nl) delete root.dataset.vg; else root.dataset.vg = k; if (v.dp === false || v.lite || nl) delete root.dataset.depth; else root.dataset.depth = k;
     if (v.lite) root.dataset.lite = '1'; else delete root.dataset.lite; }
