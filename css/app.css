@@ -4274,6 +4274,14 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
    (no names), sections are icons only, so the chat gets the width. The side panel also starts narrower (232). */
 .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{width:76px;padding-left:8px;padding-right:8px}
 .app[data-duo="open"][data-lay="new"] .nav .mark{justify-content:center;padding:4px 0 8px}
+/* unfolded Duo: the menu strip sits in the clock strip on the right (html.duo-side, js/app.js duoSide). The frame reaches
+   the screen edge, the app keeps its old width, and only the menu is placed outside it, below the clock. */
+html.duo-side .device{inset:0 0 0 var(--sal)}
+html.duo-side .device>.app{width:calc(100% - var(--sar));overflow:visible}
+html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved){grid-template-columns:minmax(0,1fr)}
+html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:116px 4px calc(10px + var(--safe-b,0px));border:0;background:none}
+html.duo-side .app[data-duo="open"][data-lay="new"] .nav .mark{display:none}
+
 .app[data-duo="open"][data-lay="new"] .nav .mark b,.app[data-duo="open"][data-lay="new"] .nav .art,.app[data-duo="open"][data-lay="new"] .navgrip{display:none}
 .app[data-duo="open"][data-lay="new"] .nav .ni{justify-content:center;padding:0;height:46px}
 .app[data-duo="open"][data-lay="new"] .nav .ni>span:not(.end){display:none}
