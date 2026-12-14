@@ -17,11 +17,17 @@ export function makeLabels(canvas, W, camera, towns) {
   for (const s of D.labels.filter((l) => l.t === 'sea')) L.push({ t: 'sea', text: s.n, x: s.x, z: s.z, y: 0, size: s.size, pr: 2, zmin: s.size === 2 ? 0.05 : 0.02, zmax: s.size === 2 ? 9 : 0.5 });
   for (const p of D.places) {
     const y = yAt(p.x, p.z);
-    if (p.k === 'city') L.push({ t: p.cap ? 'capital' : 'city', text: p.n, sub: p.sub, x: p.x, z: p.z, y, pr: p.cap ? 1 : 3, zmin: 0, zmax: p.cap ? 0.5 : 0.33 });
+    if (p.k === 'city') {
+      const plan = (D.cities || []).find((c) => c.n === p.n);       // a city with boroughs is wide: a tap on its name must show all of it
+      L.push({ t: p.cap ? 'capital' : 'city', text: p.n, sub: p.sub, x: p.x, z: p.z, y, pr: p.cap ? 1 : 3, zmin: 0, zmax: p.cap ? 0.5 : 0.33,
+        fly: plan ? { x: (plan.box[0] + plan.box[2]) / 2, z: (plan.box[1] + plan.box[3]) / 2 + 0.3, d: Math.max(plan.box[2] - plan.box[0], (plan.box[3] - plan.box[1]) * 1.3) * 2.0 } : null });
+    }
     else if (p.k === 'town') L.push({ t: 'town', text: p.n, sub: p.sub, x: p.x, z: p.z, y, pr: 7, zmin: 0, zmax: 0.09 });
     else if (p.k === 'region') L.push({ t: 'region', text: p.n, x: p.x, z: p.z, y, pr: 6, zmin: 0.012, zmax: 0.13 });
     else if (p.k === 'landmark') L.push({ t: /^Mount /.test(p.n) ? 'mount' : 'landmark', text: p.n, x: p.x, z: p.z, y, pr: 8, zmin: 0, zmax: /^Mount |Lake /.test(p.n) ? 0.2 : 0.06 });
   }
+  // borough names of the cities that have a plan: only close up, the roomier boroughs first
+  for (const c of D.cities || []) for (const h of c.zones) L.push({ t: 'hood', text: h.n, x: h.x, z: h.z, y: yAt(h.x, h.z) + 0.05, pr: 9.9 - Math.min(0.8, h.a * h.b * 0.4), zmin: 0, zmax: 0.0185 });
   for (const m of D.labels.filter((l) => l.t === 'mount')) L.push({ t: 'mount', text: m.n, x: m.x, z: m.z, y: yAt(m.x, m.z), pr: 4, zmin: 0, zmax: 0.2 });
   for (const g of D.labels.filter((l) => l.t === 'geo')) L.push({ t: 'geo', text: g.n, x: g.x, z: g.z, y: yAt(g.x, g.z), pr: 5, zmin: 0.008, zmax: 0.16 });
   // river names follow the water: keep the stretch of river nearest each name
@@ -49,6 +55,7 @@ export function makeLabels(canvas, W, camera, towns) {
     mount: { font: F_TEXT, italic: true, size: 13, color: INK, halo: HALO, mark: 'mt' },
     geo: { font: F_TEXT, italic: true, size: 15, color: GREEN, halo: HALO, space: 0.2 },
     river: { font: F_TEXT, italic: true, size: 13, color: BLUE, halo: HALO_SEA },
+    hood: { font: F_SC, size: 11.5, color: '#3a2413', halo: 'rgba(240,229,198,0.86)', space: 0.05 },
   };
   const fontOf = (s, size) => `${s.italic ? 'italic ' : ''}${s.weight || 400} ${size}px ${s.font}`;
   const wcache = new Map();
@@ -149,6 +156,22 @@ export function makeLabels(canvas, W, camera, towns) {
         boxes.push(b); hits.push({ b, l });
         lines.forEach((t, i) => spaced(t, P.x, P.y - hgt / 2 + lh * (i + 0.78), font, space, s.color, s.halo, Math.max(3, size * 0.16)));
         if (showSub) spaced(l.sub, P.x, P.y + hgt / 2 + subSize * 1.0, fontOf({ font: F_TEXT, italic: true }, subSize), 0, INK, HALO, 3);
+        ctx.globalAlpha = 1; continue;
+      }
+      if (l.t === 'hood') {
+        // a borough's name sits in the middle of its borough, on two lines when it is long
+        const size = s.size * (small ? 0.96 : 1), font = fontOf(s, size), space = s.space * size, words = l.text.split(' ');
+        let lines = [l.text];
+        if (words.length > 1 && width(l.text, font, space) > 74) {
+          let best = null;
+          for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), m = Math.max(width(a, font, space), width(b, font, space)); if (!best || m < best.m) best = { m, a, b }; }
+          lines = [best.a, best.b];
+        }
+        const w = Math.max(...lines.map((t) => width(t, font, space))), lh = size * 1.02, hgt = lh * lines.length;
+        const b = { x0: P.x - w / 2 - 3, x1: P.x + w / 2 + 3, y0: P.y - hgt / 2 - 2, y1: P.y + hgt / 2 + 2 };
+        if (clash(b)) { ctx.globalAlpha = 1; continue; }
+        boxes.push(b); hits.push({ b, l });
+        lines.forEach((t, i) => spaced(t, P.x, P.y - hgt / 2 + lh * (i + 0.8), font, space, s.color, s.halo, 3));
         ctx.globalAlpha = 1; continue;
       }
       const size = s.size * (small ? 0.94 : 1), font = fontOf(s, size), space = (s.space || 0) * size, w = width(l.text, font, space);

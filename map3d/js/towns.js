@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { NOISE, LIGHT, rng, strSeed } from './util.js';
 import { Build } from './trees.js';
+import { layoutCity } from './cities.js';
 
 // ---- building models: parts 0 wall, 1 roof, 2 dark (doors), 3 stone -----------------------------------------------------------
 function models() {
@@ -50,6 +51,20 @@ function models() {
     b.box(-0.02, 0.14, -0.015, 0.02, 0.95, 0.015, 2);
     b.quad([0.03, 0.3, -0.28], [0.03, 0.3, 0.28], [0.06, 0.85, 0.22], [0.06, 0.85, -0.22], 1); b.quad([0.03, 0.3, 0.28], [0.03, 0.3, -0.28], [0.06, 0.85, -0.22], [0.06, 0.85, 0.22], 1); }
   M.ship = b;
+  b = new Build();                                               // a round-headed tree for parks and gardens
+  b.tube(0.07, 0, 0.05, 0.36, 5, 2); b.tube(0.28, 0.30, 0.46, 0.55, 6, 1, 0, 0, 0, 0, 0.4); b.tube(0.46, 0.55, 0.34, 0.86, 6, 1, 0, 0, 0, 0, 0.4); b.tube(0.34, 0.86, 0.0, 1.06, 6, 1, 0, 0, 0, 0, 0.4);
+  M.tree = b;
+  b = new Build();                                               // a palm
+  b.tube(0.04, 0, 0.028, 0.8, 5, 2, 0, 0, 0.08, 0);
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + 0.3, top = [0.08, 0.82, 0], tip = [0.08 + Math.cos(a) * 0.52, 0.58, Math.sin(a) * 0.52];
+    const l = [0.08 + Math.cos(a - 0.4) * 0.27, 0.88, Math.sin(a - 0.4) * 0.27], rr = [0.08 + Math.cos(a + 0.4) * 0.27, 0.88, Math.sin(a + 0.4) * 0.27];
+    b.tri(top, tip, l, 1); b.tri(top, rr, tip, 1); b.tri(top, l, tip, 1); b.tri(top, tip, rr, 1);
+  }
+  M.palm = b;
+  b = new Build();                                               // a pond in a stone rim (also an arena floor)
+  b.tube(0.5, 0, 0.5, 0.05, 14, 3); b.disc(0.5, 0.05, 14, 3); b.disc(0.42, 0.056, 14, 0);
+  M.pool = b;
   return M;
 }
 
@@ -77,16 +92,23 @@ void main(){
   float thr = rank < 0.5 ? 1e3 : rank < 1.5 ? 0.31 : rank < 2.5 ? 0.09 : rank < 3.5 ? 0.05 : 0.035;
   float vis = 1.0 - smoothstep(thr * 0.82, thr, uZ);
   float S = max(1.0, uMinPx * uZ / 0.12);
-  float dens = clamp(1.5 / pow(S, 1.7), 0.0, 1.0);
-  float show = vis * clamp((dens - aL.w) / (0.15 * dens), 0.0, 1.0);
-  vec2 base = aC.xy + aL.xy * pow(S, 0.78);
-  float h = textureLod(uH, clamp(base / uWorld, 0.0, 1.0), 0.0).r;
-  if (h < 0.01 && !afloat) { base = aC.xy + aL.xy; h = textureLod(uH, clamp(base / uWorld, 0.0, 1.0), 0.0).r; }   // never spread out onto the water
+  float t = aL.w, grow = S, show, h; vec2 base = aC.xy + aL.xy;
+  if (t > -0.5) {                                                    // an ordinary settlement: fewer, bigger buildings spread wider as the view pulls back
+    float dens = clamp(1.5 / pow(S, 1.7), 0.0, 1.0);
+    show = vis * clamp((dens - t) / (0.15 * dens), 0.0, 1.0);
+    base = aC.xy + aL.xy * pow(S, 0.78);
+    h = textureLod(uH, clamp(base / uWorld, 0.0, 1.0), 0.0).r;
+    if (h < 0.01 && !afloat) { base = aC.xy + aL.xy; h = textureLod(uH, clamp(base / uWorld, 0.0, 1.0), 0.0).r; }   // never spread out onto the water
+  } else {
+    if (t > -450.0) show = vis * (1.0 - smoothstep(-t * 0.86, -t, S));           // a planned city's building: stays put, and goes once it would crowd its neighbours
+    else { grow = 1.0; show = vis * (1.0 - smoothstep((-t - 500.0) * 0.8, -t - 500.0, S)); }   // walls and jetties: true size, close views only
+    h = textureLod(uH, clamp(base / uWorld, 0.0, 1.0), 0.0).r;
+  }
   h = max(h, 0.0);
   float cy = cos(aL.z), sy = sin(aL.z); mat2 r = mat2(cy, -sy, sy, cy);
-  vec3 p = position * aS * S * show; p.xz = r * p.xz;
+  vec3 p = position * aS * grow * show; p.xz = r * p.xz;
   vec3 n = normal / max(aS, vec3(1e-4)); n.xz = r * n.xz;
-  vW = vec3(base.x, h + aK.w * S, base.y) + p; vN = normalize(n); vY = position.y;
+  vW = vec3(base.x, h + aK.w * grow, base.y) + p; vN = normalize(n); vY = position.y;
   vLm = texture(uLight, clamp(base / uWorld, 0.0, 1.0)).rg;
   vCol = aPart < 0.5 ? aK.rgb : aPart < 1.5 ? aR : aPart < 2.5 ? aK.rgb * 0.32 : vec3(${STONE.join(',')}) * (0.9 + 0.2 * aK.g);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
@@ -107,7 +129,8 @@ export function makeTowns(W, bridges) {
   const put = (m, o) => (inst[m] || (inst[m] = [])).push(o);
   const yawTo = (dx, dz) => Math.atan2(-dz, dx);                  // turn a model's x axis to point along (dx, dz)
   const pickc = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
-  const towns = [], clear = [];
+  const towns = [], clear = [], streets = [], cityBridges = [];
+  const planned = new Map((D.cities || []).map((c) => [c.n, c]));
   // how far a spot is from the nearest river bank (below zero: in the water)
   const cell = 2, grid = new Map(), gk = (x, z) => Math.floor(x / cell) + ':' + Math.floor(z / cell);
   for (const rv of D.rivers) {
@@ -216,8 +239,25 @@ export function makeTowns(W, bridges) {
     towns.push({ x: cx, z: cz, rank, kind, n: pl.n, R });
   }
 
+  // a city with a borough plan is built borough by borough
+  function planCity(pl, city) {
+    const lay = layoutCity(city, !!pl.cap, { W, style: (n) => STYLE[n] || STYLE[8], stone: STONE, bankDist, roads: D.roads.concat(D.iroads) });
+    const rank = pl.cap ? 0 : 1, C = [pl.x, pl.z, rank], CW = [pl.x, pl.z, rank + 0.5];
+    const at = (o, t) => ({ lx: o.x - pl.x, lz: o.z - pl.z, yaw: o.yaw, s: o.s, wall: o.wall, roof: o.roof, yoff: o.yoff, t });
+    for (const o of lay.objs) put(o.m, { C, o: at(o, -o.far) });
+    for (const o of lay.fixed) put(o.m, { C: o.wet ? CW : C, o: at(o, -(500 + o.far)) });
+    if (lay.keep.at) {
+      lay.keep.parts.forEach((o, i) => put(o.m, { C: [lay.keep.at[0], lay.keep.at[1], rank], o: { ...o, yoff: 0, t: i < 3 ? 0 : 0.05 } }));
+      clear.push([lay.keep.at[0], lay.keep.at[1], lay.keep.rad * 1.6]);
+    }
+    for (const c of lay.clear) clear.push(c);
+    for (const s of lay.streets) streets.push(s);
+    for (const b of city.bridges) if (!bridges.some((o) => Math.hypot(o.x - b.x, o.z - b.z) < 0.6)) cityBridges.push(b);
+    towns.push({ x: pl.x, z: pl.z, rank, kind: pl.cap ? 'capital' : 'city', n: pl.n, R: Math.max(city.box[2] - city.box[0], city.box[3] - city.box[1]) / 2, planned: true });
+  }
   for (const p of D.places) {
-    if (p.k === 'city') settle(p, p.cap ? 0 : 1, p.cap ? 'capital' : 'city');
+    if (p.k === 'city' && planned.has(p.n)) planCity(p, planned.get(p.n));
+    else if (p.k === 'city') settle(p, p.cap ? 0 : 1, p.cap ? 'capital' : 'city');
     else if (p.k === 'town') settle(p, 2, 'town');
     else if (p.k === 'landmark') {
       if (/Estate/.test(p.n)) settle(p, 3, 'estate'); else if (/ruins/i.test(p.n)) settle(p, 3, 'ruin'); else if (/Oasis|Isle/.test(p.n)) settle(p, 3, 'oasis');
@@ -226,7 +266,7 @@ export function makeTowns(W, bridges) {
   for (const [x, z] of D.dots) settle({ x, z }, 3, 'village');
   for (const [x, z] of D.camps) settle({ x, z }, 3, 'camp');
   // bridges
-  for (const b of bridges) {
+  for (const b of bridges.concat(cityBridges)) {
     const C = [b.x, b.z, 4], yaw = yawTo(b.dx, b.dz), len = b.span + 0.14, base = W.heightAt(b.x, b.z), yoff = Math.max(0.02, b.y - base + 0.035);
     put('block', { C, o: { lx: 0, lz: 0, yaw, s: [len, 0.03, 0.085], wall: [0.62, 0.59, 0.54], roof: STONE, t: 0, yoff } });
     for (const s of [-1, 1]) put('block', { C, o: { lx: -b.dz * 0.04 * s, lz: b.dx * 0.04 * s, yaw, s: [len, 0.05, 0.012], wall: [0.54, 0.52, 0.48], roof: STONE, t: 0, yoff } });
@@ -255,5 +295,5 @@ export function makeTowns(W, bridges) {
     g.instanceCount = n;
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; group.add(mesh);
   }
-  return { group, towns, clear, count, setMinPx(v) { uniforms.uMinPx.value = v; } };
+  return { group, towns, clear, streets, count, setMinPx(v) { uniforms.uMinPx.value = v; } };
 }

@@ -23,11 +23,17 @@ next to the tools that bake it.
 | `js/lines.js` | Rivers, roads, borders, tunnels and ferry routes as ribbons; where bridges go |
 | `js/trees.js` | Forests: a few big trees from far off, many true-size trees close up |
 | `js/towns.js` | Settlements as clusters of buildings, city walls, harbours, bridges, ferries |
+| `js/cities.js` | Cities that have a plan: laid out borough by borough, and the borough borders and ground that fade in close up |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
 | `js/util.js` | Shared noise, light and haze for every shader |
 
 World units: 1 unit is 10 px of the 2400 x 2000 world map, x east, z south, y up, sea level 0.
+
+A city with a plan comes in `world.json` under `cities`: its boroughs as rounded rectangles (centre, half length, half
+width, turn, corner radius, the plan's colour, a kind such as homes, port, keep or park) and its bridges. Those
+cities are built from their boroughs instead of as a cluster, stay in place at every zoom and thin out with
+distance. Their borders and names show only when the view is close.
 
 Add `?still` to the address to stop the draw loop for screenshots (`window.__map.frame()` draws one frame), and
 `&x=..&z=..&d=..` to start at a spot.

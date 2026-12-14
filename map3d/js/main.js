@@ -4,6 +4,7 @@ import { loadWorld, makeLand, makeWater } from './terrain.js';
 import { makeLines } from './lines.js';
 import { makeTrees } from './trees.js';
 import { makeTowns } from './towns.js';
+import { makeZones } from './cities.js';
 import { makeLabels } from './labels.js';
 import { makeRig } from './controls.js';
 
@@ -24,7 +25,10 @@ async function start() {
   let budget = phone ? 24000 : 48000;
   const towns = makeTowns(W, lines.bridges), trees = makeTrees(W, 48000, towns.clear);
   trees.setBudget(budget);
-  scene.add(water.group, land.group, lines.group, trees.group, towns.group);
+  lines.addStreets(towns.streets);
+  const zones = makeZones(W, W.data.cities || []);
+  zones.group.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
+  scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group);
   // sky, only seen when the view is tilted right down
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
@@ -36,7 +40,8 @@ async function start() {
   const labels = makeLabels(labc, W, camera, towns.towns);
   const rig = makeRig(glc, W, camera, (x, y) => {
     const l = labels.hit(x, y); if (!l) return false;
-    const d = { nation: l.span * 1.5, sea: 60, capital: 13, city: 10, town: 7.5, landmark: 7, mount: 16, region: 30, geo: 30 }[l.t] || 12;
+    const d = { nation: l.span * 1.5, sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7, mount: 16, region: 30, geo: 30 }[l.t] || 12;
+    if (l.fly && rig.goal.dist > l.fly.d * 1.05) { rig.flyTo(l.fly.x, l.fly.z, l.fly.d); return true; }
     rig.flyTo(l.x, l.z, Math.min(rig.goal.dist, d) === rig.goal.dist && rig.goal.dist < d * 1.4 ? rig.goal.dist : d); return true;
   });
 
@@ -64,7 +69,7 @@ async function start() {
     const u = W.u; u.uTime.value = time; u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
     const z = u.uZ.value;
     land.update(camera, vh, phone ? 9 : 7);
-    lines.update(z);
+    lines.update(z); zones.update(z);
     const growing = trees.update(camera, z, rig.cur, phone);
     renderer.render(scene, camera);
     if (moved || growing || labelZ < 0) {
@@ -83,7 +88,7 @@ async function start() {
   }
   await labels.fonts();
   $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 900);
-  window.__map = { W, rig, camera, renderer, land, trees, towns, labels, frame: (t) => { dirty = true; frame(t ?? performance.now()); }, stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget }) };
+  window.__map = { W, rig, camera, renderer, land, trees, towns, labels, zones, frame: (t) => { dirty = true; frame(t ?? performance.now()); }, stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget }) };
   requestAnimationFrame(frame);
 }
 start().catch((e) => { console.error(e); const el = $('err'); el.hidden = false; $('load').remove(); });
