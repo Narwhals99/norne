@@ -2699,6 +2699,7 @@ function act(v, a, el, e){
     return act(v, d.act, fake, e); }
   /* Jack's GM test mode: a pretend table where nothing is saved. The page reloads into it and out of it */
   case 'earth': if (!N.earthOk()) break; N.earthSet(val === 'on'); ui.mapT = null; break;
+  case 'dtop': if (!N.dtopOk(v)) break; try { localStorage.setItem('norne-dtop', val === 'on' ? '1' : '0'); } catch(e) {} renderAll(); break;
   case 'map3d': if (!N.map3dOk()) break; N.map3dSet(val === 'on'); ui.mapT = null; break;
   case 'gmTest': if (!N.isJack()) break; try { if (val === 'on') localStorage.setItem('norne-gmtest', '1'); else localStorage.removeItem('norne-gmtest'); } catch(e) {} location.reload(); return;
   case 'sceneLive': { v._jump = null; const ml = v.root.querySelector('.chat > .msgs[data-sk="msgs"]'); if (ml) ml.scrollTo({top:ml.scrollHeight, behavior:'smooth'}); return; }

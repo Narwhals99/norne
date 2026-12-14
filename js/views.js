@@ -47,6 +47,7 @@ N.fateDie = fateDie;
 N.appHtml = function(v){
   const g = G(), gm = isGM(v), ph = v.dev === 'phone';
   v._panes = null; /* deskPage fills in what the desktop side panels show this time */
+  v._dtTools = ''; v._dtRail = null; /* the chat's buttons and the side panel width for the desktop top bar */
   /* phone players open their inventory from the character sheet, so no Inventory tab there */
   if (ph && !gm && v.ui.tab === 'inv') { v.ui.tab = 'hero'; v.ui.charSel = null; v.ui.heroInv = true; }
   /* the new layout: four tabs. News sits inside World, Inventory inside Character, and the GM tab became the Actions menu */
@@ -64,7 +65,8 @@ N.appHtml = function(v){
 
   const shelfOn = v.ui.tab === 'chat' && !(nl && !ph);
   /* desktop (old layout): the nav is always the slim icon rail, on every tab, so it never jumps between a labelled list and icons (Jack, 2026-11-28). The chat list sits beside it on the Chat tab only. */
-  const railOn = v.dev === 'desktop' && !nl;
+  const dtop = N.dtopOn(v);
+  const railOn = v.dev === 'desktop' && !nl && !dtop;
   const strip = !!(N.duoStrip && N.duoStrip(v));
   /* folded iPhone Duo with the clock strip (Jack, 2026-12-13): the scene and the music sit in that strip as two round
      buttons above the chats. The scene one opens and folds the scene of the chat on screen; the music one only mutes. */
@@ -87,6 +89,9 @@ N.appHtml = function(v){
     ${nl && !ph ? '<div class="navgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the menu" title="Drag to resize"></div>' : ''}<button type="button" class="who" data-a="sheet" data-v="profile">${N.av(me,38)}<span><b>${esc(me.name)}</b><small>${gm?'Game master':'Player'}</small></span><span class="end">${IC('gear')}</span></button>
   </nav>`;
 
+  /* desktop top bar (N.dtopOn): the left rail holds only the chats, the sections sit in a slim bar along the top */
+  const dtNav = dtop ? chatRail(v, me, gm) : '';
+
   const tabbar = `<nav class="tabbar" aria-label="Sections">${tabs.map(([id,l,ic]) => `<button type="button" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}><span class="ti">${IC(ic)}</span>${l}${id==='chat'&&fightLive?`<span class="fightdot">${IC('swords')}</span>`:id==='chat'&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?'<span class="dot"></span>':''}${id===lvlTab&&lvlN?`<span class="tbn" aria-label="${lvlN} level up">${lvlN}</span>`:''}</button>`).join('')}</nav>`;
 
   let page = '';
@@ -99,9 +104,12 @@ N.appHtml = function(v){
   else if (v.ui.tab === 'inv') page = `<main class="page${nl ? ' nlw' : ''}">${nl ? N.nl.heroSeg(v) : ''}${invPage(v)}</main>`;
   else if (v.ui.tab === 'gm') page = `<main class="page">${gmPage(v)}</main>`;
 
+  /* the chat's own buttons sit in the right part of the bar, centred over the side panels (or at the right end when they are folded) */
+  const dtTools = dtop && v.ui.tab === 'chat' && v._dtTools ? `<div class="ttools${v._dtRail ? '' : ' off'}"${v._dtRail ? ` style="--railw:${v._dtRail}px"` : ''}><div class="tnt">${v._dtTools}${v._dtRail != null ? `<button type="button" class="ibtn" data-a="railFold" data-v="${v._dtFold}" aria-pressed="${!!v._dtRail}" aria-label="${v._dtRail ? 'Hide' : 'Show'} the side panels" title="${v._dtRail ? 'Hide' : 'Show'} the side panels">${N.nl && N.nl.PANEL || IC('list')}</button>` : ''}</div></div>` : '';
+  const dtBar = dtop ? `<nav class="topnav" aria-label="Sections">${v.ui.tab === 'chat' && !N.splitOn(v) ? `<div class="tname"><h1>${esc(N.chName(v.ui.ch, v.role))}</h1>${N.chHint(v.ui.ch, v.role) ? `<span class="sub">${esc(N.chHint(v.ui.ch, v.role))}</span>` : ''}</div>` : ''}<div class="tnl">${tabs.filter(([id]) => id !== 'chat').map(([id,l,ic]) => `<button type="button" class="tbi" title="${l}" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}>${IC(ic)}<span>${l}</span>${id==='news'&&newsNew?`<span class="badge gold">${newsNew}</span>`:''}${id===lvlTab&&lvlN?`<span class="badge gold" title="Level up">${lvlN}</span>`:''}</button>`).join('')}</div>${dtTools}</nav>` : '';
   const tip = nl ? N.nl.tipHtml(v, page) : '';
   return `<div class="stars" aria-hidden="true"></div>${todGlow(v)}${glintsHtml()}${tip}${N.TEST ? `<div class="testbar" role="status"><b>GM test mode</b><span>A pretend table. Nothing here is saved or sent.</span><button type="button" data-a="gmTest" data-v="off">Leave</button></div>` : ''}
-    <div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW || v.ui.navW ? ` style="${v.ui.shelfW ? `--shelfw:${v.ui.shelfW}px;` : ''}${v.ui.navW ? `--navw:${v.ui.navW}px` : ''}"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) + (v._duo === 'open' ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>
+    ${dtop ? `<div class="shell dtop">${dtNav}${dtBar}${page}</div>` : `<div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW || v.ui.navW ? ` style="${v.ui.shelfW ? `--shelfw:${v.ui.shelfW}px;` : ''}${v.ui.navW ? `--navw:${v.ui.navW}px` : ''}"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) + (v._duo === 'open' ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>`}
     ${shelfOn && v.dev === 'phone' && v.ui.shelf ? `<div class="scrim shelf-scrim" data-a="shelf"></div>${shelfHtml(v)}` : ''}
     ${v.ui.sheet ? `<div class="scrim" data-a="closeSheet"></div>${N.sheetHtml(v)}` : ''}
     ${v.ui.pop ? `<div class="scrim" style="background:transparent;backdrop-filter:none" data-a="closePop"></div>${popHtml(v)}` : ''}
@@ -120,14 +128,31 @@ function todGlow(v){
 }
 /* the time of day line under a scene's name: a sun or moon and the name */
 N.todLine = (sc, cls) => { const t = sc && N.todOf(sc.tod); return t ? `<span class="${cls || 'tod'}" data-tod="${t[0]}">${IC(t[2])}<span>${t[1]}</span></span>` : ''; };
-function chanIcon(v, c){
+/* desktop top bar: the left rail is only the chats, as round pictures with their new-message count, one group per kind
+   of chat (the same groups and colours as the chat list) with a thin line between groups. The chat you are in is ringed
+   while the Chat page is open. Its name shows on hover */
+function chatRail(v, me, gm){
+  const chs = N.channelsFor(v.role), live = chs.filter(c => !N.chArchived(c)), arch = chs.filter(c => N.chArchived(c));
+  const bub = c => { const n = N.unread(v.role, c), on = v.ui.tab === 'chat' && v.ui.ch === c, nm = esc(N.chName(c, v.role)), cb = N.fightIn(c), fight = !!cb && (cb.state === 'live' || (gm && cb.state === 'setup'));
+    return `<button type="button" class="crb${n && !on ? ' new' : ''}" data-k="${N.shSec(c)}" data-a="ch" data-v="${c}" title="${nm}" aria-label="${nm}${n && !on ? `, ${n} new` : ''}" ${on ? 'aria-current="true"' : ''}>${chanIcon(v, c, 46)}${fight ? `<span class="crf">${IC('swords')}</span>` : ''}${n && !on ? `<span class="badge">${n > 99 ? '99+' : n}</span>` : ''}</button>`; };
+  const groups = shSecs(v).map(([k]) => live.filter(c => N.shSec(c) === k)).filter(l => l.length).map(l => `<div class="crg">${l.map(bub).join('')}</div>`);
+  const extra = (gm ? `<button type="button" class="crb crx" data-a="sheet" data-v="dms" title="Private chats" aria-label="Private chats"><span class="cic">${IC('whisper')}</span></button><button type="button" class="crb crx" data-a="grpNew" title="New group chat" aria-label="New group chat"><span class="cic">${IC('plus')}</span></button>` : '')
+    + (arch.length ? `<button type="button" class="crb crx" data-a="shArch" aria-expanded="${!!v.ui.shArch}" title="Archived chats" aria-label="Archived chats">${'<span class="cic">' + IC('archive') + '</span>'}</button>${v.ui.shArch || arch.includes(v.ui.ch) ? arch.map(bub).join('') : ''}` : '');
+  return `<nav class="nav crail" aria-label="Chats">
+    <div class="mark">${MARK}</div>
+    <div class="navl scroll" data-sk="crail">${groups.join('')}${extra ? `<div class="crg">${extra}</div>` : ''}</div>
+    <button type="button" class="who" data-a="sheet" data-v="profile" title="${esc(me.name)}" aria-label="You and settings">${N.av(me,42)}</button>
+  </nav>`;
+}
+function chanIcon(v, c, sz){
+  sz = sz || 24;
   const g = G();
   if (c === 'table') return `<span class="cic">${IC('users')}</span>`;
   if (c === 'gm') return `<span class="cic">${IC('lock')}</span>`;
-  if (c.startsWith('grp-') && N.grpOf(c)?.pic) return N.av({name:N.grpOf(c).name, portrait:N.grpOf(c).pic}, 24, 'grpav');
+  if (c.startsWith('grp-') && N.grpOf(c)?.pic) return N.av({name:N.grpOf(c).name, portrait:N.grpOf(c).pic}, sz, 'grpav');
   if (c.startsWith('grp-')) return `<span class="cic grp">${IC(N.grpOf(c)?.party || N.grpOf(c)?.was ? 'banner' : 'whisper')}</span>`;
-  if (isGM(v)) return N.av(g.P[c.slice(3)] ? N.personObj(c.slice(3)) : {name:'?'}, 24);
-  return N.av(N.personObj('gm'), 24);
+  if (isGM(v)) return N.av(g.P[c.slice(3)] ? N.personObj(c.slice(3)) : {name:'?'}, sz);
+  return N.av(N.personObj('gm'), sz);
 }
 N.chanIcon = chanIcon;
 function chanBtn(v, c){
@@ -309,7 +334,7 @@ function deskPage(v, c, a, mode, cls){
   const rp = mode === 'rp', off = v.ui.recentOff, wk = rp ? 'railW' : 'railWc', hk = rp ? 'rcH' : 'rcHc', ok = rp ? 'railOff' : 'railOffc';
   const w = v.ui[wk] || (!rp && isGM(v) ? 560 : 0), h = v.ui[hk];
   const [pa, pb] = panePicks(v, mode), plain = pa === 'def' && pb === 'recent';
-  v._paneMode = mode;
+  v._paneMode = mode; v._dtRail = v.ui[ok] ? 0 : (w || 330); v._dtFold = ok;
   if (v.ui[ok]) return `<main class="page with-rail rail-off${cls ? ' ' + cls : ''}">${c}<aside class="rail"><button type="button" class="railopen" data-a="railFold" data-v="${ok}" aria-label="Show the side panel" title="Show the side panel">${IC('left')}<span>${!plain ? 'Side panels' : rp ? 'Card and actions' : N.cbKind() === 'fight' ? 'Fight panel' : 'Side panel'}</span></button></aside></main>`;
   v._panes = off ? [pa] : [pa, pb];
   return `<main class="page with-rail${cls ? ' ' + cls : ''}" data-wk="${wk}" data-hk="${hk}"${w ? ` style="--railw:${w}px"` : ''}>${c}<aside class="rail${off ? ' rc-off' : ''}"${h && !off ? ` style="--rch:${h}px"` : ''}>
@@ -340,7 +365,8 @@ function railShown(v){
    (N.splitOther) with its own scroll keys. Its column is dimmed a little until pressed */
 function chatPair(v){
   if (!N.splitOn(v)) return chatView(v);
-  const a = chatView(v), b = N.splitOther(v, () => chatView(v)).replace(/data-sk="([^"]+)"/g, 'data-sk="$1-2"').replace(/ data-bottom="1"/, ' data-bottom="1" data-other="1"');
+  const a = chatView(v), tools = v._dtTools, b = N.splitOther(v, () => chatView(v)).replace(/data-sk="([^"]+)"/g, 'data-sk="$1-2"').replace(/ data-bottom="1"/, ' data-bottom="1" data-other="1"');
+  v._dtTools = tools;
   const L = v.ui.side === 'R' ? b : a, R = v.ui.side === 'R' ? a : b;
   return `<div class="chatpair"><div class="pcol${v.ui.side === 'R' ? '' : ' on'}" data-col="L">${L}</div><div class="pcol${v.ui.side === 'R' ? ' on' : ''}" data-col="R">${R}</div></div>`;
 }
@@ -350,7 +376,23 @@ function chatView(v, side){
   /* Jake: the GM ends the day in a party or group chat where people roleplay (not a Meta-only one) */
   const dayBtn = grpBtn && !N.metaOnly(ch);
   const topPh = `<div class="top ph${dayBtn && !fa ? ' busy' : ''}">${shelfBtn(v)}${fa ? `<div style="flex:1;display:flex;justify-content:center">${fightSeg(v)}</div>` : `<button type="button" class="chname" data-a="shelf">${chanIcon(v,ch)}<span><b>${esc(N.chName(ch, v.role))}</b>${N.chHint(ch, v.role) ? `<small>${esc(N.chHint(ch, v.role))}</small>` : ''}</span></button>`}${dayBtn && !fa ? `<button type="button" class="ibtn" data-a="sheet" data-v="nextDay" aria-label="Next day" title="Next day">${IC('sun')}</button>` : ''}${grpBtn && !fa ? `<button type="button" class="ibtn${N.chPaused(ch) ? ' on' : ''}" data-a="grpPause" data-v="${ch.slice(4)}" aria-label="${N.chPaused(ch) ? 'Resume the chat' : 'Pause the chat'}" title="${N.chPaused(ch) ? 'Resume the chat' : 'Pause the chat'}">${IC(N.chPaused(ch) ? 'play' : 'lock')}</button>` : ''}${grpBtn && !fa ? `<button type="button" class="ibtn" data-a="grpEdit" data-v="${ch.slice(4)}" aria-label="Edit this group chat" title="Edit this group chat">${IC('gear')}</button>` : ''}${N.mu ? N.mu.topBtn(v) : ''}${N.pn ? N.pn.topBtn(v) : ''}<button type="button" class="ibtn" data-a="sheet" data-v="search" aria-label="Search the chats" title="Search the chats">${IC('search')}</button>${N.nlOn(v) ? (fa && v.ui.fightPane === 'fight' ? '' : `<button type="button" class="ibtn nlside" data-a="sidePane" data-v="1" aria-label="Side panel" title="Side panel">${N.nl.PANEL}</button>`) : sideBtn(v, 'chat')}</div>`;
-  const topDt = side ? '' : `<header class="top dt"><div style="flex:1;min-width:0"><h1>${esc(N.chName(ch, v.role))}</h1>${N.chHint(ch, v.role) ? `<span class="sub">${esc(N.chHint(ch, v.role))}</span>` : ''}</div>
+  /* desktop top bar (N.dtopOn): the chat's buttons move up into the top bar, over the side panels (Jack, 2026-12-14).
+     The header keeps the chat's name and the Roleplay | Combat switch */
+  if (!side && N.dtopOn(v)) {
+    const ib = (a, val, ic, label, on, extra) => `<button type="button" class="ibtn${on ? ' on' : ''}" data-a="${a}"${val ? ` data-v="${val}"` : ''}${extra || ''} aria-label="${label}" title="${label}">${IC(ic)}</button>`;
+    v._dtTools = (dayBtn && !fa ? ib('sheet', 'nextDay', 'sun', 'Next day') : '')
+      + (grpBtn ? ib('grpPause', ch.slice(4), N.chPaused(ch) ? 'play' : 'lock', N.chPaused(ch) ? 'Resume the chat' : 'Pause the chat', N.chPaused(ch)) : '')
+      + (grpBtn ? ib('grpEdit', ch.slice(4), 'gear', 'Edit this group chat') : '')
+      + (N.mu ? N.mu.topBtn(v) : '') + (N.pn ? N.pn.topBtn(v) : '')
+      + ib('sheet', 'search', 'search', 'Search the chats')
+      + (N.splitOn(v) ? '' : ib('split2', '', 'split', 'Open another chat beside this one'))
+      + (gm ? ib('sheet', 'export', 'export', 'Export the log') : '');
+  }
+  /* desktop top bar: the chat's name sits in the bar too (Jack, 2026-12-14). Two chats side by side keep a name over each column */
+  const dtSplit = !side && N.dtopOn(v) && N.splitOn(v);
+  const dtFight = fa ? (cb.state === 'setup' ? `<button type="button" class="btn sm" data-a="openFight" style="--h:36px">${IC(N.kw().ic)}Back to ${N.kw().w} setup</button>` : modeSeg(v)) : '';
+  const topDt = side ? '' : N.dtopOn(v) ? (dtSplit ? `<header class="top dt"><div style="flex:1;min-width:0"><h1>${esc(N.chName(ch, v.role))}</h1>${N.chHint(ch, v.role) ? `<span class="sub">${esc(N.chHint(ch, v.role))}</span>` : ''}</div>
+    <button type="button" class="ibtn" data-a="split2Off" aria-label="Close this chat" title="Close this chat (keep the other one)">${IC('x')}</button>${dtFight}</header>` : dtFight ? `<header class="top dt dtf"><div style="flex:1"></div>${dtFight}</header>` : '') : `<header class="top dt"><div style="flex:1;min-width:0"><h1>${esc(N.chName(ch, v.role))}</h1>${N.chHint(ch, v.role) ? `<span class="sub">${esc(N.chHint(ch, v.role))}</span>` : ''}</div>
     ${dayBtn && !fa ? `<button type="button" class="btn sm" data-a="sheet" data-v="nextDay" style="--h:36px" title="End the day and start the next one">${IC('sun')}Next day</button>` : ''}
     ${grpBtn ? `<button type="button" class="btn sm${N.chPaused(ch) ? ' gold' : ''}" data-a="grpPause" data-v="${ch.slice(4)}" style="--h:36px" title="${N.chPaused(ch) ? 'Let the players talk again' : 'Stop the players from sending messages'}">${IC(N.chPaused(ch) ? 'play' : 'lock')}${N.chPaused(ch) ? 'Resume chat' : 'Pause chat'}</button>` : ''}
     ${grpBtn ? `<button type="button" class="btn sm" data-a="grpEdit" data-v="${ch.slice(4)}" style="--h:36px">${IC('gear')}Edit group</button>` : ''}
