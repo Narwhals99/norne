@@ -66,7 +66,17 @@ N.appHtml = function(v){
   /* desktop (old layout): the nav is always the slim icon rail, on every tab, so it never jumps between a labelled list and icons (Jack, 2026-11-28). The chat list sits beside it on the Chat tab only. */
   const railOn = v.dev === 'desktop' && !nl;
   const strip = !!(N.duoStrip && N.duoStrip(v));
-  const nav = `<nav class="nav" aria-label="Sections">
+  /* folded iPhone Duo with the clock strip (Jack, 2026-12-13): the scene and the music sit in that strip as two round
+     buttons above the chats. The scene one opens and folds the scene of the chat on screen; the music one only mutes. */
+  const stripTop = !strip ? '' : (() => {
+    const sc = v.ui.tab === 'chat' ? g.scenes[v.ui.ch] : null, mb = N.mu ? N.mu.bar(v) : '', big = nl ? v.ui.sceneBig : !v.ui.sceneMin;
+    const scB = sc ? `<button type="button" class="duo-b sc${big ? ' on' : ''}" data-a="sceneMin" aria-pressed="${!!big}" aria-label="${big ? 'Shrink the scene' : 'Show the scene'}: ${esc(sc.title)}" title="${esc(sc.title)}"><span class="nl-sc-pic" style="${N.sceneArt(sc)}">${N.scenePic(sc)}</span></button>` : '';
+    const off = !!(N.mu && N.mu.S.muted);
+    const muB = !mb ? '' : /data-v="tap"/.test(mb) ? `<button type="button" class="duo-b mu" data-a="mu" data-v="tap" aria-label="Tap to hear the music" title="Tap to hear the music">${IC('speaker')}</button>`
+      : `<button type="button" class="duo-b mu${off ? ' off' : ''}" data-a="mu" data-v="mute" aria-pressed="${off}" aria-label="${off ? 'Turn the music on' : 'Mute the music'}" title="${off ? 'Turn the music on' : 'Mute the music'}">${IC(off ? 'mute' : 'speaker')}</button>`;
+    return scB || muB ? `<div class="duo-top">${scB}${muB}</div>` : '';
+  })();
+  const nav = `<nav class="nav" aria-label="Sections">${stripTop}
     <div class="mark">${MARK}<b>N<small>ORNE</small></b></div>
     <div class="navl scroll">
       ${shelfOn && v.dev === 'desktop' && v.ui.shelfOff ? `<button type="button" class="ni shopen" data-a="shelfDt" title="Show the chat list" aria-label="Show the chat list">${IC('list')}<span>Chats</span></button>` : ''}
