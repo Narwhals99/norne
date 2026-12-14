@@ -37,6 +37,12 @@
 .app:where([data-lay="new"]) .rail.nlr{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;overflow:hidden;grid-template-rows:none}
 .app:where([data-lay="new"]) .rail.nlr .nl-pane{flex:1;min-height:0;display:flex;flex-direction:column;border:0;background:none}
 .app:where([data-lay="new"]) .rail.sp.nlr{flex:1}
+/* the side panel split in two (Jack 2026-12-13): the lower one keeps its own height, the line between them drags */
+.app[data-lay="new"] .rail.nlr.nl-two{display:flex;flex-direction:column}
+.app:where([data-lay="new"]) .rail.nlr.nl-two .nl-p2{flex:none;height:var(--rch,50%);min-height:120px;max-height:calc(100% - 140px);position:relative;border-top:1px solid var(--line)}
+.app:where([data-lay="new"]) .nl-tabs .nl-twobtn{flex:none;width:36px;padding:0;justify-content:center;color:var(--ink-3)}
+.app:where([data-lay="new"]) .nl-tabs .nl-twobtn svg{width:16px;height:16px}
+.app:where([data-lay="new"]) .nl-tabs .nl-twobtn[aria-pressed="true"]{color:var(--nla)}
 .app:where([data-lay="new"]) .nl-tabs{flex:none;display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
 .app:where([data-lay="new"]) .nl-tabs button{height:36px;padding:0 10px;font:600 13.5px/1 var(--f-ui);color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .app:where([data-lay="new"]) .nl-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--nla)}
