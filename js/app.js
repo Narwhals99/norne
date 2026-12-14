@@ -132,12 +132,10 @@ const duoOf = N.duoOf = v => {
   if (v.dev === 'desktop') return H < 760 && W < 1200 ? 'open' : '';
   return W >= 360 && H < W * 1.6 ? 'cover' : '';
 };
-/* (2026-12-13) Jack: on the unfolded Duo iOS keeps a strip on the right for the clock and battery (safe-area-inset-right,
-   84pt). The app used to leave all of it empty. In the new layout the menu strip now lives there, under the clock, and the
-   chat gets the width back. html.duo-side switches it on (css/app.css); only when that inset is really there. */
-/* (2026-12-13) Jack: "chat bubbles just aren't appearing in the side bar". The width was measured once and kept until the next
-   resize. If that one measurement ran before iOS had the inset ready (launch, coming back to the app) it stayed 0 with no
-   resize to correct it: strip empty, no bubbles. Now it is measured every time, and sarWatch redraws when it changes. */
+/* iPhone Duo: iOS keeps an 84pt column on the right for the clock and battery (safe-area-inset-right). Jack (2026-12-14):
+   no empty bar and no buttons in it; the app fills the whole width and runs under the clock. html.duo-full drops the
+   right inset from .device (index.html). Only with a real inset of 60+ (a sideways regular iPhone's notch is smaller),
+   measured on every draw because iOS can report it late (launch, coming back to the app); sarWatch redraws on a change. */
 let sarProbe = null, sarSeen = -1;
 const sarOf = () => {
   if (!sarProbe || !sarProbe.isConnected) { sarProbe = document.createElement('div'); sarProbe.setAttribute('aria-hidden', 'true');
@@ -151,34 +149,8 @@ const sarWatch = () => { if (sarSeen >= 0 && sarOf() !== sarSeen && N.renderAll)
   addEventListener('resize', soon); addEventListener('pageshow', soon); addEventListener('orientationchange', soon);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
   soon(); setInterval(() => { if (!document.hidden) sarWatch(); }, 2000); }
-/* folded Duo with the strip (Jack, 2026-12-13): the scene card stretches out of its round button in the strip when it opens
-   and is pulled back into it when it folds. true = handled here (state flipped and drawn), false = no strip, do it plainly. */
-const duoSceneFx = (v, flip) => {
-  if (v._duo !== 'cover' || !document.documentElement.classList.contains('duo-side') || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  const card = () => v.root.querySelector('.chat>.scene:not(.min):not(.empty)'), btn = () => v.root.querySelector('.nav .duo-b.sc');
-  /* the card squeezed onto the button: moved to its centre and scaled to its size */
-  const small = c => { const b = btn(); if (!b || !c.animate) return null; const cr = c.getBoundingClientRect(), br = b.getBoundingClientRect(); if (!cr.width || !cr.height) return null;
-    return `translate(${(br.left + br.width / 2 - cr.left - cr.width / 2).toFixed(1)}px,${(br.top + br.height / 2 - cr.top - cr.height / 2).toFixed(1)}px) scale(${(br.width / cr.width).toFixed(3)},${(br.height / cr.height).toFixed(3)})`; };
-  /* a tap while the card is still being pulled in is swallowed, so the scene cannot flip twice */
-  if (v._sceneFx) return true;
-  const open = card();
-  if (open) { const t = small(open); if (!t) return false;
-    /* the redraw can reuse this very element for the folded line, so the finished animation must not stay on it */
-    let done = false, a = null; const end = () => { if (done) return; done = true; v._sceneFx = false; flip(); render(v); try { a && a.cancel(); } catch(e) {} };
-    v._sceneFx = true;
-    a = open.animate([{transform:'none', opacity:1, borderRadius:'22px'}, {transform:t, opacity:.25, borderRadius:'50%'}], {duration:260, easing:'cubic-bezier(.55,0,.9,.4)', fill:'forwards'});
-    a.onfinish = end; a.oncancel = end; setTimeout(end, 400); return true; }
-  flip(); render(v);
-  const c = card(); if (c && c.getAnimations) c.getAnimations().forEach(x => x.cancel());
-  const t = c && small(c);
-  if (t) c.animate([{transform:t, opacity:.25, borderRadius:'50%'}, {transform:'none', opacity:1, borderRadius:'22px'}], {duration:340, easing:'cubic-bezier(.2,.9,.25,1.12)'});
-  return true;
-};
-/* folded Duo with the strip: views.js puts the chats into the (otherwise hidden) menu strip */
-N.duoStrip = v => v === views[0] && duoOf(v) === 'cover' && sarOf() >= 60;
 const duoSide = v => { if (v !== views[0]) return; sarSeen = sarOf();
-  /* (2026-12-13) Jack confirmed taps work in that strip, and asked for the folded screen to use it too: there it holds the chats */
-  document.documentElement.classList.toggle('duo-side', (v._duo === 'cover' || v._duo === 'open' && N.nlOn(v)) && sarOf() >= 60); };
+  document.documentElement.classList.toggle('duo-full', !!v._duo && sarSeen >= 60); };
 /* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
 const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
@@ -2600,7 +2572,7 @@ function act(v, a, el, e){
     break;
   /* chat */
   case 'sceneMin': { const flip = () => { ui.sceneMin = !ui.sceneMin; ui.sceneBig = !ui.sceneBig; };
-    if (duoSceneFx(v, flip)) return; flip(); break; }
+    flip(); break; }
   /* the new layout (Jack only for now) */
   /* the layout picker. The new layout has no GM tab */
   case 'lay': v.lay = val === 'new' ? 'new' : 'classic'; try { localStorage.setItem('norne-lay', v.lay); } catch(e) {} if (N.nlOn(v) && ui.tab === 'gm') ui.tab = 'chat';

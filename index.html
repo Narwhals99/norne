@@ -46,6 +46,8 @@ html{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 /* The frame fills the screen by itself (all four edges pinned); js/app.js kbInit only gives it a height while the phone
    keyboard is up. */
 .device{container:dev / inline-size;position:fixed;inset:0 var(--sar) 0 var(--sal);overflow:hidden}
+/* iPhone Duo (js/app.js duoSide): the app runs under the clock column instead of leaving it empty */
+html.duo-full .device{inset:0 0 0 var(--sal)}
 /* iPhone Duo: the half second in which the viewport setting is switched to make iOS measure the window again (app.js refit) */
 html.duo-refit .device{opacity:0}
 .app{--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);box-sizing:border-box}

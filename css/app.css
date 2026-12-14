@@ -4259,31 +4259,6 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
    (no names), sections are icons only, so the chat gets the width. The side panel also starts narrower (232). */
 .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{width:76px;padding-left:8px;padding-right:8px}
 .app[data-duo="open"][data-lay="new"] .nav .mark{justify-content:center;padding:4px 0 8px}
-/* unfolded Duo: the menu strip sits in the clock strip on the right (html.duo-side, js/app.js duoSide). The frame reaches
-   the screen edge, the app keeps its old width, and only the menu is placed outside it, below the clock. */
-html.duo-side .device{inset:0 0 0 var(--sal)}
-html.duo-side .device>.app{width:calc(100% - var(--sar));overflow:visible}
-html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved){grid-template-columns:minmax(0,1fr)}
-html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:116px 4px calc(10px + var(--safe-b,0px));border:0;background:none}
-html.duo-side .app[data-duo="open"][data-lay="new"] .nav .mark{display:none}
-/* folded Duo (Jack, 2026-12-13): the bottom tab bar stays; the strip under the clock holds the chats as picture bubbles, so
-   switching chats needs no swipe to the chat list. The menu strip is reused for it with everything but the chats hidden. */
-html.duo-side .app[data-duo="cover"] .shell>.nav{display:flex;flex-direction:column;gap:8px;position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:168px 0 calc(10px + var(--safe-b,0px));border:0;background:none;overflow:hidden}
-html.duo-side .app[data-duo="cover"] .nav>:not(.navl):not(.who):not(.duo-top),html.duo-side .app[data-duo="cover"] .nav .navl>:not(.sub){display:none}
-html.duo-side .app[data-duo="cover"] .nav .navl{display:block;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
-/* the settings button from the chat list drawer, as the round picture at the foot of the strip */
-html.duo-side .app[data-duo="cover"] .nav .who{display:grid;place-items:center;width:56px;height:56px;margin:0 auto;padding:0;border-radius:50%;background:none;box-shadow:none}
-html.duo-side .app[data-duo="cover"] .nav .who>span:not(.av){display:none}
-html.duo-side .app[data-duo="cover"] .nav .who .av{--s:46px !important}
-html.duo-side .app[data-duo="cover"] .nav .navl::-webkit-scrollbar{display:none}
-html.duo-side .app[data-duo="cover"] .nav .sub{display:grid;margin:0;padding:4px 0;border:0;justify-items:center;gap:8px}
-html.duo-side .app[data-duo="cover"] .nav .sub button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;position:relative;flex:none;background:none}
-html.duo-side .app[data-duo="cover"] .nav .sub button>span:not(.av):not(.cic):not(.badge){display:none}
-html.duo-side .app[data-duo="cover"] .nav .sub button .av{--s:36px !important;font-size:14px}
-html.duo-side .app[data-duo="cover"] .nav .sub button .cic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2)}
-html.duo-side .app[data-duo="cover"] .nav .sub button .cic svg{width:18px;height:18px}
-html.duo-side .app[data-duo="cover"] .nav .sub button[aria-current="true"]{box-shadow:0 0 0 2px var(--accent)}
-html.duo-side .app[data-duo="cover"] .nav .sub button .badge{position:absolute;top:-2px;right:-2px}
 
 .app[data-duo="open"][data-lay="new"] .nav .mark b,.app[data-duo="open"][data-lay="new"] .nav .art,.app[data-duo="open"][data-lay="new"] .navgrip{display:none}
 .app[data-duo="open"][data-lay="new"] .nav .ni{justify-content:center;padding:0;height:46px}
@@ -4304,23 +4279,6 @@ html.duo-side .app[data-duo="cover"] .nav .sub button .badge{position:absolute;t
 /* the side panel is too narrow there for the figure and the name side by side: the name, count, gold and button go under it */
 .app[data-duo="open"] .rail .inv-me{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px}
 .app[data-duo="open"] .rail .inv-who{justify-items:center;text-align:center}
-
-/* ---- folded iPhone Duo with the clock strip: the scene and the music are two glossy round buttons at the top of the strip,
-   bigger than the chats under them, and their rows in the chat are gone (Jack, 2026-12-13: they used too much of the small
-   screen). The opened scene is a rounded card. ---- */
-html.duo-side .app[data-duo="cover"] .nav .duo-top{flex:none;display:grid;justify-items:center;gap:10px;padding-bottom:10px;margin:0 14px;border-bottom:1px solid var(--line)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b{display:grid;place-items:center;position:relative;width:54px;height:54px;padding:0;border-radius:50%;overflow:hidden;color:var(--ink);
-  background:linear-gradient(150deg,rgba(255,255,255,.3),rgba(255,255,255,.05) 46%,rgba(0,0,0,.12)),color-mix(in srgb,var(--page-solid) 82%,transparent);
-  border:1px solid rgba(255,255,255,.34);box-shadow:0 6px 16px -4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(0,0,0,.45)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b svg{width:24px;height:24px}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc .nl-sc-pic{position:absolute;inset:0;width:auto;height:auto;border-radius:50%;overflow:hidden;background-size:cover;background-position:center;isolation:isolate}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc .nl-sc-pic>*{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover;display:block;background-size:cover !important;background-position:center !important;transform:none !important}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.5),rgba(255,255,255,0) 42%)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc.on{box-shadow:0 0 0 2px var(--accent),0 6px 16px -4px rgba(0,0,0,.6)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.mu{color:var(--gold-tx,var(--gold))}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.mu.off{color:var(--ink-3)}
-html.duo-side .app[data-duo="cover"] .chat>.nl-scene:not(.past),html.duo-side .app[data-duo="cover"] .chat>.scene.min:not(.past),html.duo-side .app[data-duo="cover"] .chat>.mubar{display:none}
-html.duo-side .app[data-duo="cover"] .chat>.scene:not(.min):not(.empty){margin:8px 10px 0;border-radius:22px;overflow:hidden;position:relative;z-index:8;will-change:transform}
 
 /* Settings (Profile, 2026-12-14): groups of rows in cards. Phone = one scrolling list; computer = groups down the left,
    the open group on the right (js/sheets.js profSheet) */
