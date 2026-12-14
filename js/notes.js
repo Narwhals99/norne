@@ -209,10 +209,26 @@ pn.act = (v, el) => {
     case 'delNoteGo': { const n = b.notes[k]; if (!n) break; delete b.notes[k]; dropNote(s, k); ui.pnNote = null; N.renderAll(); return; }
     case 'disarm': break;
     /* the top bar button: opens the notes, or closes them when they are already open */
-    case 'toggle': ui.pop = null; if (ui.sheet === 'notes') ui.sheet = null; else { ui.sheet = 'notes'; ui.pnArm = null; } break;
+    case 'toggle': ui.pop = null;
+      /* desktop top bar test: notes open as the top side panel (or close back to what it showed) instead of a sheet */
+      if (N.dtopOn && N.dtopOn(v)) { paneToggle(v); break; }
+      if (ui.sheet === 'notes') ui.sheet = null; else { ui.sheet = 'notes'; ui.pnArm = null; } break;
   }
   N.render(v);
 };
 /* the notes button for a chat's top bar (players only) */
-pn.topBtn = v => pn.on(v) ? `<button type="button" class="ibtn pn-btn" data-a="pn" data-v="toggle" aria-pressed="${v.ui.sheet === 'notes'}" aria-label="My notes" title="My notes">${IC('notes')}</button>` : '';
+function paneToggle(v){
+  const ui = v.ui, mode = v._paneMode || 'rp', keys = N.PANE_KEYS[mode], picks = N.panePicks(v, mode), fk = mode === 'rp' ? 'railOff' : 'railOffc';
+  const save = (k, id) => { ui[k] = id; try { localStorage.setItem('norne-' + k.toLowerCase(), id); } catch(e) {} };
+  const at = picks.indexOf('notes');
+  if (at >= 0 && !ui[fk]) {
+    let back = ui.pnBack && ui.pnBack[mode] || (at ? 'recent' : 'def');
+    if (back === 'notes' || back === picks[1 - at]) back = picks[1 - at] === 'def' ? 'recent' : 'def';
+    save(keys[at], back);
+  } else if (at < 0) { (ui.pnBack = ui.pnBack || {})[mode] = picks[0]; save(keys[0], 'notes'); if (picks[1] === 'notes') save(keys[1], picks[0]); }
+  if (ui[fk]) { ui[fk] = false; try { localStorage.setItem('norne-' + fk.toLowerCase(), '0'); } catch(e) {} }
+  ui.sheet = ui.sheet === 'notes' ? null : ui.sheet; ui.pnArm = null;
+}
+const onNow = v => N.dtopOn && N.dtopOn(v) ? N.panePicks(v, v._paneMode || 'rp').includes('notes') && !v.ui[(v._paneMode || 'rp') === 'rp' ? 'railOff' : 'railOffc'] : v.ui.sheet === 'notes';
+pn.topBtn = v => pn.on(v) ? `<button type="button" class="ibtn pn-btn" data-a="pn" data-v="toggle" aria-pressed="${onNow(v)}" aria-label="My notes" title="My notes">${IC('notes')}</button>` : '';
 })();
