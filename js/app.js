@@ -4587,7 +4587,9 @@ N.kbInit = function(){
   /* cur: the app's height now; tuck: how far the tab bar is tucked away (0 shown, 1 gone); tb: its height and bottom padding when shown */
   let raf = 0, base = window.innerHeight, wide = window.innerWidth, cur = 0, kbOn = false, tuck = 0, tb = {h:0, pad:0}, tw = null;
   const setH = h => { cur = h; dev.style.height = h + 'px'; };
-  const bars = () => views.map(v => v.root.querySelector('.tabbar')).filter(Boolean);
+  /* only the phone layout has a tab bar on screen. The wide layout keeps one in the page, hidden; sliding it here made it
+     flash in beside the menu strip for a moment each time the keyboard opened on the unfolded iPhone Duo (Jack, 2026-12-13) */
+  const bars = () => views.filter(v => v.dev !== 'desktop').map(v => v.root.querySelector('.tabbar')).filter(Boolean);
   const tuckBars = () => bars().forEach(b => {
     if (tuck <= 0 || tuck >= 1 && kbOn) { b.style.display = b.style.paddingBottom = b.style.marginBottom = ''; return; }
     b.style.display = 'grid'; b.style.paddingBottom = tb.pad + 'px'; b.style.marginBottom = -(tuck * tb.h).toFixed(1) + 'px';
