@@ -1,0 +1,68 @@
+/* Desktop top bar (Jack, 2026-12-14, PREVIEW, N.dtopOn in js/core.js).
+   The left rail holds only the chats, as round pictures with their new-message count. Map, World, News, Character and
+   Inventory (GM: Cast and GM) sit in a slim bar centred along the top. Desktop only: phones, sideways phones and the
+   iPhone Duo never get .shell.dtop. Loaded after plain.css so it wins over the old rail rules in every style. */
+@container dev (min-width: 760px){
+  .app .shell.dtop{grid-template-columns:84px minmax(0,1fr);grid-template-rows:60px minmax(0,1fr)}
+
+  /* the chat rail */
+  .app .dtop>.nav{grid-column:1;grid-row:1/3;width:84px;padding:12px 0 12px;gap:6px;justify-items:center;grid-template-rows:36px minmax(0,1fr) auto}
+  .app .dtop>.nav .mark{padding:0;height:36px;display:grid;place-items:center}
+  .app .dtop>.nav .mark b{display:none}
+  .app .dtop>.nav .navl{width:100%;display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;padding:4px 0}
+  .app .dtop>.nav .navl::-webkit-scrollbar{display:none}
+  .app .dtop .crg{position:relative;display:grid;gap:12px;justify-items:center;padding:12px 0}
+  .app .dtop .crg+.crg::before{content:"";position:absolute;top:0;left:50%;width:30px;height:2px;margin-left:-15px;border-radius:2px;background:var(--line-2)}
+  .app .dtop .crb{--sk:#e3b45a;position:relative;width:48px;height:48px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:inherit;cursor:pointer;transition:transform .14s ease}
+  .app .dtop .crb[data-k="party"]{--sk:#e2604e}
+  .app .dtop .crb[data-k="gm"]{--sk:#a98bff}
+  .app .dtop .crb[data-k="pp"]{--sk:#35b98a}
+  .app .dtop .crb[data-k="meta"]{--sk:#4aa3f0}
+  .app .dtop .crb[data-k="notes"]{--sk:#9aa0ad}
+  .app .dtop .crb .av,.app .dtop .crb .cic{--s:46px;width:46px;height:46px}
+  .app .dtop .crb .av{box-shadow:0 0 0 2px color-mix(in srgb,var(--sk) 55%,transparent)}
+  .app .dtop .crb .cic{border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--sk) 20%,var(--sunk));color:color-mix(in srgb,var(--sk) 70%,var(--ink));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sk) 45%,transparent)}
+  .app[data-theme="day"] .dtop .crb .cic{color:color-mix(in srgb,var(--sk) 58%,var(--ink))}
+  .app .dtop .crb .cic svg{width:22px;height:22px}
+  .app .dtop .crb:hover{transform:scale(1.07)}
+  /* the chat on screen: a ring and a bar against the left edge; a chat with news gets a short bar */
+  .app .dtop .crb::before{content:"";position:absolute;left:-18px;top:50%;width:5px;height:0;border-radius:0 4px 4px 0;background:var(--sk);translate:0 -50%;transition:height .16s ease}
+  .app .dtop .crb.new::before{height:10px;background:var(--ink-2)}
+  .app .dtop .crb:hover::before{height:20px}
+  .app .dtop .crb[aria-current="true"]::before{height:34px;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+  .app .dtop .crb[aria-current="true"] .av,.app .dtop .crb[aria-current="true"] .cic{box-shadow:0 0 0 2px var(--page-solid),0 0 0 4.5px var(--gold),0 0 18px -2px var(--gold)}
+  .app .dtop .crb .badge{position:absolute;top:-4px;right:-6px;height:20px;min-width:20px;padding:0 5px;font-size:11px;box-shadow:0 0 0 2.5px var(--page-solid)}
+  .app .dtop .crb .crf{position:absolute;left:-4px;bottom:-3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ember);color:var(--ember-ink);box-shadow:0 0 0 2.5px var(--page-solid)}
+  .app .dtop .crb .crf svg{width:12px;height:12px}
+  .app .dtop .crb.crx .cic{background:transparent;color:var(--ink-3);box-shadow:none;border:1.5px dashed var(--line-3);box-sizing:border-box}
+  .app .dtop .crb.crx:hover .cic{color:var(--ink);border-color:var(--ink-3)}
+  .app .dtop .crb.crx[aria-expanded="true"] .cic{border-style:solid;color:var(--ink)}
+  .app .dtop>.nav .who{width:auto;padding:0;border-radius:50%;background:none;box-shadow:none}
+  .app .dtop>.nav .who .av{--s:42px}
+
+  /* the sections bar along the top */
+  .app .dtop>.topnav{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:center;padding:0 10px 0 0;min-width:0}
+  .app .dtop .tnl{display:flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--raise) 72%,transparent);box-shadow:inset 0 0 0 1px var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .app .dtop .tbi{position:relative;flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 13px;border:0;border-radius:999px;background:none;color:var(--ink-2);font:700 14px/1 var(--f-ui);cursor:pointer;white-space:nowrap}
+  .app .dtop .tbi>svg{width:19px;height:19px;color:var(--ink-3)}
+  .app .dtop .tbi:hover{background:var(--accent-soft);color:var(--ink)}
+  .app .dtop .tbi[aria-current="page"]{color:var(--ink);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 32%,transparent),color-mix(in srgb,var(--accent) 12%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),0 0 24px -10px var(--accent-glow)}
+  .app .dtop .tbi[aria-current="page"]>svg{color:var(--gold-tx)}
+  .app .dtop .tbi .badge{height:18px;min-width:18px;padding:0 5px;font-size:10px;margin-left:2px;box-shadow:none}
+
+  .app .dtop>.page{grid-column:2;grid-row:2;margin:0 10px 10px 0}
+
+  /* Black & White: flat and quiet, like its old rail */
+  .app:where([data-style="plain"]) .dtop .tnl{background:var(--page-solid);box-shadow:inset 0 0 0 1px var(--line-2)}
+  .app:where([data-style="plain"]) .dtop .tbi{font-weight:600;border-radius:9px}
+  .app:where([data-style="plain"]) .dtop .tnl{border-radius:12px}
+  .app:where([data-style="plain"]) .dtop .tbi[aria-current="page"]{background:var(--raise);box-shadow:none}
+  .app:where([data-style="plain"]) .dtop .tbi[aria-current="page"]>svg{color:var(--nla)}
+  .app:where([data-style="plain"]) .dtop .crb[aria-current="true"]::before{background:var(--nla);box-shadow:none}
+  .app:where([data-style="plain"]) .dtop .crb[aria-current="true"] :is(.av,.cic){box-shadow:0 0 0 2px var(--page-solid),0 0 0 4px var(--nla)}
+  .app:where([data-style="plain"]) .dtop .crb .av{box-shadow:0 0 0 1.5px var(--line-2)}
+  .app:where([data-style="plain"]) .dtop .crb .cic{background:var(--raise);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+  /* 4-the-gerleez: the open section wears its sparkle */
+  .app:where([data-style="gerleez"]) .dtop .tbi[aria-current="page"]::after{content:"";position:absolute;right:-2px;top:-5px;width:13px;height:13px;pointer-events:none;
+    background:url("../art/ui/gerleez/sparkles.svg") center/contain no-repeat}
+}

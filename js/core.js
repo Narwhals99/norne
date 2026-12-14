@@ -176,6 +176,11 @@ N.stylesFor = () => N.STYLES.filter(s => !s.gate || N.nlAny());
 N.nlLook = v => !!v && N.styleOf(v) === 'plain';
 N.nlLookOnly = () => { const m = N.me && N.me(); return !!N.NL_LOOK || (!!m && m.email === N.NL_WHO[1]); };
 N.nlOn = v => !!v && v.lay === 'new' && N.nlAny() && !N.nlLookOnly();
+/* desktop top bar (Jack, 2026-12-14, PREVIEW): the chats are round pictures in the left rail and Map, World, News,
+   Character and Inventory sit in a slim bar along the top. Desktop only: never phones, sideways phones or the iPhone Duo.
+   Off until Jack approves it; N.DTOP (or localStorage norne-dtop=1) turns it on for the preview */
+N.dtopOn = v => { if (!v || v.dev !== 'desktop' || v._duo || N.nlOn(v)) return false;
+  if (N.DTOP) return true; try { return localStorage.getItem('norne-dtop') === '1'; } catch(e) { return false; } };
 /* the colour scheme in use for a style: the saved one if that style has it, else its first, '' for a style without schemes */
 N.palOk = (style, id) => { const p = (STYLES.find(s => s.id === style) || {}).pals; return !p ? '' : p.some(x => x.id === id) ? id : p[0].id; };
 /* text sizes under Profile > Text size, saved per device like the style; k multiplies every font size */
