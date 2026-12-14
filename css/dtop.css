@@ -41,7 +41,9 @@
   .app .dtop>.nav .who .av{--s:42px}
 
   /* the sections bar along the top */
-  .app .dtop>.topnav{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:center;padding:0 10px 0 0;min-width:0}
+  /* three columns so the sections always sit in the middle and the chat's buttons never push them */
+  .app .dtop>.topnav{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:0 10px 0 0;min-width:0}
+  .app .dtop .topnav>.tnl{grid-column:2}
   .app .dtop .tnl{display:flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--raise) 72%,transparent);box-shadow:inset 0 0 0 1px var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
   .app .dtop .tbi{position:relative;flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 13px;border:0;border-radius:999px;background:none;color:var(--ink-2);font:700 14px/1 var(--f-ui);cursor:pointer;white-space:nowrap}
   .app .dtop .tbi>svg{width:19px;height:19px;color:var(--ink-3)}
@@ -50,12 +52,26 @@
   .app .dtop .tbi[aria-current="page"]>svg{color:var(--gold-tx)}
   .app .dtop .tbi .badge{height:18px;min-width:18px;padding:0 5px;font-size:10px;margin-left:2px;box-shadow:none}
 
+  /* the chat's buttons: centred over the side panels, or at the right end when the panels are folded */
+  .app .dtop .ttools{grid-column:3;justify-self:end;display:flex;justify-content:center;width:var(--railw,330px);max-width:100%;min-width:0}
+  .app .dtop .ttools.off{width:auto}
+  .app .dtop .tnt{display:flex;gap:2px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--raise) 72%,transparent);box-shadow:inset 0 0 0 1px var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .app .dtop .tnt .ibtn{flex:none;width:36px;height:38px;border-radius:50%}
+  .app .dtop .tnt .ibtn svg{width:19px;height:19px}
+  .app .dtop .tnt .ibtn:hover{background:var(--accent-soft);color:var(--ink)}
+  .app .dtop .tnt .ibtn:is([aria-pressed="true"],.on){color:var(--gold-tx);background:var(--accent-soft)}
+  .app .dtop .tnt .ibtn.playing{color:var(--gold-tx)}
+  .app .dtop .page .railx{display:none}
+
   .app .dtop>.page{grid-column:2;grid-row:2;margin:0 10px 10px 0}
 
   /* Black & White: flat and quiet, like its old rail */
   .app:where([data-style="plain"]) .dtop .tnl{background:var(--page-solid);box-shadow:inset 0 0 0 1px var(--line-2)}
   .app:where([data-style="plain"]) .dtop .tbi{font-weight:600;border-radius:9px}
   .app:where([data-style="plain"]) .dtop .tnl{border-radius:12px}
+  .app:where([data-style="plain"]) .dtop .tnt{background:var(--page-solid);box-shadow:inset 0 0 0 1px var(--line-2);border-radius:12px}
+  .app:where([data-style="plain"]) .dtop .tnt .ibtn{border-radius:9px}
+  .app:where([data-style="plain"]) .dtop .tnt .ibtn:is([aria-pressed="true"],.on){background:var(--raise);color:var(--nla)}
   .app:where([data-style="plain"]) .dtop .tbi[aria-current="page"]{background:var(--raise);box-shadow:none}
   .app:where([data-style="plain"]) .dtop .tbi[aria-current="page"]>svg{color:var(--nla)}
   .app:where([data-style="plain"]) .dtop .crb[aria-current="true"]::before{background:var(--nla);box-shadow:none}
