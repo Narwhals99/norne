@@ -142,6 +142,29 @@ const sarOf = () => {
     document.body.appendChild(p); sarPx = parseFloat(getComputedStyle(p).paddingRight) || 0; p.remove(); }
   return sarPx;
 };
+/* folded Duo with the strip (Jack, 2026-12-13): the scene card stretches out of its round button in the strip when it opens
+   and is pulled back into it when it folds. true = handled here (state flipped and drawn), false = no strip, do it plainly. */
+const duoSceneFx = (v, flip) => {
+  if (v._duo !== 'cover' || !document.documentElement.classList.contains('duo-side') || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const card = () => v.root.querySelector('.chat>.scene:not(.min):not(.empty)'), btn = () => v.root.querySelector('.nav .duo-b.sc');
+  /* the card squeezed onto the button: moved to its centre and scaled to its size */
+  const small = c => { const b = btn(); if (!b || !c.animate) return null; const cr = c.getBoundingClientRect(), br = b.getBoundingClientRect(); if (!cr.width || !cr.height) return null;
+    return `translate(${(br.left + br.width / 2 - cr.left - cr.width / 2).toFixed(1)}px,${(br.top + br.height / 2 - cr.top - cr.height / 2).toFixed(1)}px) scale(${(br.width / cr.width).toFixed(3)},${(br.height / cr.height).toFixed(3)})`; };
+  /* a tap while the card is still being pulled in is swallowed, so the scene cannot flip twice */
+  if (v._sceneFx) return true;
+  const open = card();
+  if (open) { const t = small(open); if (!t) return false;
+    /* the redraw can reuse this very element for the folded line, so the finished animation must not stay on it */
+    let done = false, a = null; const end = () => { if (done) return; done = true; v._sceneFx = false; flip(); render(v); try { a && a.cancel(); } catch(e) {} };
+    v._sceneFx = true;
+    a = open.animate([{transform:'none', opacity:1, borderRadius:'22px'}, {transform:t, opacity:.25, borderRadius:'50%'}], {duration:260, easing:'cubic-bezier(.55,0,.9,.4)', fill:'forwards'});
+    a.onfinish = end; a.oncancel = end; setTimeout(end, 400); return true; }
+  flip(); render(v);
+  const c = card(); if (c && c.getAnimations) c.getAnimations().forEach(x => x.cancel());
+  const t = c && small(c);
+  if (t) c.animate([{transform:t, opacity:.25, borderRadius:'50%'}, {transform:'none', opacity:1, borderRadius:'22px'}], {duration:340, easing:'cubic-bezier(.2,.9,.25,1.12)'});
+  return true;
+};
 /* folded Duo with the strip: views.js puts the chats into the (otherwise hidden) menu strip */
 N.duoStrip = v => v === views[0] && duoOf(v) === 'cover' && sarOf() >= 60;
 const duoSide = v => { if (v !== views[0]) return;
@@ -2621,7 +2644,8 @@ function act(v, a, el, e){
     if (N.nlLook(v) && !N.nlOn(v) && N.nlTourOk() && !N.nl.tourDone(v)) { ui.tourStep = 0; openSheet(v, 'nlTour', {}); }
     break;
   /* chat */
-  case 'sceneMin': ui.sceneMin = !ui.sceneMin; ui.sceneBig = !ui.sceneBig; break;
+  case 'sceneMin': { const flip = () => { ui.sceneMin = !ui.sceneMin; ui.sceneBig = !ui.sceneBig; };
+    if (duoSceneFx(v, flip)) return; flip(); break; }
   /* the new layout (Jack only for now) */
   /* the layout picker. The new layout has no GM tab */
   case 'lay': v.lay = val === 'new' ? 'new' : 'classic'; try { localStorage.setItem('norne-lay', v.lay); } catch(e) {} if (N.nlOn(v) && ui.tab === 'gm') ui.tab = 'chat';
