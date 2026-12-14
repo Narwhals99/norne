@@ -1,0 +1,118 @@
+@@ original
+  const t = B.parts.Body_Torso || (raceDef(state.race).exo && BUG_HEADS[lzHeadChoice(raceDef(state.race))]?.lod ? B.parts.LOD_Torso : null), d = t && t.morphTargetDictionary;
+@@ replacement
+  const t = B.parts.Body_Torso || ((raceDef(state.race).exo && BUG_HEADS[lzHeadChoice(raceDef(state.race))]?.lod || state.race==="kenku" && ["crow","rook","jay"].includes(lzHeadChoice(raceDef(state.race)))) ? B.parts.LOD_Torso : null), d = t && t.morphTargetDictionary;
+@@ original
+function striderSurface(B,peaks) {
+@@ replacement
+function striderSurface(B,peaks,crow=false) {
+@@ original
+      let threshold=cutoff*(hand?.57:1);
+@@ replacement
+      let threshold=cutoff*(hand?.57:1);
+      if(crow&&p[1]+q[1]<-889&&p[1]+q[1]>-1590)threshold*=.55;
+@@ original
+  for(const mm of peaks?(B.lod?[39,22,14]:[23,13,10,10]):(B.lod?[39,22]:[23,13,10]))bisect(mm);
+@@ replacement
+  for(const mm of crow?(B.lod?[39,22,18]:[23,13,10,10]):peaks?(B.lod?[39,22,14]:[23,13,10,10]):(B.lod?[39,22]:[23,13,10]))bisect(mm);
+@@ original
+  const surface=striderSurface(B,peaks);
+@@ replacement
+  const surface=striderSurface(B,peaks,variant==='crow'||variant==='rook'||variant==='jay');
+@@ original
+  sculptStrider(surface,bones,female,B.lod,peaks,shade,longjaw);
+@@ replacement
+  if(variant==='crow'||variant==='rook'||variant==='jay')sculptCrow(surface,bones,female,B.lod,variant==='rook',variant==='jay');
+  else sculptStrider(surface,bones,female,B.lod,peaks,shade,longjaw);
+@@ original
+    const mesh=lzMesh(src,g,bugShell[variant],'Race_'+variant[0].toUpperCase()+variant.slice(1)+'_'+key);
+@@ replacement
+    const mesh=lzMesh(src,g,(variant==='crow'||variant==='rook'||variant==='jay')?crowDown:bugShell[variant],'Race_'+variant[0].toUpperCase()+variant.slice(1)+'_'+key);
+@@ original
+    if(worn===group && m.userData.outfitSkin){m.material=mat;}else if(worn===group && m.material.name==='Skin'){
+@@ replacement
+    if(worn===group && m.userData.outfitSkin){
+        m.material=mat;
+        if(mat!==crowDown&&m.userData.crowTint&&m.geometry.attributes.color===m.userData.crowTint)
+          m.geometry.setAttribute('color',m.userData.striderTint);
+      }else if(worn===group && m.material.name==='Skin'){
+@@ original
+  const ex = r.exo || null, choice = ex && lzHeadChoice(r);
+  const shell = choice && bugShell[choice];
+@@ replacement
+  const isCrow = r.id==='kenku' && ['crow','rook','jay'].includes(lzHeadChoice(r));
+  const ex = r.exo || (isCrow?{}:null), choice = ex && lzHeadChoice(r);
+  const shell = isCrow?crowDown:choice && bugShell[choice];
+@@ original
+  const pieces=(custom && B.exo[k]) || B.exo.spined || B.exo.strider || B.exo.shade || B.exo.longjaw;
+@@ replacement
+  const pieces=(custom && B.exo[k]) || B.exo.spined || B.exo.strider || B.exo.shade || B.exo.longjaw || B.exo.crow || B.exo.rook || B.exo.jay;
+@@ original
+  if (eOn) {
+@@ replacement
+  if (eOn && !isCrow) {
+@@ original
+  exoWas = eOn;
+@@ replacement
+  exoWas = eOn && !isCrow;
+@@ original
+    if (m.name !== 'Race_KenkuBeak' || m.userData.beakK === k) continue;
+@@ replacement
+    if (m.name !== 'Race_KenkuBeak' || m.material===crowHorn || m.material===rookHorn || m.material===jayHorn || m.userData.beakK === k) continue;
+@@ original
+  const r = raceDef(state.race), pl = r.plume || null, on = !!pl && R.amt > 0.5, k = pl ? JSON.stringify(pl) : '';
+@@ replacement
+  const r = raceDef(state.race), pl = ['crow','rook','jay'].includes(B.lzShown)?null:r.plume || null, on = !!pl && R.amt > 0.5, k = pl ? JSON.stringify(pl) : '';
+@@ original
+  plumeWas = on;
+@@ replacement
+  crowFinish(B,r,'crow');crowFinish(B,r,'rook');crowFinish(B,r,'jay');
+  plumeWas = on;
+@@ original
+  const kf = sh && sh.ftail ? JSON.stringify(sh.ftail) : '';
+@@ replacement
+  const kf = sh && sh.ftail && !(state.race==="kenku" && ["crow","rook","jay"].includes(lzHeadChoice(raceDef(state.race)))) ? JSON.stringify(sh.ftail) : '';
+@@ original
+  const e = lod && BUG_HEADS[id]?.lod ? BUG_HEADS[id].lod : LIZARD_HEADS[id], bin = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+@@ replacement
+  const e = lod && KENKU_HEADS[id]?.lod ? KENKU_HEADS[id].lod : lod && BUG_HEADS[id]?.lod ? BUG_HEADS[id].lod : LIZARD_HEADS[id], bin = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+@@ original
+  const head = lzMesh(pm, g, id === 'strider' ? striderHead : bugShell[id] || clay, 'Race_LizardHead');
+@@ replacement
+  const crowAsset=KENKU_HEADS[id]?.lod?(B.lod?KENKU_HEADS[id].lod:KENKU_HEADS[id]):null;
+  if(crowAsset){crowTone(g,crowAsset.tone);striderThroat(B,g,id);}
+  const head = lzMesh(pm, g, crowAsset ? crowDown : id === 'strider' ? striderHead : bugShell[id] || clay, 'Race_LizardHead');
+@@ original
+    const ball = new THREE.SphereGeometry(er, longjaw ? 56 : fishEye ? 36 : 24, longjaw ? 38 : fishEye ? 24 : 16), bp = ball.attributes.position, cols = [];
+@@ replacement
+    const ball = new THREE.SphereGeometry(er, longjaw || crowAsset ? 56 : fishEye ? 36 : 24, longjaw || crowAsset ? 38 : fishEye ? 24 : 16), bp = ball.attributes.position, cols = [];
+@@ original
+      if(sp)k=.024+.26*smooth(.42,.63,a)*(1-smooth(.74,.94,a));
+@@ replacement
+      if(crowAsset){
+        const angle=Math.atan2(v.y,v.x*ax.z-v.z*ax.x);
+        const band=smooth(.60,.78,a)*(1-smooth(.884,.942,a));
+        k=.009+band*(.63+.15*Math.sin(angle*31+2*Math.cos(angle*6))+.39*smooth(.81,.9,a));
+      }
+      if(id==='rook'){
+        const angle=Math.atan2(v.y,v.x*ax.z-v.z*ax.x);
+        k=.009+smooth(.625,.739,a)*(1-smooth(.863,.922,a))*
+          (.41+.115*Math.cos(30*angle+1.3*Math.cos(7*angle))+.41*smooth(.806,.9,a));
+      }
+      if(id==='jay'){
+        const angle=Math.atan2(v.y,v.x*ax.z-v.z*ax.x);
+        const iris=smooth(.59,.765,a)*(1-smooth(.886,.941,a));
+        k=.008+iris*(.75+.12*Math.sin(28*angle)+.34*smooth(.808,.898,a));
+      }
+      if(sp)k=.024+.26*smooth(.42,.63,a)*(1-smooth(.74,.94,a));
+@@ original
+      const rp = D.pupil === 'round', pr = longjaw ? .385 : id==='shade' ? .53 : id==='strider' ? .44 : D.iris === 'fish' ? 0.4 : 0.46, lx = pp.getX(i) * er * (rp ? pr : 0.16), ly = pp.getY(i) * er * (rp ? pr : 0.72), lz = pp.getZ(i) * er * 0.12;
+@@ replacement
+      const rp = D.pupil === 'round', pr = id==='jay'?.477:id==='rook'?.49:crowAsset ? .486 : longjaw ? .385 : id==='shade' ? .53 : id==='strider' ? .44 : D.iris === 'fish' ? 0.4 : 0.46, lx = pp.getX(i) * er * (rp ? pr : 0.16), ly = pp.getY(i) * er * (rp ? pr : 0.72), lz = pp.getZ(i) * er * 0.12;
+@@ original
+    out.push(lzMesh(pm, r4.g, id === 'strider' ? striderHorn : bugShell[id] || lzBeakMats[id], 'Race_KenkuBeak'));
+@@ replacement
+    if(id==='jay')crowTone(r4.g,crowAsset.beak.tone,true);
+    else if(id==='rook')rookBillColour(r4.g,crowAsset.beak);
+    else if(crowAsset)crowTone(r4.g,crowAsset.beak.tone,true);
+    out.push(lzMesh(pm, r4.g, id==='jay'?jayHorn:id==='rook'?rookHorn:crowAsset ? crowHorn : id === 'strider' ? striderHorn : bugShell[id] || lzBeakMats[id], 'Race_KenkuBeak'));
