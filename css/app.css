@@ -4319,3 +4319,28 @@ html.duo-side .app[data-duo="cover"] .nav .sub button .badge{position:absolute;t
 /* the side panel is too narrow there for the figure and the name side by side: the name, count, gold and button go under it */
 .app[data-duo="open"] .rail .inv-me{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px}
 .app[data-duo="open"] .rail .inv-who{justify-items:center;text-align:center}
+
+/* ---- folded iPhone Duo (new layout): scene and music as two small glossy bubbles floating top left over the chat
+   (Jack, 2026-12-13: the two banners took too much of the small screen). The scene bubble opens the scene as before; the
+   music bubble only mutes and unmutes. Both keep no height of their own; they sit just above the messages. ---- */
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene,.app[data-duo="cover"][data-lay="new"] .chat>.mubar{order:1;position:relative;z-index:6;display:block;height:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
+.app[data-duo="cover"][data-lay="new"] .chat>.msgs{order:2}
+.app[data-duo="cover"][data-lay="new"] .chat>.msgs~*{order:3}
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene>*,.app[data-duo="cover"][data-lay="new"] .chat>.mubar>*{display:none}
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene>.nl-sc-main,.app[data-duo="cover"][data-lay="new"] .chat>.mubar>[data-v="mute"],.app[data-duo="cover"][data-lay="new"] .chat>button.mubar.tap>.mu-art{
+  display:grid;place-items:center;position:absolute;top:8px;left:10px;width:40px;height:40px;min-width:0;min-height:0;padding:0;border-radius:50%;overflow:hidden;color:var(--ink);
+  background:linear-gradient(150deg,rgba(255,255,255,.3),rgba(255,255,255,.05) 46%,rgba(0,0,0,.12)),color-mix(in srgb,var(--page-solid) 82%,transparent);
+  border:1px solid rgba(255,255,255,.34);box-shadow:0 6px 16px -4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(0,0,0,.45);
+  backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene~.mubar>[data-v="mute"],.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene~button.mubar.tap>.mu-art{left:58px}
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene>.nl-sc-main>*{display:none}
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene>.nl-sc-main>.nl-sc-pic{display:block;position:absolute;inset:0;width:auto;height:auto;border-radius:50%}
+/* the shine over the scene picture */
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene>.nl-sc-main::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.5),rgba(255,255,255,0) 42%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.app[data-duo="cover"][data-lay="new"] .chat>.mubar svg{width:19px;height:19px}
+.app[data-duo="cover"][data-lay="new"] .chat>.mubar>[data-v="mute"][aria-pressed="true"]{color:var(--ink-3)}
+.app[data-duo="cover"][data-lay="new"] .chat>.mubar.on>[data-v="mute"][aria-pressed="false"]{color:var(--gold-tx,var(--gold))}
+/* an earlier scene: the way back stays, as a small pill beside the bubbles */
+.app[data-duo="cover"][data-lay="new"] .chat>.nl-scene>[data-a="sceneLive"]{display:block;position:absolute;top:12px;left:106px;height:32px;padding:0 12px;border-radius:16px;background:color-mix(in srgb,var(--page-solid) 86%,transparent);border:1px solid rgba(255,255,255,.3)}
+/* the opened scene: a rounded card */
+.app[data-duo="cover"][data-lay="new"] .chat>.scene{margin:8px 10px 0;border-radius:22px;overflow:hidden}
