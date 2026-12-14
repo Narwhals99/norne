@@ -106,7 +106,7 @@ const fsys = text => Object.assign(sys(text, N.fightCh()), {fight:true});
 const tell = (x, kind, text, only) => { const a = N.audOf(x, kind); if (a === 'gm') return; if (a === '*' && !only) { sys(text); return; } for (const s of only || a) if (G().P[s]) sys(text, 'dm-' + s); };
 
 /* the new layout's side panel: which tab it shows and whether it is folded, per device */
-const nlUi = () => { try { return {nlSide:localStorage.getItem('norne-nlside') || '', nlSideOff:localStorage.getItem('norne-nlsideoff') === '1', gnSide:localStorage.getItem('norne-gnside') === '1'}; } catch(e) { return {}; } };
+const nlUi = () => { try { return {nlSide:localStorage.getItem('norne-nlside') || '', nlSide2:localStorage.getItem('norne-nlside2') || '', nlTwo:localStorage.getItem('norne-nltwo') === '1', nlSideOff:localStorage.getItem('norne-nlsideoff') === '1', gnSide:localStorage.getItem('norne-gnside') === '1'}; } catch(e) { return {}; } };
 const newUi = N.newUi = role => ({...nlUi(), tab:'chat', ch:'table', sheet:null, sheetArg:null, pop:null, toast:null, mode:'ooc', voice:'Narrator', draft:'', sceneMin:false, folded:new Map(), fresh:null,
   fightPane:'fight', fightOpen:true, watching:false, cbTool:'move', tokSel:null, targeting:null, placing:null, zoneSel:null,
   mapId:null, mapType:'all', mapQ:'', pinSel:null, mapEdit:false, addPin:false, mapT:null,
@@ -137,6 +137,8 @@ const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
   if (!v._duoScene) { v._duoScene = true; v.ui.sceneMin = true; v.ui.sceneBig = false; }
   if (d === 'open' && !v._duoOpen) { v._duoOpen = true;
+    /* (2026-12-13) Jack: the open Duo shows two side panels in the new layout, unless he chose one himself */
+    try { if (localStorage.getItem('norne-nltwo') === null) v.ui.nlTwo = true; } catch(e) {}
     /* (2026-12-13) Jack asked for both side panels here, like desktop (#337). Minutes later his Duo stopped at the opening
        screen. Nothing ties the two together, but until that is understood the earlier default is back: second panel folded. */
     try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; if (localStorage.getItem('norne-recent') === null) v.ui.recentOff = true; } catch(e) {} }
@@ -169,7 +171,7 @@ N.mount = function(root, o){
       const p = localStorage.getItem('norne-nlp'); if (p) { v.pal = p; localStorage.setItem('norne-pal', p); } }
     localStorage.removeItem('norne-nl'); localStorage.removeItem('norne-nlp'); } catch(e) { v.lay = v.lay || 'classic'; }
   try { const r = localStorage.getItem('norne-rail'); if (r) v.ui.rail = r === '1'; } catch(e) {}
-  try { for (const k of ['railW','railWc','rcH','rcHc','shelfW','sceneH','navW']) { const n = +localStorage.getItem('norne-' + k.toLowerCase()); if (n) v.ui[k] = n; } v.ui.recentOff = localStorage.getItem('norne-recent') === '0'; for (const k of ['railOff','railOffc','shelfOff']) v.ui[k] = localStorage.getItem('norne-' + k.toLowerCase()) === '1';
+  try { for (const k of ['railW','railWc','rcH','rcHc','shelfW','sceneH','navW','nlH']) { const n = +localStorage.getItem('norne-' + k.toLowerCase()); if (n) v.ui[k] = n; } v.ui.recentOff = localStorage.getItem('norne-recent') === '0'; for (const k of ['railOff','railOffc','shelfOff']) v.ui[k] = localStorage.getItem('norne-' + k.toLowerCase()) === '1';
     for (const k of ['paneA','paneB','paneAc','paneBc']) { const p = localStorage.getItem('norne-' + k.toLowerCase()); if (p) v.ui[k] = p; } } catch(e) {}
   views.push(v); bind(v); render(v);
   return v;
@@ -960,14 +962,14 @@ function bind(v){
   let dsw = null;
   /* the top switch on World and Character; from the Character tab's Inventory a swipe right returns to the Sheet */
   const dseg = d => v.ui.tab === 'hero' && v.ui.heroInv && !isGM(v) ? (d < 0 ? u => { u.heroInv = false; } : null) : pageBack(v) ? null : nlSegTo(v, d);
-  const dswBody = () => root.querySelector('.rail.nlr .pane > :last-child');
-  const dswEl = k => k === 'side' ? dswBody() : root.querySelector('main.page');
+  const dswBody = n => root.querySelector(`.rail.nlr .pane.${n === 2 ? 'pb' : 'pa'} > :last-child`);
+  const dswEl = (k, n) => k === 'side' ? dswBody(n) : root.querySelector('main.page');
   root.addEventListener('touchstart', e => {
     dsw = null;
     if (v.dev !== 'desktop' || !v._duo || !N.nlOn(v) || e.touches.length !== 1 || v.ui.sheet || v.ui.pop) return;
     if (e.target.closest(NOSWIPE + ',.railgrip,.rowgrip,.navgrip,.shelfgrip,.scenegrip,.nl-tabs,.nl-more,[data-board],.nav') || hScroll(e.target, root)) return;
     const t = e.touches[0], k = e.target.closest('.rail.nlr') ? 'side' : e.target.closest('main.page') && (dseg(1) || dseg(-1)) ? 'seg' : '';
-    if (k) dsw = {k, x:t.clientX, y:t.clientY, on:false, dx:0};
+    if (k) dsw = {k, n:e.target.closest('.nl-p2') ? 2 : 1, x:t.clientX, y:t.clientY, on:false, dx:0};
   }, {passive:true});
   root.addEventListener('touchmove', e => {
     if (!dsw) return;
@@ -975,21 +977,21 @@ function bind(v){
     if (!dsw.on) {
       if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
       if (e.touches.length > 1 || Math.abs(dx) < Math.abs(dy) * 1.5) { dsw = null; return; }
-      dsw.on = true; dsw.can = dsw.k === 'side' ? d => N.nl.sideStep(v, d) : dseg;
+      dsw.on = true; const n = dsw.n; dsw.can = dsw.k === 'side' ? d => N.nl.sideStep(v, d, n) : dseg;
     }
     if (e.cancelable) e.preventDefault();
     dsw.dx = dx;
     /* nothing that way: the panel barely gives */
-    const el = dswEl(dsw.k); if (el) el.style.transform = `translateX(${(dx * (dsw.can(dx < 0 ? 1 : -1) ? .45 : .12)).toFixed(1)}px)`;
+    const el = dswEl(dsw.k, dsw.n); if (el) el.style.transform = `translateX(${(dx * (dsw.can(dx < 0 ? 1 : -1) ? .45 : .12)).toFixed(1)}px)`;
   }, {passive:false});
   const dswEnd = take => {
     const s = dsw; dsw = null; if (!s?.on) return;
-    const el = dswEl(s.k); if (el) el.style.transform = '';
+    const el = dswEl(s.k, s.n); if (el) el.style.transform = '';
     const d = s.dx < 0 ? 1 : -1, to = take && Math.abs(s.dx) > 48 && s.can(d);
     if (!to) return;
-    if (s.k === 'side') { v.ui.nlSide = to; v.ui.nlMore = false; try { localStorage.setItem('norne-nlside', to); } catch(err) {} } else to(v.ui);
+    if (s.k === 'side') { N.nl.setSide(v, s.n, to); if (s.n !== 2) v.ui.nlMore = false; } else to(v.ui);
     render(v);
-    const n = dswEl(s.k);
+    const n = dswEl(s.k, s.n);
     if (n && n.animate && !tyCalm.matches) n.animate([{transform:`translateX(${d * 36}px)`, opacity:.35}, {transform:'none', opacity:1}], {duration:190, easing:'cubic-bezier(.2,.8,.2,1)'});
   };
   root.addEventListener('touchend', () => dswEnd(true));
@@ -2614,11 +2616,12 @@ function act(v, a, el, e){
   case 'nlTour': { const n = N.nl.tourSteps(v).length;
     if (val === 'end' || (val === 'next' && (ui.tourStep || 0) >= n - 1)) { N.nl.tourEnd(v); close(); break; }
     ui.tourStep = clamp((ui.tourStep || 0) + (val === 'back' ? -1 : 1), 0, n - 1); break; }
-  case 'nlSide': ui.nlSide = val; ui.pop = null; try { localStorage.setItem('norne-nlside', val); } catch(e) {} break;
+  case 'nlSide': N.nl.setSide(v, el.dataset.k === '2' ? 2 : 1, val); ui.pop = null; break;
+  case 'nlTwo': ui.nlTwo = !N.nl.two(v); ui.nlMore2 = false; try { localStorage.setItem('norne-nltwo', ui.nlTwo ? '1' : '0'); } catch(e) {} break;
   case 'nlSideOff': ui.nlSideOff = !ui.nlSideOff; try { localStorage.setItem('norne-nlsideoff', ui.nlSideOff ? '1' : '0'); } catch(e) {} break;
   case 'nlSub': ui.actSub = val || null; ui.actQ = ''; break;
   case 'nlParty': ui.nlParty = ui.nlParty === val ? null : val; break;
-  case 'nlMore': ui.nlMore = !ui.nlMore; break;
+  case 'nlMore': if (el.dataset.k === '2') ui.nlMore2 = !ui.nlMore2; else ui.nlMore = !ui.nlMore; break;
   /* a row of the Actions menu: close the menu, then do what the old button did */
   case 'nlDo': { close(); ui.actSub = null; ui.actQ = ''; N.nl.used(d.id);
     if (d.go === 'party') { ui.nlSide = 'party'; ui.tab = 'chat'; if (v.dev === 'phone') ui.sidePane = true; else ui.nlSideOff = false; break; }

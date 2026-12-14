@@ -43,17 +43,29 @@ const sideTabs = v => isGM(v)
   : [['sheet', 'Sheet'], ['rolls', 'Rolls'], ['inv', 'Inventory']];
 /* other pages a side panel can show, the same ones the old panel pickers offered */
 const sideMore = v => [['map', 'Map', 'map'], ['world', 'Wiki', 'world'], ['news', 'News', 'newsL'], ...(isGM(v) ? [['cast', 'Cast', 'cast'], ['inv', 'Inventory', 'bag']] : [['hero', 'Full sheet', 'scroll']]), ...(N.pn && N.pn.on(v) ? [['notes', 'My notes', 'notes']] : [])];
-const sidePick = v => { const ids = [...sideTabs(v), ...sideMore(v)].map(x => x[0]); return ids.includes(v.ui.nlSide) ? v.ui.nlSide : ids[0]; };
+/* (2026-12-13, Jack) the side panel can be split in two, one above the other, each with its own tabs: on by default on
+   the open iPhone Duo, a button at the end of the tabs everywhere else on a desktop-sized screen. n is the panel: 1 the
+   top (or only) one, 2 the one below. The two never show the same page: picking the other one's page swaps them. */
+const KEY = n => n === 2 ? 'nlSide2' : 'nlSide';
+nl.two = v => v.dev === 'desktop' && !!v.ui.nlTwo;
+const sidePick = nl.pick = (v, n) => { const ids = [...sideTabs(v), ...sideMore(v)].map(x => x[0]), p1 = ids.includes(v.ui.nlSide) ? v.ui.nlSide : ids[0];
+  if (n !== 2) return p1;
+  return ids.includes(v.ui.nlSide2) && v.ui.nlSide2 !== p1 ? v.ui.nlSide2 : p1 !== 'rolls' ? 'rolls' : ids[0]; };
+nl.setSide = (v, n, to) => { const ui = v.ui, two = nl.two(v), p1 = sidePick(v), p2 = two ? sidePick(v, 2) : null;
+  if (n === 2) { if (to === p1) ui.nlSide = p2; ui.nlSide2 = to; ui.nlMore2 = false; }
+  else { if (two && to === p2) ui.nlSide2 = p1; ui.nlSide = to; }
+  try { localStorage.setItem('norne-nlside', ui.nlSide || ''); if (ui.nlSide2) localStorage.setItem('norne-nlside2', ui.nlSide2); } catch(e) {} };
 /* the tab a swipe lands on: the next (1) or the one before (-1). None past either end, or from a page picked under More */
 /* a page picked under More is one step in: going back from it lands on the last of the main tabs that was open */
-nl.sideMoreOn = v => !sideTabs(v).some(x => x[0] === sidePick(v));
+nl.sideMoreOn = (v, n) => !sideTabs(v).some(x => x[0] === sidePick(v, n));
 nl.sideHome = v => { const ids = sideTabs(v).map(x => x[0]); return ids.includes(v.ui.nlSideLast) ? v.ui.nlSideLast : ids[0]; };
-nl.sideStep = (v, d) => { const ids = sideTabs(v).map(x => x[0]), i = ids.indexOf(sidePick(v)); return i < 0 ? null : ids[i + d] || null; };
-function sideHead(v){
-  const cur = sidePick(v), more = sideMore(v), inMore = more.find(m => m[0] === cur);
-  return `<div class="nl-tabs" role="tablist" aria-label="Side panel">${sideTabs(v).map(([id, l]) => `<button type="button" role="tab" data-a="nlSide" data-v="${id}" aria-selected="${cur === id}">${l}</button>`).join('')}
-    <button type="button" class="nl-morebtn" data-a="nlMore" aria-expanded="${!!v.ui.nlMore}" aria-selected="${!!inMore}" title="More pages for this panel">${inMore ? esc(inMore[1]) : 'More'}${IC('caret')}</button></div>
-    ${v.ui.nlMore ? `<div class="nl-more">${more.map(([id, l, ic]) => `<button type="button" data-a="nlSide" data-v="${id}" aria-pressed="${cur === id}">${IC(ic)}${l}</button>`).join('')}</div>` : ''}`;
+/* a swipe steps past the page the other panel is showing, so the two never trade places by accident */
+nl.sideStep = (v, d, n) => { const other = nl.two(v) ? sidePick(v, n === 2 ? 1 : 2) : null, ids = sideTabs(v).map(x => x[0]).filter(x => x !== other), i = ids.indexOf(sidePick(v, n)); return i < 0 ? null : ids[i + d] || null; };
+function sideHead(v, n, desk){
+  const cur = sidePick(v, n), more = sideMore(v), inMore = more.find(m => m[0] === cur), k = n === 2 ? ' data-k="2"' : '', open = n === 2 ? v.ui.nlMore2 : v.ui.nlMore, two = nl.two(v);
+  return `<div class="nl-tabs" role="tablist" aria-label="${n === 2 ? 'Lower side panel' : 'Side panel'}">${sideTabs(v).map(([id, l]) => `<button type="button" role="tab" data-a="nlSide" data-v="${id}"${k} aria-selected="${cur === id}">${l}</button>`).join('')}
+    <button type="button" class="nl-morebtn" data-a="nlMore"${k} aria-expanded="${!!open}" aria-selected="${!!inMore}" title="More pages for this panel">${inMore ? esc(inMore[1]) : 'More'}${IC('caret')}</button>${desk && n !== 2 ? `<button type="button" class="nl-twobtn" data-a="nlTwo" aria-pressed="${two}" aria-label="${two ? 'One side panel' : 'Split the side panel in two'}" title="${two ? 'One side panel' : 'Split the side panel in two'}">${IC('rows2')}</button>` : ''}</div>
+    ${open ? `<div class="nl-more">${more.map(([id, l, ic]) => `<button type="button" data-a="nlSide" data-v="${id}"${k} aria-pressed="${cur === id}">${IC(ic)}${l}</button>`).join('')}</div>` : ''}`;
 }
 /* what is running in the table right now, each a way in: fights, storefronts, crafting */
 function running(v){
@@ -76,23 +88,24 @@ function sceneTab(v){
   const run = runRows(v);
   return `<div class="nl-pad">${card}${run ? `<h3 class="nl-h">Running now</h3><div class="nl-list">${run}</div>` : ''}</div>${N.picShelf(v)}`;
 }
-function sideBody(v){
-  const cur = sidePick(v);
-  if (!nl.sideMoreOn(v)) v.ui.nlSideLast = cur;
+function sideBody(v, n){
+  const cur = sidePick(v, n);
+  if (n !== 2 && !nl.sideMoreOn(v)) v.ui.nlSideLast = cur;
   if (cur === 'scene') return `<div class="nl-sb scroll" data-sk="nls-scene">${sceneTab(v)}</div>`;
   if (cur === 'party') return `<div class="nl-sb scroll" data-sk="nls-party"><div class="nl-pad"><div class="nl-party">${N.partyRows(v)}</div><button type="button" class="nl-btn" data-a="tab" data-v="cast">Open the cast</button></div></div>`;
   if (cur === 'sheet') return `<div class="nl-sb scroll rail-a" data-sk="rail">${N.heroQuick(v)}</div>`;
   if (cur === 'rolls') return `<div class="nl-sb rcnt rc-in">${N.recentHtml(v, 'rp')}</div>`;
-  v._paneMode = 'rp'; v._panes = [cur];
-  return N.paneBody(v, cur, 'a', '', 'rp');
+  v._paneMode = 'rp'; v._panes = n === 2 ? [...(v._panes || []), cur] : [cur];
+  return N.paneBody(v, cur, n === 2 ? 'b' : 'a', '', 'rp');
 }
 /* desktop: the chat, and one side panel beside it. The line between them drags, the button in the chat's top bar folds it */
 nl.desk = (v, chat) => {
   if (v.ui.nlSideOff) return `<main class="page nl-solo">${chat}</main>`;
-  const w = v.ui.railW || 0, cur = sidePick(v);
-  return `<main class="page with-rail nl-desk" data-wk="railW"${w ? ` style="--railw:${w}px"` : ''}>${chat}<aside class="rail nlr">
+  const w = v.ui.railW || 0, cur = sidePick(v), two = nl.two(v), c2 = two ? sidePick(v, 2) : '', h = v.ui.nlH;
+  return `<main class="page with-rail nl-desk" data-wk="railW" data-hk="nlH"${w ? ` style="--railw:${w}px"` : ''}>${chat}<aside class="rail nlr${two ? ' nl-two' : ''}"${two && h ? ` style="--rch:${h}px"` : ''}>
     <div class="railgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the side panel" title="Drag to resize"></div>
-    <section class="pane pa nl-pane pane-is-${cur}">${sideHead(v)}${sideBody(v)}</section></aside></main>`;
+    <section class="pane pa nl-pane pane-is-${cur}">${sideHead(v, 1, true)}${sideBody(v)}</section>
+    ${two ? `<section class="pane pb nl-pane nl-p2 pane-is-${c2}"><div class="rowgrip" role="separator" aria-orientation="horizontal" aria-label="Drag to resize" title="Drag to resize"></div>${sideHead(v, 2, true)}${sideBody(v, 2)}</section>` : ''}</aside></main>`;
 };
 /* phones: the same panel as a page of its own (swipe in from the right edge, or the panel button) */
 nl.sidePhone = (v, sl) => { const cur = sidePick(v);
