@@ -83,7 +83,14 @@ def main():
     else:
         with tempfile.TemporaryDirectory() as directory:
             heads = make_heads(args.blender, Path(directory))
-    result = apply_models(page, heads)
+    # Kenku extend the same surface, clothing masks and head assembly.
+    # Restore those hooks around a rebuild of the underlying Bugfolk.
+    if '// Crow uses the welded maker surface' in page:
+        sys.path.insert(0, str(HERE.parent))
+        from kenku.build_app import attach, detach
+        result = attach(apply_models(detach(page), heads))
+    else:
+        result = apply_models(page, heads)
     if args.check:
         if page != result:
             raise SystemExit('Generated maker differs from the source build')
