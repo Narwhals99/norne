@@ -806,13 +806,15 @@ function bind(v){
      ring of your characters opens beside it; slide the finger onto one and let go to switch, let go anywhere else to
      close it. A plain tap still opens Settings. On a computer it is a right-click on the picture, then a click on a
      character (a click anywhere else closes it). */
+  /* the wheel's helpers are wh*: a local swEnd here once hid the swipe code's own swEnd (below), so every swipe stuck
+     where the finger let go (Jack, 2026-12-14) */
   const WHEELB = '.me-btn, .who, [data-a="sheet"][data-v="profile"]';
   let sWh = null;
-  const swSeats = () => { const my = N.me && N.me(); return my && !isGM(v) ? N.seatsOf(my) : []; };
-  const swClose = () => { if (!sWh) return; clearTimeout(sWh.tm); sWh.el?.remove(); document.removeEventListener('touchmove', swHold, {capture:true, passive:false}); sWh = null; };
-  const swHold = e => { if (!sWh?.el) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
-  const swOpen = () => {
-    const ss = swSeats(), g = G(), R0 = v.root.getBoundingClientRect(), r = sWh.btn.getBoundingClientRect();
+  const whSeats = () => { const my = N.me && N.me(); return my && !isGM(v) ? N.seatsOf(my) : []; };
+  const whClose = () => { if (!sWh) return; clearTimeout(sWh.tm); sWh.el?.remove(); document.removeEventListener('touchmove', whHold, {capture:true, passive:false}); sWh = null; };
+  const whHold = e => { if (!sWh?.el) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+  const whOpen = () => {
+    const ss = whSeats(), g = G(), R0 = v.root.getBoundingClientRect(), r = sWh.btn.getBoundingClientRect();
     const bx = r.left + r.width / 2 - R0.left, by = r.top + r.height / 2 - R0.top, W = R0.width, H = R0.height, n = ss.length;
     /* a ring of your characters round a point near the picture, pulled in from the screen's edges so every one fits */
     const R = Math.max(96, n * 84 / (Math.PI * 2)), cx = Math.max(R + 46, Math.min(W - R - 46, bx)), cy = Math.max(R + 56, Math.min(H - R - 56, by));
@@ -827,10 +829,10 @@ function bind(v){
     });
     const ring = document.createElement('div'); ring.className = 'sw-ring'; ring.style.cssText = `left:${cx}px;top:${cy}px;width:${R * 2}px;height:${R * 2}px`; el.prepend(ring);
     v.root.appendChild(el); sWh.el = el; sWh.R0 = R0;
-    document.addEventListener('touchmove', swHold, {capture:true, passive:false});
+    document.addEventListener('touchmove', whHold, {capture:true, passive:false});
     try { navigator.vibrate?.(10); } catch(err) {}
   };
-  const swPick = (cx, cy) => {
+  const whPick = (cx, cy) => {
     if (!sWh?.el) return null; const x = cx - sWh.R0.left, y = cy - sWh.R0.top;
     let best = null, bd = 62; for (const it of sWh.items) { const d = Math.hypot(it.x - x, it.y - y); if (d < bd) { bd = d; best = it; } }
     for (const it of sWh.items) it.d.classList.toggle('on', it === best);
@@ -838,32 +840,32 @@ function bind(v){
   };
   root.addEventListener('pointerdown', e => {
     if (sWh?.click) return;        /* a right-click opened it: the next click picks or closes (pointerup below) */
-    swClose(); if (e.button || e.pointerType === 'mouse') return;
-    const b = e.target.closest?.(WHEELB); if (!b || swSeats().length < 2) return;
-    sWh = {btn:b, x:e.clientX, y:e.clientY, tm:setTimeout(() => { if (sWh) swOpen(); }, 380)};
+    whClose(); if (e.button || e.pointerType === 'mouse') return;
+    const b = e.target.closest?.(WHEELB); if (!b || whSeats().length < 2) return;
+    sWh = {btn:b, x:e.clientX, y:e.clientY, tm:setTimeout(() => { if (sWh) whOpen(); }, 380)};
   });
   document.addEventListener('pointermove', e => {
     if (!sWh) return;
-    if (!sWh.el) { if (Math.hypot(e.clientX - sWh.x, e.clientY - sWh.y) > 10) swClose(); return; }
-    sWh.cur = swPick(e.clientX, e.clientY);
+    if (!sWh.el) { if (Math.hypot(e.clientX - sWh.x, e.clientY - sWh.y) > 10) whClose(); return; }
+    sWh.cur = whPick(e.clientX, e.clientY);
   }, true);
-  const swEnd = e => {
-    if (!sWh) return; if (!sWh.el) { swClose(); return; }
+  const whEnd = e => {
+    if (!sWh) return; if (!sWh.el) { whClose(); return; }
     if (sWh.click && e && e.button !== 0) return;
-    const it = e && e.type === 'pointerup' ? swPick(e.clientX, e.clientY) : null, click = sWh.click; swClose();
+    const it = e && e.type === 'pointerup' ? whPick(e.clientX, e.clientY) : null, click = sWh.click; whClose();
     /* the lift must not also tap the picture (that would open Settings) */
     if (!click) { v.suppress = true; setTimeout(() => { v.suppress = false; }, 450); }
     if (it && it.s !== v.role) act(v, 'seatGo', {dataset:{v:it.s}});
   };
-  document.addEventListener('pointerup', swEnd, true);
-  document.addEventListener('pointercancel', e => { if (sWh && !sWh.el) swClose(); }, true);
+  document.addEventListener('pointerup', whEnd, true);
+  document.addEventListener('pointercancel', e => { if (sWh && !sWh.el) whClose(); }, true);
   root.addEventListener('contextmenu', e => {
     const b = e.target.closest?.(WHEELB); if (!b) return;
     if (sWh || TOUCH.matches) { e.preventDefault(); return; }
-    if (swSeats().length < 2) return;
-    e.preventDefault(); sWh = {btn:b, click:true}; swOpen(); sWh.cur = swPick(e.clientX, e.clientY);
+    if (whSeats().length < 2) return;
+    e.preventDefault(); sWh = {btn:b, click:true}; whOpen(); sWh.cur = whPick(e.clientX, e.clientY);
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape') swClose(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') whClose(); });
   /* long-press a message on a phone to react, reply or (GM) edit it; a right-click does the same on a computer */
   let lp = null;
   /* a new finger down is a new tap: the 'swallow the lift' guard below is only for the press that opened the menu.
