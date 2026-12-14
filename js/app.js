@@ -830,9 +830,10 @@ function bind(v){
   root.addEventListener('scroll', e => { if (pk?.el && e.target.matches?.('.msgs, .scroll, .page, .sheet-b')) peekHide(); }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape') peekHide(); });
   addEventListener('resize', peekHide);
-  /* Jack, 2026-12-14: press and hold your picture (the round one that opens Settings) to switch character. A fan of your
-     characters opens out from it towards the middle of the screen; slide the finger (or mouse) onto one and let go to
-     switch. Let go anywhere else to close it. A plain tap still opens Settings. */
+  /* Jack, 2026-12-14: on a phone, press and hold your picture (the round one that opens Settings) to switch character. A
+     ring of your characters opens beside it; slide the finger onto one and let go to switch, let go anywhere else to
+     close it. A plain tap still opens Settings. On a computer it is a right-click on the picture, then a click on a
+     character (a click anywhere else closes it). */
   const WHEELB = '.me-btn, .who, [data-a="sheet"][data-v="profile"]';
   let sWh = null;
   const swSeats = () => { const my = N.me && N.me(); return my && !isGM(v) ? N.seatsOf(my) : []; };
@@ -864,7 +865,8 @@ function bind(v){
     return best;
   };
   root.addEventListener('pointerdown', e => {
-    swClose(); if (e.button) return;
+    if (sWh?.click) return;        /* a right-click opened it: the next click picks or closes (pointerup below) */
+    swClose(); if (e.button || e.pointerType === 'mouse') return;
     const b = e.target.closest?.(WHEELB); if (!b || swSeats().length < 2) return;
     sWh = {btn:b, x:e.clientX, y:e.clientY, tm:setTimeout(() => { if (sWh) swOpen(); }, 380)};
   });
@@ -875,14 +877,20 @@ function bind(v){
   }, true);
   const swEnd = e => {
     if (!sWh) return; if (!sWh.el) { swClose(); return; }
-    const it = e && e.type === 'pointerup' ? swPick(e.clientX, e.clientY) : null; swClose();
+    if (sWh.click && e && e.button !== 0) return;
+    const it = e && e.type === 'pointerup' ? swPick(e.clientX, e.clientY) : null, click = sWh.click; swClose();
     /* the lift must not also tap the picture (that would open Settings) */
-    v.suppress = true; setTimeout(() => { v.suppress = false; }, 450);
+    if (!click) { v.suppress = true; setTimeout(() => { v.suppress = false; }, 450); }
     if (it && it.s !== v.role) act(v, 'seatGo', {dataset:{v:it.s}});
   };
   document.addEventListener('pointerup', swEnd, true);
   document.addEventListener('pointercancel', e => { if (sWh && !sWh.el) swClose(); }, true);
-  root.addEventListener('contextmenu', e => { if (e.target.closest?.(WHEELB) && (sWh || TOUCH.matches)) e.preventDefault(); });
+  root.addEventListener('contextmenu', e => {
+    const b = e.target.closest?.(WHEELB); if (!b) return;
+    if (sWh || TOUCH.matches) { e.preventDefault(); return; }
+    if (swSeats().length < 2) return;
+    e.preventDefault(); sWh = {btn:b, click:true}; swOpen(); sWh.cur = swPick(e.clientX, e.clientY);
+  });
   addEventListener('keydown', e => { if (e.key === 'Escape') swClose(); });
   /* long-press a message on a phone to react, reply or (GM) edit it; a right-click does the same on a computer */
   let lp = null;
