@@ -4283,9 +4283,13 @@ html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{po
 html.duo-side .app[data-duo="open"][data-lay="new"] .nav .mark{display:none}
 /* folded Duo (Jack, 2026-12-13): the bottom tab bar stays; the strip under the clock holds the chats as picture bubbles, so
    switching chats needs no swipe to the chat list. The menu strip is reused for it with everything but the chats hidden. */
-html.duo-side .app[data-duo="cover"] .shell>.nav{display:block;position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:168px 0 calc(10px + var(--safe-b,0px));border:0;background:none;overflow:hidden}
-html.duo-side .app[data-duo="cover"] .nav>:not(.navl),html.duo-side .app[data-duo="cover"] .nav .navl>:not(.sub){display:none}
-html.duo-side .app[data-duo="cover"] .nav .navl{display:block;height:100%;overflow-y:auto;scrollbar-width:none}
+html.duo-side .app[data-duo="cover"] .shell>.nav{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:168px 0 calc(10px + var(--safe-b,0px));border:0;background:none;overflow:hidden}
+html.duo-side .app[data-duo="cover"] .nav>:not(.navl):not(.who),html.duo-side .app[data-duo="cover"] .nav .navl>:not(.sub){display:none}
+html.duo-side .app[data-duo="cover"] .nav .navl{display:block;min-height:0;overflow-y:auto;scrollbar-width:none}
+/* the settings button from the chat list drawer, as the round picture at the foot of the strip */
+html.duo-side .app[data-duo="cover"] .nav .who{display:grid;place-items:center;width:56px;height:56px;margin:0 auto;padding:0;border-radius:50%;background:none;box-shadow:none}
+html.duo-side .app[data-duo="cover"] .nav .who>span:not(.av){display:none}
+html.duo-side .app[data-duo="cover"] .nav .who .av{--s:46px !important}
 html.duo-side .app[data-duo="cover"] .nav .navl::-webkit-scrollbar{display:none}
 html.duo-side .app[data-duo="cover"] .nav .sub{display:grid;margin:0;padding:4px 0;border:0;justify-items:center;gap:10px}
 html.duo-side .app[data-duo="cover"] .nav .sub button{width:56px;height:56px;padding:0;display:grid;place-items:center;border-radius:50%;position:relative;flex:none;background:none}
