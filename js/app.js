@@ -204,14 +204,17 @@ N.splitOther = (v, fn) => { const id = v.id; N.splitSwap(v); v.id = id + 's'; v.
 const splitNew = ch => ({ch, draft:'', mode:'ooc', voice:'Narrator', reply:null, sceneBig:false, sceneMin:false, stick:true, fresh:null});
 
 /* ---------------- mount + render ---------------- */
+N.liteOn = () => { try { return localStorage.getItem('norne-lite') === '1'; } catch(e) { return false; } };
 N.mount = function(root, o){
   const v = {id:'v' + Math.random().toString(36).slice(2,6), root, role:o.role, dev:o.dev, theme:o.theme || 'night', style:N.styleOk(o.style), fz:N.fzOk(o.fz), ui:newUi(o.role)};
   try { v.pal = localStorage.getItem('norne-pal') || ''; } catch(e) { v.pal = ''; }
-  try { v.vg = localStorage.getItem('norne-vg') !== '0'; v.dp = localStorage.getItem('norne-dp') !== '0'; } catch(e) { v.vg = v.dp = true; }
-  /* Smooth mode (shadows, blur and moving stars all off) and the frame counter: per device, off unless switched on in Profile */
+  try { v.dp = localStorage.getItem('norne-dp') !== '0'; } catch(e) { v.dp = true; }
   try { v.tod = localStorage.getItem('norne-tod') !== '0'; } catch(e) { v.tod = true; }
-  try { v.lite = localStorage.getItem('norne-lite') === '1'; v.fps = localStorage.getItem('norne-fps') === '1'; } catch(e) { v.lite = v.fps = false; }
-  fpsMeter(v.fps);
+  /* Smooth mode (per device, off unless switched on in Profile): shadows, blur, edge shading and moving stars off, the flat
+     map instead of the 3D map, and the round tokens on the fight board instead of 3D figures */
+  v.lite = N.liteOn();
+  /* switches that are gone (2026-12-14): Edge shading (always on), Frame counter, Figures in fights (always on), Earth zoom */
+  try { for (const k of ['norne-vg', 'norne-fps', 'norne-figs', 'norne-earth', 'norne-earth-live']) localStorage.removeItem(k); } catch(e) {}
   try { v.lay = localStorage.getItem('norne-lay') === 'new' ? 'new' : 'classic';
     /* the first version was one switch for both: carry it over to the theme and the layout it stood for */
     if (localStorage.getItem('norne-nl') === '1') { v.style = 'plain'; v.lay = 'new'; localStorage.setItem('norne-style', 'plain'); localStorage.setItem('norne-lay', 'new');
@@ -345,21 +348,6 @@ function hsArrows(root){
   });
 }
 const hsEl = t => { const r = t.closest?.(HS); return r && r.scrollWidth > r.clientWidth + 1 ? r : null; };
-/* Frame counter (Profile): how many times a second the screen is really being redrawn, shown in the top corner.
-   It sits outside the app's own markup, so redraws leave it alone. A phone at rest should read about 60;
-   a steady 30 with nothing moving means the phone itself is holding back (Low Power Mode does that). */
-let fpsEl = null, fpsRaf = 0;
-function fpsMeter(on){
-  if (!on) { if (fpsEl) { fpsEl.remove(); fpsEl = null; } cancelAnimationFrame(fpsRaf); fpsRaf = 0; return; }
-  if (fpsEl) return;
-  fpsEl = document.createElement('div'); fpsEl.className = 'fpsm'; fpsEl.setAttribute('aria-hidden', 'true'); fpsEl.textContent = '… fps';
-  document.body.appendChild(fpsEl);
-  let n = 0, t0 = performance.now(), last = t0, worst = 0;
-  const tick = t => { n++; const d = t - last; last = t; if (d > worst) worst = d;
-    if (t - t0 >= 500) { if (fpsEl) fpsEl.textContent = Math.round(n * 1000 / (t - t0)) + ' fps · ' + Math.round(worst) + ' ms'; n = 0; t0 = t; worst = 0; }
-    fpsRaf = requestAnimationFrame(tick); };
-  fpsRaf = requestAnimationFrame(tick);
-}
 /* a wiki carousel's dots, count and arrows say which picture it is scrolled to. A redraw sets them back to the markup
    (picture 1) while the strip stays where it was, so render() runs this on every carousel afterwards */
 /* this view's own message box: in two chats side by side the first box on the page is the left one, not always the active one */
@@ -380,7 +368,7 @@ function render(v){
   if (N.nlOn(v)) root.dataset.lay = 'new'; else delete root.dataset.lay;
   if (N.TEST) root.dataset.test = '1'; root.dataset.pal = N.palOk(st, v.pal); root.dataset.dev = v.dev; root.dataset.role = v.role || ''; duoSet(v); duoSide(v); if (v._duo) root.dataset.duo = v._duo; else delete root.dataset.duo;
   /* shading + depth: on by default, strong at night and soft by day (css/vignette.css, css/depth.css) */
-  { const k = v.theme === 'day' ? 'soft' : 'strong'; if (v.vg === false || v.lite || nl) delete root.dataset.vg; else root.dataset.vg = k; if (v.dp === false || v.lite || nl) delete root.dataset.depth; else root.dataset.depth = k;
+  { const k = v.theme === 'day' ? 'soft' : 'strong'; if (v.lite || nl) delete root.dataset.vg; else root.dataset.vg = k; if (v.dp === false || v.lite || nl) delete root.dataset.depth; else root.dataset.depth = k;
     if (v.lite) root.dataset.lite = '1'; else delete root.dataset.lite; }
   fzSet(v);
   if (N.gated || !v.role) { root.innerHTML = N.gateHtml(N.gated || '<p>Opening the campaign…</p>'); fzInline(v); return; }
@@ -2162,129 +2150,18 @@ function mapBox(v){ const cv = v.root.querySelector('[data-mapcv]'); return cv ?
    or for a long, thin map (a wide one on a phone) a little bigger than the whole map so it isn't a thin strip */
 function kMin(v){ const m = curMap(v), b = mapBox(v); return Math.min(b.w / m.w, b.h / m.h); }
 function kOpen(v){ const m = curMap(v), b = mapBox(v); return Math.min(Math.max(b.w / m.w, b.h / m.h) * 1.05, kMin(v) * 2.2); }
-/* how far out and in a map zooms. Earth zoom (js/earth.js) widens both ends: a map with a map above it zooms out past
-   its own edge (to shrink back into its place), and one with maps drawn on it zooms in until the smallest can take over */
 const kFit = (m, b) => Math.min(b.w / m.w, b.h / m.h);
-function kLim(v, m = curMap(v)){
-  const b = mapBox(v), k0 = kFit(m, b); let lo = k0, hi = Math.max(k0 * 10, 1.6), up = null;
-  if (N.earthOn()) {
-    const gm = isGM(v); up = N.earthUp(gm, m);
-    if (up) lo = k0 * N.earthOutAt(up.fp) * .85;
-    for (const c of N.earthKids(gm, m)) hi = Math.max(hi, kFit(c, b) * N.earthIn(c) * 1.15);
-  }
-  return [lo, hi, k0, up];
-}
-/* keep a view {k, x, y} of map m inside its limits. A map with a map above it (Earth zoom) isn't held to the screen's
-   edges: the map above is drawn around it, so it only has to keep the middle of the screen on itself (and a little
-   past, which is how sliding off its edge hands back to the map above) */
+/* how far out and in a map zooms: from the whole map in view to 10 times closer */
+function kLim(v, m = curMap(v)){ const k0 = kFit(m, mapBox(v)); return [k0, Math.max(k0 * 10, 1.6)]; }
+/* keep a view {k, x, y} of map m inside its limits */
 function clampView(v, m, T){
-  const b = mapBox(v), [lo, hi, , up] = kLim(v, m);
+  const b = mapBox(v), [lo, hi] = kLim(v, m);
   T.k = clamp(T.k, lo, hi);
   const W = m.w * T.k, H = m.h * T.k;
-  if (up) { T.x = clamp(T.x, b.w / 2 - W - 30, b.w / 2 + 30); T.y = clamp(T.y, b.h / 2 - H - 30, b.h / 2 + 30); return; }
   T.x = W <= b.w ? (b.w - W) / 2 : clamp(T.x, b.w - W, 0);
   T.y = H <= b.h ? (b.h - H) / 2 : clamp(T.y, b.h - H, 0);
 }
 function clampT(v){ clampView(v, curMap(v), v.ui.mapT); }
-/* Earth zoom: hand over to the next map. Going in, a map drawn on this one is under the middle of the screen and has
-   grown big enough; going out, this map has shrunk enough, or the middle of the screen has slid off its edge. The new
-   map starts exactly where the old picture of it was, so nothing jumps, and the gesture or wheel that got here simply
-   carries on. Sliding off one nation onto its neighbour hands out and straight in again. */
-function earthStep(v, again){
-  if (!N.earthOn() || v._eBusy) return false;
-  const m = curMap(v), b = mapBox(v), T = v.ui.mapT, gm = isGM(v), k0 = kFit(m, b);
-  let to = null, T2 = null, dir = '';
-  const up = N.earthUp(gm, m);
-  if (up) {
-    const f = up.fp, k = T.k / f.s, W = m.w * T.k, H = m.h * T.k;
-    const off = T.x > b.w / 2 + 10 || T.x + W < b.w / 2 - 10 || T.y > b.h / 2 + 10 || T.y + H < b.h / 2 - 10;
-    if (T.k < k0 * N.earthOutAt(f) || off) {
-      T2 = {k, x:T.x - f.x * k, y:T.y - f.y * k};
-      /* off the edge of the map above as well (a nation on the rim of the world): there is nowhere to hand back to */
-      const t = {...T2}; clampView(v, up.map, t);
-      if (!off || Math.abs(t.x - T2.x) + Math.abs(t.y - T2.y) < 2) { to = up.map; dir = 'out'; }
-    }
-  }
-  if (!to && !again) { const L = N.earthLead(gm, m, T, b); if (L && L.fill >= N.earthIn(L.c)) { to = L.c.map; T2 = {k:T.k * L.c.s, x:L.sx, y:L.sy}; dir = 'in'; } }
-  if (!to) return false;
-  const bk = v.ui.mapBack = v.ui.mapBack || [];
-  if (dir === 'in') { if (bk[bk.length - 1] !== m.id) bk.push(m.id); } else if (bk[bk.length - 1] === to.id) bk.pop();
-  Object.assign(v.ui, {mapId:to.id, mapT:{id:to.id, ...T2, bw:b.w, bh:b.h}, pinSel:null, mapType:'all', pop:null});
-  if (dir === 'out' && !again) { const L = N.earthLead(gm, to, T2, b); if (L && L.c.map.id !== m.id && L.fill >= N.earthIn(L.c)) { bk.push(to.id); Object.assign(v.ui, {mapId:L.c.map.id, mapT:{id:L.c.map.id, k:T2.k * L.c.s, x:L.sx, y:L.sy, bw:b.w, bh:b.h}}); } }
-  v._eBusy = 1; try { render(v); } finally { v._eBusy = 0; }
-  return true;
-}
-/* Earth zoom: the pictures that come and go with the zoom, set once a frame from applyMap */
-function earthDraw(v, st, m, b, T){
-  const gm = isGM(v), k0 = kFit(m, b), up = N.earthUp(gm, m), want = v._eWant = v._eWant || new Set();
-  N.earthLive(true);
-  let more = false; const L = N.earthLead(gm, m, T, b), lead = L ? L.fill : 0;
-  for (const el of st.querySelectorAll('.einset')) {
-    /* a map found on this one shows only while it is the one under the middle of the screen, coming in as it grows
-       (neighbouring nation maps overlap, and each has its own legend and margins); a framed one whenever it isn't a speck */
-    const px = +el.dataset.l * T.k, fit = el.classList.contains('efit');
-    const o = (fit ? (L && L.c.map.id === el.dataset.ech ? N.earthFade(30 + (L.fill - .45) / .4 * 110) : 0) : N.earthFade(px)).toFixed(2);
-    if (el._o !== o || el.style.opacity !== o) { el._o = o; el.style.opacity = o; el.style.display = +o ? 'block' : 'none'; }
-    /* big on screen: time for its sharper copy */
-    if (px > 190 && +o > 0 && !want.has(el.dataset.ech)) { want.add(el.dataset.ech); more = true; }
-  }
-  /* the map above shows around this one whenever this one doesn't cover the screen */
-  const out = !!up && (m.w * T.k < b.w - 1 || m.h * T.k < b.h - 1);
-  st.classList.toggle('eout', out);
-  if (out && up && !want.has(up.map.id)) { want.add(up.map.id); more = true; }
-  /* places fade as their map hands over: this map's on the way in to a smaller one, and on its own way out */
-  const li = L ? N.earthIn(L.c) : 1, fin = 1 - clamp((lead - li * .75) / (li * .25), 0, 1), lo = up ? N.earthOutAt(up.fp) : 0, fout = up ? clamp((T.k / k0 - lo) / (up.fp.fit ? .12 : .4), 0, 1) : 1;
-  const po = Math.min(fin, fout).toFixed(2), pins = st.querySelector('.pins');
-  if (pins && pins._o !== po) { pins._o = po; pins.style.opacity = po; pins.style.visibility = +po < .05 ? 'hidden' : ''; }
-  /* the soft copy under the map is only for the moment before the real picture arrives */
-  const im = st.querySelector('img:not(.eimg)'), pre = st.querySelector('.epre');
-  if (pre) pre.style.display = im && im.complete && im.naturalWidth ? 'none' : '';
-  if (more) { clearTimeout(v._eMore); v._eMore = setTimeout(() => { if (!v._mapG && !v._fly) render(v); else v._eLate = 1; }, 120); }
-}
-/* Earth zoom: glide the view so that map point (px, py) ends in the middle of the screen at zoom k. Tapping a place
-   flies into its map this way (earthStep hands over on the way), the back chip flies out. Any touch or wheel stops it. */
-function earthFly(v, px, py, k, done){
-  if (v._fly) cancelAnimationFrame(v._fly);
-  const T0 = {...v.ui.mapT}, b = mapBox(v), id = T0.id, t0 = performance.now();
-  const ms = clamp(Math.abs(Math.log(k / T0.k)) * 420 + 200, 280, 1100);
-  const s0x = T0.x + px * T0.k, s0y = T0.y + py * T0.k;
-  const fin = ok => { v._fly = 0; if (v._eLate) { v._eLate = 0; render(v); } if (done) done(ok); };
-  const step = now => {
-    const T = v.ui.mapT;
-    if (!T || T.id !== id || v._mapG || v._mapWheel || !mapBox(v)) { v._fly = 0; return; }
-    const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
-    T.k = T0.k * Math.pow(k / T0.k, e);
-    T.x = s0x + (b.w / 2 - s0x) * e - px * T.k; T.y = s0y + (b.h / 2 - s0y) * e - py * T.k;
-    applyMap(v);
-    if (v.ui.mapT.id !== id) return fin(true);
-    if (u < 1) v._fly = requestAnimationFrame(step); else fin(false);
-  };
-  v._fly = requestAnimationFrame(step);
-}
-/* fly into a map drawn on the open one (false if it isn't one, or Earth zoom is off) */
-function earthInto(v, id){
-  if (!N.earthOn() || !v.ui.mapT || !mapBox(v)) return false;
-  const m = curMap(v), c = N.earthKids(isGM(v), m).find(x => x.map.id === id); if (!c || v.ui.mapT.id !== m.id) return false;
-  const b = mapBox(v);
-  Object.assign(v.ui, {pinSel:null, pop:null}); render(v);
-  earthFly(v, c.x + c.w / 2, c.y + c.h / 2, kFit(c, b) * (N.earthIn(c) + .04), ok => {
-    /* the map's edge can stop the place reaching the middle of the screen: then it opens the plain way */
-    if (!ok) { openMapFrom(v, id); Object.assign(v.ui, {mapT:null, mapType:'all'}); render(v); return; }
-    const n = curMap(v); earthFly(v, n.w / 2, n.h / 2, Math.max(v.dev === 'phone' ? kOpen(v) : kMin(v), kMin(v) * 1.02));
-  });
-  return true;
-}
-/* fly out to the map above (false if `id` isn't it) */
-function earthOut(v, id){
-  if (!N.earthOn() || !v.ui.mapT || !mapBox(v)) return false;
-  const m = curMap(v), up = N.earthUp(isGM(v), m); if (!up || up.map.id !== id || v.ui.mapT.id !== m.id) return false;
-  const f = up.fp;
-  earthFly(v, m.w / 2, m.h / 2, kMin(v) * (N.earthOutAt(f) - .02), ok => {
-    if (!ok) return;
-    earthFly(v, f.x + f.w / 2, f.y + f.h / 2, v.dev === 'phone' ? kOpen(v) : kMin(v));
-  });
-  return true;
-}
 function centerOn(v, rx, ry, k){
   const m = curMap(v), b = mapBox(v); const T = v.ui.mapT = {id:m.id, k:k || v.ui.mapT?.k || kMin(v), x:0, y:0};
   T.x = b.w / 2 - rx * m.w * T.k; T.y = b.h / 2 - ry * m.h * T.k; clampT(v);
@@ -2308,17 +2185,15 @@ function applyMap(v){
     v.ui.mapT.bw = b.w; v.ui.mapT.bh = b.h;
   }
   clampT(v);
-  if (earthStep(v)) return;
   const st = b.cv.querySelector('.mapst'), T = v.ui.mapT;
   b.cv.classList.toggle('moving', !!(v._mapG || v._mapWheel));
-  if (N.earthOn()) earthDraw(v, st, m, b, T);
   st.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.k})`;
   /* pins and beacons keep their size on screen. Set on each one (not as a --k variable on the map, which restyled every
      element inside every pin on every frame) */
   /* first time this map shows in this style: make its copy with the colours painted in (js/mappic.js), so the big
      picture needs no CSS filter, which on a phone took a full-size extra copy in memory and crashed the page */
-  const im = st.querySelector('img:not(.eimg)');
-  if (im && im._bk !== m.src && !im.classList.contains('baked')) { im._bk = m.src; const f = getComputedStyle(im).filter; if (N.earthFilter) N.earthFilter(v.style + '/' + v.theme, f); N.mapBake(m.src, v.style + '/' + v.theme, f, im); }
+  const im = st.querySelector('img');
+  if (im && im._bk !== m.src && !im.classList.contains('baked')) { im._bk = m.src; const f = getComputedStyle(im).filter; N.mapBake(m.src, v.style + '/' + v.theme, f, im); }
   if (st._k !== T.k) { st._k = T.k; const s = `scale(${1 / T.k})`; for (const el of st.querySelectorAll('.pin,.beacon')) el.style.transform = s; }
 }
 /* smooth zooming: a pinch or wheel sends many moves per frame. Each one used to restyle every pin and redraw the whole
@@ -2369,7 +2244,7 @@ function mapDown(v, e){
   };
   const end = () => {
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    if (v._mapG === g) { v._mapG = null; mapStill(v); if (v._eLate) { v._eLate = 0; render(v); } }
+    if (v._mapG === g) { v._mapG = null; mapStill(v); }
   };
   const up = ev => {
     if (!pts.delete(ev.pointerId)) return;
@@ -2392,7 +2267,6 @@ function pinGo(v, pid, force){
   if (wk && mp) return false;
   if (wk && !isGM(v)) { act(v, 'wiki', {dataset:{v:wk.id}}); return true; }
   if (!mp) return false;
-  if (earthInto(v, mp.id)) return true;
   openMapFrom(v, mp.id); Object.assign(v.ui, {pinSel:null, mapT:null, mapType:'all', pop:null}); render(v); return true;
 }
 /* ---- the 3D map (js/map3d.js) ----
@@ -2662,11 +2536,8 @@ function act(v, a, el, e){
     const sc = {...m.scene}; if (val && N.todOf(val)) sc.tod = val; else delete sc.tod;
     m.scene = sc; N.invalidateScenes(); ui.sheet = null;
     toast(v, sc.tod ? `Time of day: ${N.todName(sc.tod)}.` : 'Time of day cleared.'); renderAll(); return; }
-  case 'vg': v.vg = val === 'on'; try { localStorage.setItem('norne-vg', v.vg ? '1' : '0'); } catch(e) {} break;
   case 'dp': v.dp = val === 'on'; try { localStorage.setItem('norne-dp', v.dp ? '1' : '0'); } catch(e) {} break;
-  case 'lite': v.lite = val === 'on'; try { localStorage.setItem('norne-lite', v.lite ? '1' : '0'); } catch(e) {} break;
-  case 'fps': v.fps = val === 'on'; try { localStorage.setItem('norne-fps', v.fps ? '1' : '0'); } catch(e) {} fpsMeter(v.fps); break;
-  case 'figsOn': if (N.figPref) N.figPref(val === 'on'); break;
+  case 'lite': v.lite = val === 'on'; try { localStorage.setItem('norne-lite', v.lite ? '1' : '0'); } catch(e) {} views.forEach(x => { x.lite = v.lite; }); ui.mapT = null; break;
   case 'pal': v.pal = val; try { localStorage.setItem('norne-pal', val); } catch(e) {} break;
   case 'style': v.style = N.styleOk(val); try { localStorage.setItem('norne-style', v.style); } catch(e) {}
     /* Jake's tour: the first time he picks Black & White, on a phone and on a computer each. Finishing or skipping it ends it for good there */
@@ -2698,7 +2569,6 @@ function act(v, a, el, e){
     if (d.tabto) ui.tab = d.tabto;
     return act(v, d.act, fake, e); }
   /* Jack's GM test mode: a pretend table where nothing is saved. The page reloads into it and out of it */
-  case 'earth': if (!N.earthOk()) break; N.earthSet(val === 'on'); ui.mapT = null; break;
   case 'dtop': if (!N.dtopOk(v)) break; try { localStorage.setItem('norne-dtop', val === 'on' ? '1' : '0'); } catch(e) {} renderAll(); break;
   case 'map3d': if (!N.map3dOk()) break; N.map3dSet(val === 'on'); ui.mapT = null; break;
   case 'gmTest': if (!N.isJack()) break; try { if (val === 'on') localStorage.setItem('norne-gmtest', '1'); else localStorage.removeItem('norne-gmtest'); } catch(e) {} location.reload(); return;
@@ -3033,7 +2903,7 @@ function act(v, a, el, e){
   case 'mapEditGo': close(); ui.tab = 'map'; ui.mapEdit = true; ui.addPin = false; break;
   case 'castNpcs': close(); ui.tab = 'cast'; ui.castSeg = 'npcs'; ui.castSel = null; break;
   /* map */
-  case 'mapBack': { const b = ui.mapBack || [], top = b[b.length - 1]; if (top && earthOut(v, top)) return; const to = b.pop(); if (!to) break; ui.mapId = to; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break; }
+  case 'mapBack': { const b = ui.mapBack || [], top = b[b.length - 1]; const to = b.pop(); if (!to) break; ui.mapId = to; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break; }
   /* on the 3D map every map lies inside the ones above it, so Back leads out through them wherever the pick came from */
   case 'mapGo': ui.mapBack = N.map3dOn && N.map3dOn() ? N.map3dUps(v, val) : []; ui.mapId = val; ui.pop = null; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break;
   case 'mapEdit': ui.mapEdit = !ui.mapEdit; ui.addPin = false; break;
@@ -4766,27 +4636,13 @@ N.kbInit = function(){
 
 /* iPhone Duo cover screen (Jack, 2026-12-09): the app was laid out wider than the screen and its right side ran off the
    edge. If the browser's layout is wider than what is actually visible (the visual viewport), the app is sized to the
-   visible width instead. On every normal screen both match and this
-   does nothing. N.screenInfo() lists the numbers, shown to Jack in Profile > Screen check. */
+   visible width instead. On every normal screen both match and this does nothing. */
 N.fitInit = function(){
   /* (2026-12-10) This used to size the app to the visual viewport's width. That was a guess that fixed nothing (the cover's
      cut-off was the side safe area, see index.html) and a number read in the middle of a fold could stick. Now the frame is
-     laid out by CSS alone. What stays: a short log of what the screen reported each time it changed, shown in Screen check,
-     so one screenshot afterwards tells what happened on a device nobody can simulate. */
+     laid out by CSS alone. */
   const dev = document.querySelector('.device'); if (!dev) return;
   dev.style.width = ''; dev.style.right = '';
-  const log = N._geo = [], t0 = Date.now();
-  const note = why => {
-    const vv = window.visualViewport, r = dev.getBoundingClientRect(), ins = safeIns();
-    const line = `${innerWidth}×${innerHeight} v${vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + '+' + Math.round(vv.offsetTop) : '?'} a${Math.round(r.width)}×${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)} s${ins} y${Math.round(scrollY)} S${screen.width}×${screen.height}`;
-    if (log.length && log[log.length - 1].line === line && log[log.length - 1].why === why) return;
-    log.push({t:Math.round((Date.now() - t0) / 1000), why, line}); if (log.length > 8) log.shift();
-  };
-  const later = why => [0, 400, 1500].forEach(ms => setTimeout(() => note(why), ms));
-  later('start');
-  addEventListener('resize', () => later('size')); window.visualViewport?.addEventListener('resize', () => later('vis'));
-  addEventListener('orientationchange', () => later('turn')); addEventListener('pageshow', () => later('show'));
-  document.addEventListener('visibilitychange', () => later(document.hidden ? 'away' : 'back'));
 
   /* iPhone Duo, home-screen app (Jack, 2026-12-10, three screenshots): after the app is left and reopened on the open
      screen, iOS gives it a shorter area, about 82 points less, pushed down from the top. The page itself still covers the
@@ -4795,8 +4651,7 @@ N.fitInit = function(){
      known ways to make iOS measure again, one after the other, and stops at the first that works:
        1. write the viewport setting again   2. hide and show the frame   3. load the app again (only with nothing typed,
      at most once every two minutes).
-     If the frame is still short after all that, Jack (only) gets one line of numbers on top of the app, so the next
-     screenshot says exactly what the phone reported. Only on a Duo-sized touch screen as a home-screen app. */
+     Only on a Duo-sized touch screen as a home-screen app. */
   const home = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const box = () => { const r = dev.getBoundingClientRect(); return {w:innerWidth, h:Math.round(r.height)}; };
   let was = null, run = 0, tried = [];
@@ -4816,25 +4671,25 @@ N.fitInit = function(){
      in Jack's log). Writing the SAME setting again, which is what the first attempt did, changes nothing. The app is
      narrower for the moment in between (the side safe area), so it is covered for that long. Two misses in a row and it
      is left alone until the app is next left and reopened. */
-  let vRes = '', vFail = 0, rWhy = '';
+  let vFail = 0;
   const refit = force => {
     const m = document.querySelector('meta[name="viewport"]'); if (!m) return false;
-    if (!force && vFail >= 2) { rWhy = 'gave-up'; return false; }
+    if (!force && vFail >= 2) return false;
     const c = m.content; if (/viewport-fit=contain/.test(c)) return false;
     document.documentElement.classList.add('duo-refit');
     m.content = 'width=device-width,initial-scale=1,viewport-fit=contain';
     setTimeout(() => { m.content = c; }, 400);
     setTimeout(() => document.documentElement.classList.remove('duo-refit'), 650);
-    setTimeout(() => { const d = gap(); vRes = d ? 'no' : 'ok'; vFail = d ? vFail + 1 : 0; if (!d) quiet = 0; note(d ? 'short after refit' : 'fixed by refit'); }, 1100);
+    setTimeout(() => { const d = gap(); vFail = d ? vFail + 1 : 0; if (!d) quiet = 0; }, 1100);
   };
   const steps = [['refit', () => refit(false)]];
   const check = (id, i) => {
     if (id !== run || document.hidden) return;
     const d = lost();
-    if (!d) { if (i) note('fixed by ' + tried[tried.length - 1]); return; }
-    if (i >= steps.length) { note('still short'); return; }
+    if (!d) return;
+    if (i >= steps.length) return;
     const [name, fn] = steps[i];
-    if (fn() !== false) { tried.push(name); note('try ' + name); }
+    if (fn() !== false) tried.push(name);
     setTimeout(() => check(id, i + 1), 1300);
   };
   /* (2026-12-11) The first version only compared with the size at the moment the app was left, and never fired on Jack's
@@ -4859,21 +4714,5 @@ N.fitInit = function(){
      next return to the app. The rest now ends when the fix worked or the app is left, and the check also runs on a
      slow tick, in case iOS brings the app back without telling it. */
   setInterval(() => { if (!document.hidden) back(); }, 1500); setTimeout(back, 2500);
-};
-const safeIns = () => {
-  const p = document.createElement('div');
-  p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
-  document.body.appendChild(p); const c = getComputedStyle(p), ins = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => Math.round(parseFloat(x) || 0)).join('/'); p.remove();
-  return ins;
-};
-N.screenInfo = () => {
-  const vv = window.visualViewport, d = document.documentElement, p = document.createElement('div');
-  p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
-  document.body.appendChild(p); const c = getComputedStyle(p), ins = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => parseFloat(x) || 0).join('/'); p.remove();
-  const r = n => Math.round(n * 10) / 10;
-  const ar = document.querySelector('.app')?.getBoundingClientRect();
-  return [`app ${ar ? r(ar.width) + '×' + r(ar.height) + ' at ' + r(ar.left) : '?'}`, `window ${innerWidth}×${innerHeight}`, `page ${d.clientWidth}×${d.clientHeight}`, vv ? `visible ${r(vv.width)}×${r(vv.height)} @${r(vv.scale)} +${r(vv.offsetLeft)}` : 'visible ?',
-    `screen ${screen.width}×${screen.height}`, `dpr ${r(devicePixelRatio)}`, `safe ${ins}`, `${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'home screen' : 'browser'}`,
-    `layout ${views[0]?.dev || '?'}${views[0]?._duo ? ' ' + views[0]._duo : ''}`].join(' · ') + (N._geo?.length ? ' · LOG ' + N._geo.map(g => `[${g.t}s ${g.why} ${g.line}]`).join(' ') : '');
 };
 })();
