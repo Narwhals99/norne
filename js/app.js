@@ -3692,7 +3692,8 @@ function act(v, a, el, e){
     sd.cpics = {...(sd.cpics || {}), [name]:p};
     if (!sd.cast.includes(name)) { sd.cast.push(name); sd.cast = N.withSidekicks(null, sd.cast, [name]); }
     if (sd.picFor === name) sd.picFor = null; break; }
-  case 'sdCastNone': ui.sd.cast = []; break;
+  /* Clear all NPCs (Jake 2026-12-13): the NPC cards and the one-off NPCs of this scene; nothing changes until the scene is saved */
+  case 'sdCastNone': ui.sd.cast = []; ui.sd.extras = []; ui.sd.picFor = null; break;
   /* NPC folders in the scene's cast picker: open or close one, or pick everyone in it (and the folders inside it) */
   case 'sdDirTog': { const o = ui.sd.dirOpen = ui.sd.dirOpen || {}; o[val] = !o[val]; break; }
   case 'sdCastDir': {
