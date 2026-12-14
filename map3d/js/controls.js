@@ -119,7 +119,7 @@ export function makeRig(canvas, W, camera, onTap) {
         const arc = Math.abs(twist) * (s.d + base) / 4, pull = Math.abs(s.d - base) / 2;        // each finger's way round, and apart
         if (Math.abs(twist) > (two ? TURN_LATE : TURN_AT) && arc > ARC && arc > pull * 1.6) two = 'turn';
         else if (pull > Math.max(22, base * 0.14)) { two = 'zoom'; twist = 0; base = s.d; }
-      } else goal.yaw = cur.yaw -= da;
+      } else goal.yaw = cur.yaw += da;               // the map goes round with the fingers: the ground under them stays under them
       apply();
       const g1 = ground(s.mx, s.my, tmp);
       goal.x = cur.x += g0.x - g1.x; goal.z = cur.z += g0.z - g1.z; limit(goal); cur.x = goal.x; cur.z = goal.z;
