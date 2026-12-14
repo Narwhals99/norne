@@ -17,7 +17,7 @@
   const N = window.N, {esc, IC, clamp} = N;
   const KEY = 'norne-map3d', LIVE = 'norne-map3d-live', FMT = 1, STORE = 'norne-map3d', KEPT = '/_norne-map3d/pack';
   let pref = false; try { pref = localStorage.getItem(KEY) === '1'; } catch(e) {}
-  /* the same safety catch as Earth zoom (js/earth.js): a phone that runs out of memory kills the page without a word, so a
+  /* a safety catch: a phone that runs out of memory kills the page without a word, so a
      mark sits on the device while the 3D map is on screen. Finding it at start means the page died there: the switch
      turns itself off and Profile says so */
   let live = false;
@@ -32,7 +32,7 @@
      showing it. S.fail: why the 3D map cannot show ('' while it can) */
   const S = {data:null, dataP:null, eng:null, engP:null, stage:null, view:null, fail:'', bye:0, rest:0, marks:[], pinSig:'', markSig:''};
   N.map3dOk = () => !!N.MAP3D_ALL || N.nlOk();
-  N.map3dOn = () => pref && N.map3dOk();
+  N.map3dOn = () => pref && N.map3dOk() && !N.liteOn();   /* Smooth mode shows the flat maps */
   N.map3dSet = on => {
     pref = !!on; N.map3dCrashed = false; S.fail = '';
     try { if (pref) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch(e) {}
@@ -40,7 +40,7 @@
   };
   /* what Profile says when the switch is on but the flat maps are showing */
   N.map3dNote = () => N.map3dCrashed ? 'It turned itself off because the page ran out of memory with it on.'
-    : !pref ? '' : S.fail === 'gl' ? 'This device can’t draw it, so the flat maps are showing.'
+    : !pref ? '' : N.liteOn() ? 'Off while Smooth mode is on.' : S.fail === 'gl' ? 'This device can’t draw it, so the flat maps are showing.'
     : S.fail === 'step' ? 'Reload Norne to get the newest map.' : S.fail ? 'The 3D map isn’t loaded for you yet, so the flat maps are showing.' : '';
 
   const frames = () => (S.data && S.data.world.frames) || {};

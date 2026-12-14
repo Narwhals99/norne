@@ -2,8 +2,8 @@
    Every fighter on the board stands as their toy figure instead of a round token, and the attack animations
    (js/fx.js) play on the figures: the attacker swings a sword, draws a bow or casts with a staff, the target is hit,
    blocks, dodges or is knocked down, and someone taken out stays lying down. A token moved to another zone walks there.
-   Shown to everyone at the table since 2026-11-11 (before that only Jack and the GM), unless Profile > Figures in fights
-   is turned off on that device (localStorage norne-figs); a device without 3D keeps the round tokens.
+   Shown to everyone at the table since 2026-11-11 (before that only Jack and the GM); always on since 2026-12-14 (the
+   switch is gone), except in Smooth mode (Profile), where the board keeps its round tokens. A device without 3D keeps them too.
    Whose figure: a character's saved figure (c.fig), an NPC card's (n.fig) or the fighter's own random look (t.fig).
    A look with an AI-made model (fig.model, js/aikit.js, since 2026-11-20) stands as that model instead of the toy figure.
    A fighter with none gets a look made from their id, so it is the same on every screen and a crowd isn't clones.
@@ -20,11 +20,8 @@ const TILT = 22 * Math.PI / 180, SIN = Math.sin(TILT), COS = Math.cos(TILT), IDL
 /* world units to pixels: a figure's base (radius 21) is a little wider than the token's circle */
 const PX = 38, BASE_R = 21, DROP = .2;
 const RMQ = matchMedia('(prefers-reduced-motion: reduce)');
-let pref = true; try { pref = localStorage.getItem('norne-figs') !== '0'; } catch (e) {}
-N.figPrefOn = () => pref;
-N.figPref = on => { pref = !!on; try { localStorage.setItem('norne-figs', pref ? '1' : '0'); } catch (e) {} };
 let kit = null, kitBusy = false, no3d = false;
-const on = v => pref && !no3d && !!(N.figOk && N.figOk()) && !!v && !!v.role;
+const on = v => !no3d && !(v && v.lite) && !!(N.figOk && N.figOk()) && !!v && !!v.role;
 /* the board lays out for figures once the first one stands there */
 N.figOn = v => { const S = v && v._fig; if (!S || S.lost || !on(v)) return false; for (const F of S.figs.values()) if (F.rig) return true; return false; };
 /* the token hides its circle only once its figure is really standing there */
