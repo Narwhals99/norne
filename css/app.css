@@ -4215,6 +4215,9 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app[data-duo="open"] .nl-tabs{overflow-x:auto;scrollbar-width:none;position:relative;z-index:2;background:var(--page-solid)}
 .app[data-duo="open"] .nl-tabs::-webkit-scrollbar{display:none}
 .app[data-duo="open"] .nl-tabs button{flex:none;padding:0 8px;height:44px}
+/* unfolded Duo: the side panels are narrow, so their contents are drawn smaller (not the map, whose finger maths needs real pixels) */
+.app[data-duo="open"][data-lay="new"] .rail.nlr .nl-pane:not(.pane-is-map)>:is(.nl-sb,.pane-c){zoom:.75}
+.app[data-duo="open"][data-lay="new"] .rail.nlr .nl-tabs button{font-size:12px;padding:0 7px}
 /* drag lines for fingers: a wider grab area and a visible handle in the middle */
 .app .navgrip{display:none}
 .app[data-lay="new"][data-dev="desktop"] .shell>.nav{z-index:4}
