@@ -44,6 +44,11 @@
   /* three columns so the sections always sit in the middle and the chat's buttons never push them */
   .app .dtop>.topnav{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:0 10px 0 0;min-width:0}
   .app .dtop .topnav>.tnl{grid-column:2}
+  /* the chat's name, lined up with the chat below it */
+  .app .dtop .tname{grid-column:1;grid-row:1;justify-self:start;min-width:0;max-width:100%;padding:0 16px 0 22px;display:grid;gap:3px}
+  .app .dtop .tname h1{margin:0;font:600 24px/1.05 var(--f-display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app .dtop .tname .sub{font:600 11.5px/1.2 var(--f-ui);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app .dtop .top.dt.dtf{padding-top:10px}
   .app .dtop .tnl{display:flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--raise) 72%,transparent);box-shadow:inset 0 0 0 1px var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
   .app .dtop .tbi{position:relative;flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 13px;border:0;border-radius:999px;background:none;color:var(--ink-2);font:700 14px/1 var(--f-ui);cursor:pointer;white-space:nowrap}
   .app .dtop .tbi>svg{width:19px;height:19px;color:var(--ink-3)}
@@ -69,6 +74,7 @@
   .app:where([data-style="plain"]) .dtop .tnl{background:var(--page-solid);box-shadow:inset 0 0 0 1px var(--line-2)}
   .app:where([data-style="plain"]) .dtop .tbi{font-weight:600;border-radius:9px}
   .app:where([data-style="plain"]) .dtop .tnl{border-radius:12px}
+  .app:where([data-style="plain"]) .dtop .tname h1{font-weight:700}
   .app:where([data-style="plain"]) .dtop .tnt{background:var(--page-solid);box-shadow:inset 0 0 0 1px var(--line-2);border-radius:12px}
   .app:where([data-style="plain"]) .dtop .tnt .ibtn{border-radius:9px}
   .app:where([data-style="plain"]) .dtop .tnt .ibtn:is([aria-pressed="true"],.on){background:var(--raise);color:var(--nla)}
