@@ -67,23 +67,12 @@ N.appHtml = function(v){
   /* desktop (old layout): the nav is always the slim icon rail, on every tab, so it never jumps between a labelled list and icons (Jack, 2026-11-28). The chat list sits beside it on the Chat tab only. */
   const dtop = N.dtopOn(v);
   const railOn = v.dev === 'desktop' && !nl && !dtop;
-  const strip = !!(N.duoStrip && N.duoStrip(v));
-  /* folded iPhone Duo with the clock strip (Jack, 2026-12-13): the scene and the music sit in that strip as two round
-     buttons above the chats. The scene one opens and folds the scene of the chat on screen; the music one only mutes. */
-  const stripTop = !strip ? '' : (() => {
-    const sc = v.ui.tab === 'chat' ? g.scenes[v.ui.ch] : null, mb = N.mu ? N.mu.bar(v) : '', big = nl ? v.ui.sceneBig : !v.ui.sceneMin;
-    const scB = sc ? `<button type="button" class="duo-b sc${big ? ' on' : ''}" data-a="sceneMin" aria-pressed="${!!big}" aria-label="${big ? 'Shrink the scene' : 'Show the scene'}: ${esc(sc.title)}" title="${esc(sc.title)}"><span class="nl-sc-pic" style="${N.sceneArt(sc)}">${N.scenePic(sc)}</span></button>` : '';
-    const off = !!(N.mu && N.mu.S.muted);
-    const muB = !mb ? '' : /data-v="tap"/.test(mb) ? `<button type="button" class="duo-b mu" data-a="mu" data-v="tap" aria-label="Tap to hear the music" title="Tap to hear the music">${IC('speaker')}</button>`
-      : `<button type="button" class="duo-b mu${off ? ' off' : ''}" data-a="mu" data-v="mute" aria-pressed="${off}" aria-label="${off ? 'Turn the music on' : 'Mute the music'}" title="${off ? 'Turn the music on' : 'Mute the music'}">${IC(off ? 'mute' : 'speaker')}</button>`;
-    return scB || muB ? `<div class="duo-top">${scB}${muB}</div>` : '';
-  })();
-  const nav = `<nav class="nav" aria-label="Sections">${stripTop}
+  const nav = `<nav class="nav" aria-label="Sections">
     <div class="mark">${MARK}<b>N<small>ORNE</small></b></div>
     <div class="navl scroll">
       ${shelfOn && v.dev === 'desktop' && v.ui.shelfOff ? `<button type="button" class="ni shopen" data-a="shelfDt" title="Show the chat list" aria-label="Show the chat list">${IC('list')}<span>Chats</span></button>` : ''}
       ${tabs.map(([id,l,ic]) => `<button type="button" class="ni" title="${l}" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}>${IC(ic)}<span>${l}</span><span class="end">${id==='chat'&&fightLive?`<span class="tag ember">${IC('swords')}Fight</span>`:''}${id==='chat'&&(shelfOn||gm||railOn)&&!nl&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?`<span class="badge gold">${newsNew}</span>`:''}${id===lvlTab&&lvlN?`<span class="badge gold" title="Level up">${lvlN}</span>`:''}</span></button>
-        ${id==='chat' && (strip || !shelfOn && !railOn && (!gm || nl)) ? `<div class="sub" role="group" aria-label="Chats">${N.channelsFor(v.role).filter(c => !N.chArchived(c) || c === v.ui.ch).map(c => chanBtn(v,c)).join('')}</div>` : ''}`).join('')}
+        ${id==='chat' && (!shelfOn && !railOn && (!gm || nl)) ? `<div class="sub" role="group" aria-label="Chats">${N.channelsFor(v.role).filter(c => !N.chArchived(c) || c === v.ui.ch).map(c => chanBtn(v,c)).join('')}</div>` : ''}`).join('')}
     </div>
     <div class="art" aria-hidden="true"></div>
     ${nl && !ph ? '<div class="navgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the menu" title="Drag to resize"></div>' : ''}<button type="button" class="who" data-a="sheet" data-v="profile">${N.av(me,38)}<span><b>${esc(me.name)}</b><small>${gm?'Game master':'Player'}</small></span><span class="end">${IC('gear')}</span></button>
