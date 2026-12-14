@@ -75,6 +75,13 @@ export function makeRig(canvas, W, camera, onTap) {
 
   // ---- pointers -----------------------------------------------------------------------------------------------------------
   const pts = new Map(); let grab = null, turning = false, twist = 0, lastPinch = null, downAt = 0, downPos = null, travel = 0, lastTap = 0, lastMove = 0;
+  /* Two fingers: a pinch zooms and nothing else. The map turns only once the fingers clearly go round each other.
+     two: '' not yet told apart, 'zoom', 'turn'. twist: the angle turned since base (radians), base: the finger distance
+     it is measured from. A pinch moves the fingers apart far more than round, so each stretch of pinch starts the count
+     again; a twist has to pile up TURN_AT with the fingers hardly moving apart (more, TURN_LATE, after a pinch began),
+     and at least ARC pixels of travel, since fingers close together swing through big angles on a wobble. */
+  const TURN_AT = 0.26, TURN_LATE = 0.5, ARC = 20;
+  let two = '', base = 0;
   const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   function pinchState() {
     const [a, b] = [...pts.values()];
@@ -88,7 +95,7 @@ export function makeRig(canvas, W, camera, onTap) {
       downAt = e.timeStamp; downPos = p; travel = 0;
       turning = e.button === 2 || e.shiftKey || e.ctrlKey;
       grab = turning ? null : ground(p.x, p.y, new THREE.Vector3());
-    } else if (pts.size === 2) { lastPinch = pinchState(); twist = 0; grab = null; travel = 99; }
+    } else if (pts.size === 2) { lastPinch = pinchState(); twist = 0; two = ''; base = lastPinch.d; grab = null; travel = 99; }
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return;
@@ -108,7 +115,11 @@ export function makeRig(canvas, W, camera, onTap) {
       let da = s.a - lastPinch.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
       twist += da;
       goal.dist = cur.dist = clamp(cur.dist * lastPinch.d / Math.max(s.d, 1), NEAR, far);
-      if (Math.abs(twist) > 0.14) goal.yaw = cur.yaw -= da;
+      if (two !== 'turn') {
+        const arc = Math.abs(twist) * (s.d + base) / 4, pull = Math.abs(s.d - base) / 2;        // each finger's way round, and apart
+        if (Math.abs(twist) > (two ? TURN_LATE : TURN_AT) && arc > ARC && arc > pull * 1.6) two = 'turn';
+        else if (pull > Math.max(22, base * 0.14)) { two = 'zoom'; twist = 0; base = s.d; }
+      } else goal.yaw = cur.yaw -= da;
       apply();
       const g1 = ground(s.mx, s.my, tmp);
       goal.x = cur.x += g0.x - g1.x; goal.z = cur.z += g0.z - g1.z; limit(goal); cur.x = goal.x; cur.z = goal.z;
