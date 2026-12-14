@@ -802,6 +802,60 @@ function bind(v){
   root.addEventListener('scroll', e => { if (pk?.el && e.target.matches?.('.msgs, .scroll, .page, .sheet-b')) peekHide(); }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape') peekHide(); });
   addEventListener('resize', peekHide);
+  /* Jack, 2026-12-14: press and hold your picture (the round one that opens Settings) to switch character. A fan of your
+     characters opens out from it towards the middle of the screen; slide the finger (or mouse) onto one and let go to
+     switch. Let go anywhere else to close it. A plain tap still opens Settings. */
+  const WHEELB = '.me-btn, .who, [data-a="sheet"][data-v="profile"]';
+  let sWh = null;
+  const swSeats = () => { const my = N.me && N.me(); return my && !isGM(v) ? N.seatsOf(my) : []; };
+  const swClose = () => { if (!sWh) return; clearTimeout(sWh.tm); sWh.el?.remove(); document.removeEventListener('touchmove', swHold, {capture:true, passive:false}); sWh = null; };
+  const swHold = e => { if (!sWh?.el) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+  const swOpen = () => {
+    const ss = swSeats(), g = G(), R0 = v.root.getBoundingClientRect(), r = sWh.btn.getBoundingClientRect();
+    const bx = r.left + r.width / 2 - R0.left, by = r.top + r.height / 2 - R0.top, W = R0.width, H = R0.height, n = ss.length;
+    /* a ring of your characters round a point near the picture, pulled in from the screen's edges so every one fits */
+    const R = Math.max(96, n * 84 / (Math.PI * 2)), cx = Math.max(R + 46, Math.min(W - R - 46, bx)), cy = Math.max(R + 56, Math.min(H - R - 56, by));
+    const a0 = Math.atan2(by - cy, bx - cx) + (Math.hypot(by - cy, bx - cx) > 8 ? Math.PI / n : -Math.PI / 2);
+    const el = document.createElement('div'); el.className = 'seatwheel'; el.id = 'seatwheel-' + v.id; el.setAttribute('data-keep', ''); el.setAttribute('role', 'listbox'); el.setAttribute('aria-label', 'Switch character');
+    sWh.items = ss.map((s, i) => {
+      const c = g.chars[g.P[s]?.char || 'pc' + s.slice(1)], k = c?.built ? {short:c.short, portrait:c.portrait} : N.seatCard(s);
+      const a = a0 + Math.PI * 2 * i / n, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      const d = document.createElement('div'); d.className = 'sw-i' + (s === v.role ? ' cur' : ''); d.style.left = x + 'px'; d.style.top = y + 'px'; d.setAttribute('role', 'option');
+      d.innerHTML = N.av({name:k?.short || '?', portrait:k?.portrait || null, color:g.P[s]?.color}, 58) + `<b>${N.esc(k?.short || 'New character')}</b>`;
+      el.appendChild(d); return {s, x, y, d};
+    });
+    const ring = document.createElement('div'); ring.className = 'sw-ring'; ring.style.cssText = `left:${cx}px;top:${cy}px;width:${R * 2}px;height:${R * 2}px`; el.prepend(ring);
+    v.root.appendChild(el); sWh.el = el; sWh.R0 = R0;
+    document.addEventListener('touchmove', swHold, {capture:true, passive:false});
+    try { navigator.vibrate?.(10); } catch(err) {}
+  };
+  const swPick = (cx, cy) => {
+    if (!sWh?.el) return null; const x = cx - sWh.R0.left, y = cy - sWh.R0.top;
+    let best = null, bd = 62; for (const it of sWh.items) { const d = Math.hypot(it.x - x, it.y - y); if (d < bd) { bd = d; best = it; } }
+    for (const it of sWh.items) it.d.classList.toggle('on', it === best);
+    return best;
+  };
+  root.addEventListener('pointerdown', e => {
+    swClose(); if (e.button) return;
+    const b = e.target.closest?.(WHEELB); if (!b || swSeats().length < 2) return;
+    sWh = {btn:b, x:e.clientX, y:e.clientY, tm:setTimeout(() => { if (sWh) swOpen(); }, 380)};
+  });
+  document.addEventListener('pointermove', e => {
+    if (!sWh) return;
+    if (!sWh.el) { if (Math.hypot(e.clientX - sWh.x, e.clientY - sWh.y) > 10) swClose(); return; }
+    sWh.cur = swPick(e.clientX, e.clientY);
+  }, true);
+  const swEnd = e => {
+    if (!sWh) return; if (!sWh.el) { swClose(); return; }
+    const it = e && e.type === 'pointerup' ? swPick(e.clientX, e.clientY) : null; swClose();
+    /* the lift must not also tap the picture (that would open Settings) */
+    v.suppress = true; setTimeout(() => { v.suppress = false; }, 450);
+    if (it && it.s !== v.role) act(v, 'seatGo', {dataset:{v:it.s}});
+  };
+  document.addEventListener('pointerup', swEnd, true);
+  document.addEventListener('pointercancel', e => { if (sWh && !sWh.el) swClose(); }, true);
+  root.addEventListener('contextmenu', e => { if (e.target.closest?.(WHEELB) && (sWh || TOUCH.matches)) e.preventDefault(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') swClose(); });
   /* long-press a message on a phone to react, reply or (GM) edit it; a right-click does the same on a computer */
   let lp = null;
   /* a new finger down is a new tap: the 'swallow the lift' guard below is only for the press that opened the menu.
@@ -2509,6 +2563,7 @@ function act(v, a, el, e){
     m.scene = sc; N.invalidateScenes(); ui.sheet = null;
     toast(v, sc.tod ? `Time of day: ${N.todName(sc.tod)}.` : 'Time of day cleared.'); renderAll(); return; }
   case 'dp': v.dp = val === 'on'; try { localStorage.setItem('norne-dp', v.dp ? '1' : '0'); } catch(e) {} break;
+  case 'profSec': ui.profSec = val; break;
   case 'lite': v.lite = val === 'on'; try { localStorage.setItem('norne-lite', v.lite ? '1' : '0'); } catch(e) {} views.forEach(x => { x.lite = v.lite; }); ui.mapT = null; break;
   case 'pal': v.pal = val; try { localStorage.setItem('norne-pal', val); } catch(e) {} break;
   case 'style': v.style = N.styleOk(val); try { localStorage.setItem('norne-style', v.style); } catch(e) {}

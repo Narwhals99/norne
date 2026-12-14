@@ -32,6 +32,7 @@
      showing it. S.fail: why the 3D map cannot show ('' while it can) */
   const S = {data:null, dataP:null, eng:null, engP:null, stage:null, view:null, fail:'', bye:0, rest:0, marks:[], pinSig:'', markSig:''};
   N.map3dOk = () => !!N.MAP3D_ALL || N.nlOk();
+  N.map3dSaved = () => pref;
   N.map3dOn = () => pref && N.map3dOk() && !N.liteOn();   /* Smooth mode shows the flat maps */
   N.map3dSet = on => {
     pref = !!on; N.map3dCrashed = false; S.fail = '';

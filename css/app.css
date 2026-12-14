@@ -4280,3 +4280,54 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app[data-duo="open"] .rail .inv-me{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px}
 .app[data-duo="open"] .rail .inv-who{justify-items:center;text-align:center}
 
+/* Settings (Profile, 2026-12-14): groups of rows in cards. Phone = one scrolling list; computer = groups down the left,
+   the open group on the right (js/sheets.js profSheet) */
+.app .setsh .sh-b{gap:20px;grid-auto-rows:max-content}
+.app .setsec{display:grid;gap:10px}
+.app .setsec>h4{margin:0 0 -2px 4px}
+.app .setcard{display:grid;border-radius:16px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.app .setcard>*+*{border-top:1px solid var(--line)}
+.app .setcard .toggle{border-radius:0;background:none;box-shadow:none;padding:12px 14px;min-height:50px}
+.app .setcard .toggle>svg,.app .setlink>svg,.app .setrow2>span:first-child>svg{width:20px;height:20px;color:var(--ink-3);flex:none}
+.app .setlink{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:12px 14px;text-align:left;font:700 14px/1.25 var(--f-ui);color:var(--ink)}
+.app .setlink small{display:block;font:600 12px/1.3 var(--f-ui);color:var(--ink-3)}
+.app .setlink .end{margin-left:auto;display:flex;color:var(--ink-3)}.app .setlink .end svg{width:18px;height:18px}
+.app .setlink:hover,.app .setcard .toggle:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.app .setrow2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:50px;padding:8px 10px 8px 14px;font:700 14px/1.25 var(--f-ui)}
+.app .setrow2>span:first-child{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.app .setrow2 .seg button{height:30px;padding:0 12px}
+.app .setsh .prof{padding:2px 2px 0}
+/* computer: a wider, steady window with the groups on the left */
+.app .sheet.setsh.dt{width:min(880px,94%);height:min(660px,86%)}
+.app .setsh.dt .sh-b{padding:0;overflow:hidden;display:block}
+.app .setdt{display:grid;grid-template-columns:210px minmax(0,1fr);height:100%;min-height:0}
+.app .setnav{display:grid;align-content:start;gap:2px;padding:4px 12px 16px;border-right:1px solid var(--line)}
+.app .setnav button{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font:700 14px/1.2 var(--f-ui);color:var(--ink-2);text-align:left}
+.app .setnav button svg{width:19px;height:19px;color:var(--ink-3)}
+.app .setnav button:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.app .setnav button[aria-current="page"]{background:var(--accent-soft);color:var(--ink)}
+.app .setnav button[aria-current="page"] svg{color:var(--accent)}
+.app .setpane{min-height:0;height:100%;padding:2px 24px 24px;display:grid;gap:16px;align-content:start;grid-auto-rows:max-content}
+.app .setpane>h3{margin:0;font:600 24px/1.2 var(--f-display)}
+
+/* hold your picture: the character wheel (js/app.js seatWheel) */
+.seatwheel{position:absolute;inset:0;z-index:9000;background:rgba(6,8,20,.62);touch-action:none;animation:fade .15s both}
+.seatwheel .sw-c{position:absolute;width:0;height:0}
+.seatwheel .sw-ring{position:absolute;border-radius:50%;border:2px dashed rgba(255,255,255,.28);translate:-50% -50%}
+.seatwheel .sw-i{position:absolute;display:grid;justify-items:center;gap:6px;translate:-50% -50%;transition:scale .12s}
+.seatwheel .sw-i .av{--s:58px;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 8px 20px rgba(0,0,0,.5)}
+.seatwheel .sw-i b{padding:3px 9px;border-radius:999px;background:rgba(10,12,28,.85);color:#fff;font:700 12.5px/1.2 system-ui,sans-serif;white-space:nowrap}
+.seatwheel .sw-i.cur .av{box-shadow:0 0 0 3px #f2c35a,0 8px 20px rgba(0,0,0,.5)}
+.seatwheel .sw-i.on{scale:1.22}
+.seatwheel .sw-i.on .av{box-shadow:0 0 0 4px #fff,0 0 0 8px rgba(255,255,255,.3),0 10px 24px rgba(0,0,0,.55)}
+.seatwheel .sw-mid{position:absolute;translate:-50% -50%;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+.app .me-btn,.app .who{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* themes as a grid of small cards in Settings: two across on a phone, three on a computer */
+.app .setsh .stylepick{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app .setsh.dt .stylepick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.app .setsh .stylepick .palpick{grid-column:1/-1}
+.app .setsh .stc{position:relative;flex-direction:column;align-items:stretch;gap:8px;min-height:0;padding:7px 7px 10px}
+.app .setsh .stc .sw{width:100%;height:54px}
+.app .setsh .stc .t{padding:0 4px}
+.app .setsh .stc .t b{font-size:13.5px}
+.app .setsh .stc .ck{position:absolute;right:12px;top:12px;width:22px;height:22px}
