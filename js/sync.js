@@ -300,7 +300,19 @@ function takeMakerLook(tries = 0){
   syncNow();
   if (V) N.toast(V, `${c.short || c.name}’s look is saved.`);
 }
-N.takeMakerLook = () => { if (!isGM()) takeMakerLook(); };
+N.takeMakerLook = () => { if (!isGM()) takeMakerLook(); else takeNpcLook(); };
+/* the GM's 3D figure for an NPC (the 3D figure button on its card, js/app.js makerOpen): the look goes on the card, and the
+   3D fights dress the NPC in it instead of the one they make from the card (js/figauto.js). No picture: NPC cards share one document */
+function takeNpcLook(){
+  let o = null; try { o = JSON.parse(localStorage.getItem('norne-maker-out') || 'null'); } catch(e) {}
+  if (!o || !o.look || !String(o.cid || '').startsWith('npc:')) return;
+  try { localStorage.removeItem('norne-maker-out'); } catch(e) {}
+  const n = (G().npcs || []).find(x => x.id === o.cid.slice(4)); if (!n || !(Date.now() - (o.t || 0) < 864e5)) return;
+  const {auto, ...look} = o.look;
+  n.look3d = look; n.look3dAt = Date.now();
+  N.renderAll ? N.renderAll() : null; syncNow();
+  if (V) N.toast(V, `${n.name}’s 3D figure is saved.`);
+}
 /* a player's other characters can sit in a party this seat can't read, so this device remembers the name and face
    of each character it has played; the character picker shows them instead of "New character" */
 const SCKEY = s => 'norne-seatcard-' + ME?.uid + '-' + s;
@@ -828,7 +840,11 @@ const gmKept = (ch, cb) => cb.state === 'setup' || (cb.state === 'live' && (ch =
 const OLDBG = {forest:'dark-forest', tavern:'town-alley', street:'town-alley', cave:'cave-temple-deep', castle:'castle-ramparts', swamp:'dark-forest', snow:'mountain-pass-raid', ship:'harbor-ship'};
 /* Fights are also written in the old app's shape (bg key, scene, zone color), so rolling the site back keeps them working. */
 const oldBg = src => ({'dark-forest':'forest', 'town-alley':'tavern', 'cave-temple-deep':'cave', 'castle-ramparts':'castle', 'mountain-pass-raid':'snow', 'harbor-ship':'ship'})[(String(src).match(/^art\/bg\/([\w-]+)\.jpg$/) || [])[1]] || 'forest';
-const combatOut = ({_tid, _tsig, _tturn, ...c}) => ({...c, art:c.bg, bg:oldBg(c.bg), scene:c.aspects, zones:c.zones.map(z => ({...z, color:z.col})), tokens:c.tokens.map(npcTokOut)});
+const combatOut = ({_tid, _tsig, _tturn, ...c}) => ({...c, art:c.bg, bg:oldBg(c.bg), scene:c.aspects, zones:c.zones.map(z => ({...z, color:z.col})), tokens:c.tokens.map(t => figTokOut(c, npcTokOut(t)))});
+/* the 3D fight's look for each fighter (js/figauto.js), worked out where the cards are and carried on the token, because
+   players can't read NPC cards (and not always other players' cards) */
+const figTokOut = (c, t) => { if (!N.fig3d || (N.cbKind && N.cbKind(c) !== 'fight')) return t;
+  const sp = N.fig3d(t); return sp && sp.k ? {...t, l3:{k:sp.k, l:sp.l, w:sp.w, b:sp.b}} : t; };
 /* a named NPC's token carries a copy of its card's consequences, so players (who can't read NPC cards) see them in the fight */
 /* players don't get the GM's NPC cards, so a card NPC's figure goes out on its token (figures for everyone, 2026-11-11) */
 const npcTokOut = t => { if (t.kind !== 'npc') return t; const card = G().npcs.find(x => x.id === t.ref), n = t.type !== 'nameless' && card;

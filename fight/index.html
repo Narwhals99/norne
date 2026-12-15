@@ -140,7 +140,8 @@ import { generate, resolveKit, resolveStyleId, sceneHooks, zonePoints, FLOOR, pl
 import { buildScene, makeUniforms } from './js/scene.js';
 import { autoZones, zoneSpots, zoneSpotFree, zoneMarks, zoneRoute } from './js/zones.js';
 import { loadPeople, crowdPick, makeCrowd } from './js/crowd.js';
-import { loadFighterData, makeFighter } from './js/fighters.js';
+import { loadFighterData, makeFighter, decodeFighter } from './js/fighters.js';
+import { makeFigCache } from './js/figcache.js';
 import { makeDirector } from './js/fight.js';
 
 const params = new URLSearchParams(location.search);
@@ -300,7 +301,32 @@ function placeFighters() {
 // The app posts {type:'norne3d', zones, fighters:[{id, name, look, team, zone, out}], events:[{id, a, t, o, ranged}], cur}
 // whenever its fight changes. Each fighter stands as one of the baked fighters (look = rogue, elf, knight or dwarf) in the
 // zone the app has them in. A new attack result plays as that attack, a zone change as a move, a new turn as the push-in.
+// 2026-12-15: look can also be a maker look, {k, l, w, b} (js/figauto.js in the app): that fighter's own figure, made on
+// this device by the character maker (js/figcache.js). Until it is ready the fighter stands as the baked fighter b.
 const ROST = Object.fromEntries(ROSTER.fighters.map((f) => [f.id, f]));
+const MADE = new Set(), SWAP = new Set();   // made figures ready (LOOKS['a:' + k]); fighters waiting to change into theirs
+const FIGS = LIVE ? makeFigCache({ makerUrl: params.get('maker') || '../maker/index.html',
+  onReady: (k, data) => { try { LOOKS['a:' + k] = decodeFighter(data); MADE.add('a:' + k); for (const s of slots) if (s.key === 'a:' + k) SWAP.add(s.id); } catch (e) { console.warn('figure', k, e); } } }) : null;
+window.__figs = FIGS;   // tests: which fighters wear their own figure yet
+window.__liveFigs = () => slots.map((s) => ({ id: s.id, key: s.key, shown: (inst.get(s.id) || {}).look, state: FIGS && s.key.startsWith('a:') ? FIGS.state(s.key.slice(2)) : '' }));
+// a fighter changes into their own figure when they are not in the middle of a move
+function swapReady() {
+  if (!SWAP.size) return;
+  const D = director, idle = !D || D.phase === 'wide' || D.phase === 'start';
+  for (const id of [...SWAP]) {
+    const s = slots.find((x) => x.id === id); if (!s) { SWAP.delete(id); continue; }
+    if (!idle && (D.A === s || D.T === s)) continue;
+    if (!LOOKS[s.key]) continue;
+    SWAP.delete(id);
+    const old = s.F, F = makeFighter(LOOKS[s.key], U);
+    F.root.position.copy(old.root.position); F.root.rotation.copy(old.root.rotation);
+    fighterGroup.remove(old.root); fighterGroup.remove(old.objRoot); fighterGroup.add(F.root); fighterGroup.add(F.objRoot);
+    const i = fighterList.indexOf(old.root); if (i >= 0) fighterList[i] = F.root;
+    s.F = F; inst.set(id, { F, look: s.key });
+    if (s.down) F.play('down', { fade: 0, then: null, at: 9 }); else F.play('guard', { fade: 0.2, at: (s.home.x * 1.7 + s.home.z + 10) % 3 });
+    wideCache = null;
+  }
+}
 const inst = new Map();   // the app's token id -> { F, look }
 // 2026-12-09 (the new 3D fight screen): the app's bars lie over this page (pad, in px), the fighters it can pick now get a
 // ring (pick), and a tap on a fighter or a zone goes back to the app as {type:'norne3d-tap', id} or {zone}.
@@ -354,11 +380,12 @@ function placeLive() {
       const p = prev ? zoneSpotFree(Z, k, taken, prev, 1.9, 1.1) : taken.length ? zoneSpotFree(Z, k, taken, null, 2, 1.1) : zoneSpots(Z, k, 1)[0];
       taken.push(p); prev = p;
       let I = inst.get(f.id);
-      if (!I || I.look !== f.look) { I = { F: makeFighter(LOOKS[f.look], U), look: f.look }; inst.set(f.id, I); }
+      const show = LOOKS[f.key] ? f.key : f.base;
+      if (!I || I.look !== show) { I = { F: makeFighter(LOOKS[show], U), look: show }; inst.set(f.id, I); }
       const F = I.F; F.root.position.set(p[0], 0, p[1]);
       fighterGroup.add(F.root); fighterGroup.add(F.objRoot);
       const tag = document.createElement('div'); tag.className = 'tag t' + f.team; tag.textContent = f.name; tagBox.appendChild(tag);
-      const s = { F, id: f.id, title: f.name, team: f.team, zone: k, want: k, home: new THREE.Vector3(p[0], 0, p[1]), homeYaw: 0, yaw: 0, yawGoal: 0, tag, down: !!f.out };
+      const s = { F, id: f.id, key: f.key, title: f.name, team: f.team, zone: k, want: k, home: new THREE.Vector3(p[0], 0, p[1]), homeYaw: 0, yaw: 0, yawGoal: 0, tag, down: !!f.out };
       slots.push(s); fighterList.push(F.root);
     }
   }
@@ -381,9 +408,12 @@ function placeLive() {
 const LOOKS = {};
 async function liveApply(m) {
   const n = Math.max(1, Math.min(4, m.zones || 1));
-  const fs = (m.fighters || []).map((f) => Object.assign({}, f, { look: ROST[f.look] ? f.look : 'rogue', team: f.team ? 1 : 0, zone: Math.max(0, Math.min(n - 1, f.zone | 0)) }));
-  await Promise.all([...new Set(fs.map((f) => f.look))].filter((l) => !LOOKS[l]).map(async (l) => { LOOKS[l] = await loadFighterData('fighters/a-' + l + '.json'); }));
-  const key = n + '|' + fs.map((f) => [f.id, f.look, f.team, f.name].join(':')).join(',');
+  const fs = (m.fighters || []).map((f) => { const sp = f.look && typeof f.look === 'object' && f.look.k && f.look.l ? f.look : null;
+    const base = sp ? (ROST[sp.b] ? sp.b : 'rogue') : ROST[f.look] ? f.look : 'rogue';
+    return Object.assign({}, f, { look: base, spec: sp, key: sp ? 'a:' + sp.k : base, base, team: f.team ? 1 : 0, zone: Math.max(0, Math.min(n - 1, f.zone | 0)) }); });
+  await Promise.all([...new Set(fs.map((f) => f.base))].filter((l) => !LOOKS[l]).map(async (l) => { LOOKS[l] = await loadFighterData('fighters/a-' + l + '.json'); }));
+  if (FIGS) { for (const f of fs) if (f.spec) FIGS.want(Object.assign({ t: f.name }, f.spec)); FIGS.keepOnly(new Set(fs.filter((f) => f.spec).map((f) => f.spec.k))); }
+  const key = n + '|' + fs.map((f) => [f.id, f.key, f.team, f.name].join(':')).join(',');
   if (m.pad) { const P = m.pad; if (P.t !== livePad.t || P.b !== livePad.b || P.l !== livePad.l || P.r !== livePad.r) { livePad = { t: +P.t || 0, b: +P.b || 0, l: +P.l || 0, r: +P.r || 0 }; viewOffset(); wideCache = null; } }
   livePick = Array.isArray(m.pick) ? m.pick : [];
   if (!fs.length && slots.length) { fighterGroup.clear(); slots = []; fighterList = []; tagBox.textContent = ''; liveF = []; liveKey = key; }
@@ -395,6 +425,8 @@ async function liveApply(m) {
     liveF = fs;
     for (const f of fs) {
       const s = slots.find((x) => x.id === f.id); if (!s) continue;
+      if (s.key !== f.key) s.key = f.key;
+      if (LOOKS[s.key] && inst.get(s.id) && inst.get(s.id).look !== s.key) SWAP.add(s.id);
       if (f.zone !== s.want) { s.want = f.zone; dropTurn(f.id); Q().push({ k: 'move', a: f.id, zone: f.zone }); }
       if (f.out && !s.down) {
         // taken out: an attack on them still to play ends with them lying there; otherwise they fall now
@@ -708,6 +740,7 @@ function tick() {
     camera.position.copy(director.cam.pos); controls.target.copy(director.cam.tgt); camera.lookAt(director.cam.tgt);
     if (scene.fog && built) { const extra = Math.max(0, camera.position.distanceTo(tmpV.set(0, 1, 0)) - 13); scene.fog.near = built.L.fogNear + extra; scene.fog.far = built.L.fogFar + extra; }
   } else controls.update();
+  if (LIVE) swapReady();
   for (const s of slots) s.F.update(fdt);
   if (crowd) { crowd.update(fdt); crowdFade(); }
   placeWord(); placeTags(); if (LIVE) moveRings(U.uTime.value);

@@ -2496,6 +2496,12 @@ function act(v, a, el, e){
     return; }
   /* the 3D character maker, its own page (maker/, built from the character maker preview, 2026-12-03); My character's Figure button */
   case 'makerOpen': { /* the character's saved look goes with it, so the maker opens on it (maker: look_save.py) */
+    /* the GM's 3D figure for an NPC (2026-12-15): it opens on the NPC's own, else on the one the 3D fights make for it
+       (js/figauto.js), and Save puts it on the NPC card as look3d (js/sync.js takeNpcLook) */
+    if (gm && String(val).startsWith('npc:')) { const n = g.npcs.find(x => x.id === val.slice(4)); if (!n) return;
+      const look = n.look3d || (N.fig3dAuto && N.fig3dAuto(n, null, n.id)) || null;
+      try { localStorage.setItem('norne-maker-in', JSON.stringify({cid:'npc:' + n.id, name:n.name || '', look})); } catch(e) {}
+      N.makerFrame(); return; }
     const c = (val && G().chars[val]) || N.charOf(v.role);
     try { if (c) localStorage.setItem('norne-maker-in', JSON.stringify({cid:c.id, name:c.short || c.name || '', look:c.look3d || null})); else localStorage.removeItem('norne-maker-in'); } catch(e) {}
     N.makerFrame(); return; }
