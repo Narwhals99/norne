@@ -142,6 +142,7 @@ import { autoZones, zoneSpots, zoneSpotFree, zoneMarks, zoneRoute } from './js/z
 import { loadPeople, crowdPick, makeCrowd } from './js/crowd.js';
 import { loadFighterData, makeFighter } from './js/fighters.js';
 import { makeDirector } from './js/fight.js';
+import { focusZones, zoneFrame } from './js/camfocus.js';
 
 const params = new URLSearchParams(location.search);
 // live: the app's test fight (js/combat.js) shows here inside the fight board and sends what happens (see liveApply)
@@ -341,7 +342,7 @@ if (LIVE) { let d0 = null;
     if (moved > 10 || dt > 600 || parent === window) return; const r = canvas.getBoundingClientRect(), hit = tapAt(e.clientX - r.left, e.clientY - r.top);
     if (hit) parent.postMessage(Object.assign({ type: 'norne3d-tap' }, hit), location.origin); });
 }
-let liveF = [], liveKey = '', seen = null, liveCur = null;
+let liveF = [], liveKey = '', seen = null, liveCur = null, liveAim = '';
 const tagBox = document.getElementById('tags');
 function placeLive() {
   if (!liveF.length || !built) return;
@@ -386,6 +387,7 @@ async function liveApply(m) {
   const key = n + '|' + fs.map((f) => [f.id, f.look, f.team, f.name].join(':')).join(',');
   if (m.pad) { const P = m.pad; if (P.t !== livePad.t || P.b !== livePad.b || P.l !== livePad.l || P.r !== livePad.r) { livePad = { t: +P.t || 0, b: +P.b || 0, l: +P.l || 0, r: +P.r || 0 }; viewOffset(); wideCache = null; } }
   livePick = Array.isArray(m.pick) ? m.pick : [];
+  liveAim = m.aim || '';   // the app is aiming an attack or a move (the camera, js/camfocus.js)
   if (!fs.length && slots.length) { fighterGroup.clear(); slots = []; fighterList = []; tagBox.textContent = ''; liveF = []; liveKey = key; }
   if (n !== state.zones) { state.zones = n; makeZones(); placeCrowd(); liveKey = ''; }
   const Q = () => (director ? director.queue : []);
@@ -459,14 +461,18 @@ function crowdFade() {
     m.F.root.visible = m.F.objRoot.visible = !hide;
   }
 }
-// the wide shot as a pose (camera position + look target), from the generator's wide camera, fitted to the screen
+// the wide shot as a pose (camera position + look target), from the generator's wide camera, fitted to the screen.
+// Live fights look at the zones where the fight is (js/camfocus.js, Jack 2026-12-15), from the same direction.
 let wideCache = null;
 function widePose() {
-  if (wideCache) return wideCache;
+  const fk = LIVE && Z ? focusZones({ zones: state.zones, slots, cur: liveCur, pick: livePick, aim: liveAim }) : null, key = fk ? fk.join(',') : '';
+  if (wideCache && wideCache.key === key) return wideCache;
   const m = camMark('wide'), p0 = camera.position.clone(), q0 = camera.quaternion.clone();
-  const d = fitDistance(m.target, m.dir, m.side);
+  let tgt = m.target, d = fitDistance(m.target, m.dir, m.side);
+  const zf = fk && zoneFrame(Z, slots, fk);
+  if (zf) { tgt = [zf.cx, m.target[1], zf.cz]; d = Math.min(d, fitPoints(tgt, m.dir, zf.pts, canvas.clientWidth < canvas.clientHeight ? 1.0 : 0.9)); }
   camera.position.copy(p0); camera.quaternion.copy(q0); camera.updateMatrixWorld();
-  wideCache = { pos: new THREE.Vector3(m.target[0] + m.dir[0] * d, m.target[1] + m.dir[1] * d, m.target[2] + m.dir[2] * d), tgt: new THREE.Vector3(...m.target) };
+  wideCache = { key, pos: new THREE.Vector3(tgt[0] + m.dir[0] * d, tgt[1] + m.dir[1] * d, tgt[2] + m.dir[2] * d), tgt: new THREE.Vector3(...tgt) };
   return wideCache;
 }
 function setPlay(on) {
@@ -504,7 +510,11 @@ function camMark(name) { const m = plan.cams[name]; if (!m) return m; const port
 function fitDistance(target, dir, sideP) {
   const pts = [];
   for (const x of [-FLOOR.hx, FLOOR.hx]) for (const z of [-FLOOR.hz, FLOOR.hz]) for (const y of [0, 2]) pts.push(new THREE.Vector3(x, y, z));
-  const lo = -1 + 2 * hudFrac() + 0.05, hi = 0.62, side = canvas.clientWidth < canvas.clientHeight ? (sideP || 1.45) : 0.86;   // portrait: show the middle of the floor, its ends run off the sides
+  return fitPoints(target, dir, pts, canvas.clientWidth < canvas.clientHeight ? (sideP || 1.45) : 0.86);   // portrait: show the middle of the floor, its ends run off the sides
+}
+// the nearest distance along dir from target where every point is in the picture (side: how far off the sides they may go)
+function fitPoints(target, dir, pts, side) {
+  const lo = -1 + 2 * hudFrac() + 0.05, hi = 0.62;
   const ok = (d) => {
     camera.position.set(target[0] + dir[0] * d, target[1] + dir[1] * d, target[2] + dir[2] * d);
     camera.lookAt(target[0], target[1], target[2]); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
