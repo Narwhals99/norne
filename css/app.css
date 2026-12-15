@@ -4230,31 +4230,6 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
    (no names), sections are icons only, so the chat gets the width. The side panel also starts narrower (232). */
 .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{width:76px;padding-left:8px;padding-right:8px}
 .app[data-duo="open"][data-lay="new"] .nav .mark{justify-content:center;padding:4px 0 8px}
-/* unfolded Duo: the menu strip sits in the clock strip on the right (html.duo-side, js/app.js duoSide). The frame reaches
-   the screen edge, the app keeps its old width, and only the menu is placed outside it, below the clock. */
-html.duo-side .device{inset:0 0 0 var(--sal)}
-html.duo-side .device>.app{width:calc(100% - var(--sar));overflow:visible}
-html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved){grid-template-columns:minmax(0,1fr)}
-html.duo-side .app[data-duo="open"][data-lay="new"] .shell:not(.shelved)>.nav{position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:116px 4px calc(10px + var(--safe-b,0px));border:0;background:none}
-html.duo-side .app[data-duo="open"][data-lay="new"] .nav .mark{display:none}
-/* folded Duo (Jack, 2026-12-13): the bottom tab bar stays; the strip under the clock holds the chats as picture bubbles, so
-   switching chats needs no swipe to the chat list. The menu strip is reused for it with everything but the chats hidden. */
-html.duo-side .app[data-duo="cover"] .shell>.nav{display:flex;flex-direction:column;gap:8px;position:absolute;z-index:2;left:100%;top:0;bottom:0;width:var(--sar);box-sizing:border-box;padding:168px 0 calc(10px + var(--safe-b,0px));border:0;background:none;overflow:hidden}
-html.duo-side .app[data-duo="cover"] .nav>:not(.navl):not(.who):not(.duo-top),html.duo-side .app[data-duo="cover"] .nav .navl>:not(.sub){display:none}
-html.duo-side .app[data-duo="cover"] .nav .navl{display:block;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
-/* the settings button from the chat list drawer, as the round picture at the foot of the strip */
-html.duo-side .app[data-duo="cover"] .nav .who{display:grid;place-items:center;width:56px;height:56px;margin:0 auto;padding:0;border-radius:50%;background:none;box-shadow:none}
-html.duo-side .app[data-duo="cover"] .nav .who>span:not(.av){display:none}
-html.duo-side .app[data-duo="cover"] .nav .who .av{--s:46px !important}
-html.duo-side .app[data-duo="cover"] .nav .navl::-webkit-scrollbar{display:none}
-html.duo-side .app[data-duo="cover"] .nav .sub{display:grid;margin:0;padding:4px 0;border:0;justify-items:center;gap:8px}
-html.duo-side .app[data-duo="cover"] .nav .sub button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;position:relative;flex:none;background:none}
-html.duo-side .app[data-duo="cover"] .nav .sub button>span:not(.av):not(.cic):not(.badge){display:none}
-html.duo-side .app[data-duo="cover"] .nav .sub button .av{--s:36px !important;font-size:14px}
-html.duo-side .app[data-duo="cover"] .nav .sub button .cic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2)}
-html.duo-side .app[data-duo="cover"] .nav .sub button .cic svg{width:18px;height:18px}
-html.duo-side .app[data-duo="cover"] .nav .sub button[aria-current="true"]{box-shadow:0 0 0 2px var(--accent)}
-html.duo-side .app[data-duo="cover"] .nav .sub button .badge{position:absolute;top:-2px;right:-2px}
 
 .app[data-duo="open"][data-lay="new"] .nav .mark b,.app[data-duo="open"][data-lay="new"] .nav .art,.app[data-duo="open"][data-lay="new"] .navgrip{display:none}
 .app[data-duo="open"][data-lay="new"] .nav .ni{justify-content:center;padding:0;height:46px}
@@ -4273,22 +4248,61 @@ html.duo-side .app[data-duo="cover"] .nav .sub button .badge{position:absolute;t
 .app[data-duo="open"][data-lay="new"] .nav .who{justify-content:center;padding:6px 0;background:none;box-shadow:none}
 .app[data-duo="open"][data-lay="new"] .nav .who>span:not(.av){display:none}
 
-/* ---- folded iPhone Duo with the clock strip: the scene and the music are two glossy round buttons at the top of the strip,
-   bigger than the chats under them, and their rows in the chat are gone (Jack, 2026-12-13: they used too much of the small
-   screen). The opened scene is a rounded card. ---- */
-html.duo-side .app[data-duo="cover"] .nav .duo-top{flex:none;display:grid;justify-items:center;gap:10px;padding-bottom:10px;margin:0 14px;border-bottom:1px solid var(--line)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b{display:grid;place-items:center;position:relative;width:54px;height:54px;padding:0;border-radius:50%;overflow:hidden;color:var(--ink);
-  background:linear-gradient(150deg,rgba(255,255,255,.3),rgba(255,255,255,.05) 46%,rgba(0,0,0,.12)),color-mix(in srgb,var(--page-solid) 82%,transparent);
-  border:1px solid rgba(255,255,255,.34);box-shadow:0 6px 16px -4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px -6px rgba(0,0,0,.45)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b svg{width:24px;height:24px}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc .nl-sc-pic{position:absolute;inset:0;width:auto;height:auto;border-radius:50%;overflow:hidden;background-size:cover;background-position:center;isolation:isolate}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc .nl-sc-pic>*{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover;display:block;background-size:cover !important;background-position:center !important;transform:none !important}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.5),rgba(255,255,255,0) 42%)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.sc.on{box-shadow:0 0 0 2px var(--accent),0 6px 16px -4px rgba(0,0,0,.6)}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.mu{color:var(--gold-tx,var(--gold))}
-html.duo-side .app[data-duo="cover"] .nav .duo-b.mu.off{color:var(--ink-3)}
-html.duo-side .app[data-duo="cover"] .chat>.nl-scene:not(.past),html.duo-side .app[data-duo="cover"] .chat>.scene.min:not(.past),html.duo-side .app[data-duo="cover"] .chat>.mubar{display:none}
-html.duo-side .app[data-duo="cover"] .chat>.scene:not(.min):not(.empty){margin:8px 10px 0;border-radius:22px;overflow:hidden;position:relative;z-index:8;will-change:transform}
+/* Settings (Profile, 2026-12-14): groups of rows in cards. Phone = one scrolling list; computer = groups down the left,
+   the open group on the right (js/sheets.js profSheet) */
+.app .setsh .sh-b{gap:20px;grid-auto-rows:max-content}
+.app .setsec{display:grid;gap:10px}
+.app .setsec>h4{margin:0 0 -2px 4px}
+.app .setcard{display:grid;border-radius:16px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.app .setcard>*+*{border-top:1px solid var(--line)}
+.app .setcard .toggle{border-radius:0;background:none;box-shadow:none;padding:12px 14px;min-height:50px}
+.app .setcard .toggle>svg,.app .setlink>svg,.app .setrow2>span:first-child>svg{width:20px;height:20px;color:var(--ink-3);flex:none}
+.app .setlink{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:12px 14px;text-align:left;font:700 14px/1.25 var(--f-ui);color:var(--ink)}
+.app .setlink small{display:block;font:600 12px/1.3 var(--f-ui);color:var(--ink-3)}
+.app .setlink .end{margin-left:auto;display:flex;color:var(--ink-3)}.app .setlink .end svg{width:18px;height:18px}
+.app .setlink:hover,.app .setcard .toggle:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.app .setrow2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:50px;padding:8px 10px 8px 14px;font:700 14px/1.25 var(--f-ui)}
+.app .setrow2>span:first-child{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.app .setrow2 .seg button{height:30px;padding:0 12px}
+.app .setsh .prof{padding:2px 2px 0}
+/* computer: a wider, steady window with the groups on the left */
+.app .sheet.setsh.dt{width:min(880px,94%);height:min(660px,86%)}
+.app .setsh.dt .sh-b{padding:0;overflow:hidden;display:block}
+.app .setdt{display:grid;grid-template-columns:210px minmax(0,1fr);height:100%;min-height:0}
+.app .setnav{display:grid;align-content:start;gap:2px;padding:4px 12px 16px;border-right:1px solid var(--line)}
+.app .setnav button{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font:700 14px/1.2 var(--f-ui);color:var(--ink-2);text-align:left}
+.app .setnav button svg{width:19px;height:19px;color:var(--ink-3)}
+.app .setnav button:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.app .setnav button[aria-current="page"]{background:var(--accent-soft);color:var(--ink)}
+.app .setnav button[aria-current="page"] svg{color:var(--accent)}
+.app .setpane{min-height:0;height:100%;padding:2px 24px 24px;display:grid;gap:16px;align-content:start;grid-auto-rows:max-content}
+.app .setpane>h3{margin:0;font:600 24px/1.2 var(--f-display)}
+
+/* hold your picture: the character wheel (js/app.js seatWheel) */
+.seatwheel{position:absolute;inset:0;z-index:9000;background:rgba(6,8,20,.62);touch-action:none;animation:fade .15s both}
+.seatwheel .sw-c{position:absolute;width:0;height:0}
+.seatwheel .sw-ring{position:absolute;border-radius:50%;border:2px dashed rgba(255,255,255,.28);translate:-50% -50%}
+.seatwheel .sw-i{position:absolute;display:grid;justify-items:center;gap:6px;translate:-50% -50%;transition:scale .12s}
+.seatwheel .sw-i .av{--s:58px;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 8px 20px rgba(0,0,0,.5)}
+.seatwheel .sw-i b{padding:3px 9px;border-radius:999px;background:rgba(10,12,28,.85);color:#fff;font:700 12.5px/1.2 system-ui,sans-serif;white-space:nowrap}
+.seatwheel .sw-i.cur .av{box-shadow:0 0 0 3px #f2c35a,0 8px 20px rgba(0,0,0,.5)}
+.seatwheel .sw-i.on{scale:1.22}
+.seatwheel .sw-i.on .av{box-shadow:0 0 0 4px #fff,0 0 0 8px rgba(255,255,255,.3),0 10px 24px rgba(0,0,0,.55)}
+.seatwheel .sw-mid{position:absolute;translate:-50% -50%;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+.app .me-btn,.app .who{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* themes as a grid of small cards in Settings: two across on a phone, three on a computer */
+.app .setsh .stylepick{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app .setsh.dt .stylepick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.app .setsh .stylepick .palpick{grid-column:1/-1}
+.app .setsh .stc{position:relative;flex-direction:column;align-items:stretch;gap:8px;min-height:0;padding:7px 7px 10px}
+.app .setsh .stc .sw{width:100%;height:54px}
+.app .setsh .stc .t{padding:0 4px}
+.app .setsh .stc .t b{font-size:13.5px}
+.app .setsh .stc .ck{position:absolute;right:12px;top:12px;width:22px;height:22px}
+/* iPhone Duo filling under the clock (html.duo-full, 2026-12-14): the buttons that sit at the top right of a sheet and of the
+   opened scene move left of the clock, so the clock never covers them (Jack couldn't close the scene or Settings) */
+html.duo-full .app .sheet .sh-h{padding-right:calc(var(--sar) + 8px)}
+html.duo-full .app[data-duo="cover"] .scene .ctl{right:calc(var(--sar) + 8px)}
 
 /* ---------- Equipment (Jack, 2026-12-14): an RPG paper doll, the full-body figure with a box per place things are worn or
    held and a thin line to that spot. Everything inside .doll is placed in percent by views.js invDoll ---------- */

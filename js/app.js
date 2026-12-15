@@ -132,12 +132,10 @@ const duoOf = N.duoOf = v => {
   if (v.dev === 'desktop') return H < 760 && W < 1200 ? 'open' : '';
   return W >= 360 && H < W * 1.6 ? 'cover' : '';
 };
-/* (2026-12-13) Jack: on the unfolded Duo iOS keeps a strip on the right for the clock and battery (safe-area-inset-right,
-   84pt). The app used to leave all of it empty. In the new layout the menu strip now lives there, under the clock, and the
-   chat gets the width back. html.duo-side switches it on (css/app.css); only when that inset is really there. */
-/* (2026-12-13) Jack: "chat bubbles just aren't appearing in the side bar". The width was measured once and kept until the next
-   resize. If that one measurement ran before iOS had the inset ready (launch, coming back to the app) it stayed 0 with no
-   resize to correct it: strip empty, no bubbles. Now it is measured every time, and sarWatch redraws when it changes. */
+/* iPhone Duo: iOS keeps an 84pt column on the right for the clock and battery (safe-area-inset-right). Jack (2026-12-14):
+   no empty bar and no buttons in it; the app fills the whole width and runs under the clock. html.duo-full drops the
+   right inset from .device (index.html). Only with a real inset of 60+ (a sideways regular iPhone's notch is smaller),
+   measured on every draw because iOS can report it late (launch, coming back to the app); sarWatch redraws on a change. */
 let sarProbe = null, sarSeen = -1;
 const sarOf = () => {
   if (!sarProbe || !sarProbe.isConnected) { sarProbe = document.createElement('div'); sarProbe.setAttribute('aria-hidden', 'true');
@@ -151,34 +149,8 @@ const sarWatch = () => { if (sarSeen >= 0 && sarOf() !== sarSeen && N.renderAll)
   addEventListener('resize', soon); addEventListener('pageshow', soon); addEventListener('orientationchange', soon);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
   soon(); setInterval(() => { if (!document.hidden) sarWatch(); }, 2000); }
-/* folded Duo with the strip (Jack, 2026-12-13): the scene card stretches out of its round button in the strip when it opens
-   and is pulled back into it when it folds. true = handled here (state flipped and drawn), false = no strip, do it plainly. */
-const duoSceneFx = (v, flip) => {
-  if (v._duo !== 'cover' || !document.documentElement.classList.contains('duo-side') || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  const card = () => v.root.querySelector('.chat>.scene:not(.min):not(.empty)'), btn = () => v.root.querySelector('.nav .duo-b.sc');
-  /* the card squeezed onto the button: moved to its centre and scaled to its size */
-  const small = c => { const b = btn(); if (!b || !c.animate) return null; const cr = c.getBoundingClientRect(), br = b.getBoundingClientRect(); if (!cr.width || !cr.height) return null;
-    return `translate(${(br.left + br.width / 2 - cr.left - cr.width / 2).toFixed(1)}px,${(br.top + br.height / 2 - cr.top - cr.height / 2).toFixed(1)}px) scale(${(br.width / cr.width).toFixed(3)},${(br.height / cr.height).toFixed(3)})`; };
-  /* a tap while the card is still being pulled in is swallowed, so the scene cannot flip twice */
-  if (v._sceneFx) return true;
-  const open = card();
-  if (open) { const t = small(open); if (!t) return false;
-    /* the redraw can reuse this very element for the folded line, so the finished animation must not stay on it */
-    let done = false, a = null; const end = () => { if (done) return; done = true; v._sceneFx = false; flip(); render(v); try { a && a.cancel(); } catch(e) {} };
-    v._sceneFx = true;
-    a = open.animate([{transform:'none', opacity:1, borderRadius:'22px'}, {transform:t, opacity:.25, borderRadius:'50%'}], {duration:260, easing:'cubic-bezier(.55,0,.9,.4)', fill:'forwards'});
-    a.onfinish = end; a.oncancel = end; setTimeout(end, 400); return true; }
-  flip(); render(v);
-  const c = card(); if (c && c.getAnimations) c.getAnimations().forEach(x => x.cancel());
-  const t = c && small(c);
-  if (t) c.animate([{transform:t, opacity:.25, borderRadius:'50%'}, {transform:'none', opacity:1, borderRadius:'22px'}], {duration:340, easing:'cubic-bezier(.2,.9,.25,1.12)'});
-  return true;
-};
-/* folded Duo with the strip: views.js puts the chats into the (otherwise hidden) menu strip */
-N.duoStrip = v => v === views[0] && duoOf(v) === 'cover' && sarOf() >= 60;
 const duoSide = v => { if (v !== views[0]) return; sarSeen = sarOf();
-  /* (2026-12-13) Jack confirmed taps work in that strip, and asked for the folded screen to use it too: there it holds the chats */
-  document.documentElement.classList.toggle('duo-side', (v._duo === 'cover' || v._duo === 'open' && N.nlOn(v)) && sarOf() >= 60); };
+  document.documentElement.classList.toggle('duo-full', !!v._duo && sarSeen >= 60); };
 /* first time a view lands on one of those screens: the defaults that fit it, unless the person already chose */
 const duoSet = v => {
   const d = duoOf(v); v._duo = d; if (!d) return;
@@ -830,6 +802,110 @@ function bind(v){
   root.addEventListener('scroll', e => { if (pk?.el && e.target.matches?.('.msgs, .scroll, .page, .sheet-b')) peekHide(); }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape') peekHide(); });
   addEventListener('resize', peekHide);
+  /* Jack, 2026-12-14: on a phone, press and hold your picture (the round one that opens Settings) to switch character. A
+     ring of your characters opens beside it; slide the finger onto one and let go to switch, let go anywhere else to
+     close it. A plain tap still opens Settings. On a computer it is a right-click on the picture, then a click on a
+     character (a click anywhere else closes it). */
+  /* the wheel's helpers are wh*: a local swEnd here once hid the swipe code's own swEnd (below), so every swipe stuck
+     where the finger let go (Jack, 2026-12-14) */
+  const WHEELB = '.me-btn, .who, [data-a="sheet"][data-v="profile"]';
+  let sWh = null;
+  const whSeats = () => { const my = N.me && N.me(); return my && !isGM(v) ? N.seatsOf(my) : []; };
+  const whClose = () => { if (!sWh) return; clearTimeout(sWh.tm); sWh.el?.remove(); document.removeEventListener('touchmove', whHold, {capture:true, passive:false}); sWh = null; };
+  const whHold = e => { if (!sWh?.el) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+  const whOpen = () => {
+    const ss = whSeats(), g = G(), R0 = v.root.getBoundingClientRect(), r = sWh.btn.getBoundingClientRect();
+    const bx = r.left + r.width / 2 - R0.left, by = r.top + r.height / 2 - R0.top, W = R0.width, H = R0.height, n = ss.length;
+    /* a ring of your characters round a point near the picture, pulled in from the screen's edges so every one fits */
+    const R = Math.max(96, n * 84 / (Math.PI * 2)), cx = Math.max(R + 46, Math.min(W - R - 46, bx)), cy = Math.max(R + 56, Math.min(H - R - 56, by));
+    const a0 = Math.atan2(by - cy, bx - cx) + (Math.hypot(by - cy, bx - cx) > 8 ? Math.PI / n : -Math.PI / 2);
+    const el = document.createElement('div'); el.className = 'seatwheel'; el.id = 'seatwheel-' + v.id; el.setAttribute('data-keep', ''); el.setAttribute('role', 'listbox'); el.setAttribute('aria-label', 'Switch character');
+    sWh.items = ss.map((s, i) => {
+      const c = g.chars[g.P[s]?.char || 'pc' + s.slice(1)], k = c?.built ? {short:c.short, portrait:c.portrait} : N.seatCard(s);
+      const a = a0 + Math.PI * 2 * i / n, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      const d = document.createElement('div'); d.className = 'sw-i' + (s === v.role ? ' cur' : ''); d.style.left = x + 'px'; d.style.top = y + 'px'; d.setAttribute('role', 'option');
+      d.innerHTML = N.av({name:k?.short || '?', portrait:k?.portrait || null, color:g.P[s]?.color}, 58) + `<b>${N.esc(k?.short || 'New character')}</b>`;
+      el.appendChild(d); return {s, x, y, d};
+    });
+    const ring = document.createElement('div'); ring.className = 'sw-ring'; ring.style.cssText = `left:${cx}px;top:${cy}px;width:${R * 2}px;height:${R * 2}px`; el.prepend(ring);
+    v.root.appendChild(el); sWh.el = el; sWh.R0 = R0;
+    document.addEventListener('touchmove', whHold, {capture:true, passive:false});
+    try { navigator.vibrate?.(10); } catch(err) {}
+  };
+  const whPick = (cx, cy) => {
+    if (!sWh?.el) return null; const x = cx - sWh.R0.left, y = cy - sWh.R0.top;
+    let best = null, bd = 62; for (const it of sWh.items) { const d = Math.hypot(it.x - x, it.y - y); if (d < bd) { bd = d; best = it; } }
+    for (const it of sWh.items) it.d.classList.toggle('on', it === best);
+    return best;
+  };
+  root.addEventListener('pointerdown', e => {
+    if (sWh?.click) return;        /* a right-click opened it: the next click picks or closes (pointerup below) */
+    whClose(); if (e.button || e.pointerType === 'mouse') return;
+    const b = e.target.closest?.(WHEELB); if (!b || whSeats().length < 2) return;
+    sWh = {btn:b, x:e.clientX, y:e.clientY, tm:setTimeout(() => { if (sWh) whOpen(); }, 380)};
+  });
+  document.addEventListener('pointermove', e => {
+    if (!sWh) return;
+    if (!sWh.el) { if (Math.hypot(e.clientX - sWh.x, e.clientY - sWh.y) > 10) whClose(); return; }
+    sWh.cur = whPick(e.clientX, e.clientY);
+  }, true);
+  const whEnd = e => {
+    if (!sWh) return; if (!sWh.el) { whClose(); return; }
+    if (sWh.click && e && e.button !== 0) return;
+    const it = e && e.type === 'pointerup' ? whPick(e.clientX, e.clientY) : null, click = sWh.click; whClose();
+    /* the lift must not also tap the picture (that would open Settings) */
+    if (!click) { v.suppress = true; setTimeout(() => { v.suppress = false; }, 450); }
+    if (it && it.s !== v.role) act(v, 'seatGo', {dataset:{v:it.s}});
+  };
+  document.addEventListener('pointerup', whEnd, true);
+  document.addEventListener('pointercancel', e => { if (sWh && !sWh.el) whClose(); }, true);
+  root.addEventListener('contextmenu', e => {
+    const b = e.target.closest?.(WHEELB); if (!b) return;
+    if (sWh || TOUCH.matches) { e.preventDefault(); return; }
+    if (whSeats().length < 2) return;
+    e.preventDefault(); sWh = {btn:b, click:true}; whOpen(); sWh.cur = whPick(e.clientX, e.clientY);
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') whClose(); });
+  /* Jack, 2026-12-14: a sheet that rises from the bottom (Settings, Search, notes...) is pulled down to close it, like the
+     grab bar on top suggests. From its header anywhere; from its list only while the list is scrolled to the top. Past a
+     third of its height, or a quick flick, it closes; otherwise it springs back. */
+  let shPull = null;
+  const shScrolled = (el, sh) => { for (let x = el; x && x !== sh; x = x.parentElement) if (x.scrollTop > 0 && x.scrollHeight > x.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) return true; return false; };
+  root.addEventListener('touchstart', e => {
+    shPull = null;
+    if (!v.ui.sheet || e.touches.length !== 1 || !TOUCH.matches) return;
+    const sh = e.target.closest('.sheet'); if (!sh || !sh.parentElement || sh.closest('.framer') || e.target.closest('input,textarea,select,[data-rs],[data-mapcv],[data-m3d],.fr-stage')) return;
+    /* only sheets that sit on the bottom edge (a phone, the folded Duo); the computer's centred windows don't pull */
+    if (Math.abs(sh.getBoundingClientRect().bottom - root.getBoundingClientRect().bottom) > 2) return;
+    const t = e.touches[0];
+    shPull = {sh, t:e.target, head:!e.target.closest('.sh-b,.sh-f'), x:t.clientX, y:t.clientY, dy:0, vel:0, last:[t.clientY, e.timeStamp]};
+  }, {passive:true});
+  root.addEventListener('touchmove', e => {
+    const p = shPull; if (!p) return; const t = e.touches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+    if (!p.on) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (dy <= 0 || Math.abs(dx) > dy || (!p.head && shScrolled(p.t, p.sh))) { shPull = null; return; }
+      p.on = true; p.y0 = t.clientY; p.sh.style.animation = 'none'; p.sh.style.transition = 'none';
+      p.scrim = p.sh.parentElement.querySelector('.scrim[data-a="closeSheet"]');
+    }
+    if (e.cancelable) e.preventDefault();
+    p.dy = Math.max(0, t.clientY - p.y0); p.sh.style.transform = `translateY(${p.dy}px)`;
+    if (p.scrim) p.scrim.style.opacity = String(Math.max(0, 1 - p.dy / Math.max(1, p.sh.offsetHeight)));
+    p.vel = (t.clientY - p.last[0]) / Math.max(1, e.timeStamp - p.last[1]); p.last = [t.clientY, e.timeStamp];
+  }, {passive:false});
+  const shPullEnd = () => {
+    const p = shPull; shPull = null; if (!p?.on) return;
+    const h = p.sh.offsetHeight, go = p.dy > Math.min(160, h / 3) || (p.vel > .35 && p.dy > 24);
+    p.sh.style.transition = 'transform .2s cubic-bezier(.2,.8,.2,1)'; if (p.scrim) p.scrim.style.transition = 'opacity .2s';
+    if (!go) { p.sh.style.transform = ''; if (p.scrim) p.scrim.style.opacity = ''; setTimeout(() => { p.sh.style.transition = ''; if (p.scrim) p.scrim.style.transition = ''; }, 220); return; }
+    p.sh.style.transform = `translateY(${h + 24}px)`; if (p.scrim) p.scrim.style.opacity = '0';
+    setTimeout(() => { act(v, 'closeSheet', {dataset:{}}); render(v);
+      /* if the sheet had to stay (an unanswered question), put it back */
+      const still = v.root.querySelector('.sheet'); if (still) { still.style.transform = ''; still.style.transition = ''; }
+      const sc = v.root.querySelector('.scrim[data-a="closeSheet"]'); if (sc) { sc.style.opacity = ''; sc.style.transition = ''; } }, 190);
+  };
+  root.addEventListener('touchend', shPullEnd);
+  root.addEventListener('touchcancel', () => { if (shPull?.on) { shPull.dy = 0; shPull.vel = 0; } shPullEnd(); });
   /* long-press a message on a phone to react, reply or (GM) edit it; a right-click does the same on a computer */
   let lp = null;
   /* a new finger down is a new tap: the 'swallow the lift' guard below is only for the press that opened the menu.
@@ -2539,6 +2615,7 @@ function act(v, a, el, e){
     m.scene = sc; N.invalidateScenes(); ui.sheet = null;
     toast(v, sc.tod ? `Time of day: ${N.todName(sc.tod)}.` : 'Time of day cleared.'); renderAll(); return; }
   case 'dp': v.dp = val === 'on'; try { localStorage.setItem('norne-dp', v.dp ? '1' : '0'); } catch(e) {} break;
+  case 'profSec': ui.profSec = val; break;
   case 'lite': v.lite = val === 'on'; try { localStorage.setItem('norne-lite', v.lite ? '1' : '0'); } catch(e) {} views.forEach(x => { x.lite = v.lite; }); ui.mapT = null; break;
   case 'pal': v.pal = val; try { localStorage.setItem('norne-pal', val); } catch(e) {} break;
   case 'style': v.style = N.styleOk(val); try { localStorage.setItem('norne-style', v.style); } catch(e) {}
@@ -2547,7 +2624,7 @@ function act(v, a, el, e){
     break;
   /* chat */
   case 'sceneMin': { const flip = () => { ui.sceneMin = !ui.sceneMin; ui.sceneBig = !ui.sceneBig; };
-    if (duoSceneFx(v, flip)) return; flip(); break; }
+    flip(); break; }
   /* the new layout (Jack only for now) */
   /* the layout picker. The new layout has no GM tab */
   case 'lay': v.lay = val === 'new' ? 'new' : 'classic'; try { localStorage.setItem('norne-lay', v.lay); } catch(e) {} if (N.nlOn(v) && ui.tab === 'gm') ui.tab = 'chat';

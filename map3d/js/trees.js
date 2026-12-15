@@ -203,7 +203,7 @@ export function makeTrees(W, maxTrees, clear = []) {
     for (const c of vis) { const cell = cells[c]; if (!cell || cell.maxT < Math.min(1, dens * 1.02)) need.push(c); }
     if (need.length) {
       need.sort((a, b) => Math.hypot((a % NXc + 0.5) * CELL - target.x, (Math.floor(a / NXc) + 0.5) * CELL - target.z) - Math.hypot((b % NXc + 0.5) * CELL - target.x, (Math.floor(b / NXc) + 0.5) * CELL - target.z));
-      const t0 = performance.now(); let budgetMs = 7;
+      const t0 = performance.now(), budgetMs = phone ? 3 : 7;           // a phone grows its forests over more frames, so each one stays quick
       for (const c of need) { cells[c] = grow(c % NXc, Math.floor(c / NXc), want); if (performance.now() - t0 > budgetMs) break; }
     }
     const key = vis.length + ':' + vis[0] + ':' + vis[vis.length - 1] + ':' + dens.toFixed(3) + ':' + need.length + ':' + vis.reduce((s, c) => (s * 31 + c) | 0, 7);
