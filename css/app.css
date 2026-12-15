@@ -4210,6 +4210,9 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app .debt-who{font:700 13.5px/1.2 var(--f-ui);color:var(--ink-2)}
 .app .debt-link{font:700 13.5px/1.2 var(--f-ui);color:var(--accent-tx);text-decoration:underline;text-underline-offset:3px;padding:2px 0;background:none;border:0;cursor:pointer}
 .app .debt.ed{gap:6px}
+.app .debt .debt-pay{--h:28px;min-height:28px;height:28px;padding:0 10px;margin-left:auto}
+.app .debt-sent{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font:600 12px/1.2 var(--f-ui);color:var(--ink-3)}
+.app .debt-sent svg{width:13px;height:13px}
 .app .debt-to{width:auto;min-width:0;max-width:190px;height:30px;min-height:30px;padding:0 8px;font:600 13px/1 var(--f-ui)}
 .app .debt-add{align-self:flex-start}
 @media (min-width:900px){.app .pc-hero .fp .debtf{align-items:flex-end}.app .pc-hero .fp .debt-add{align-self:flex-end}}

@@ -3561,6 +3561,29 @@ function act(v, a, el, e){
   case 'npcFp': { const n = g.npcs.find(x => x.id === d.n); if (!n || !gm) break; n.fp = clamp((+n.fp || 0) + (+d.d), 0, 10); renderAll(); return; }
   /* Gold on a character (data-c) or NPC (data-n) card, whole numbers only, GM only */
   /* Debts (Jake 2026-12-08): several per card, each gold owed to another character */
+  /* Pay a debt (Jake 2026-12-13): the GM's Pay goes through at once; the player's Pay asks the GM in GM notes (N.debtNotes),
+     who approves or denies it there. Either way it is turned down at once when the debt is more gold than the card holds */
+  case 'debtPay': { const o = d.c ? g.chars[d.c] : g.npcs.find(x => x.id === d.n); if (!o) break;
+    const x = (o.debts || []).find(y => y.id === d.k); if (!x) break;
+    if (gm) { const r = N.debtPay(o, !!d.c, x.id); toast(v, r.err || `${N.debtWho(o)} paid ${N.goldTxt(r.n)} to ${r.to}. Debt cleared.`); renderAll(); return; }
+    const me = N.charOf(v.role); if (!me || me.id !== o.id) break;
+    const ck = N.debtCheck(o, x); if (ck.err) { toast(v, ck.err); break; }
+    if (o.debtAsk && o.debtAsk.k === x.id) { toast(v, 'Already sent. The GM still has to answer.'); break; }
+    if (o.debtAsk) { toast(v, 'One payment at a time. The GM still has to answer the last one.'); break; }
+    o.debtAsk = {k:x.id, n:ck.n, to:x.to, t:N.now()};
+    toast(v, `Sent to ${N.gmName()}. The gold goes to ${N.debtTo(x.to, v)?.name || 'them'} once they approve.`); renderAll(); return; }
+  case 'debtOk': case 'debtNo': { const m = gm && g.msgs.find(x => x.id === val), p = m && m.dpay; if (!p || p.st !== 'ask') break;
+    const c = g.chars[p.c];
+    if (c && c.debtAsk && c.debtAsk.k === p.k) delete c.debtAsk;
+    if (a === 'debtOk') { const r = c ? N.debtPay(c, true, p.k, p.n) : {err:'That character card is gone.'};
+      if (r.err) { p.st = 'no'; p.why = r.err; m.text = `${p.who}’s payment to ${p.toName} was turned down: ${r.err}`;
+        if (c) sys(`${N.gmName()} couldn’t take ${p.who}’s payment of ${N.goldTxt(p.n)} to ${p.toName}: ${r.err}`, 'dm-' + c.player);
+        toast(v, `Turned down: ${r.err}`); renderAll(); return; }
+      p.st = 'ok'; m.text = `${p.who} paid ${N.goldTxt(r.n)} to ${r.to}.`;
+      toast(v, `${p.who} paid ${N.goldTxt(r.n)} to ${r.to}. Debt cleared.`); renderAll(); return; }
+    p.st = 'no'; m.text = `${N.gmName()} turned down ${p.who}’s payment of ${N.goldTxt(p.n)} to ${p.toName}.`;
+    if (c) sys(`${N.gmName()} turned down ${p.who}’s payment of ${N.goldTxt(p.n)} to ${p.toName}. The debt stays.`, 'dm-' + c.player);
+    renderAll(); return; }
   case 'debtAdd': case 'debt': case 'debtDel': { if (!gm) break; const o = d.c ? g.chars[d.c] : g.npcs.find(x => x.id === d.n); if (!o) break;
     const l = Array.isArray(o.debts) ? o.debts : (o.debts = []);
     if (a === 'debtAdd') { l.push({id:uid('db'), n:0, to:''}); renderAll(); setTimeout(() => v.root.querySelector(`#debt-${CSS.escape(l[l.length - 1].id)}`)?.focus?.(), 30); return; }
@@ -4177,7 +4200,7 @@ function openSheet(v, s, d={}){
     /* "Copy as NPC" on a PC's card: a new NPC card filled from the PC's sheet, saved only when the GM presses Save */
     const pc = !n && d.pc && g.chars[d.pc];
     if (pc) { const c = JSON.parse(JSON.stringify(pc)), extra = [c.people ? `Important people: ${c.people}` : '', c.invText ? `Inventory notes: ${c.invText}` : ''].filter(Boolean).join('\n\n');
-      Object.assign(ui.nd, {name:`${c.name || c.short} (copy)`, race:c.race || '', nat:c.nat || '', age:c.age || '', hc:c.hc || '', trouble:c.trouble || '', aspects:c.aspects || [], skills:c.skills || {}, disc:c.disc || {},
+      Object.assign(ui.nd, {name:`${c.name || c.short} (copy)`, race:c.race || '', nat:c.nat || '', age:c.age || '', gen:N.genOf(c), hc:c.hc || '', trouble:c.trouble || '', aspects:c.aspects || [], skills:c.skills || {}, disc:c.disc || {},
         stunts:c.stunts || [], magic:c.magic || '', bio:c.bio || '', notes:extra, refresh:c.refresh ?? 3, fp:c.fp ?? 3, portrait:c.portrait || null, type:'supporting',
         gearAtk:c.gearAtk || 0, gearDef:c.gearDef || 0, gearRng:c.gearRng || 0, gearAmmo:c.gearAmmo || 0, inv:c.inv || [], gold:c.gold || 0, copyOf:c.id});
       { const x = (g.pcx || {})[c.id]; if (x) { ui.nd.al = JSON.parse(JSON.stringify(x.al || {})); ui.nd.pics = [...(x.pics || [])]; } } }
@@ -4360,6 +4383,41 @@ function setScene(v, ch, s, post, back){
   const who = ch === 'table' ? 'everyone' : (g.P[ch.slice(3)]?.name || 'them');
   toast(v, `Scene set for ${who}: ${sc.title}. Stress boxes cleared.`, () => { N.delMsg(m.id); undoStress(); if (back) back(); if (loc && !share) delete g.hlocs[m.id]; N.renderAll(); });
 }
+/* Debts (Jake 2026-12-13): paying one off. N.debtCheck says whether a card can pay a debt now ({n, t} or {err});
+   N.debtPay moves the gold to the card owed, clears the debt and notes it in the player characters' solo chats.
+   n (optional): the amount the player asked to pay; a debt changed since then is not paid */
+N.debtWho = o => o.short || o.name || 'They';
+N.debtCheck = (o, x, n0) => {
+  if (!x) return {err:'That debt is gone.'};
+  const n = Math.max(0, parseInt(x.n, 10) || 0); if (!n) return {err:'Nothing is owed on that debt.'};
+  if (n0 != null && n0 !== n) return {err:`the debt is now ${N.goldTxt(n)}, not ${N.goldTxt(n0)}.`};
+  const t = N.itemTo((G().chars[x.to] ? 'c:' : 'n:') + x.to); if (!t) return {err:'Nobody is named as owed yet.'};
+  if (t.o === o) return {err:'A card can’t pay a debt to itself.'};
+  const ha = Math.max(0, parseInt(o.gold, 10) || 0); if (n > ha) return {err:`${N.debtWho(o)} has only ${N.goldTxt(ha)}, less than the ${N.goldTxt(n)} owed.`};
+  const hb = Math.max(0, parseInt(t.o.gold, 10) || 0); if (hb + n > N.GOLD_MAX) return {err:`${t.label} can’t hold that much gold.`};
+  return {n, t, ha, hb};
+};
+N.debtPay = (o, pc, k, n0) => {
+  const l = Array.isArray(o.debts) ? o.debts : [], i = l.findIndex(y => y.id === k), r = N.debtCheck(o, l[i], n0); if (r.err) return r;
+  const {n, t, ha, hb} = r;
+  o.gold = ha - n; t.o.gold = hb + n; l.splice(i, 1); if (!l.length) delete o.debts;
+  if (o.debtAsk && o.debtAsk.k === k) delete o.debtAsk;
+  if (pc) N.purseNote(o, 'gold', ha, {other:t.label});
+  if (t.pc) N.purseNote(t.o, 'gold', hb, {other:N.debtWho(o)});
+  return {n, to:t.label};
+};
+/* a player's Pay: the GM's device posts the request in GM notes (players can't write there), once (debtAsk.m) */
+N.debtNotes = () => {
+  const g = G(); if (g.role !== 'gm') return;
+  let any = false;
+  for (const c of Object.values(g.chars || {})) {
+    const q = c.debtAsk; if (!q || q.m) continue;
+    const t = N.itemTo((g.chars[q.to] ? 'c:' : 'n:') + q.to), toName = t ? t.label : 'someone', who = N.debtWho(c);
+    const m = push({ch:'gm', kind:'sys', by:'gm', dpay:{c:c.id, k:q.k, n:q.n, to:q.to, who, toName, st:'ask'}, text:`${who} wants to pay their debt of ${N.goldTxt(q.n)} to ${toName}.`});
+    q.m = m.id; any = true;
+  }
+  if (any) renderAll();
+};
 /* Level Up (Jake's follow-up): when a player sends their level up, the GM's device posts a summary in GM notes
    (players can't write there). lvl.noted marks it done, so it's posted once even if the GM was away */
 N.lvlNotes = () => {
@@ -4430,7 +4488,7 @@ function savePc(v){
   const sv = N.stressVals;
   const pv = [...sv(d.skills.Strength || 0), ...(c.gearBox || [])], mv = sv(d.skills.Will || 0);
   Object.assign(c, {name:d.name.trim(), short:(d.short.trim() || d.name.trim().split(' ')[0]), portrait:d.portrait || null, hc:'', trouble:'',
-    aspects:d.aspects.map(a => (a||'').trim()).filter(Boolean), race:(d.race || '').trim(), nat:(d.nat || '').trim(), job:(d.job || '').trim(), age:(d.age || '').trim(), bio:d.bio || '', people:d.people || '', invText:d.invText || '', skills:{...d.skills}, stunts:d.stunts.filter(s => s[0].trim()), refresh:d.refresh, fp:d.fp, built:true,
+    aspects:d.aspects.map(a => (a||'').trim()).filter(Boolean), race:(d.race || '').trim(), nat:(d.nat || '').trim(), job:(d.job || '').trim(), age:(d.age || '').trim(), gen:N.genOf(d), bio:d.bio || '', people:d.people || '', invText:d.invText || '', skills:{...d.skills}, stunts:d.stunts.filter(s => s[0].trim()), refresh:d.refresh, fp:d.fp, built:true,
     stressV:{phys:pv, ment:mv}, stress:{phys:pv.map((x,i) => !!c.stress.phys[i]), ment:mv.map((x,i) => !!c.stress.ment[i])}, gearAtk:+d.gearAtk || 0, gearDef:+d.gearDef || 0, gearRng:+d.gearRng || 0, gearAmmo:+d.gearAmmo || 0});
   delete c.disc; c.disc = keepDisc(d);
   /* aliases + other pictures stay off the card (game/chars is readable by every player): GM-only g.pcx */
@@ -4491,7 +4549,7 @@ function saveNpc(v){
   /* the Pyramid rule covers NPC cards too (Jake's follow-up): same warning, same override */
   const bad = !v.ui.pyrOk && N.pyrCheck(old ? old.skills : (d.copyOf ? g.chars[d.copyOf]?.skills : {}) || {}, d.skills); v.ui.pyrOk = false;
   if (bad) { v.ui.alertBox = {title:'WARNING: Character skills break Pyramid rule', body:`${d.name.trim() || 'This NPC'} would have ${bad.text} From +2 up, a level can’t have more skills than the level below it.`, btns:[['Continue editing', 'alertClose', ''], ['GM override', 'pyrOverride', 'primary']]}; render(v); return; }
-  const base = {name:d.name.trim(), race:d.race.trim(), nat:(d.nat || '').trim(), job:d.job.trim(), hc:'', trouble:'', aspects:d.aspects.map(a => (a||'').trim()).filter(Boolean), type:d.type, portrait:d.portrait || null, age:(d.age || '').trim(),
+  const base = {name:d.name.trim(), race:d.race.trim(), nat:(d.nat || '').trim(), job:d.job.trim(), hc:'', trouble:'', aspects:d.aspects.map(a => (a||'').trim()).filter(Boolean), type:d.type, portrait:d.portrait || null, age:(d.age || '').trim(), gen:N.genOf(d),
     skills:{...d.skills}, disc:keepDisc(d), stunts:d.stunts.filter(s => s[0].trim()), magic:d.magic || '', bio:d.bio || '', notes:d.notes || '', refresh:d.refresh, fp:d.fp, gearAtk:+d.gearAtk || 0, gearDef:+d.gearDef || 0, gearRng:+d.gearRng || 0, gearAmmo:+d.gearAmmo || 0,
     inv:(d.inv || []).map(x => [...x]), dir:N.nd.byId(d.dir) ? d.dir : null, side:!!(d.side && d.lead), lead:d.side && d.lead ? d.lead : '', pics:(d.pics || []).filter(p => p && p !== d.portrait).slice(0, 8),
     al:N.alClean(d.al), dead:!!d.dead, minion:!!d.minion};
