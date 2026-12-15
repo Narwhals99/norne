@@ -4366,7 +4366,7 @@ function itRowSave(v, it, rw, solo){
     if (q > 0) row[1] = q;
     if (solo || x.it !== it.id) { row[0] = it.name; while (row.length < 3) row.push(''); row[2] = N.invNote(it); row[3] = it.ic || N.itemKind(it.kind)[2];
       N.invSetX(row, {it:it.id, cl:N.itemClass(it), k:N.itemKind(it.kind)[0], sl:sl || null, pic:it.pic || null, ph:N.itemLook ? N.itemLook(it) : null, wk:N.itemWk(it), w:sl ? 1 : 0,
-        ...(sl ? {} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})}); }
+        ...(sl ? {} : it.kind === 'clothing' ? {eq2:0} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})}); }
     if (x.eq || x.eq2) N.applyGear(c);
     if (c.player) sys(`${N.gmName()} changed ${it.name} in ${c.short}’s inventory.`, 'dm-' + c.player);
   }

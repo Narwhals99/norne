@@ -293,6 +293,10 @@ function takeMakerLook(tries = 0){
   if (c.id !== o.cid) return;   /* made for this player's other character: it waits until they switch to it (for a day) */
   drop();
   c.look3d = o.look; c.look3dAt = Date.now();
+  /* the full-body still the Equipment panel shows (maker: tools/figshot), kept small enough for the card's document */
+  const sh = o.shot;
+  if (sh && typeof sh.src === 'string' && sh.src.startsWith('data:image/') && sh.src.length + String(sh.m || '').length < 160000 && sh.p && +sh.a > 0)
+    c.figShot = {src:sh.src, ...(typeof sh.m === 'string' && sh.m.startsWith('data:image/png') ? {m:sh.m} : {}), a:Math.round(+sh.a * 1e4) / 1e4, p:sh.p};
   syncNow();
   if (V) N.toast(V, `${c.short || c.name}’s look is saved.`);
 }

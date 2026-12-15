@@ -4358,3 +4358,4 @@ html.duo-side .app[data-duo="cover"] .chat>.scene:not(.min):not(.empty){margin:8
   .app .sheetv.invv>.inv-cats-sec{grid-column:auto}
   .app .sheetv.invv .inv-cats:not(.none){columns:1}
 }
+.app .doll .dfig.mk{-webkit-mask-image:var(--fm);mask-image:var(--fm);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}

@@ -1735,7 +1735,7 @@ function invRows(v, c, gm, owner, inCat){
   const own = owner || (c.player ? `data-c="${c.id}"` : `data-n="${c.id}"`), key = owner ? 'nd' : c.id;
   const ed = v.ui.invEdit;
   /* Jake's rule: weapons and armor get their own list, each with an Equipped switch (GM) and, for ammo and thrown weapons, an ammo count */
-  const rowHtml = ([n,q,d,ic],i) => { const row = c.inv[i], x = N.invX(row), canEq = gm && !owner && !!N.itemSlot(N.rowItem(row));
+  const rowHtml = ([n,q,d,ic],i) => { const row = c.inv[i], x = N.invX(row), canEq = gm && !owner && (!!N.itemSlot(N.rowItem(row)) || N.isClothingRow(row));
     return gm && ed && ed.key === key && ed.i === i ? invEditRow(v, key, own, i, ed.n ?? n, ed.q ?? q, ed.d ?? d, ed.ic ?? ic, N.rowItem(row) ? null : ed.k ?? (x.k || '')) : `<div class="it${x.eq ? ' eq' : ''}">${N.itemPic(row)}<span><b>${N.emoText(N.marks(esc(n)))}</b>${(cl => cl && !(inCat && cl === N.itemKind(N.rowKind(row))[1]) ? `<span class="icl">${esc(cl)}</span>` : '')(N.rowClass(row))}${x.eq ? ' <span class="eqtag">Equipped</span>' : ''}${d?`<small>${N.emoText(N.marks(esc(d)))}</small>`:''}${N.bookLink(v, row, c)}${N.invGm(v, row)}${x.am != null ? `<span class="ammo"><span class="eyebrow">Ammo</span>${gm ? `<button type="button" data-a="invAmmo" ${own} data-i="${i}" data-d="-1" aria-label="One less ammo" ${x.am <= 0 ? 'disabled' : ''}>−</button>` : ''}<b>${x.am}</b><small>of ${N.AMMO_MAX}</small>${gm ? `<button type="button" data-a="invAmmo" ${own} data-i="${i}" data-d="1" aria-label="One more ammo" ${x.am >= N.AMMO_MAX ? 'disabled' : ''}>+</button>` : ''}</span>` : ''}</span><span class="q">×${q}</span>${gm?`<span class="mini">${canEq ? `<button type="button" class="eqb" data-a="invEquip" ${own} data-i="${i}" aria-pressed="${!!x.eq}" aria-label="${x.eq ? 'Unequip' : 'Equip'} ${esc(n)}" title="${x.eq ? 'Unequip' : 'Equip'}">${IC(x.eq ? 'check' : 'hand')}</button>` : ''}<button type="button" data-a="invQty" ${own} data-i="${i}" data-d="-1" aria-label="One fewer ${esc(n)}">−</button><button type="button" data-a="invQty" ${own} data-i="${i}" data-d="1" aria-label="One more ${esc(n)}">+</button>${!owner ? `<button type="button" data-a="invTransfer" ${own} data-i="${i}" aria-label="Transfer ${esc(n)}">${IC('right')}</button>` : ''}<button type="button" data-a="${owner ? 'invEdit' : 'invFull'}" ${own} data-i="${i}" aria-label="Edit ${esc(n)}" title="Edit everything about this item">${IC('pen')}</button><button type="button" data-a="invDel" ${own} data-i="${i}" aria-label="Remove ${esc(n)}">${IC('x')}</button></span>`:''}</div>`; };
   return {own, key, rowHtml};
 }
@@ -1798,7 +1798,9 @@ function invDoll(v, c, gm){
   const shot = N.figShot(c), A = shot ? +shot.a || .47 : .47, P = {...DOLL_SPOTS, ...(shot && shot.p || {})};
   const {S, other} = dollFill(c), sel = (v.ui.dollSel || {})[c.id] || '';
   /* the panel's shape is fixed (aspect-ratio), so every box, the figure and the lines can be placed in percent at render time */
-  const R = lay === 'both' ? (ph ? .8 : .9) : (ph ? .8 : 1.1), FH = 88, FY = 6.5, FW = FH * A / R;
+  const R = lay === 'both' ? (ph ? .8 : .9) : (ph ? .8 : 1.1);
+  /* a wide figure (a centaur) gets shorter so it never runs under the boxes */
+  const FH = Math.min(88, (lay === 'both' ? 46 : 50) * R / A), FY = 6.5 + (88 - FH) / 2, FW = FH * A / R;
   const E = 3, col = (lay === 'both' ? (100 - FW) / 2 - 1 : 100 - FW - 6) - E, FX = lay === 'both' ? 50 - FW / 2 : 2;
   /* one column (mirrored figure): the quiver, the bow on the back and the feet use the near side, so only the off hand's line crosses */
   const mir = lay === 'side', spot = (k, side) => { let [x, y] = P[k === 'foot' ? (side === 'l' ? 'footR' : 'footL') : k] || [.5, .5]; if (mir) { x = 1 - x; if (['hip', 'back', 'foot', 'waist'].includes(k)) x = Math.max(x, 1 - x); } return [FX + x * FW, FY + y * FH]; };
@@ -1816,8 +1818,10 @@ function invDoll(v, c, gm){
     return `<button type="button" class="dbox ${side}${on ? ' on' : set ? ' set' : ''}${sel === k ? ' sel' : ''}" data-a="dollSel" data-c="${c.id}" data-v="${k}" aria-pressed="${sel === k}" aria-label="${esc(lab)}: ${on ? esc(its.map(([r]) => r[0]).join(', ')) : 'empty'}" ${pos}>${inner}${rate ? `<span class="dr">${sgn(rate)}</span>` : ''}${silver ? `<span class="dsv" title="Silver">${IC('sparkle')}</span>` : ''}</button>`;
   };
   const cols = Object.entries(L).map(([side, ks]) => ks.map((k, i) => box(k, side, i, ks.length)).join('')).join('');
-  const fig = shot ? `<img class="dfig${mir ? ' mir' : ''}" src="${esc(shot.src)}" alt="" style="left:${FX.toFixed(2)}%;top:${FY}%;width:${FW.toFixed(2)}%;height:${FH}%">`
-    : `<span class="dfig none" style="left:${FX.toFixed(2)}%;top:${FY}%;width:${FW.toFixed(2)}%;height:${FH}%">${IC('hero')}</span>`;
+  const box2 = `left:${FX.toFixed(2)}%;top:${FY.toFixed(2)}%;width:${FW.toFixed(2)}%;height:${FH.toFixed(2)}%`, sh = u => esc(N.show ? N.show(u) : u);
+  /* the maker saves the colours as a JPEG and the see-through edge as a small mask (iPhones can't save WebP) */
+  const fig = shot ? `<img class="dfig${mir ? ' mir' : ''}${shot.m ? ' mk' : ''}" src="${sh(shot.src)}" alt="" style="${box2}${shot.m ? `;--fm:url('${sh(shot.m)}')` : ''}">`
+    : `<span class="dfig none" style="${box2}">${IC('hero')}</span>`;
   const mine = c.player === v.role && !gm;
   return `<section class="sec inv-doll"><div class="dhead"><h3>${IC('swords')}Equipment</h3>${goldHtml(c, 'c', false)}${mine ? `<button type="button" class="ibtn dmk" data-a="makerOpen" aria-label="Change my figure" title="Change my figure">${IC('pen')}</button>` : ''}</div><div class="doll ${lay}" style="aspect-ratio:${R}">
       <div class="dback" aria-hidden="true"></div>${fig}
