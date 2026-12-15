@@ -3876,6 +3876,7 @@ function act(v, a, el, e){
   /* the 3D fight screen (Test mode fights) */
   case 'f3xPane': ui.f3xPane = ui.f3xPane === val ? null : val; break;
   case 'f3xRail': ui.f3xRail = val; break;
+  case 'f3xBig': ui.f3xBig = !ui.f3xBig; break;
   case 'f3xZones': if (!gm || cb.state !== 'setup') break; N.f3xZones(+val); renderAll(); return;
   case 'f3xSeed': if (!gm || cb.state !== 'setup') break; cb.seed3d = Math.floor(Math.random() * 100000); renderAll(); return;
   case 'f3xPlace': { if (!gm) break; const t = N.tokById(d.t); if (!t || !cb.zones.some(z => z.id === d.z)) break; if (cb.state === 'live') N.cbMove(t, d.z); else t.zone = d.z; if (ui.placing === t.id) ui.placing = null; renderAll(); return; }

@@ -265,14 +265,14 @@ function latestHtml(v){
 const secretM = m => m.ch === 'gm' && N.fightCh() !== 'gm';
 const secretEv = (m, cid) => m.ch === 'gm' && m.kind === 'roll' && !!m.roll.cid && m.roll.cid === cid;
 /* GM, phones: everything that happened in this fight as small lines in their own scroll, newest at the bottom */
-function feedHtml(v){
+function feedHtml(v, tail = ''){
   const g = G(), ch = N.fightCh(), cb = g.combat, start = g.msgs.find(m => (m.kind === 'combat' || m.kind === 'fight') && m.cid === cb.id);
   const ms = g.msgs.filter(m => (m.ch === ch || secretEv(m, cb.id)) && (!start || m.t >= start.t));
   const last = ms.findLast(m => m.kind === 'roll'), p = cb.pending;
   const live = m => isGM(v) && (m === last || (p && (m.id === p.msgId || m.id === p.defMsg)));
   /* only the fight: its rolls, results, notices and fight chat. Roleplay talk stays in the roleplay chat */
   const rows = ms.filter(m => (m === start || N.isFightAct(m)) && (!m.fc || m.fc === cb.id)).map(m => feedRow(m, live(m))).filter(Boolean).join('');
-  return `<div class="ffeed"><span class="eyebrow">Fight log and chat<button type="button" class="lnk" data-a="pane" data-v="chat">Roleplay${IC('right')}</button></span>
+  return `<div class="ffeed"><span class="eyebrow">Fight log and chat<button type="button" class="lnk" data-a="pane" data-v="chat">Roleplay${IC('right')}</button>${tail}</span>
     <div class="ff-list scroll" data-sk="ffeed" data-bottom="1">${rows || '<p class="muted">Rolls, results and fight chat show up here.</p>'}</div>${N.fightComposer(v)}</div>`;
 }
 /* desktop: the actions panel (B). Roleplay shows the chat's rolls and notices outside fights; combat shows this fight's
@@ -976,8 +976,15 @@ function f3xLive(v){
   return `${f3xTop(v)}<div class="f3x-under">${cb.phase === 'notice' ? '' : `<div class="f3x-order glass">${orderStrip(v, ph)}</div>`}${saspHtml()}</div>
     ${ph && p === 'tools' && gm ? `<div class="f3x-pop glass"><div class="gmrow">${f3xTools(v).replace(/<span class="lab">([^<]*)<\/span>/g, '$1')}</div></div>` : ''}
     ${dock}${rail}
-    ${ph && p === 'log' ? `<div class="f3x-log glass">${feedHtml(v)}<button type="button" class="btn sm f3x-x" data-a="f3xPane" data-v="log">${IC('x')}Close</button></div>` : ''}
+    ${ph && p === 'log' ? f3xChat(v) : ''}
     ${diceFx(v)}`;
+}
+/* phones: the fight log and chat as a small window in the top right over the 3D (Jack, 2026-12-15: it covered the whole
+   fight), made bigger or smaller with its corner button, closed with Log or its x */
+function f3xChat(v){
+  const big = !!v.ui.f3xBig;
+  const btns = `<span class="f3x-wb"><button type="button" class="ibtn" data-a="f3xBig" aria-pressed="${big}" aria-label="${big ? 'Smaller chat' : 'Bigger chat'}">${IC(big ? 'shrink' : 'expand')}</button><button type="button" class="ibtn" data-a="f3xPane" data-v="log" aria-label="Close the chat">${IC('x')}</button></span>`;
+  return `<div class="f3x-log glass${big ? ' big' : ''}" role="dialog" aria-label="Fight log and chat">${feedHtml(v, btns)}</div>`;
 }
 function f3xSetup(v){
   const g = G(), cb = g.combat, ph = v.dev === 'phone', K = N.kw(), area = N.f3dArea(cb);
@@ -1015,7 +1022,7 @@ N.f3xView = v => {
 const f3dPad = el => { const sec = el.closest('.f3x'); if (!sec) return null; const R = sec.getBoundingClientRect(), r = q => { const e = sec.querySelector(q); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
   const top = r('.f3x-under') || r('.f3x-top'), dock = r('.f3x-dock') || (sec.classList.contains('ph') ? r('.f3x-setup') : null), rail = r('.f3x-rail'), side = sec.classList.contains('ph') ? null : r('.f3x-setup');
   return {t:top ? Math.round(top.bottom - R.top) : 0, b:dock ? Math.round(R.bottom - dock.top) : 0, l:side ? Math.round(side.right - R.left) : 0, r:rail ? Math.round(R.right - rail.left) : 0}; };
-const f3dPost = (el, v) => { if (!el._ready || !el.contentWindow) return; const st = Object.assign(N.f3dState(), {pick:v ? f3dPick(v) : [], pad:f3dPad(el)}), j = JSON.stringify(st); if (el._last === j) return; el._last = j; el.contentWindow.postMessage(st, location.origin); };
+const f3dPost = (el, v) => { if (!el._ready || !el.contentWindow) return; const st = Object.assign(N.f3dState(), {pick:v ? f3dPick(v) : [], aim:v && v.ui.targeting || '', pad:f3dPad(el)}), j = JSON.stringify(st); if (el._last === j) return; el._last = j; el.contentWindow.postMessage(st, location.origin); };
 const viewOfEl = el => (N.views || []).find(v => v.root && v.root.contains(el));
 addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data) return;
