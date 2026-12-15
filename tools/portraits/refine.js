@@ -42,7 +42,7 @@ function portraitMoods(m,R,F,orig,marks) {
 }
 // Split the silhouette and feature triangles with curved midpoints. Every
 // original index stays put for beard roots, and the shared neck is untouched.
-function portraitRefine(m,R,F) {
+function portraitRefine(m,R,F,surfaceOnly=false) {
   const g=m.geometry,A=g.attributes,I=g.index.array;
   const n=R.n,edges=new Map(),mid=[],faces=[];
   const amount=Array.from(R.weld,w=>{
@@ -81,8 +81,8 @@ function portraitRefine(m,R,F) {
     const b=new THREE.BufferAttribute(nums,size);b.name=a.name;return b;
   }
   const pos=extend(A.position),norm=extend(A.normal,true);
-  const indices=new Uint16Array((n+mid.length)*4),weights=new Float32Array(indices.length);
-  for(let i=0;i<n;i++)for(let k=0;k<4;k++){
+  const indices=surfaceOnly?null:new Uint16Array((n+mid.length)*4),weights=surfaceOnly?null:new Float32Array(indices.length);
+  if(!surfaceOnly)for(let i=0;i<n;i++)for(let k=0;k<4;k++){
     const get=['getX','getY','getZ','getW'][k];
     indices[i*4+k]=A.skinIndex[get](i);weights[i*4+k]=A.skinWeight[get](i);
   }
@@ -98,6 +98,7 @@ function portraitRefine(m,R,F) {
     const u=-delta.dot(s)*f,v=delta.dot(t)*f;
     P.lerp(Q,.5).addScaledVector(s,u).addScaledVector(t,v);
     pos.setXYZ(j,P.x,P.y,P.z);
+    if(surfaceOnly)continue;
     const weightsFor=new Map();
     for(const r of [a,b])for(let k=0;k<4;k++){
       const b=indices[4*r+k],w=weights[4*r+k];
@@ -107,11 +108,12 @@ function portraitRefine(m,R,F) {
     const sum=items.reduce((s,p)=>s+p[1],0)||1;
     items.forEach(([b,w],k)=>{indices[4*j+k]=b;weights[4*j+k]=w/sum;});
   }
+  g.setAttribute('position',pos);g.setAttribute('normal',norm);
+  if(surfaceOnly)return;
   for(const [key,attr] of Object.entries(A)){
     if(['position','normal','skinIndex','skinWeight'].includes(key))continue;
     g.setAttribute(key,extend(attr));
   }
-  g.setAttribute('position',pos);g.setAttribute('normal',norm);
   g.setAttribute('skinIndex',new THREE.BufferAttribute(indices,4));
   g.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
   for(const [k,attrs] of Object.entries(g.morphAttributes))g.morphAttributes[k]=attrs.map(a=>extend(a));

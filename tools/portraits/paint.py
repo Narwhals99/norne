@@ -7,10 +7,15 @@ output = P(sys.argv[1])
 data = json.loads((root / "landmarks.json").read_text("utf8"))
 styles = json.loads((root / "styles.json").read_text("utf8"))
 
-def run(name):
+def run(name, family=''):
  rng=np.random.default_rng(171+list(styles).index(name))
  info=data[name];female=name.startswith('fc-');rogue=name=='md-scoundrel'
  radius,rise,arch,thick,sun,age,freckles,lift,jaw,cheek,nose,beard=styles[name]
+ elf=family=='elf'
+ if family:
+  age*=.46 if elf else .76
+  freckles=(.02+.30*freckles) if elf else min(.95,.42+.7*freckles)
+  beard*=.07 if elf else .41
  ex,ey,_=info['eye'];l,r=info['range']
  W,H=768,832
  xx=(np.arange(W,dtype='f')+.5)/4-96;yy=(np.arange(H,dtype='f')+.5)/4-88
@@ -39,7 +44,13 @@ def run(name):
  glaze(at(6,2,15,12),(.995,.922,.91))
  glaze(at(4,35,6.7,25),(1.046,1.043,1.062))
  glaze(at(42,18+.21*(x-35),17,6.6),(1.12,1.09,1.06))
- glaze(at(48,-18+.51*(x-44),15,10),(.859,.778,.739))
+ glaze(at(48,-18+.51*(x-44),15,10),(.93,.86,.84) if family else (.859,.778,.739))
+ if family:
+  # Swept malar highlight on elves, rounder flushed apples on half-elves.
+  blush=at(46,10+.41*(x-43),21,10) if elf else at(38,6,23,15)
+  glaze(blush*(.52 if female else .25)*(1+.12*P4+.07*P3),(1.08,.87,.91) if elf else (1.14,.81,.79))
+  glaze(at(44,18+.28*(x-39),15,5),(1.09,1.07,1.09))
+  glaze(at(4,20,4.8,19),(1.12,1.095,1.09))
  glaze(at(19,75,24,20),(1.067,1.046,1.015))
  glaze(at(55,61,22,18),(.966,.92,.91))
  # Directional orbital creases, tear duct and the waterline track the actual socket.
@@ -70,6 +81,28 @@ def run(name):
  glaze(g(y-low+1.26,.66)*L,(1.15,1.116,1.126))
  glaze(at(l+1,low,3,2.1),(.98,.58,.61))
  glaze(at(r,high,4.1,1.9),(.52,.35,.328))
+ if family:
+  # The line continues the upper rim beyond the last measured lid sample.
+  wing=(12 if elf else 8) if female else (7 if elf else 4)
+  d=x-r
+  root=info['hi'][-1]
+  k=S(-6,-1,d)*S(wing,2,d)
+  tip=root+.55*d+.016*d*d
+  glaze(g(y-tip,1.76)*k,(.024,.018,.021))
+  glaze(g(y-tip-.65,1.13)*k,(.10,.045,.07))
+  glaze(g(y-high-.7,1.32 if female else 1.05)*L,(.11,.05,.065))
+  shade(g(y-high-.88,2.27)*L*S(.32,.89,t),.22 if female else .53)
+  glaze(g(y-low+1.98,1.9)*L,(.84,.70,.69))
+  glaze(at(ex+1,ey-5,22,7),(.88,.83,.82))
+  glaze(at(l+1,low-.3,1.45,.73),(1.78,1.82,1.72))
+  glaze(at(ex+5,ey+9,18,7),(.84,.71,.73))
+  if female:
+   for j in range(11):
+    u0=r-16+j*1.45
+    h0=np.interp(u0,np.linspace(l,r,len(info['hi'])),info['hi'])
+    dx=x-u0
+    length=2+.31*j
+    shade(g(y-h0-.15-.33*dx-.076*dx**2,.65)*S(-1,0,dx)*S(length,0,dx),.06)
  for j in range(3):
   q=y-(info['lo'][-1]+(x-r)*(.31-.33*j)+1.3-2.6*j)
   u=g(x-r-5,7)*g(q,.71+.32*age)
@@ -97,10 +130,19 @@ def run(name):
  cupid=(6.8 if female else 5.65)+.89*g(x-6.2,3.7)-.66*g(x,3.5)
  a=cupid*(1-u**1.93)**.85
  b=(8.25 if female else 7.18)*(1-u**2)**.93
+ if family:
+  a*=1.06 if female else 1.17
+  b*=1.04 if female else 1.14
  edge=S(w+1,w-1.6,x)
  mouth=S(-b-1.25,-b+1.18,v)*S(a+1.4,a-1.45,v)*edge
  lip=mouth*(1+.042*P3+.057*P2+.049*P1)
- glaze(lip,(.937,.537,.556) if female else (.941,.73,.738))
+ if family:
+  glaze(lip,(.99,.48,.51) if female else (.95,.56,.58))
+  glaze(g(v+4.25,1.26)*g(x,13)*mouth,(1.41,1.46,1.51))
+  shade(g(v+4.28,.61)*g(X+4,4)*mouth,1.47)
+  glaze(g(v-a-.36,.73)*g(x-6,7),(1.24,1.22,1.19))
+ else:
+  glaze(lip,(.937,.537,.556) if female else (.941,.73,.738))
  glaze(lip*S(-1,2,v),(1.15,1.074,1.084))
  shade(g(v+.44*b,3.8)*mouth,.726)
  shade(g(v+1.55,1.42)*mouth,.74)
@@ -138,18 +180,27 @@ def run(name):
   glaze(g(scar,2.7)*extent,(1,.63,.62))
   shade(g(scar-.62,.68)*extent,.58);glaze(g(scar+1,.84)*extent,(1.5,1.71,1.75))
  fade=S(85,62,x)*S(119,86,y)*S(-82,-54,y)
- C=1+((C*(1+pores[:,:,None]))-1)*fade[:,:,None]
+ C=1+((C*(1+pores[:,:,None]*(.77 if elf else 1)))-1)*fade[:,:,None]
  # A tapering set of overlapping strokes for the two brows. Alpha controls the
  # hair swatch independently of the complexion.
  brow=np.zeros_like(P1)
  for side in [-1,1]:
   inner=13 if female else 10.9
   outer=60 if female else 59
+  if family:
+   inner=11 if female else 9
+   outer=62 if female and elf else 59
   div=outer-inner
   asym=side*(2.82 if rogue or name in ("sunny","fc-spark") else 1.16)
   def path(q):
+   if family:
+    h=(13.25 if female else 10.4)+.46*(rise-(18 if female else 16))
+    swing=((13.4 if female else 10.7)*q-1.4*q**4) if elf else (7.5*q-6.8*q**4)
+    return ey+h+swing+(.57*arch+.7)*np.sin(3.22*q)+asym*.54*(1-q*.6)
    return ey+rise-(5.15 if not female else 4.03)+(arch+1.0)*np.sin(2.46*q)-3.4*q**4+1.41*q+asym*(1-.49*q)+(.72 if female else .32)*q
   def radius(q):
+   if family:
+    return (thick*.22+(1.79 if female else 2.54))*(1-.96*q**1.67)*(.57+.43*S(0,.23,q))
    return thick*.52*(1-.71*q**2.48)*(.49+.51*S(-.01,.2,q))
   v=np.clip((side*X-inner)/div,0,1)
   dist=Y-path(v)
@@ -176,8 +227,10 @@ def run(name):
  out=np.empty((H,W,4),dtype='uint8')
  out[:,:,:3]=np.clip(np.round(255*(1.055*np.maximum(0,.7084*C)**(1/2.4)-.055)),0,255)
  out[:,:,3]=np.clip(np.round(255*(1-(.931 if female else .969)*brow)),1,255)
- out.tofile(output / (name + '.rgba'))
- print(name,flush=True)
+ key=(family+'-' if family else '')+name
+ out.tofile(output / (key + '.rgba'))
+ print(key,flush=True)
 for name in data:
-    run(name)
+    for family in ('','elf','half-elf'):
+        run(name,family)
 

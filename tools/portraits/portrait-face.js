@@ -4,7 +4,8 @@ const portraitBrow = {value:new THREE.Color()};
 const portraitEyes = new Map();
 function portraitIris(id, swatch) {
   const {eye,hi,lo,range,profile}=portraitProfiles[id];
-  const key=id+'|'+swatch;
+  const elf=state.race==='elf',kin=elf||state.race==='half-elf';
+  const key=id+'|'+swatch+(kin?'|'+state.race:'');
   if(portraitEyes.has(key))return portraitEyes.get(key);
   for(const [k,old] of portraitEyes)if(k.startsWith(id+'|')){
     old.dispose();portraitEyes.delete(k);
@@ -20,15 +21,15 @@ function portraitIris(id, swatch) {
     const i=min(p.length-2,floor(u));
     return p[i]+(p[i+1]-p[i])*(u-i);
   }
-  const cx=ex+(female?1.05:-.18);
-  const cy=interp(lo,cx)*.5+interp(hi,cx)*.5+(female?1.25:(id==='md-scoundrel'?.26:profile[5]>.5?.61:.96));
-  const radius=profile[0]*(female?1.144:1.073);
+  const cx=ex+(kin?(female?1.16:-.57):female?1.05:-.18);
+  const cy=interp(lo,cx)*.5+interp(hi,cx)*.5+(kin?(female?1.3:.94):female?1.25:(id==='md-scoundrel'?.26:profile[5]>.5?.61:.96));
+  const radius=kin ? (right-left)*(female?.222:.239)*(elf?1.01:.99) : profile[0]*(female?1.144:1.073);
   const gamma=x=>round(255*min(1,1.055*pow(max(.0032,x),1/2.4)-.055));
   for(let i=0;i<W;i++){
     const px=(i+.5)/4-64,u=abs(px),x=(px<0?-1:1)*(u-cx)/(radius*.941);
     const upper=interp(hi,u),lower=interp(lo,u);
     for(let j=0;j<H;j++){
-      const y0=ey-24+(j+.5)/4, y=(y0-cy)/radius*.824;
+      const y0=ey-24+(j+.5)/4, y=(y0-cy)/radius*(kin?(female?.80:.835):.824);
       const a=atan2(y,x),r=hypot(x,y);
       const lid=upper-y0;
       const shade=(.27+.73*S(.1,5.3,lid))*(.21+.79*S(.05,1.49,lid))*(.49+.51*S(-.1,.92,y0-lower));
@@ -41,15 +42,15 @@ function portraitIris(id, swatch) {
       const rays=.98+.17*sin(twist*41)+.115*sin(twist*72+r*7)+.16*sin(17*a-5*r);
       const lit=(1.02-.55*y)*rays*(.18+.82*S(1,.766,r))*(.33+.67*S(.36,.52,r));
       const edge=G(r-.61-.046*cos(17*a),.096);
-      const pupil=S(.419,.49,r);
-      const glint=G(hypot(x+.31,y-.204),.129)*1.56+G(hypot(x-.28,y+.363),.068)*.41;
+      const pupil=kin?S(.45,.539,r):S(.419,.49,r);
+      const glint=G(hypot(x+.31,y-.204),kin?.102:.129)*1.56+G(hypot(x-.28,y+.363),kin?.083:.068)*.41;
       const water=G(y0-lower-.36,.18)*G(u-ex,11);
       const idx=(j*W+i)*4;
       for(let k=0;k<3;k++){
-        const white=(.628-.024*k)*(.76+.24*lowerEdge)*side*(1-warm*[.29,.55,.6][k]);
-        const iris=(color[k]*lit+.048*edge*[1,.65,.18][k]+.004)*pupil+.004*(1-pupil);
+        const white=((kin?.395:.628)-.024*k)*(.76+.24*lowerEdge)*side*(1-warm*[.29,.55,.6][k]);
+        const iris=(color[k]*lit*(elf?1.12:kin?1.02:1)+(kin?.09:.048)*edge*[1,.65,.18][k]+.004)*pupil+.004*(1-pupil);
         const wet=amt*(.012+.034*G(y-.26,.22)*G(x,.52))+.062*water+.96*glint;
-        rgba[idx+k]=gamma((white*(1-amt)+iris*amt)*shade+wet);
+        rgba[idx+k]=gamma((white*(1-amt)+iris*amt)*shade+wet+(kin?.082*G(x+.43,.24)*G(y-.21,.13):0));
       }
       rgba[idx+3]=255;
     }
@@ -69,6 +70,7 @@ function portraitMaterial(mt,map) {
   mt.transparent=false;mt.alphaTest=0;
   mt.onBeforeCompile=sh=>{
     sh.uniforms.portraitBrow=portraitBrow;
+    portraitEars(mt,sh);
     if (mt.alphaMap) sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>',
       'float whiskerCover = texture2D(alphaMap,vMapUv).r;\n'+
       'diffuseColor.rgb = mix(diffuseColor.rgb,portraitBrow*(0.46+0.46*diffuseColor.rgb),whiskerCover);');
@@ -85,7 +87,8 @@ async function sculptPortrait(B,ms,fd){
   const F=FACE_FRAME[B.tag],female=B.tag==='female',rogue=id==='md-scoundrel';
   const {eye,profile,mouth,width}=landmarks;
   const [ex,ey]=eye,[radius,rise,arch,thick,sun,age,freckle,lift,jaw,cheek,nose]=profile;
-  const map=await getTex('assets/portrait-'+id+'.webp',true);
+  const [map]=await Promise.all([getTex('assets/portrait-'+id+'.webp',true),
+      isElven(state.race) && getTex(elvenMap(state.race,id),true)]);
   const {abs,exp,min,max}=Math,S=smooth;
   const G=(x,w)=>exp(-x*x/(w*w));
   const turn=female?.107:rogue?.092:.085;
@@ -104,6 +107,8 @@ async function sculptPortrait(B,ms,fd){
     const pos=g.attributes.position,v=new THREE.Vector3(),inverse=orig.M.clone().invert();
     const uv=new Float32Array(pos.count*2);
     const originalNormal=g.attributes.normal.array.slice();
+    // Keep the unposed GLB coordinates, before the human pass or subdivision.
+    m.userData.portraitBind={id,R,originalNormal,skin};
     for(let i=0;i<pos.count;i++){
       const w=R.weld[i]*3;
       const px=1000*(R.pos[w]-F.o[0])/F.s[0],x=abs(px),side=px<0?-1:1;
@@ -175,6 +180,11 @@ async function sculptPortrait(B,ms,fd){
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
     if(skin){
       portraitMaterial(mt,map);
+      mt.userData.baseMap=map;
+      const frame=new THREE.Matrix4().makeScale(...F.s.map(s=>1000/s));
+      frame.multiply(new THREE.Matrix4().makeTranslation(...F.o.map(x=>-x))).multiply(orig.M);
+      mt.userData.earFrame={value:frame};
+      mt.userData.earStrength={value:0};
       portraitSoften(m,R,originalNormal,F,orig);
       portraitMoods(m,R,F,orig,landmarks);
       if(!B.lod)portraitRefine(m,R,F);
