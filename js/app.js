@@ -866,6 +866,46 @@ function bind(v){
     e.preventDefault(); sWh = {btn:b, click:true}; whOpen(); sWh.cur = whPick(e.clientX, e.clientY);
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') whClose(); });
+  /* Jack, 2026-12-14: a sheet that rises from the bottom (Settings, Search, notes...) is pulled down to close it, like the
+     grab bar on top suggests. From its header anywhere; from its list only while the list is scrolled to the top. Past a
+     third of its height, or a quick flick, it closes; otherwise it springs back. */
+  let shPull = null;
+  const shScrolled = (el, sh) => { for (let x = el; x && x !== sh; x = x.parentElement) if (x.scrollTop > 0 && x.scrollHeight > x.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) return true; return false; };
+  root.addEventListener('touchstart', e => {
+    shPull = null;
+    if (!v.ui.sheet || e.touches.length !== 1 || !TOUCH.matches) return;
+    const sh = e.target.closest('.sheet'); if (!sh || !sh.parentElement || sh.closest('.framer') || e.target.closest('input,textarea,select,[data-rs],[data-mapcv],[data-m3d],.fr-stage')) return;
+    /* only sheets that sit on the bottom edge (a phone, the folded Duo); the computer's centred windows don't pull */
+    if (Math.abs(sh.getBoundingClientRect().bottom - root.getBoundingClientRect().bottom) > 2) return;
+    const t = e.touches[0];
+    shPull = {sh, t:e.target, head:!e.target.closest('.sh-b,.sh-f'), x:t.clientX, y:t.clientY, dy:0, vel:0, last:[t.clientY, e.timeStamp]};
+  }, {passive:true});
+  root.addEventListener('touchmove', e => {
+    const p = shPull; if (!p) return; const t = e.touches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+    if (!p.on) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (dy <= 0 || Math.abs(dx) > dy || (!p.head && shScrolled(p.t, p.sh))) { shPull = null; return; }
+      p.on = true; p.y0 = t.clientY; p.sh.style.animation = 'none'; p.sh.style.transition = 'none';
+      p.scrim = p.sh.parentElement.querySelector('.scrim[data-a="closeSheet"]');
+    }
+    if (e.cancelable) e.preventDefault();
+    p.dy = Math.max(0, t.clientY - p.y0); p.sh.style.transform = `translateY(${p.dy}px)`;
+    if (p.scrim) p.scrim.style.opacity = String(Math.max(0, 1 - p.dy / Math.max(1, p.sh.offsetHeight)));
+    p.vel = (t.clientY - p.last[0]) / Math.max(1, e.timeStamp - p.last[1]); p.last = [t.clientY, e.timeStamp];
+  }, {passive:false});
+  const shPullEnd = () => {
+    const p = shPull; shPull = null; if (!p?.on) return;
+    const h = p.sh.offsetHeight, go = p.dy > Math.min(160, h / 3) || (p.vel > .35 && p.dy > 24);
+    p.sh.style.transition = 'transform .2s cubic-bezier(.2,.8,.2,1)'; if (p.scrim) p.scrim.style.transition = 'opacity .2s';
+    if (!go) { p.sh.style.transform = ''; if (p.scrim) p.scrim.style.opacity = ''; setTimeout(() => { p.sh.style.transition = ''; if (p.scrim) p.scrim.style.transition = ''; }, 220); return; }
+    p.sh.style.transform = `translateY(${h + 24}px)`; if (p.scrim) p.scrim.style.opacity = '0';
+    setTimeout(() => { act(v, 'closeSheet', {dataset:{}}); render(v);
+      /* if the sheet had to stay (an unanswered question), put it back */
+      const still = v.root.querySelector('.sheet'); if (still) { still.style.transform = ''; still.style.transition = ''; }
+      const sc = v.root.querySelector('.scrim[data-a="closeSheet"]'); if (sc) { sc.style.opacity = ''; sc.style.transition = ''; } }, 190);
+  };
+  root.addEventListener('touchend', shPullEnd);
+  root.addEventListener('touchcancel', () => { if (shPull?.on) { shPull.dy = 0; shPull.vel = 0; } shPullEnd(); });
   /* long-press a message on a phone to react, reply or (GM) edit it; a right-click does the same on a computer */
   let lp = null;
   /* a new finger down is a new tap: the 'swallow the lift' guard below is only for the press that opened the menu.
