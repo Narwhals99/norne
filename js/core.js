@@ -1130,8 +1130,17 @@ N.physBoxes = (o, nameless) => [...(nameless ? [1] : N.stressVals((o.skills || {
 N.fitBoxes = o => { if (!o.stressV) return; const v = N.physBoxes(o); if (v.join() === (o.stressV.phys || []).join()) return;
   o.stress.phys = v.map((x, i) => !!(o.stress.phys || [])[i]); o.stressV.phys = v; };
 /* equip or unequip inventory row i of o. Returns a message for the GM, or null when it can't be done */
+/* clothing (Jack, 2026-12-14): worn on the head, the body or the feet (N.wearSlot), shown on the Equipment doll. One hat
+   and one pair of boots at a time; any number of clothes on the body. No rating, so the card's gear stays as it is */
+N.isClothingRow = row => !!row && !N.itemSlot(N.rowItem(row)) && N.rowKind(row) === 'clothing';
 N.equipRow = (o, i) => {
-  const row = (o.inv || [])[i], it = N.rowItem(row), sl = N.itemSlot(it); if (!row || !sl) return null;
+  const row = (o.inv || [])[i], it = N.rowItem(row), sl = N.itemSlot(it); if (!row) return null;
+  if (!sl && N.isClothingRow(row)) {
+    if (N.invX(row).eq) { N.invSetX(row, {eq:0}); return {ok:`${row[0]} taken off.`}; }
+    const w = N.wearSlot ? N.wearSlot(row) : 'clothes';
+    if (w !== 'clothes') (o.inv || []).forEach((r, j) => { if (j !== i && N.invX(r).eq && N.isClothingRow(r) && N.wearSlot(r) === w) N.invSetX(r, {eq:0}); });
+    N.invSetX(row, {eq:1}); return {ok:`${row[0]} worn.`}; }
+  if (!sl) return null;
   const x = N.invX(row);
   if (x.eq) { N.invSetX(row, {eq:0}); N.applyGear(o); return {ok:`${row[0]} unequipped.`}; }
   const eqd = () => (o.inv || []).map((r, j) => ({r, j, it:N.rowItem(r)})).filter(e => e.j !== i && N.invX(e.r).eq && e.it);
@@ -1239,7 +1248,7 @@ N.itemSync = (it, oldName) => {
       if (linked ? x.it !== it.id : !keys.has(N.pvKey(row[0]))) continue;
       hit = true; if (x.eq || x.eq2) eq = true;
       row[0] = it.name; while (row.length < 3) row.push(''); row[2] = N.invNote(it); row[3] = ic;
-      N.invSetX(row, {it:it.id, cl:N.itemClass(it), k:N.itemKind(it.kind)[0], sl:sl || null, pic:it.pic || null, ph:N.itemLook ? N.itemLook(it) : null, wk:N.itemWk(it), w:sl ? 1 : 0, ...(sl ? {} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})});
+      N.invSetX(row, {it:it.id, cl:N.itemClass(it), k:N.itemKind(it.kind)[0], sl:sl || null, pic:it.pic || null, ph:N.itemLook ? N.itemLook(it) : null, wk:N.itemWk(it), w:sl ? 1 : 0, ...(sl ? {} : it.kind === 'clothing' ? {eq2:0} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})});
     }
     if (hit) { n++; if (eq) N.applyGear(o); }
   }

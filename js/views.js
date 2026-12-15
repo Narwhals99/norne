@@ -1724,7 +1724,7 @@ function invRows(v, c, gm, owner, inCat){
   const own = owner || (c.player ? `data-c="${c.id}"` : `data-n="${c.id}"`), key = owner ? 'nd' : c.id;
   const ed = v.ui.invEdit;
   /* Jake's rule: weapons and armor get their own list, each with an Equipped switch (GM) and, for ammo and thrown weapons, an ammo count */
-  const rowHtml = ([n,q,d,ic],i) => { const row = c.inv[i], x = N.invX(row), canEq = gm && !owner && !!N.itemSlot(N.rowItem(row));
+  const rowHtml = ([n,q,d,ic],i) => { const row = c.inv[i], x = N.invX(row), canEq = gm && !owner && (!!N.itemSlot(N.rowItem(row)) || N.isClothingRow(row));
     return gm && ed && ed.key === key && ed.i === i ? invEditRow(v, key, own, i, ed.n ?? n, ed.q ?? q, ed.d ?? d, ed.ic ?? ic, N.rowItem(row) ? null : ed.k ?? (x.k || '')) : `<div class="it${x.eq ? ' eq' : ''}">${N.itemPic(row)}<span><b>${N.emoText(N.marks(esc(n)))}</b>${(cl => cl && !(inCat && cl === N.itemKind(N.rowKind(row))[1]) ? `<span class="icl">${esc(cl)}</span>` : '')(N.rowClass(row))}${x.eq ? ' <span class="eqtag">Equipped</span>' : ''}${d?`<small>${N.emoText(N.marks(esc(d)))}</small>`:''}${N.bookLink(v, row, c)}${N.invGm(v, row)}${x.am != null ? `<span class="ammo"><span class="eyebrow">Ammo</span>${gm ? `<button type="button" data-a="invAmmo" ${own} data-i="${i}" data-d="-1" aria-label="One less ammo" ${x.am <= 0 ? 'disabled' : ''}>−</button>` : ''}<b>${x.am}</b><small>of ${N.AMMO_MAX}</small>${gm ? `<button type="button" data-a="invAmmo" ${own} data-i="${i}" data-d="1" aria-label="One more ammo" ${x.am >= N.AMMO_MAX ? 'disabled' : ''}>+</button>` : ''}</span>` : ''}</span><span class="q">×${q}</span>${gm?`<span class="mini">${canEq ? `<button type="button" class="eqb" data-a="invEquip" ${own} data-i="${i}" aria-pressed="${!!x.eq}" aria-label="${x.eq ? 'Unequip' : 'Equip'} ${esc(n)}" title="${x.eq ? 'Unequip' : 'Equip'}">${IC(x.eq ? 'check' : 'hand')}</button>` : ''}<button type="button" data-a="invQty" ${own} data-i="${i}" data-d="-1" aria-label="One fewer ${esc(n)}">−</button><button type="button" data-a="invQty" ${own} data-i="${i}" data-d="1" aria-label="One more ${esc(n)}">+</button>${!owner ? `<button type="button" data-a="invTransfer" ${own} data-i="${i}" aria-label="Transfer ${esc(n)}">${IC('right')}</button>` : ''}<button type="button" data-a="${owner ? 'invEdit' : 'invFull'}" ${own} data-i="${i}" aria-label="Edit ${esc(n)}" title="Edit everything about this item">${IC('pen')}</button><button type="button" data-a="invDel" ${own} data-i="${i}" aria-label="Remove ${esc(n)}">${IC('x')}</button></span>`:''}</div>`; };
   return {own, key, rowHtml};
 }
@@ -1754,30 +1754,79 @@ N.invPv = (v, name) => {
 /* ---------- the Inventory tab (Jack, 2026-11-13): the character's figure, what they have equipped, then every item in
    bubbles by Jake's item kinds (N.ITEMK). Kinds with nothing in them are greyed out at the end. The rows and the GM's
    buttons are the same as on the sheet (invRows). ---------- */
-const INV_SLOTS = [['melee','Melee weapon','sword','gearAtk','Fighting · shifts added to a hit'],['ranged','Ranged weapon','target','gearRng','Shooting · added to the roll'],
-  ['ammo','Ranged ammo','arrowR','gearAmmo','Shooting · shifts added to a hit'],['armor','Armor','shieldU','gearDef','shifts taken off a hit'],['shield','Shield','shieldU','shield','+1 when defending']];
-function invFig(v, c){
-  const mine = c.player === v.role && !isGM(v), src = c.fig && N.figPic ? N.figPic(c.fig, 'big', c) : null;
-  const pic = src ? `<img src="${src}" alt="${esc(c.short || c.name)}’s figure">` : c.fig ? '<i class="wait" aria-hidden="true"></i>' : `<span class="nofig" aria-hidden="true">${IC('hero')}</span>`;
-  const btn = mine && N.figOk && N.figOk() ? `<button type="button" class="btn sm" data-a="figOpen">${IC(c.fig ? 'pen' : 'plus')}${c.fig ? 'Change figure' : 'Make my figure'}</button>` : '';
-  const n = (c.inv || []).length, eq = (c.inv || []).filter(r => N.invX(r).eq || N.invX(r).eq2).length;
-  return `<section class="sec inv-me"><div class="inv-fig">${pic}</div><div class="inv-who"><span class="eyebrow">${mine ? 'Carrying' : esc(pn(c))}</span><h2>${esc(c.short || c.name)}</h2>
-    <p class="inv-count">${n ? `${n} item${n === 1 ? '' : 's'}` : 'No items'}${eq ? ` · ${eq} equipped` : ''}</p>${goldHtml(c, 'c', false)}${btn}</div></section>`;
+/* ---------- Equipment (Jack, 2026-12-14): a classic RPG paper doll. The character's full-body figure from the 3D maker, and
+   a box per place things are worn or held, each with a thin line to that spot on the body. Weapons and armor keep the
+   slots the card's ratings come from (N.SLOTS); clothing goes on the head, the body or the feet.
+   The figure is a still the maker saves with the look (c.figShot = {src, a: width/height, p: {spot:[x,y] 0..1}}); the
+   spots are where the maker found the bones, so the lines land on the hands and feet of any race or height. ---------- */
+const DOLL = {   /* slot: [label when empty, icon, spot on the body] */
+  head:['Head','helm','head'], clothes:['Clothes','person','waist'], armor:['Armor','shieldU','chest'], melee:['Main hand','sword','handR'],
+  off:['Off hand','defend','handL'], ranged:['Ranged','target','back'], ammo:['Ammo','arrowR','hip'], feet:['Feet','boots','foot']};
+/* where each layout puts the boxes: 'both' = a column each side of the figure, 'side' = one column on the right (mirrored
+   figure, so the main hand is the near one) */
+const DOLL_LAY = {both:{l:['head','armor','melee','feet'], r:['ranged','clothes','off','ammo']}, side:{r:['head','ranged','armor','clothes','melee','off','ammo','feet']}};
+/* a stand-in's spots when the figure has none saved */
+const DOLL_SPOTS = {head:[.5,.07], chest:[.5,.27], waist:[.6,.38], handR:[.1,.5], handL:[.9,.5], back:[.78,.22], hip:[.67,.5], footR:[.29,.9], footL:[.69,.9]};
+const WEAR_RX = {head:/\b(hats?|hoods?|helms?|helmets?|caps?|circlets?|crowns?|coifs?|cowls?|bandanas?|masks?|veils?|headbands?)\b/i, feet:/\b(boots?|shoes?|sandals?|slippers?|greaves|sabatons)\b/i};
+/* where a worn clothing row goes: the GM's pick (x.wr), else guessed from its name */
+N.wearSlot = row => { const x = N.invX(row); if (x.wr) return x.wr; return WEAR_RX.head.test(row[0]) ? 'head' : WEAR_RX.feet.test(row[0]) ? 'feet' : 'clothes'; };
+N.figShot = c => (c && c.figShot && c.figShot.src) ? c.figShot : null;
+function dollFill(c){
+  const rows = (c.inv || []).map((r, i) => [r, i]), eq = rows.filter(([r]) => N.invX(r).eq || N.invX(r).eq2), used = new Set(), S = {};
+  const put = (k, pr) => { (S[k] = S[k] || []).push(pr); used.add(pr[1]); };
+  eq.forEach(pr => { const [r] = pr, sl = N.rowSlot(r), x = N.invX(r);
+    if (sl === 'melee') put(x.eq2 && !x.eq ? 'off' : 'melee', pr); else if (sl === 'shield') put('off', pr);
+    else if (sl) put(sl, pr); else if (N.rowKind(r) === 'clothing') put(N.wearSlot(r), pr); });
+  /* two melee weapons held at once: the second goes in the off hand */
+  if ((S.melee || []).length > 1 && !(S.off || []).length) S.off = S.melee.splice(1, 1);
+  return {S, other:eq.filter(pr => !used.has(pr[1])).map(([r]) => r)};
 }
-function invGear(v, c){
-  const eqRows = (c.inv || []).filter(r => N.invX(r).eq || N.invX(r).eq2), used = new Set();
-  const tiles = INV_SLOTS.map(([sl, l, ic, rk, how]) => {
-    const rs = eqRows.filter(r => N.rowSlot(r) === sl); rs.forEach(r => used.add(r));
-    const rate = +c[rk] || 0, am = rs.map(r => N.invX(r).am).find(a => a != null);
-    if (sl === 'shield' && !rs.length && !rate) return '';
-    return `<div class="gslot${rs.length ? ' on' : rate ? ' bare' : ''}"><span class="gi">${IC(ic)}</span><span class="gt"><span class="eyebrow">${l}</span>
-      <b>${rs.length ? rs.map(r => N.emoText(N.marks(esc(r[0])))).join(' <i>&amp;</i> ') : rate ? 'Set on the card' : '<span class="none">Nothing equipped</span>'}</b>
-      <small>${how}${sl === 'melee' && +c.gearAtk2 ? ` · second weapon ${sgn(+c.gearAtk2)}` : ''}</small>${am != null ? `<span class="gpips" aria-label="${am} of ${N.AMMO_MAX} ammo">${Array.from({length:N.AMMO_MAX}, (_, i) => `<i class="${i < am ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>
-      <span class="gr${rate ? '' : ' z'}">${sgn(rate)}</span></div>`; }).join('');
-  const other = eqRows.filter(r => !used.has(r));
-  return `<section class="sec inv-gear"><h3>${IC('swords')}Weapons and armor</h3><div class="gslots">${tiles}</div>
-    ${other.length ? `<p class="gmore">${IC('check')}Also equipped: ${other.map(r => `<b>${N.emoText(N.marks(esc(r[0])))}</b>`).join(', ')}</p>` : ''}
-    ${c.silverAtk || c.silverAmmo ? `<p class="gmore">${IC('sparkle')}Silver ${c.silverAtk && c.silverAmmo ? 'weapon and ammo' : c.silverAtk ? 'weapon' : 'ammo'}: bites vampires and werewolves</p>` : ''}</section>`;
+const DOLL_RATE = {melee:'gearAtk', ranged:'gearRng', ammo:'gearAmmo', armor:'gearDef', off:'shield'};
+function invDoll(v, c, gm){
+  const lay = v.ui.dollLay === 'side' ? 'side' : 'both', L = DOLL_LAY[lay], ph = v.dev === 'phone';
+  const shot = N.figShot(c), A = shot ? +shot.a || .47 : .47, P = {...DOLL_SPOTS, ...(shot && shot.p || {})};
+  const {S, other} = dollFill(c), sel = (v.ui.dollSel || {})[c.id] || '';
+  /* the panel's shape is fixed (aspect-ratio), so every box, the figure and the lines can be placed in percent at render time */
+  const R = lay === 'both' ? (ph ? .8 : .9) : (ph ? .8 : 1.1);
+  /* a wide figure (a centaur) gets shorter so it never runs under the boxes */
+  const FH = Math.min(88, (lay === 'both' ? 46 : 50) * R / A), FY = 6.5 + (88 - FH) / 2, FW = FH * A / R;
+  const E = 3, col = (lay === 'both' ? (100 - FW) / 2 - 1 : 100 - FW - 6) - E, FX = lay === 'both' ? 50 - FW / 2 : 2;
+  /* one column (mirrored figure): the quiver, the bow on the back and the feet use the near side, so only the off hand's line crosses */
+  const mir = lay === 'side', spot = (k, side) => { let [x, y] = P[k === 'foot' ? (side === 'l' ? 'footR' : 'footL') : k] || [.5, .5]; if (mir) { x = 1 - x; if (['hip', 'back', 'foot', 'waist'].includes(k)) x = Math.max(x, 1 - x); } return [FX + x * FW, FY + y * FH]; };
+  const svg = [], dots = [];
+  const box = (k, side, i, n) => {
+    const [lab, ic, sp] = DOLL[k], its = S[k] || [], rk = DOLL_RATE[k], rate = rk ? +c[rk] || 0 : 0;
+    const y = 9 + 82 * (i + .5) / n, [ax, ay] = spot(sp, side), x0 = side === 'l' ? E + col : 100 - E - col, st = side === 'l' ? x0 + 2.4 : x0 - 2.4;
+    const on = its.length > 0, set = !on && rate;
+    svg.push(`<polyline class="${on ? 'on' : set ? 'set' : 'off'}" points="${x0.toFixed(2)},${y.toFixed(2)} ${st.toFixed(2)},${y.toFixed(2)} ${ax.toFixed(2)},${ay.toFixed(2)}"/>`);
+    dots.push(`<i class="${on || set ? 'on' : ''}" style="left:${ax.toFixed(2)}%;top:${ay.toFixed(2)}%"></i>`);
+    const first = its[0] && its[0][0], am = first ? N.invX(first).am : null, silver = (k === 'melee' && c.silverAtk) || (k === 'ammo' && c.silverAmmo);
+    const pos = `style="${side === 'l' ? 'left' : 'right'}:${E}%;width:${col.toFixed(2)}%;top:${y.toFixed(2)}%"`;
+    const inner = on ? `${N.itemPic(first)}<span class="dn"><b>${N.emoText(N.marks(esc(first[0])))}</b>${its.length > 1 ? `<small>+${its.length - 1} more</small>` : ''}${am != null ? `<span class="gpips" aria-label="${am} of ${N.AMMO_MAX} ammo">${Array.from({length:N.AMMO_MAX}, (_, j) => `<i class="${j < am ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>`
+      : `<span class="ipic de">${IC(ic)}</span><span class="dn"><b>${lab}</b></span>`;
+    return `<button type="button" class="dbox ${side}${on ? ' on' : set ? ' set' : ''}${sel === k ? ' sel' : ''}" data-a="dollSel" data-c="${c.id}" data-v="${k}" aria-pressed="${sel === k}" aria-label="${esc(lab)}: ${on ? esc(its.map(([r]) => r[0]).join(', ')) : 'empty'}" ${pos}>${inner}${rate ? `<span class="dr">${sgn(rate)}</span>` : ''}${silver ? `<span class="dsv" title="Silver">${IC('sparkle')}</span>` : ''}</button>`;
+  };
+  const cols = Object.entries(L).map(([side, ks]) => ks.map((k, i) => box(k, side, i, ks.length)).join('')).join('');
+  const box2 = `left:${FX.toFixed(2)}%;top:${FY.toFixed(2)}%;width:${FW.toFixed(2)}%;height:${FH.toFixed(2)}%`, sh = u => esc(N.show ? N.show(u) : u);
+  /* the maker saves the colours as a JPEG and the see-through edge as a small mask (iPhones can't save WebP) */
+  const fig = shot ? `<img class="dfig${mir ? ' mir' : ''}${shot.m ? ' mk' : ''}" src="${sh(shot.src)}" alt="" style="${box2}${shot.m ? `;--fm:url('${sh(shot.m)}')` : ''}">`
+    : `<span class="dfig none" style="${box2}">${IC('hero')}</span>`;
+  const mine = c.player === v.role && !gm;
+  return `<section class="sec inv-doll"><div class="dhead"><h3>${IC('swords')}Equipment</h3>${goldHtml(c, 'c', false)}${mine ? `<button type="button" class="ibtn dmk" data-a="makerOpen" aria-label="Change my figure" title="Change my figure">${IC('pen')}</button>` : ''}</div><div class="doll ${lay}" style="aspect-ratio:${R}">
+      <div class="dback" aria-hidden="true"></div>${fig}
+      <svg class="dlines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${svg.join('')}</svg><div class="ddots" aria-hidden="true">${dots.join('')}</div>
+      ${cols}
+    </div>${sel ? dollInfo(v, c, gm, sel, S) : ''}
+    ${other.length ? `<p class="gmore">${IC('check')}Also equipped: ${other.map(r => `<b>${N.emoText(N.marks(esc(r[0])))}</b>`).join(', ')}</p>` : ''}</section>`;
+}
+/* a tapped box: what is there and what it does */
+const DOLL_HOW = {melee:'Fighting · shifts added to a hit', off:'+1 when defending', ranged:'Shooting · added to the roll', ammo:'Shooting · shifts added to a hit', armor:'Shifts taken off a hit'};
+function dollInfo(v, c, gm, k, S){
+  const its = S[k] || [], rk = DOLL_RATE[k], rate = rk ? +c[rk] || 0 : 0, how = k === 'off' && its[0] && N.rowSlot(its[0][0]) === 'melee' ? 'Second weapon' + (+c.gearAtk2 ? ` ${sgn(+c.gearAtk2)}` : '') : DOLL_HOW[k];
+  const silver = (k === 'melee' && c.silverAtk) || (k === 'ammo' && c.silverAmmo);
+  const row = ([r]) => { const cl = N.rowClass(r); return `<div class="di-it">${N.itemPic(r)}<span><b>${N.emoText(N.marks(esc(r[0])))}</b>${cl ? `<span class="icl">${esc(cl)}</span>` : ''}${r[2] ? `<small>${N.emoText(N.marks(esc(r[2])))}</small>` : ''}</span></div>`; };
+  return `<div class="dinfo">${its.length ? its.map(row).join('') : `<p class="muted">${rate ? 'Set on the card' : 'Nothing here'}</p>`}
+    ${how || silver ? `<p class="di-how">${how && rk ? `<span class="dr${rate ? '' : ' z'}">${sgn(rate)}</span>` : ''}${how ? esc(how) : ''}${silver ? `${how ? ' · ' : ''}Silver: bites vampires and werewolves` : ''}</p>` : ''}</div>`;
 }
 /* Jake 2026-12-02: filter the items by kind, or by the player's own filters (c.ifl = [{id, n, k:[item keys]}], kept on
    the card, so the player and the GM both see them). ui.invF[c.id] = '' (all), 'k:<kind>' or 'f:<filter id>' */
@@ -1820,7 +1869,7 @@ function invCats(v, c, gm){
     ${empty.length ? `<div class="inv-cats none" aria-label="Kinds with nothing in them">${empty.map(([k, l, ic]) => `<div class="icat off" data-k="${k}"><div class="icat-h"><span class="ci">${IC(ic)}</span><b>${esc(l)}</b><span class="cn">0</span></div></div>`).join('')}</div>` : ''}
     ${invAddBox(v, c, gm, own, key)}</section>`;
 }
-N.invTab = (v, c, gm) => `${invFig(v, c)}${invGear(v, c)}${invCats(v, c, gm)}${gm || c.invText ? `<section class="sec full"><h3>Notes</h3>${noteBox(v, c, 'invText', gm, 'What they carry. The player can read this.')}</section>` : ''}`;
+N.invTab = (v, c, gm) => `${gm ? `<h2 class="inv-name full">${esc(c.short || c.name)}</h2>` : ''}${invDoll(v, c, gm)}${invCats(v, c, gm)}${gm || c.invText ? `<section class="sec full"><h3>Notes</h3>${noteBox(v, c, 'invText', gm, 'What they carry. The player can read this.')}</section>` : ''}`;
 function invBody(v){
   const gm = isGM(v);
   const list = gm ? N.pcs() : [N.charOf(v.role)].filter(Boolean);

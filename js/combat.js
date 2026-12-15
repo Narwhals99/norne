@@ -833,7 +833,7 @@ N.cbEnd = function(){
    - every message the test makes (N.push tags it m.tf = fight id) is deleted when it ends: the start card, rolls, results,
      the fight chat, fate point and gold notes. So lifetime stats (fights had, rolls, kills…) never see it
    - no ammo is used up at the end */
-const KEEP_NOW = ['portrait', 'pics', 'fig', 'figAt', 'look3d', 'notes', 'pnotes', 'bio', 'aliases'];
+const KEEP_NOW = ['portrait', 'pics', 'fig', 'figAt', 'look3d', 'look3dAt', 'figShot', 'notes', 'pnotes', 'bio', 'aliases'];
 const deep = o => JSON.parse(JSON.stringify(o));
 N.testLive = () => Object.values(N.allFights()).filter(cb => cb.test && cb.state === 'live');
 /* copy every card in a live test fight that isn't copied yet; runs before each GM action, so a card is copied before it changes */

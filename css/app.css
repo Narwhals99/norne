@@ -1021,8 +1021,8 @@
 .app .pc-hero .fp .eyebrow{display:block;margin-bottom:6px}
 .app .pc-hero .tag.ex{position:absolute;top:12px;right:12px}
 .app .sec{display:grid;gap:10px;align-content:start}
-.app .sec>h3{margin:0;display:flex;align-items:center;gap:10px;font:800 10.5px/1.2 var(--f-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
-.app .sec>h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.app .sec>h3,.app .inv-doll .dhead h3{margin:0;display:flex;align-items:center;gap:10px;font:800 10.5px/1.2 var(--f-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.app .sec>h3::after,.app .inv-doll .dhead h3::after{content:"";flex:1;height:1px;background:var(--line)}
 .app .asps{display:grid;grid-template-columns:1fr;gap:10px}
 .app .asps .icard{font-size:16px;padding:9px 14px 10px;width:100%}
 .app .asps .icard::before{top:20px}
@@ -3136,34 +3136,8 @@
 .app .inv .it .icl,.app .tokcard .tk-it .icl{display:block;margin:2px 0 1px;font:700 10.5px/1.3 var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--gold-tx);overflow-wrap:anywhere}
 
 /* ---------- the Inventory tab (2026-11-13): figure, weapons and armor, items in bubbles by kind ---------- */
-.app .invv .sec>h3 svg{width:14px;height:14px;color:var(--gold-tx)}
-.app .inv-me{grid-template-columns:auto 1fr;align-items:center;gap:16px;padding:14px;border-radius:22px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
-.app .inv-fig{width:112px;height:140px;border-radius:18px;overflow:hidden;display:grid;place-items:center;
-  background:radial-gradient(70% 55% at 50% 40%,var(--gold-soft),transparent 75%),var(--sunk);box-shadow:inset 0 0 0 1px var(--line);position:relative}
-.app .inv-fig img{display:block;width:100%;height:100%;object-fit:contain;position:relative;z-index:1}
-.app .inv-fig i.wait{width:28px;height:28px;border-radius:50%;background:var(--line);animation:figwait .9s ease-in-out infinite alternate}
-.app .inv-fig .nofig svg{width:46px;height:46px;color:var(--ink-4);opacity:.7}
-@media (prefers-reduced-motion:reduce){.app .inv-fig i.wait{animation:none}}
-.app .inv-who{min-width:0;display:grid;gap:6px;justify-items:start}
-.app .inv-who h2{margin:0;font:700 24px/1.1 var(--f-display);color:var(--ink);overflow-wrap:anywhere}
-.app .inv-who .inv-count{margin:0;font:600 13px/1.3 var(--f-ui);color:var(--ink-3)}
-.app .inv-who .goldf .eyebrow{display:none}
-.app .inv-who .btn{margin-top:2px}
+.app .invv .sec>h3 svg,.app .inv-doll .dhead h3 svg{width:14px;height:14px;color:var(--gold-tx)}
 
-.app .inv-gear{align-content:start}
-.app .gslots{display:grid;gap:8px}
-.app .gslot{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:9px 12px 9px 9px;border-radius:16px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
-.app .gslot .gi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--sunk);color:var(--ink-4)}
-.app .gslot .gi svg{width:20px;height:20px}
-.app .gslot.on{box-shadow:inset 0 0 0 1.5px var(--gold)}
-.app .gslot.on .gi,.app .gslot.bare .gi{background:var(--gold-soft);color:var(--gold-tx)}
-.app .gslot .gt{min-width:0;display:grid;gap:2px}
-.app .gslot .gt b{font:700 14px/1.25 var(--f-ui);color:var(--ink);overflow-wrap:anywhere}
-.app .gslot .gt b i{font-style:normal;color:var(--ink-3);font-weight:600}
-.app .gslot .gt b .none{color:var(--ink-3);font-weight:600}
-.app .gslot .gt small{font:600 11.5px/1.3 var(--f-ui);color:var(--ink-3)}
-.app .gslot .gr{min-width:38px;height:30px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:var(--gold);color:var(--gold-ink);font-style:normal;font-weight:800;font-size:15px;line-height:1;font-family:var(--f-display);font-variant-numeric:tabular-nums}
-.app .gslot .gr.z{background:var(--sunk);color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line)}
 .app .gpips{display:flex;gap:4px;margin-top:3px}
 .app .gpips i{width:9px;height:9px;border-radius:50%;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
 .app .gpips i.on{background:var(--gold);box-shadow:none}
@@ -3203,9 +3177,6 @@
 .app .ifl-it .ipic,.app .ifl-it img{width:32px;height:32px;flex:none}
 .app .ied-k{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
 @container dev (min-width: 760px){
-  .app .inv-me{grid-template-columns:auto 1fr;padding:18px;align-self:stretch}
-  .app .inv-fig{width:190px;height:100%;min-height:240px}
-  .app .inv-who h2{font-size:30px}
   .app .inv-cats:not(.none){display:block;columns:3 280px;column-gap:12px}
   .app .inv-cats:not(.none) .icat{margin-bottom:12px}
   .app .inv-cats.gmv{columns:2 440px}
@@ -4276,9 +4247,6 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app[data-duo="open"][data-lay="new"] .nav .sub button .badge{position:absolute;top:-3px;right:-3px;margin:0}
 .app[data-duo="open"][data-lay="new"] .nav .who{justify-content:center;padding:6px 0;background:none;box-shadow:none}
 .app[data-duo="open"][data-lay="new"] .nav .who>span:not(.av){display:none}
-/* the side panel is too narrow there for the figure and the name side by side: the name, count, gold and button go under it */
-.app[data-duo="open"] .rail .inv-me{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px}
-.app[data-duo="open"] .rail .inv-who{justify-items:center;text-align:center}
 
 /* Settings (Profile, 2026-12-14): groups of rows in cards. Phone = one scrolling list; computer = groups down the left,
    the open group on the right (js/sheets.js profSheet) */
@@ -4335,3 +4303,73 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
    opened scene move left of the clock, so the clock never covers them (Jack couldn't close the scene or Settings) */
 html.duo-full .app .sheet .sh-h{padding-right:calc(var(--sar) + 8px)}
 html.duo-full .app[data-duo="cover"] .scene .ctl{right:calc(var(--sar) + 8px)}
+
+/* ---------- Equipment (Jack, 2026-12-14): an RPG paper doll, the full-body figure with a box per place things are worn or
+   held and a thin line to that spot. Everything inside .doll is placed in percent by views.js invDoll ---------- */
+.app .inv-doll{align-content:start;gap:10px}
+.app .inv-doll .dhead{display:flex;align-items:center;gap:10px}
+.app .inv-doll .dhead h3{margin:0;flex:1;min-width:0}
+.app .inv-doll .dhead .goldf .eyebrow{display:none}
+.app .inv-doll .dhead .dmk{width:34px;height:34px}
+.app .doll{position:relative;width:100%;border-radius:24px;overflow:hidden;isolation:isolate;container-type:inline-size;
+  background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line),inset 0 0 0 5px var(--sunk),inset 0 0 0 6px var(--line)}
+.app .doll .dback{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(34% 46% at 50% 44%,var(--gold-soft),transparent 72%),radial-gradient(22% 3.2% at 50% 94%,rgba(0,0,0,.22),transparent 70%)}
+.app .doll.side .dback{background:radial-gradient(30% 46% at 27% 44%,var(--gold-soft),transparent 72%),radial-gradient(17% 3% at 27% 94%,rgba(0,0,0,.22),transparent 70%)}
+.app .doll .dfig{position:absolute;display:block;object-fit:contain;pointer-events:none}
+.app .doll .dfig.mir{transform:scaleX(-1)}
+.app .doll .dfig.none{display:grid;place-items:center;color:var(--ink-4)}
+.app .doll .dfig.none svg{width:40%;height:auto;opacity:.5}
+.app .doll .dlines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.app .doll .dlines polyline{fill:none;stroke:var(--gold-tx);stroke-width:1.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;opacity:.85}
+.app .doll .dlines polyline.set{opacity:.6}
+.app .doll .dlines polyline.off{stroke:var(--ink-4);stroke-dasharray:3 4;opacity:.55}
+.app .doll .ddots{position:absolute;inset:0;pointer-events:none}
+.app .doll .ddots i{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--sunk);box-shadow:0 0 0 1.5px var(--ink-4)}
+.app .doll .ddots i.on{background:var(--gold);box-shadow:0 0 0 2px var(--sunk),0 0 0 3px var(--gold-tx)}
+.app .doll .dbox{position:absolute;transform:translateY(-50%);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;
+  padding:6px 8px 6px 6px;min-height:52px;border-radius:14px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.app .doll .dbox.on{box-shadow:inset 0 0 0 1.5px var(--gold),0 2px 8px rgba(0,0,0,.12)}
+.app .doll .dbox:not(.on):not(.set){background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.app .doll .dbox.sel{box-shadow:inset 0 0 0 2.5px var(--gold-tx),0 0 0 3px var(--gold-soft)}
+.app .doll .dbox .ipic{width:40px;height:40px;flex:none}
+.app .doll .dbox .ipic.de{display:grid;place-items:center;border-radius:11px;color:var(--ink-4);background:transparent;box-shadow:none;border:1.5px dashed var(--line)}
+.app .doll .dbox .ipic.de svg{width:20px;height:20px;opacity:.8}
+.app .doll .dbox .dn{min-width:0;display:grid;gap:2px}
+.app .doll .dbox .dn b{font:700 12.5px/1.2 var(--f-ui);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.app .doll .dbox:not(.on) .dn b{font-weight:600;color:var(--ink-3)}
+.app .doll .dbox .dn small{font:700 10.5px/1.2 var(--f-ui);color:var(--ink-3)}
+.app .doll .dbox .gpips{gap:3px;margin-top:2px}
+.app .doll .dbox .gpips i{width:7px;height:7px}
+.app .doll .dr,.app .inv-doll .dinfo .dr{min-width:26px;height:20px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;background:var(--gold);color:var(--gold-ink);
+  font:800 12px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.app .doll .dbox .dr{position:absolute;top:-7px;right:-5px;box-shadow:0 0 0 2px var(--sunk)}
+.app .doll .dbox.l .dr{right:auto;left:-5px}
+.app .doll .dbox .dsv{position:absolute;bottom:-6px;right:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--raise);color:var(--gold-tx);box-shadow:0 0 0 1.5px var(--line)}
+.app .doll .dbox .dsv svg{width:11px;height:11px}
+/* narrow panels with a column each side: the box stacks, picture over name */
+@container (max-width: 520px){
+  .app .doll.both .dbox{grid-template-columns:1fr;justify-items:center;text-align:center;gap:4px;padding:6px 5px 7px}
+  .app .doll.both .dbox .dn{justify-items:center}
+  .app .doll.both .dbox .dn b{font-size:11.5px}
+  .app .doll.both .dbox .ipic{width:44px;height:44px}
+  .app .doll.side .dbox{min-height:0;padding:4px 7px 4px 4px;gap:7px}
+  .app .doll.side .dbox .ipic{width:32px;height:32px}
+  .app .doll.side .dbox .dn b{-webkit-line-clamp:1;font-size:12px}
+}
+.app .inv-doll .dinfo{display:grid;gap:8px;padding:10px 12px;border-radius:18px;background:var(--raise);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.app .inv-doll .di-it{display:flex;gap:10px;align-items:center}
+.app .inv-doll .di-it .ipic{width:40px;height:40px;flex:none}
+.app .inv-doll .di-it>span{min-width:0;display:grid;gap:1px}
+.app .inv-doll .di-it b{font:700 14px/1.25 var(--f-ui);color:var(--ink)}
+.app .inv-doll .di-it .icl{font:700 10.5px/1.3 var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--gold-tx)}
+.app .inv-doll .di-it small{font:500 12.5px/1.35 var(--f-ui);color:var(--ink-2)}
+.app .inv-doll .di-how{margin:0;display:flex;align-items:center;gap:8px;font:600 12.5px/1.35 var(--f-ui);color:var(--ink-2)}
+.app .inv-doll .dinfo .dr.z{background:var(--sunk);color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line)}
+.app .inv-doll .dinfo p.muted{margin:0}
+.app .invv .inv-name{margin:4px 0 -6px;font:700 24px/1.1 var(--f-display);color:var(--ink)}
+@container dev (min-width: 760px){
+  .app .sheetv.invv>.inv-cats-sec{grid-column:auto}
+  .app .sheetv.invv .inv-cats:not(.none){columns:1}
+}
+.app .doll .dfig.mk{-webkit-mask-image:var(--fm);mask-image:var(--fm);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}

@@ -16,3 +16,7 @@ Saving (2026-12-05): the Figure button hands the character's saved look to the m
 `norne-maker-out` and closes. Inside Norne the maker opens in a frame on top of the app (js/app.js `N.makerFrame`), so Save
 and Back only close the frame and Norne keeps running; Norne then puts it on the player's card as `look3d` and saves it (js/sync.js
 `takeMakerLook`, once the card has come from the server). Back asks once when the look changed since it was saved.
+
+Equipment picture (2026-12-14): Save also takes a full-body picture of the character for the Equipment panel on the
+Inventory screen (`figShot()`, saved with the look as `shot`; the app keeps it on the card as `figShot`). It is added by
+`tools/figshot/build_app.py .`, run after the generator and the Bugfolk, portrait and Kenku steps.

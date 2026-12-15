@@ -2476,6 +2476,8 @@ function act(v, a, el, e){
     ui.tab = val; if (val === 'cast') ui.castSel = null; if (val === 'hero') { ui.charSel = null; ui.heroInv = false; ui.heroStats = null; } if (val === 'world' && v.dev === 'phone') { ui.wikiSel = null; ui.wikiPrev = []; } if (val === 'news') newsTab(v); break;
   case 'heroInv': ui.heroInv = !!val; break;
   case 'sk0': ui.sk0 = {...(ui.sk0 || {}), [val]:!(ui.sk0 || {})[val]}; break;
+  /* the Equipment doll: tap a box to see what is there, again to close it */
+  case 'dollSel': ui.dollSel = {...(ui.dollSel || {}), [d.c]:(ui.dollSel || {})[d.c] === val ? '' : val}; break;
   case 'invCat': ui.invOpen = {...(ui.invOpen || {}), [val]:!(ui.invOpen || {})[val]}; break;
   /* Jake 2026-12-02: the inventory's filters: a kind, or the player's own (c.ifl). Only the card's player or the GM changes them */
   case 'invF': ui.invF = {...(ui.invF || {}), [d.c]:val}; ui.iflEd = null; ui.iflArm = null; break;
@@ -4441,7 +4443,7 @@ function itRowSave(v, it, rw, solo){
     if (q > 0) row[1] = q;
     if (solo || x.it !== it.id) { row[0] = it.name; while (row.length < 3) row.push(''); row[2] = N.invNote(it); row[3] = it.ic || N.itemKind(it.kind)[2];
       N.invSetX(row, {it:it.id, cl:N.itemClass(it), k:N.itemKind(it.kind)[0], sl:sl || null, pic:it.pic || null, ph:N.itemLook ? N.itemLook(it) : null, wk:N.itemWk(it), w:sl ? 1 : 0,
-        ...(sl ? {} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})}); }
+        ...(sl ? {} : it.kind === 'clothing' ? {eq2:0} : {eq:0, eq2:0}), ...(it.ammo ? (x.am == null ? {am:N.AMMO_MAX} : {}) : {am:null})}); }
     if (x.eq || x.eq2) N.applyGear(c);
     if (c.player) sys(`${N.gmName()} changed ${it.name} in ${c.short}’s inventory.`, 'dm-' + c.player);
   }
