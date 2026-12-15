@@ -233,6 +233,22 @@ async function edPlay(v){
 }
 E.addEventListener('ended', () => { edStop(); N.renderAll(); });
 
+/* ---------- drafts (Jake 2026-12-13): written now, sent later ----------
+   G.dndrafts = [{id, ch, song, lines:[{t:'0:42', x:'…'}], t}] (GM-only, gm/misc). Use loads one into the tool; sending it
+   sends a copy and the draft stays until Delete */
+const drafts = () => G().dndrafts || (G().dndrafts = []);
+const dTitle = x => { const l = (x.lines || []).map(y => String(y.x || '').trim()).find(Boolean) || 'No words yet'; return l.length > 60 ? l.slice(0, 58).trimEnd() + '…' : l; };
+const hasWork = u => !!u.song || u.lines.some(l => String(l.x || '').trim());
+function draftsHtml(v){
+  const u = ed(v), L = drafts(); if (!L.length) return '';
+  const open = u.dr != null ? u.dr : !u.draft && !hasWork(u);
+  const row = x => { const s = N.mu && N.mu.song(x.song), n = (x.lines || []).filter(l => String(l.x || '').trim()).length, on = u.draft === x.id;
+    const bits = [s ? s.name : 'No song', `${n} line${n === 1 ? '' : 's'}`, x.ch && chats().includes(x.ch) ? N.chName(x.ch, 'gm') : ''].filter(Boolean).join(' · ');
+    return `<div class="sddraft dn-draft${on ? ' on' : ''}"><span><b>${esc(dTitle(x))}</b><small>${esc(bits)}</small></span>
+      <button type="button" class="btn sm${on ? '' : ' primary'}" data-a="dn" data-v="dUse" data-id="${esc(x.id)}"${on ? ' disabled' : ''}>${on ? 'Loaded' : 'Use'}</button><button type="button" class="btn sm ghost sddel" data-a="dn" data-v="dDel" data-id="${esc(x.id)}" aria-label="Delete this draft" title="Delete this draft">${IC('trash')}<span class="only-dt">Delete</span></button></div>`; };
+  return `<div class="sddrafts dn-drafts"><button type="button" class="sddrafts-h" data-a="dn" data-v="dFold" aria-expanded="${open}">${IC('scroll')}<span><b>Drafts · ${L.length}</b></span>${IC(open ? 'caret' : 'right')}</button>
+    ${open ? `<div class="sddraft-list">${L.map(row).join('')}</div>` : ''}</div>`;
+}
 dn.title = () => 'Dramatic narration';
 dn.html = v => {
   const u = ed(v), ch = chOf(v, u), s = N.mu && N.mu.song(u.song), lis = s && EID === s.id, playing = lis && !E.paused;
@@ -257,10 +273,10 @@ dn.html = v => {
   const errs = problems(v);
   PV = u.pv && !errs.length ? draft(v) : null;
   const pv = u.pv ? `<section class="dn-sec dn-pv"><h4>Preview <small>what the players see</small></h4>${PV ? cardHtml('pv', PV, true) : `<div class="note">${IC('info')}<span>${esc(errs[0])}</span></div>`}</section>` : '';
-  return `${where}${pick}${lines}${pv}${errs.length && !u.pv && u.tried ? `<div class="note">${IC('warn')}<span>${esc(errs.join(' '))}</span></div>` : ''}`;
+  return `${draftsHtml(v)}${where}${pick}${lines}${pv}${errs.length && !u.pv && u.tried ? `<div class="note">${IC('warn')}<span>${esc(errs.join(' '))}</span></div>` : ''}`;
 };
-dn.foot = v => { const u = ed(v);
-  return `<button type="button" class="btn ghost" data-a="dn" data-v="pv" aria-pressed="${!!u.pv}" style="flex:0 0 auto">${IC('eye')}${u.pv ? 'Hide preview' : 'Preview'}</button><button type="button" class="btn gold lg" data-a="dn" data-v="send">${IC('send')}Send to ${esc(N.chName(chOf(v, u), 'gm'))}</button>`; };
+dn.foot = v => { const u = ed(v), cur = u.draft && drafts().some(x => x.id === u.draft);
+  return `<button type="button" class="btn" data-a="dn" data-v="dSave" style="flex:0 0 auto" aria-label="${cur ? 'Update draft' : 'Save as draft'}" title="${cur ? 'Update draft' : 'Save as draft'}"${hasWork(u) ? '' : ' disabled'}>${IC('scroll')}<span class="only-dt">${cur ? 'Update draft' : 'Save as draft'}</span></button><button type="button" class="btn ghost" data-a="dn" data-v="pv" aria-pressed="${!!u.pv}" style="flex:0 0 auto">${IC('eye')}${u.pv ? 'Hide preview' : 'Preview'}</button><button type="button" class="btn gold lg" data-a="dn" data-v="send">${IC('send')}Send to ${esc(N.chName(chOf(v, u), 'gm'))}</button>`; };
 
 /* ---------- taps and typing ---------- */
 dn.act = (v, el) => {
@@ -278,6 +294,23 @@ dn.act = (v, el) => {
     case 'add': { const last = u.lines[u.lines.length - 1], t = EID === u.song && E.currentTime ? mmss(E.currentTime * 1000) : ''; u.lines.push({t, x:''});
       setTimeout(() => { const ts = v.root.querySelectorAll('[data-i="dnX"]'); ts[ts.length - 1]?.focus(); }, 30); void last; break; }
     case 'del': if (u.lines.length > 2) u.lines.splice(k, 1); break;
+    case 'dFold': u.dr = !(u.dr != null ? u.dr : !u.draft && !hasWork(u)); break;
+    case 'dSave': { if (!hasWork(u)) break; const L = drafts(), old = u.draft && L.find(x => x.id === u.draft);
+      const x = {id:old ? old.id : 'dnd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ch:chOf(v, u), song:u.song || '', lines:u.lines.map(l => ({t:String(l.t ?? ''), x:String(l.x || '')})), t:N.now()};
+      if (old) Object.assign(old, x); else L.unshift(x);
+      if (P && P.id === 'pv') stop(false); edStop(); EID = null;
+      v.ui.dn = null; v.ui.sheet = null;
+      N.toast(v, old ? 'Draft updated.' : 'Saved as a draft. Open Dramatic narration to send it later.');
+      N.renderAll(); return; }
+    case 'dUse': { const x = drafts().find(y => y.id === id); if (!x) break;
+      if (P && P.id === 'pv') stop(false); edStop(); EID = null;
+      v.ui.dn = {ch:x.ch || null, song:x.song || '', lines:(x.lines || []).map(l => ({t:l.t, x:l.x})), pv:false, draft:x.id, dr:false};
+      while (v.ui.dn.lines.length < 2) v.ui.dn.lines.push({t:'', x:''});
+      break; }
+    case 'dDel': { const L = drafts(), i = L.findIndex(y => y.id === id); if (i < 0) break;
+      const [x] = L.splice(i, 1); if (u.draft === x.id) u.draft = null;
+      N.toast(v, 'Draft deleted.', () => { drafts().splice(i, 0, x); N.renderAll(); });
+      N.renderAll(); return; }
     case 'pv': u.pv = !u.pv; if (!u.pv && P && P.id === 'pv') stop(false); break;
     case 'send': {
       const errs = problems(v); if (errs.length) { u.tried = true; N.toast(v, errs[0]); break; }
@@ -285,7 +318,7 @@ dn.act = (v, el) => {
       if (P && P.id === 'pv') stop(false); edStop(); EID = null;
       N.push({ch, kind:'dram', by:'gm', text:'Dramatic narration', dram:d});
       v.ui.dn = null; v.ui.sheet = null;
-      N.toast(v, `Dramatic narration sent to ${N.chName(ch, 'gm')}.`);
+      N.toast(v, `Dramatic narration sent to ${N.chName(ch, 'gm')}.${u.draft && drafts().some(x => x.id === u.draft) ? ' The draft stays until you delete it.' : ''}`);
       N.renderAll(); return; }
   }
   N.render(v);

@@ -87,6 +87,8 @@ const FEM = /\b(she|her|hers|herself|woman|women|girl|lady|ladies|queen|princess
 const MAS = /\b(he|him|his|himself|man|men|boy|lord|king|prince|father|son|brother|husband|priest|duke|count|emperor|baron|wizard|grandfather|uncle|nephew|sir|heir|widower)\b/gi;
 const bodyOf = (o, r) => {
   const f = o.fig; if (f && /^f/i.test(String(f.body || ''))) return 'female'; if (f && /^m/i.test(String(f.body || ''))) return 'male';
+  /* the card's Gender, when set, decides it */
+  if (o.gen === 'Female') return 'female'; if (o.gen === 'Male') return 'male';
   const txt = [o.bio, o.job, o.hc, o.trouble, ...(o.aspects || []), o.notes].filter(x => typeof x === 'string').join(' ');
   const fe = (txt.match(FEM) || []).length, ma = (txt.match(MAS) || []).length;
   if (fe > ma) return 'female'; if (ma > fe) return 'male';

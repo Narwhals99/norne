@@ -1509,6 +1509,8 @@ function discPick(v, d, act){
     return `<div class="field"><span>${esc(k)} · ${mag ? 'pick its one discipline' : 'disciplines'}${have.length ? '' : ' <b style="color:var(--ember)">· none picked</b>'}</span><div class="dchips">${list.map(x => chip(x, have.includes(x))).join('')}${own.map(x => chip(x, true, 1)).join('')}</div>
       <div class="dother"><input class="inp" id="${id}" data-i="dOth" data-s="${esc(k)}" data-act="${act}" value="${esc(txt)}" placeholder="Other discipline" list="${id}l" autocomplete="off" maxlength="40"><datalist id="${id}l">${seen.map(x => `<option value="${esc(x)}">`).join('')}</datalist><button type="button" class="btn sm ghost" data-a="${act}Other" data-s="${esc(k)}" ${txt.trim() ? '' : 'disabled'}>${IC('plus')}Add</button></div></div>`; }).join('')}</div>`;
 }
+/* Gender (Jake 2026-12-13): optional, one of N.GENDERS, kept as gen on the card */
+const genPick = (v, d, pre) => `<label class="field"><span>Gender</span><select class="inp" id="${pre}gn-${v.id}" data-i="${pre}" data-k="gen"><option value=""${d.gen ? '' : ' selected'}>Not set</option>${N.GENDERS.map(x => `<option${d.gen === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
 const raceList = v => `<datalist id="races-${v.id}">${N.RACES.map(r => `<option value="${r}">`).join('')}</datalist><datalist id="nats-${v.id}">${N.nations().map(r => `<option value="${esc(r)}">`).join('')}</datalist>`;
 const stunts = (v, d, pre) => `<div style="display:grid;gap:8px">${d.stunts.map(([n,t],i) => `<div style="display:grid;gap:6px;padding:10px;border-radius:14px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)"><div style="display:flex;gap:6px"><input class="inp" id="${pre}sn${i}-${v.id}" data-i="${pre}" data-k="stn" data-n="${i}" value="${esc(n)}" placeholder="Stunt name"><button type="button" class="ibtn sm" data-a="${pre}StuntDel" data-i="${i}" aria-label="Remove stunt">${IC('trash')}</button></div><textarea class="inp" id="${pre}sd${i}-${v.id}" data-i="${pre}" data-k="std" data-n="${i}" rows="2" placeholder="What it does" style="min-height:60px">${esc(t)}</textarea></div>`).join('')}
   <button type="button" class="btn sm ghost" data-a="${pre}StuntAdd" style="justify-self:start">${IC('plus')}Add a stunt</button></div>`;
@@ -1528,6 +1530,7 @@ function pcEditor(v){
       <label class="field"><span>Nationality</span><input class="inp" id="pdt-${v.id}" data-i="pd" data-k="nat" list="nats-${v.id}" value="${esc(d.nat||'')}" placeholder="Optional" autocomplete="off"></label>
       ${jobEditor(v, d, 'pd')}
       <label class="field"><span>Age</span><input class="inp" id="pdg-${v.id}" data-i="pd" data-k="age" value="${esc(d.age||'')}" placeholder="Optional"></label>
+      ${genPick(v, d, 'pd')}
     </div>
     ${aliasEditor(v, d, 'pd')}
     <div><h4>Aspects</h4><div style="display:grid;gap:8px">
@@ -1577,6 +1580,7 @@ function npcEditor(v){
       <label class="field"><span>Nationality</span><input class="inp" id="ndt-${v.id}" data-i="nd" data-k="nat" list="nats-${v.id}" value="${esc(d.nat||'')}" placeholder="Optional" autocomplete="off"></label>
       ${jobEditor(v, d, 'nd')}
       <label class="field"><span>Age</span><input class="inp" id="ndg-${v.id}" data-i="nd" data-k="age" value="${esc(d.age||'')}" placeholder="Optional"></label>
+      ${genPick(v, d, 'nd')}
       ${N.nd.list().length ? `<label class="field"><span>Folder</span><select class="inp" id="ndf-${v.id}" data-i="nd" data-k="dir"><option value="">No folder</option>${N.nd.list().map(([id, name]) => `<option value="${esc(id)}" ${d.dir === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>` : ''}
     </div>
     <label class="deadck"><input type="checkbox" id="nddead-${v.id}" data-i="ndDead" ${d.dead ? 'checked' : ''}><span>${IC('skull')}Deceased</span><small>Off: players see nothing different. On: “Deceased” and a skull show by the name, for players you reveal Deceased to.</small></label>

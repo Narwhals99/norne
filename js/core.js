@@ -622,7 +622,7 @@ const SEATCOL = 8;
 N.G = {
   me:null, role:'gm',
   P:{gm:{id:'gm', name:'GM', color:'var(--c-gm)'}},
-  chars:{}, npcs:[], quick:[], casts:{}, extras:{}, foes:[], recent:[], pics:[], picDirs:[], msgs:[], combat:null, maps:[], wiki:[], cats:null, news:{issues:[], seen:{}}, seen:{}, emoji:[], groups:[], gifKey:'', gmPic:null, mapDirs:[], npcDirs:[], items:[], states:[], rev:{}, known:{}, wlinks:{}, hlocs:{}, rnotes:{}, rnMine:{}, shops:{}, crafts:{}, calDates:{}, calEv:[], cpics:{}, sdrafts:[], calPub:[], calMine:[], calYear:'', calLabels:{},
+  chars:{}, npcs:[], quick:[], casts:{}, extras:{}, foes:[], recent:[], pics:[], picDirs:[], msgs:[], combat:null, maps:[], wiki:[], cats:null, news:{issues:[], seen:{}}, seen:{}, emoji:[], groups:[], gifKey:'', gmPic:null, mapDirs:[], npcDirs:[], items:[], states:[], rev:{}, known:{}, wlinks:{}, hlocs:{}, rnotes:{}, rnMine:{}, shops:{}, crafts:{}, calDates:{}, calEv:[], cpics:{}, sdrafts:[], dndrafts:[], calPub:[], calMine:[], calYear:'', calLabels:{},
 };
 /* ---------- emoji: reactions on messages, and the GM's own pictures (custom emoji, written :name:) ---------- */
 N.EMO_QUICK = ['👍','❤️','😂','😮','😢','🔥'];
@@ -1309,6 +1309,8 @@ N.GOLD_MAX = 9999999; /* Gold on a card: whole numbers 0 to this, 7 digits like 
    In Reveal the GM picks, per player and per field, the truth or one alias: reveal key as:<field>:<alias id>.
    Like met:, an as: key is not a card part. The player is sent the alias in place of the truth and can't tell it apart.
    If that alias is deleted later the player is sent nothing for that field (never the truth by accident). */
+N.GENDERS = ['Male', 'Female', 'Nonbinary', 'N/A'];
+N.genOf = o => N.GENDERS.includes(o && o.gen) ? o.gen : '';
 N.ALF = [['name','Name'],['race','Race'],['nat','Nationality'],['age','Age'],['job','Job or faction']];
 N.aliases = (c, f) => (c && c.al && c.al[f]) || [];
 N.notPart = k => /^(met|as):/.test(k);
@@ -1365,6 +1367,7 @@ N.revParts = (c, pc) => {
   /* Deceased (Jake, Nov 25): ticked here, the player sees “Deceased” and a skull by the name, but only while the card is marked dead */
   if (!pc) add('dead', 'Who they are', 'Deceased', c.dead ? 'Marked deceased · they see it with a skull' : 'Alive · nothing shows until you tick Deceased on the card');
   add('age', 'Who they are', 'Age', c.age ? 'Age ' + c.age : 'Not set');
+  add('gen', 'Who they are', 'Gender', N.genOf(c) || 'Not set');
   N.pcAspects(c).forEach((a, i) => add('a:' + i, 'Aspects', `Aspect ${i + 1}`, a));
   N.revSkills(c).forEach(([n, x]) => add('sk:' + n, 'Skills', n, sgn(x) + ' ' + ladderWord(x)));
   (c.stunts || []).filter(([n, d]) => n || d).forEach(([n, d]) => add('st:' + (n || d), 'Stunts', n || 'Unnamed stunt', d));
@@ -1388,6 +1391,7 @@ N.revealed = (c, pc, keys0) => {
   const r = {id:c.id, name:ns[0]}; if (ns.length > 1) r.aka = ns.slice(1);
   if (has('pic')) { const ps = N.picVals(c, keys); if (ps[0]) r.portrait = ps[0]; if (ps.length > 1) r.pics = ps.slice(1); }
   for (const f of ['race', 'nat', 'job', 'age']) { const x = has(f) && val(f); if (x) r[f] = x; }
+  if (has('gen') && N.genOf(c)) r.gen = N.genOf(c);
   if (N.jobsOf(c).length > 1) { const js = [...N.jobsOf(c).filter(j => has('jb:' + j)), ...N.aliases(c, 'job').filter(a => has('jb~:' + a.id)).map(a => a.v)];
     if (js.length) r.job = js.join(' · '); }
   const asp = N.pcAspects(c).map((a, i) => [i, a]).filter(([i]) => has('a:' + i)); if (asp.length) r.aspects = asp;

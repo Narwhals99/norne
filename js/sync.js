@@ -273,6 +273,7 @@ function mergeChars(){
   nameSeats(); keepSeatCard();
   if (!isGM()) setTimeout(takeMakerLook, 0);
   if (isGM() && N.lvlNotes) setTimeout(N.lvlNotes, 0);
+  if (isGM() && N.debtNotes) setTimeout(N.debtNotes, 0);
   if (isGM() && N.loreNotes) setTimeout(N.loreNotes, 0);
 }
 /* 2026-12-05 Jack: a character made in the 3D maker (maker/) is kept. Its Save button leaves the look in this device's
@@ -743,7 +744,7 @@ function syncNow(){
     writeUnits('gm/states', asUnits(g.states || []));
     /* test fights: each card as it was before the test, put back when it ends (GM only) */
     writeUnits('gm/tests', g.tsnap || {});
-    writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], pcx:g.pcx || {}, wheels:g.wheels || [], cardpics:g.cardPics || {}});
+    writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], dndrafts:g.dndrafts || [], pcx:g.pcx || {}, wheels:g.wheels || [], cardpics:g.cardPics || {}});
     /* Jake 2026-12-09: the picture library pictures and folders the GM showed a player (N.plFor), in their only/<seat> (pl).
        Until gm/misc has loaded, each player keeps the ones they have */
     for (const st of N.seats()) { if (!only[st]) continue;
@@ -1119,7 +1120,7 @@ async function start(role){
     'gm/tests': u => { g.tsnap = Object.fromEntries(Object.entries(u).map(([k, j]) => [k, JSON.parse(j)]).filter(e => e[1])); },
     'gm/states': u => { g.states = vals(u).sort(byO).map(({o, ...x}) => x); },
     'gm/items': u => { g.items = vals(u).map(({o, ...x}) => N.ammoFix(x)).sort((a,b) => a.name.localeCompare(b.name)); },
-    'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; g.cardPics = u.cardpics ? JSON.parse(u.cardpics) : {}; },
+    'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.dndrafts = u.dndrafts ? JSON.parse(u.dndrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; g.cardPics = u.cardpics ? JSON.parse(u.cardpics) : {}; },
     'game/news': u => { PUB.news = u; mergeView(); },
     'gm/news': u => { for (const k of Object.keys(GMNEWS)) delete GMNEWS[k]; Object.assign(GMNEWS, u); mergeView(); },
     'game/maps': u => { PUB.maps = u; mergeView(); },
