@@ -4093,9 +4093,17 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app .f3x.dt.setup .f3x-tok{right:12px}
 .app .f3x-pop{position:absolute;z-index:8;right:10px;top:calc(72px + env(safe-area-inset-top));padding:8px;max-width:calc(100% - 20px)}
 .app .f3x-pop .gmrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.app .f3x-log{position:absolute;z-index:8;left:0;right:0;bottom:0;top:22%;border-radius:22px 22px 0 0 !important;padding:14px 12px calc(10px + env(safe-area-inset-bottom));display:grid}
-.app .f3x-log .ffeed{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
-.app .f3x-log .f3x-x{position:absolute;right:12px;top:10px}
+.app .f3x-log{position:absolute;z-index:8;right:10px;top:calc(122px + env(safe-area-inset-top));width:min(290px,calc(100% - 20px));height:min(28%,230px);padding:6px 8px 8px;display:grid}
+.app .f3x-log:not(.big) .ffeed>.eyebrow{white-space:nowrap}
+.app .f3x-log:not(.big) .ffeed>.eyebrow .lnk{display:none}
+.app .f3x-log:not(.big) .f3x-wb{margin-left:auto}
+.app .f3x-log.big{left:10px;width:auto;height:min(58%,560px)}
+.app .f3x-log .ffeed{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+.app .f3x-log .ffeed>.eyebrow{display:flex;align-items:center;gap:6px;min-height:30px}
+.app .f3x-log .ffeed>.eyebrow .lnk{margin-left:auto}
+.app .f3x-wb{display:flex;gap:2px}
+.app .f3x-wb .ibtn{width:30px;height:30px}
+.app .f3x-wb .ibtn svg{width:15px;height:15px}
 /* desktop: room for the rail on the right, and the top bar and dock beside it */
 .app .f3x.dt .f3x-top,.app .f3x.dt .f3x-under{left:12px;right:364px}
 .app .f3x.dt .f3x-top{top:12px;padding:10px 14px}
