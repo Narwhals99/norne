@@ -916,7 +916,9 @@ N.f3xZones = n => {
 N.f3xPrep = () => { const cb = G().combat; if (N.cbKind(cb) !== 'fight') return; N.f3xZones(cb.zones.length ? Math.min(4, cb.zones.length) : 3); };
 N.f3dState = (cb = G().combat) => {
   const zi = t => cb.zones.findIndex(z => z.id === t.zone);
-  const fighters = cb.tokens.filter(t => zi(t) >= 0).map(t => ({id:t.id, name:N.tokName(t), look:N.f3dLook(t), team:t.kind === 'pc' || N.sideOf(t) === 'ally' ? 0 : 1, zone:zi(t), out:!!t.out}));
+  /* look: the fighter's own figure (js/figauto.js: Jake's 3D figure for the NPC, the player's saved look, or one made from
+     the card), or a ready-made fighter for a creature the maker can't make */
+  const fighters = cb.tokens.filter(t => zi(t) >= 0).map(t => ({id:t.id, name:N.tokName(t), look:(N.fig3d && N.fig3d(t)) || N.f3dLook(t), team:t.kind === 'pc' || N.sideOf(t) === 'ally' ? 0 : 1, zone:zi(t), out:!!t.out}));
   const O = {hit:'hit', style:'hit', armor:'block', tie:'block'};
   const events = N.fightMsgs(cb.id).filter(m => m.kind === 'sys' && m.res && m.res.k === 'clash' && m.res.anim).map(m => { const a = m.res.anim;
     return {id:m.id, a:a.att, t:a.def, o:O[a.out] || (a.sh ? 'block' : 'dodge'), ranged:!!a.wpn && a.wpn !== 'sword'}; });

@@ -30,6 +30,8 @@ function geo(G, skinned) {
   return g;
 }
 
+// also for figures made on this device (js/figcache.js), which arrive as data, not a file
+export function decodeFighter(J) { return decode(J); }
 function decode(J) {
   const nb = J.bones.length;
   // bones in an order where parents come first
