@@ -4331,3 +4331,7 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app .setsh .stc .t{padding:0 4px}
 .app .setsh .stc .t b{font-size:13.5px}
 .app .setsh .stc .ck{position:absolute;right:12px;top:12px;width:22px;height:22px}
+/* iPhone Duo filling under the clock (html.duo-full, 2026-12-14): the buttons that sit at the top right of a sheet and of the
+   opened scene move left of the clock, so the clock never covers them (Jack couldn't close the scene or Settings) */
+html.duo-full .app .sheet .sh-h{padding-right:calc(var(--sar) + 8px)}
+html.duo-full .app[data-duo="cover"] .scene .ctl{right:calc(var(--sar) + 8px)}
