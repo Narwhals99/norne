@@ -81,13 +81,23 @@ export async function createMap(opts) {
   towns.setMinPx(phone ? 8 : 7);
 
   const nv = new THREE.Vector3(), tv = new THREE.Vector3(), pv = new THREE.Vector3();
-  const calm = !!opts.calm, still = !!opts.still;
-  let last = performance.now(), time = 0, slow = 0, frames = 0, labelZ = -1, raf = 0, running = false;
-  function frame(now) {
-    raf = 0; if (gone) return;
+  const calm = !!opts.calm, still = !!opts.still, top = budget;
+  /* Pacing. The screen asks for a picture at its own rate (a gaming laptop: 144 or more a second), but the map never draws
+     more than 60 a second, and once the view has stood still for WAKE ms only REST a second: just the water and the clouds
+     move then, slowly. With calm nothing moves at all, and the last picture stands until the view does. */
+  const STEP = 1000 / 60, REST = 1000 / 15, WAKE = 1200;
+  let last = performance.now(), time = 0, labelZ = -1, raf = 0, running = false;
+  let due = 0, stir = 0, pend = false, prev = 0, paced = false;
+  // how sharp the picture is: a step down when moving is mostly slower than 30 a second, a step back after a smooth spell
+  let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000;
+  function sharp() { renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false); dirty = true; }
+  function step(now) {                                                 // time goes on, and the camera eases towards where it was sent
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
     if (!calm) time += dt;
-    const moved = rig.update(dt) || dirty; dirty = false;
+    return rig.update(dt);
+  }
+  function draw(moved) {
+    moved = moved || dirty; dirty = false;
     const u = W.u; u.uTime.value = time; u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
     const z = u.uZ.value;
     land.update(camera, vh, phone ? 9 : 7);
@@ -101,14 +111,38 @@ export async function createMap(opts) {
         opts.onDraw({ turn: Math.atan2((nv.x - tv.x) * vw, (nv.y - tv.y) * vh), z, moving: moved });
       }
     }
-    // ease off the sharpness if the device is struggling
-    frames++; if (dt > 0.034 && !still) slow++;
-    if (frames >= 90) {
-      if (slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false); }
-      else if (slow > 45 && budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); }      // then thin the forests
-      frames = slow = 0;
-    }
-    if (running) raf = requestAnimationFrame(frame);
+    return growing;
+  }
+  function judge(now) {
+    if (slow > 45) {
+      if (ratio > 1) { ratio = Math.max(1, ratio - 0.25); sharp(); }
+      else if (budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); }      // then thin the forests
+      hold = now + wait; wait = Math.min(wait * 2, 300000); good = 0;                              // a step that fails again waits longer
+    } else if (slow < 5 && now > hold) {
+      if (++good >= 3 && (budget < top || ratio < maxRatio)) {                                        // a device that has cooled down
+        if (budget < top) { budget = Math.min(top, Math.round(budget / 0.65)); trees.setBudget(budget); }
+        else { ratio = Math.min(maxRatio, ratio + 0.25); sharp(); }
+        good = 0;
+      }
+    } else good = 0;
+    frames = slow = 0;
+  }
+  function tick(now) {
+    raf = running ? requestAnimationFrame(tick) : 0;
+    if (gone) return;
+    const moved = step(now) || dirty;
+    if (moved) { if (now - stir >= WAKE) due = 0; stir = now; }         // waking up draws at once
+    pend = pend || moved;
+    const awake = now - stir < WAKE;
+    if (!awake && calm) return;
+    if (now < due - 4) return;
+    const gap = awake ? STEP : REST;
+    due = Math.max(due + gap, now + gap - 4);
+    if (draw(pend)) stir = now;                                        // forests still filling in: keep the full pace
+    pend = false;
+    const span = now - prev; prev = now;
+    if (awake && paced && !still) { frames++; if (span > 34) slow++; if (frames >= 90) judge(now); }   // only moving pictures count
+    paced = awake;
   }
   await labels.fonts();
 
@@ -116,12 +150,13 @@ export async function createMap(opts) {
     W, rig, camera, renderer, land, trees, towns, labels, zones,
     resize,
     /* the draw loop: start() when the map is on screen, stop() when it is not */
-    start() { if (running || gone || still) return; running = true; last = performance.now(); dirty = true; raf = requestAnimationFrame(frame); },
+    start() { if (running || gone || still) return; running = true; last = stir = performance.now(); dirty = true; due = 0; paced = false; raf = requestAnimationFrame(tick); },
     stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
     get running() { return running; },
     /** true once the camera is where it was sent: a flight or a zoom is over */
     get settled() { const c = rig.cur, g = rig.goal; return Math.abs(c.dist - g.dist) < g.dist * 0.012 && Math.hypot(c.x - g.x, c.z - g.z) < g.dist * 0.012; },
-    frame(t) { dirty = true; frame(t ?? performance.now()); },
+    /* one picture now, outside the loop (the stand-alone page's ?still mode and tests) */
+    frame(t) { dirty = true; step(t ?? performance.now()); draw(true); },
     redraw() { dirty = true; labelZ = -1; },
     /* where a spot on the ground is on screen (CSS px), or null when it is behind the view */
     project(x, z, out) {
@@ -145,7 +180,7 @@ export async function createMap(opts) {
     view: () => ({ x: rig.cur.x, z: rig.cur.z, w: W.u.uZ.value * vw, h: W.u.uZ.value * vh }),
     flyTo(x, z, d) { rig.flyTo(x, z, d); },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
-    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget }),
+    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE }),
     /* gives the graphics memory back. The canvases are finished with after this */
     dispose() {
       if (gone) return; gone = true; api.stop();
