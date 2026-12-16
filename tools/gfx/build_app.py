@@ -28,9 +28,9 @@ GFX = r'''/*GFX*/
 // graphics levels (the app's Settings > Graphics; tools/gfx/build_app.py): maker/?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1,hair:2.
 // Without them (the preview, the fighters' bake) it is as it always was
 const GFX = (() => {
-  const AT = { low: { sharp: 1, aa: 0, shadow: 0, models: 0, hair: 0 }, medium: { sharp: 2, aa: 1, shadow: 1, models: 1, hair: 1 },
-    high: { sharp: 3, aa: 1, shadow: 2, models: 1, hair: 2 }, extra: { sharp: 4, aa: 1, shadow: 2, models: 1, hair: 3 },
-    max: { sharp: 5, aa: 1, shadow: 3, models: 1, hair: 3 } };
+  const AT = { low: { sharp: 1, aa: 0, shadow: 0, models: 0, hair: 0, outfit: 0 }, medium: { sharp: 2, aa: 1, shadow: 1, models: 1, hair: 1, outfit: 1 },
+    high: { sharp: 3, aa: 1, shadow: 2, models: 1, hair: 2, outfit: 2 }, extra: { sharp: 4, aa: 1, shadow: 2, models: 1, hair: 3, outfit: 3 },
+    max: { sharp: 5, aa: 1, shadow: 3, models: 1, hair: 3, outfit: 3 } };
   const g = { ...(AT[params.get('gfx')] || AT.high) };
   for (const kv of (params.get('gq') || '').split(',')) { const [k, v] = kv.split(':'); if (k in g && v !== '' && Number.isFinite(+v)) g[k] = +v; }
   g.ratio = [1, 2, 2, 2, 3][Math.max(1, Math.min(5, Math.round(g.sharp) || 3)) - 1]; g.shadow = Math.max(0, Math.min(3, Math.round(g.shadow)));
