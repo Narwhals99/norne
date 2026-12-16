@@ -57,6 +57,28 @@ export const LOOKS = {
       kenku: { key: 'kenku', timber: true, stone: [[0.52, 0.30, 0.20], [0.46, 0.26, 0.18], [0.58, 0.36, 0.24]], tile: [[0.28, 0.20, 0.15], [0.34, 0.24, 0.17], [0.24, 0.26, 0.18]] },
     },
   },
+  // a fallen kingdom's old capital on its lake (laid out by kitstone.js, its keep, walls and beaches by kitroyal.js): weathered
+  // sandstone patched with newer stone, faded tiles and slate, a keep under green copper, few lamps lit, some houses fallen in
+  daro: {
+    layout: 'stone', style: 17, noSky: true,
+    stone: [[0.80, 0.68, 0.52], [0.74, 0.63, 0.49], [0.84, 0.73, 0.57], [0.70, 0.60, 0.47], [0.77, 0.66, 0.52], [0.68, 0.60, 0.50]],
+    tile: [[0.52, 0.38, 0.30], [0.47, 0.34, 0.27], [0.55, 0.43, 0.34], [0.38, 0.38, 0.39], [0.34, 0.35, 0.37]],
+    flat: [[0.64, 0.57, 0.47], [0.58, 0.51, 0.42]],
+    slateBlue: [0.32, 0.35, 0.41], slate: [0.31, 0.33, 0.37], dome: [0.30, 0.52, 0.40], copper: [0.33, 0.55, 0.45], white: [0.86, 0.80, 0.68],
+    keepStone: [0.86, 0.79, 0.64], wallStone: [0.75, 0.66, 0.52], newStone: [0.89, 0.84, 0.73], darkStone: [0.30, 0.29, 0.28],
+    bronze: [0.36, 0.40, 0.30], gold: [0.78, 0.62, 0.30], bridge: [0.78, 0.71, 0.58], quay: [0.66, 0.62, 0.55],
+    water: [0.22, 0.42, 0.48], lawn: [0.40, 0.46, 0.27], field: [0.36, 0.50, 0.26], seats: [0.58, 0.54, 0.48], grass: [0.42, 0.46, 0.28],
+    leaf: [0.26, 0.36, 0.18], cypress: [0.12, 0.21, 0.13], wood: [0.33, 0.25, 0.18], cargo: [0.46, 0.40, 0.30], sail: [0.80, 0.76, 0.66],
+    net: [0.44, 0.42, 0.36], scorch: [0.17, 0.14, 0.13], glow: [0.66, 0.42, 1.0],
+    awning: [[0.24, 0.30, 0.26], [0.56, 0.46, 0.30], [0.42, 0.20, 0.17], [0.70, 0.66, 0.56]],
+    flag: [[0.16, 0.38, 0.78], [0.95, 0.95, 0.93], 3],         // the Daro flag: blue, a green band, white stars
+    lit: 0.06,
+    ruin: { warren: 0.08, grand: 0.03, villas: 0.06, homes: 0.05, port: 0.05, dense: 0.04 },
+    street: [[0.57, 0.52, 0.44], [0.41, 0.37, 0.31]],
+    paving: [0.60, 0.55, 0.47],
+    farCap: { shed: 2, pavilion: 2, pool: 2, church: 2, oval: 2, palazzo: 2, shell: 2, drum: 2 },
+    sub: {},
+  },
   // a frontier garrison on the desert's edge (laid out by kitstone.js, its fort and camp by kitfort.js): honey sandstone under
   // slate, the land's blue-and-gold banners, soldiers in blue. `sub`: the bug folk's clay town beside it (hive), its casino strip
   // (strip), and the army's brick workshops (brick)

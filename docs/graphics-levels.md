@@ -221,9 +221,13 @@ with a 4096 shadow map.
 | Glowing casino signs: an emblem (dice, a spade, a beetle in a laurel, cards, a star) in light on a dark board, a border of bulbs (2 draw calls with their posts, close in only) | Buildings | Light | a plain glow in the sign's colour | on | on | on | on |
 | The star fort, its camp and wagons, soldiers, crowds of gamblers, casinos, hive towers, windmills (the city's layout, the same at every level) | | Light | on | on | on | on | on |
 | Windmill sails turning | Buildings (with the banners' wind) | Free | still | still | turning | same | same |
+| Old royal stone facades: big weathered blocks patched with newer stone, soot under the cornices, heavy doors, boarded shop fronts, tall arched windows (many shuttered or boarded, few lit); the Daro banner (blue, a green band, white stars) (Eundir City) | Buildings | Medium (part of the facades above; about the same time as the facades it replaces) | flat colours | on | on | on | on |
+| Odd circles in the Warrens' yards: two rings, runes, a seven-pointed star, a faint violet glow (1 draw call, close in only, still) | Buildings | Light | one faint ring | on | on | on | on |
+| The Green Keep in its ward, the king's walls with round towers and gatehouses, barricades, a breach, the royal catacombs, roofless houses, fishers' boats and nets, shrines (the city's layout, the same at every level) | | Light | on | on | on | on | on |
+| Smoke from a few burnt-out houses | Smoke and sunbeams (with chimney smoke) | Light | off | on | on | on | on |
 | Palms along the casino strip and the bug folk's avenues | Buildings (avenue trees) | Light | none | on | on | on | on |
 | The bug folk's banners on poles along their streets | Buildings (banners) | Light | none | still | in the wind | same | same |
-| Small pieces of a look city leave sooner from afar (`farCap` in kit.js LOOKS: domed huts, onion crowns, porticos, sheds, ponds, mill chimneys, windmills; signs, posts, sentry boxes, the gatehouse) | | saves | on | on | on | on | on |
+| Small pieces of a look city leave sooner from afar (`farCap` in kit.js LOOKS: domed huts, onion crowns, porticos, sheds, ponds, mill chimneys, windmills; signs, posts, sentry boxes, the gatehouse; roofless houses, the mausoleum) | | saves | on | on | on | on | on |
 | Paved city ground (squares, quaysides, the ground between houses), only where paved | Buildings | Light | plain stone colour | laid flagstones up close | same | same | same |
 | Banners on poles, facades and the stadium | Buildings | Light | none | still | still | same | same |
 | Banners stirring in the wind | Buildings | Free | still | still | in the wind | same | same |
@@ -276,6 +280,24 @@ cities' layouts are byte for byte the same.
 | A nation, High | 791 ms, 94 calls | 841 ms, 845k, 120 |
 | A nation, Max | 1154 ms, 97 calls | 1371 ms, 129 calls |
 
+Measured on Eundir City's redesign (2026-12-16), same setup, main and the redesign in the same run. Over the city about
++28% time on Low and +35 to 55% from Medium up, building triangles 56k to 127k on Low and 162k on Max, about 20 more draw
+calls. Daro's nation view on Low the same time at 54 draw calls (from 42); Ondari's view and the whole map the same. The
+new facade painting (style 17) against the shop-front painting it replaces, same layout: within the noise. Other cities'
+layouts are byte for byte the same.
+
+| View | Before | After |
+| --- | --- | --- |
+| Eundir City, Low | 328 ms, 287k, 35 | 420 ms, 370k, 55 |
+| Eundir City, Medium | 423 ms, 290k, 35 | 576 ms, 390k, 57 |
+| Eundir City, High | 406 ms, 294k, 35 | 591 ms, 394k, 57 |
+| Eundir City, Max | 673 ms, 306k, 35 | 1045 ms, 406k, 56 |
+| Phone over the Green Keep, Medium | 408 ms, 313k, 42 | 568 ms, 413k, 62 |
+| Daro's nation, Low | 378 ms, 421k, 42 | 354 ms, 445k, 54 |
+| Daro's nation, High | 756 ms, 709k, 44 | 724 ms, 762k, 63 |
+| Daro's nation, Max | 1138 ms, 803k, 42 | 1073 ms, 901k, 62 |
+| Whole map, Low | 649 ms, 577k, 49 | 644 ms, 582k, 56 |
+
 Max lighting (2026-12-16, `map3d/js/sun.js`: the sun's shadows, sun rays, stronger light, glints), same setup, Max with and
 without it. Below Max the pictures and the times are the same as before (pixel compare within the renderer's own
 run-to-run noise; times within the noise, same triangles and draw calls). The shadow picture is drawn again every picture
@@ -324,6 +346,6 @@ Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, 
   filters, `css/depth.css`), and a lighter crowd for Medium.
 - GIFs and emoji on Still need the GIF's site to allow it (GIPHY does); a GIF from a site that doesn't keeps moving.
 - Every city redesigned with a look adds a draw call a model from afar (one mesh a model a city). After Fort Storm &
-  Intznof the nation view on Low is at its budget (100). Before the next city: from a region away, draw each look city
-  as one merged mesh (its far buildings' vertices with their instance values copied in, same shader), so a city costs one
+  Intznof the nation view on Low is at its budget (100); Eundir City sits in Daro's view (54 on Low). Before the next
+  city in Ondari's view: from a region away, draw each look city as one merged mesh (its far buildings' vertices with their instance values copied in, same shader), so a city costs one
   draw from afar whatever its models.
