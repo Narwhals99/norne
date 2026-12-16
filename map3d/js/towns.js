@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { NOISE, LIGHT, rng, strSeed } from './util.js';
 import { Build } from './trees.js';
 import { layoutCity } from './cities.js';
+import { layoutKit, kitModels } from './kit.js';
 
 // ---- building models: parts 0 wall, 1 roof, 2 dark (doors), 3 stone -----------------------------------------------------------
 function models() {
@@ -65,7 +66,7 @@ function models() {
   b = new Build();                                               // a pond in a stone rim (also an arena floor)
   b.tube(0.5, 0, 0.5, 0.05, 14, 3); b.disc(0.5, 0.05, 14, 3); b.disc(0.42, 0.056, 14, 0);
   M.pool = b;
-  return M;
+  return Object.assign(M, kitModels());
 }
 
 // how each land builds: wall colours, roof colours, model, proportions
@@ -84,9 +85,9 @@ const STYLE = {
 const STONE = [0.60, 0.58, 0.54];
 
 const VS = /* glsl */`
-in vec3 aC; in vec4 aL; in vec3 aS; in vec4 aK; in vec3 aR; in float aPart;
+in vec3 aC; in vec4 aL; in vec3 aS; in vec4 aK; in vec3 aR; in vec4 aX; in float aPart;
 uniform highp sampler2D uH; uniform sampler2D uLight; uniform vec2 uWorld; uniform float uZ, uMinPx;
-out vec3 vW, vN, vCol; out vec2 vLm; out float vY;
+out vec3 vW, vN, vCol, vLoc, vMN; out vec2 vLm; out float vY, vPart; out vec4 vX;
 void main(){
   float rank = floor(aC.z + 0.01); bool afloat = fract(aC.z) > 0.25;
   float thr = rank < 0.5 ? 1e3 : rank < 1.5 ? 0.31 : rank < 2.5 ? 0.09 : rank < 3.5 ? 0.05 : 0.035;
@@ -110,26 +111,67 @@ void main(){
   vec3 n = normal / max(aS, vec3(1e-4)); n.xz = r * n.xz;
   vW = vec3(base.x, h + aK.w * grow, base.y) + p; vN = normalize(n); vY = position.y;
   vLm = texture(uLight, clamp(base / uWorld, 0.0, 1.0)).rg;
-  vCol = aPart < 0.5 ? aK.rgb : aPart < 1.5 ? aR : aPart < 2.5 ? aK.rgb * 0.32 : vec3(${STONE.join(',')}) * (0.9 + 0.2 * aK.g);
+  vLoc = position * aS * grow; vMN = normal; vX = aX; vPart = aPart;            // for the look of a city that has one (aX.x > 0)
+  bool own = aX.x > 0.5;
+  vCol = aPart < 0.5 ? aK.rgb : aPart < 1.5 ? aR : aPart < 2.5 ? (own ? vec3(0.16, 0.115, 0.085) : aK.rgb * 0.32)
+       : (own ? vec3(0.47, 0.45, 0.42) : vec3(${STONE.join(',')})) * (0.9 + 0.2 * aK.g);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
+// A city with a look of its own (aX.x: 1 timber framing, 2 stone walls; aX.y a seed, aX.z the share of windows lit, aX.w how high
+// the stone footing runs) gets its detail painted on, not modelled: timbers, windows and footings on the walls, coursed stone,
+// rows of thatch or slate. All of it fades to its average colour once it is too small to see, so nothing flickers.
 const FS = /* glsl */`
 precision highp float;
-in vec3 vW, vN, vCol; in vec2 vLm; in float vY;
+in vec3 vW, vN, vCol, vLoc, vMN; in vec2 vLm; in float vY, vPart; in vec4 vX;
 ${NOISE}${LIGHT}
+float band(float d, float hw, float aa){ return 1.0 - smoothstep(hw - aa, hw + aa, d); }
+vec3 ashlar(vec3 c, vec2 q, float fw){
+  float row = q.y / 0.012, ri = floor(row), rf = fract(row);
+  float bx = q.x / 0.024 + mod(ri, 2.0) * 0.5, bi = floor(bx), bf = fract(bx);
+  float mortar = max(band(min(rf, 1.0 - rf) * 0.012, 0.0006, fw), band(min(bf, 1.0 - bf) * 0.024, 0.0006, fw));
+  return c * (0.86 + 0.24 * hash(vec2(bi, ri))) * (1.0 - 0.35 * mortar);
+}
 void main(){
-  vec3 col = vCol * (0.80 + 0.20 * smoothstep(0.0, 0.5, vY));
-  col = lit(col, normalize(vN), mix(1.0, vLm.r, 0.85), 1.0, vW.xz) * 1.04;
+  vec3 col = vCol * (0.80 + 0.20 * smoothstep(0.0, 0.5, vY)), glow = vec3(0.0);
+  if (vX.x > 0.5) {
+    bool wall = abs(vMN.y) < 0.6;
+    vec2 q = vec2(abs(vMN.z) > abs(vMN.x) ? vLoc.x : vLoc.z, vLoc.y);
+    float fw = max(fwidth(q.x), fwidth(q.y)) + 1e-6, near = 1.0 - smoothstep(0.0032, 0.0065, fw);
+    if (wall && vPart < 0.5 && vX.x < 1.5) {
+      float seed = vX.y * 53.0, bay = 0.021, st = 0.042;
+      float fl = q.y / st, fi = floor(fl), ff = fract(fl), px = q.x / bay + seed, pi = floor(px), pf = fract(px);
+      float beam = band(min(ff, 1.0 - ff) * st, 0.0022, fw), post = band(min(pf, 1.0 - pf) * bay, 0.0015, fw);
+      float hb = hash(vec2(pi, fi + seed)), brace = 0.0, win = 0.0, lamp = 0.0;
+      if (hb < 0.26) brace = band(abs(pf - (hb < 0.13 ? ff : 1.0 - ff)) * bay * 0.9, 0.0013, fw);
+      else if (hash(vec2(pi * 1.7 + 3.1, fi * 2.3 + seed)) < (fi >= 1.0 ? 0.75 : 0.3)) {
+        win = band(abs(pf - 0.5) * bay, 0.005, fw) * band(abs(ff - 0.55) * st, 0.008, fw);
+        lamp = step(hash(vec2(pi + 9.0, fi * 1.31 + seed)), vX.z);
+      }
+      vec3 timber = vec3(0.16, 0.115, 0.085), det = mix(col, timber, max(max(beam, post), brace));
+      det = mix(det, mix(vec3(0.08, 0.08, 0.09), vec3(0.95, 0.72, 0.42), lamp), win);
+      glow = vec3(1.0, 0.64, 0.28) * 0.5 * win * lamp * near;
+      col = mix(mix(col, timber, 0.32), det, near);
+      float foot = 1.0 - smoothstep(vX.w - fw, vX.w + fw, q.y);
+      col = mix(col, mix(vec3(0.43, 0.41, 0.38), ashlar(vec3(0.47, 0.45, 0.42), q, fw), near), foot);
+      glow *= 1.0 - foot;
+    } else if (wall && (vPart > 2.5 || vPart < 0.5)) col = mix(col * 0.93, ashlar(col, q, fw), near);
+    if (!wall && vPart > 0.5 && vPart < 1.5) {
+      col *= 1.0 - 0.14 * smoothstep(0.7, 1.0, fract(vLoc.y / 0.0085 + vX.y * 3.0)) * near;
+      col *= 0.9 + 0.2 * vnoise(vW.xz * 70.0 + vX.y * 10.0);
+    }
+  }
+  col = lit(col, normalize(vN), mix(1.0, vLm.r, 0.85), 1.0, vW.xz) * 1.04 + glow;
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;
 
-export function makeTowns(W, bridges) {
+/* opts.minPx: the smallest a building may be drawn (px), 8 on phones and 7 elsewhere; it also sets which buildings are close-up detail */
+export function makeTowns(W, bridges, opts = {}) {
   const D = W.data, group = new THREE.Group();
   const inst = {};                                                 // model name -> list of instances
   const put = (m, o) => (inst[m] || (inst[m] = [])).push(o);
   const yawTo = (dx, dz) => Math.atan2(-dz, dx);                  // turn a model's x axis to point along (dx, dz)
   const pickc = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
-  const towns = [], clear = [], streets = [], cityBridges = [];
+  const towns = [], clear = [], streets = [], cobbles = [], smoke = [], cityBridges = [];
   const planned = new Map((D.cities || []).map((c) => [c.n, c]));
   // how far a spot is from the nearest river bank (below zero: in the water)
   const cell = 2, grid = new Map(), gk = (x, z) => Math.floor(x / cell) + ':' + Math.floor(z / cell);
@@ -137,7 +179,7 @@ export function makeTowns(W, bridges) {
     if (rv.k === 'channel') continue;
     const p = rv.p, n = p.length / 3;
     for (let i = 0; i < n - 1; i++) {
-      const s = [p[i * 3], p[i * 3 + 1], p[i * 3 + 3], p[i * 3 + 4], (rv.w0 + (rv.w1 - rv.w0) * (i / (n - 1))) / 2];
+      const s = [p[i * 3], p[i * 3 + 1], p[i * 3 + 3], p[i * 3 + 4], (rv.w0 + (rv.w1 - rv.w0) * (i / (n - 1))) / 2, p[i * 3 + 2], p[i * 3 + 5]];
       const x0 = Math.floor((Math.min(s[0], s[2]) - 1) / cell), x1 = Math.floor((Math.max(s[0], s[2]) + 1) / cell), z0 = Math.floor((Math.min(s[1], s[3]) - 1) / cell), z1 = Math.floor((Math.max(s[1], s[3]) + 1) / cell);
       for (let a = x0; a <= x1; a++) for (let b = z0; b <= z1; b++) { const k = a + ':' + b; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); }
     }
@@ -149,6 +191,15 @@ export function makeTowns(W, bridges) {
       best = Math.min(best, Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) - s[4]);
     }
     return best;
+  };
+  // the height of the water of the nearest river
+  const waterY = (x, z) => {
+    let best = 9, y = 0;
+    for (const s of grid.get(gk(x, z)) || []) {
+      const dx = s[2] - s[0], dz = s[3] - s[1], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2));
+      const d = Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) - s[4]; if (d < best) { best = d; y = s[5] + (s[6] - s[5]) * t; }
+    }
+    return y;
   };
 
   function settle(pl, rank, kind) {
@@ -241,9 +292,10 @@ export function makeTowns(W, bridges) {
 
   // a city with a borough plan is built borough by borough
   function planCity(pl, city) {
-    const lay = layoutCity(city, !!pl.cap, { W, style: (n) => STYLE[n] || STYLE[8], stone: STONE, bankDist, roads: D.roads.concat(D.iroads) });
+    const lay = city.look ? layoutKit(city, !!pl.cap, { W, bankDist, waterY })
+      : layoutCity(city, !!pl.cap, { W, style: (n) => STYLE[n] || STYLE[8], stone: STONE, bankDist, roads: D.roads.concat(D.iroads) });
     const rank = pl.cap ? 0 : 1, C = [pl.x, pl.z, rank], CW = [pl.x, pl.z, rank + 0.5];
-    const at = (o, t) => ({ lx: o.x - pl.x, lz: o.z - pl.z, yaw: o.yaw, s: o.s, wall: o.wall, roof: o.roof, yoff: o.yoff, t });
+    const at = (o, t) => ({ lx: o.x - pl.x, lz: o.z - pl.z, yaw: o.yaw, s: o.s, wall: o.wall, roof: o.roof, yoff: o.yoff, t, x4: o.x4 });
     for (const o of lay.objs) put(o.m, { C, o: at(o, -o.far) });
     for (const o of lay.fixed) put(o.m, { C: o.wet ? CW : C, o: at(o, -(500 + o.far)) });
     if (lay.keep.at) {
@@ -252,7 +304,9 @@ export function makeTowns(W, bridges) {
     }
     for (const c of lay.clear) clear.push(c);
     for (const s of lay.streets) streets.push(s);
-    for (const b of city.bridges) if (!bridges.some((o) => Math.hypot(o.x - b.x, o.z - b.z) < 0.6)) cityBridges.push(b);
+    if (lay.cobbles) cobbles.push(...lay.cobbles);
+    if (lay.smoke) smoke.push(...lay.smoke);
+    if (!lay.planBridges) for (const b of city.bridges) if (!bridges.some((o) => Math.hypot(o.x - b.x, o.z - b.z) < 0.6)) cityBridges.push(b);
     towns.push({ x: pl.x, z: pl.z, rank, kind: pl.cap ? 'capital' : 'city', n: pl.n, R: Math.max(city.box[2] - city.box[0], city.box[3] - city.box[1]) / 2, planned: true });
   }
   for (const p of D.places) {
@@ -280,20 +334,79 @@ export function makeTowns(W, bridges) {
     put('ship', { C: [x, z, 1.5], o: { lx: 0, lz: 0, yaw: yawTo(dx, dz) + (rr() < 0.5 ? Math.PI : 0), s: [0.24, 0.24, 0.24], wall: [0.40, 0.28, 0.18], roof: [0.94, 0.91, 0.82], t: 0, yoff: -0.004 } });
   }
 
-  const M = models();
-  const uniforms = { ...W.u, uMinPx: { value: 7 } };
+  const M = models(), minPx = opts.minPx || 7;
+  const uniforms = { ...W.u, uMinPx: { value: minPx } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms });
-  let count = 0;
-  for (const name of Object.keys(inst)) {
-    const list = inst[name], n = list.length, g = M[name].geo(); count += n;
-    const aC = new Float32Array(n * 3), aL = new Float32Array(n * 4), aS = new Float32Array(n * 3), aK = new Float32Array(n * 4), aR = new Float32Array(n * 3);
-    list.forEach(({ C, o }, i) => {
+  /* Drawing in three tiers, so a building costs nothing where it cannot be seen. Every building has a zoom past which it is gone
+     (zmax: the vertex shader's rules, worked out here once). Those seen from across the world (zmax >= ZA: capitals, cities, the
+     landmarks of a city) share one mesh per model. The rest live in tiles of the world: big tiles for what is seen from a region
+     away (towns, villages), small ones for close-up detail (a city's houses, quays, gravestones). A tier is drawn only once the view is
+     closer than it needs, a tile only if it is on screen, and in every mesh the buildings are sorted so that only the ones the
+     zoom still shows are sent at all. */
+  const ZA = 0.09, ZT = 0.035, TB = 64, TS = 32, FEW = 12, NONE = [0, 0, 0, 0];
+  const thrOf = (rank) => rank < 0.5 ? 1e3 : rank < 1.5 ? 0.31 : rank < 2.5 ? 0.09 : rank < 3.5 ? 0.05 : 0.035;
+  function zmaxOf(C, o) {
+    const t = o.t, smax = t > -0.5 ? (t <= 0 ? 1e9 : Math.pow(1.5 / t, 1 / 1.7)) : t > -450 ? -t : -t - 500;
+    return Math.min(thrOf(Math.floor(C[2] + 0.01)), smax * 0.12 / minPx);
+  }
+  const countAbove = (zs, z) => { let lo = 0, hi = zs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (zs[m] > z) lo = m + 1; else hi = m; } return lo; };
+  function meshOf(name, list, sphere) {
+    list.sort((a, b) => b.zm - a.zm);
+    const n = list.length, g = M[name].geo(), zs = new Float32Array(n);
+    const aC = new Float32Array(n * 3), aL = new Float32Array(n * 4), aS = new Float32Array(n * 3), aK = new Float32Array(n * 4), aR = new Float32Array(n * 3), aX = new Float32Array(n * 4);
+    list.forEach(({ C, o, zm }, i) => {
       aC.set(C, i * 3); aL.set([o.lx, o.lz, o.yaw, o.t], i * 4); aS.set([o.s[0], o.s[1], o.s[2]], i * 3); aK.set([o.wall[0], o.wall[1], o.wall[2], o.yoff || 0], i * 4); aR.set(o.roof, i * 3);
+      aX.set(o.x4 || NONE, i * 4); zs[i] = zm;
     });
     g.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 3)); g.setAttribute('aL', new THREE.InstancedBufferAttribute(aL, 4));
     g.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 3)); g.setAttribute('aK', new THREE.InstancedBufferAttribute(aK, 4)); g.setAttribute('aR', new THREE.InstancedBufferAttribute(aR, 3));
+    g.setAttribute('aX', new THREE.InstancedBufferAttribute(aX, 4));
     g.instanceCount = n;
-    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; group.add(mesh);
+    const mesh = new THREE.Mesh(g, mat); mesh.userData.zs = zs; mesh.userData.tris = g.attributes.position.count / 3;
+    if (sphere) g.boundingSphere = sphere; else mesh.frustumCulled = false;
+    return mesh;
   }
-  return { group, towns, clear, streets, count, setMinPx(v) { uniforms.uMinPx.value = v; } };
+  // a tile's bounds: settlements spread out and their buildings grow as the view pulls back, most by the farthest zoom they are seen at
+  function sphereOf(list) {
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, big = 0;
+    for (const { C, o, zm } of list) {
+      const S = Math.max(1, Math.min(zm, ZA) * minPx / 0.12), k = o.t > -0.5 ? Math.pow(S, 0.78) : 1, x = C[0] + o.lx * k, z = C[1] + o.lz * k;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); big = Math.max(big, Math.max(o.s[0], o.s[1], o.s[2]) * (o.t < -450 ? 1 : S));
+    }
+    let y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const h = W.heightAt(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * j / 4); y0 = Math.min(y0, h); y1 = Math.max(y1, h); }
+    y0 = Math.min(y0, 0) - 0.3; y1 += 0.5 + big;
+    return new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + big + 0.3);
+  }
+  // (a tier is a plain Object3D, not a Group: a Group would set its own draw order and the borough ground would then paint over it)
+  const globals = [], tiers = [{ z: ZA, size: TB, group: new THREE.Object3D(), meshes: [], by: new Map() }, { z: ZT, size: TS, group: new THREE.Object3D(), meshes: [], by: new Map() }];
+  let count = 0;
+  const far = {}, bucket = (T, it, name) => { const k = Math.floor(it.C[0] / T.size) + ':' + Math.floor(it.C[1] / T.size), t = T.by.get(k) || T.by.set(k, {}).get(k); (t[name] || (t[name] = [])).push(it); };
+  for (const name of Object.keys(inst)) for (const it of inst[name]) {
+    it.zm = zmaxOf(it.C, it.o); count++;
+    // tiles go by where a settlement or city is anchored, so a city is never cut in two
+    if (it.zm >= ZA) (far[name] || (far[name] = [])).push(it); else bucket(it.zm >= ZT ? tiers[0] : tiers[1], it, name);
+  }
+  // a handful of one model in a tile is not worth a draw of its own: they go up a tier, where they are sorted in by zoom like the rest
+  for (const [T, up] of [[tiers[1], (it, name) => bucket(tiers[0], it, name)], [tiers[0], (it, name) => (far[name] || (far[name] = [])).push(it)]])
+    for (const t of T.by.values()) for (const name of Object.keys(t)) if (t[name].length < FEW) { for (const it of t[name]) up(it, name); delete t[name]; }
+  for (const name of Object.keys(far)) { const m = meshOf(name, far[name], null); globals.push(m); group.add(m); }
+  for (const T of tiers) { for (const t of T.by.values()) for (const name of Object.keys(t)) { const m = meshOf(name, t[name], sphereOf(t[name])); T.meshes.push(m); T.group.add(m); } group.add(T.group); }
+  const tiles = tiers.flatMap((T) => T.meshes);
+  function update(z) {
+    for (const m of globals) { const c = countAbove(m.userData.zs, z); m.geometry.instanceCount = c; m.visible = c > 0; }
+    for (const T of tiers) { T.group.visible = z < T.z; if (z < T.z) for (const m of T.meshes) { const c = countAbove(m.userData.zs, z); m.geometry.instanceCount = c; m.visible = c > 0; } }
+  }
+  update(1e9);
+  return {
+    group, towns, clear, streets, cobbles, smoke, count, update,
+    setMinPx(v) { uniforms.uMinPx.value = v; },
+    /* what the buildings cost in the last update's view: meshes drawn (after the camera's culling when it is given), instances and
+       triangles sent, of how many meshes in all */
+    cost(camera) {
+      let fr = null; if (camera) { fr = new THREE.Frustum(); fr.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+      const on = globals.filter((m) => m.visible).concat(tiers.flatMap((T) => T.group.visible ? T.meshes.filter((m) => m.visible && (!fr || fr.intersectsSphere(m.geometry.boundingSphere))) : []));
+      return { meshes: globals.length + tiles.length, calls: on.length, instances: on.reduce((s, m) => s + m.geometry.instanceCount, 0), tris: on.reduce((s, m) => s + m.geometry.instanceCount * m.userData.tris, 0) };
+    },
+  };
 }

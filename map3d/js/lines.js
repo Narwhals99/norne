@@ -149,16 +149,17 @@ export function makeLines(W) {
   const tunnels = add(ribbon(W, asLines(D.tunnels), { width: 0.05, step: 0.3, lift: 0.03, hug: false }), mat({ mode: 2, col: [0.16, 0.13, 0.12], minPx: 1.6, dash: 1, gap: 0.5, liftPx: 1.5 }), 4);
   const routes = add(ribbon(W, asLines(D.routes).map((l) => ({ p: l.p })), { width: 0.05, step: 0.3, lift: 0.02, hug: false }), mat({ mode: 2, col: [0.93, 0.95, 0.90], minPx: 1.3, dash: 1, gap: 0.45, liftPx: 0.3 }), 4);
   const bridges = crossings(D.roads, D.rivers);
-  // streets inside the cities that have a borough plan (made once the cities are laid out)
-  let streets = null;
-  function addStreets(list) {
-    if (!list.length) return;
-    streets = add(ribbon(W, asLines(list), { width: 0.042, step: 0.14 }), mat({ mode: 1, col: [0.78, 0.69, 0.52], col2: [0.60, 0.50, 0.36], minPx: 0.6 }), 3);
+  // streets inside the cities that have a borough plan (made once the cities are laid out); a city with a look of its own lays
+  // cobbled streets of several widths ({ p, w0, w1 })
+  let streets = null, cobbles = null;
+  function addStreets(list, cob = [], look = null) {
+    if (list.length) streets = add(ribbon(W, asLines(list), { width: 0.042, step: 0.14 }), mat({ mode: 1, col: [0.78, 0.69, 0.52], col2: [0.60, 0.50, 0.36], minPx: 0.6 }), 3);
+    if (cob.length) cobbles = add(ribbon(W, cob, { step: 0.05 }), mat({ mode: 1, col: (look || [[0.46, 0.42, 0.37]])[0], col2: (look || [0, [0.31, 0.28, 0.24]])[1], minPx: 0.5 }), 3);
   }
   function update(z) {
     const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     roads.material.uniforms.uAlpha.value = 1 - ss(0.10, 0.20, z); roads.visible = z < 0.20;
-    if (streets) { streets.material.uniforms.uAlpha.value = 0.9 * (1 - ss(0.022, 0.04, z)); streets.visible = z < 0.04; }
+    for (const st of [streets, cobbles]) if (st) { st.material.uniforms.uAlpha.value = 0.9 * (1 - ss(0.022, 0.04, z)); st.visible = z < 0.04; }
     wadis.material.uniforms.uAlpha.value = 0.8 * (1 - ss(0.14, 0.30, z)); wadis.visible = z < 0.30;
     const dash = (px) => Math.max(0.25, px * 2 ** Math.round(Math.log2(Math.max(z, 1e-4) / 0.05)) * 0.05);
     borders.material.uniforms.uAlpha.value = 0.75 * ss(0.012, 0.035, z); borders.visible = z > 0.012; borders.material.uniforms.uDash.value = dash(9);

@@ -9,7 +9,7 @@ const faceTo = (dx, dz) => Math.atan2(dx, dz);                 // turn a model s
 const alongTo = (dx, dz) => Math.atan2(-dz, dx);               // turn a model's x axis along (dx, dz)
 
 // a borough's own axes: u along its length, v across it
-function frame(z) {
+export function frame(z) {
   const c = Math.cos(z.ang), s = Math.sin(z.ang);
   const dims = (m) => { const a = z.a - m, b = z.b - m; return [a, b, Math.max(0, Math.min(z.r - m, b))]; };
   return {
@@ -26,7 +26,7 @@ function frame(z) {
   };
 }
 // points round a borough, drawn in by `inset`
-function outline(z, inset = 0, per = 7) {
+export function outline(z, inset = 0, per = 7) {
   const a = z.a - inset, b = z.b - inset, r = Math.max(0.001, Math.min(z.r - inset, b)), F = frame(z), pts = [];
   for (const [qu, qv, q] of [[a - r, b - r, 0], [-(a - r), b - r, 1], [-(a - r), -(b - r), 2], [a - r, -(b - r), 3]])
     for (let i = 0; i <= per; i++) { const t = (q + i / per) * Math.PI / 2; pts.push(F.out(qu + r * Math.cos(t), qv + r * Math.sin(t))); }

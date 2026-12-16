@@ -5,6 +5,7 @@ import { loadWorld, makeLand, makeWater } from './terrain.js';
 import { makeLines } from './lines.js';
 import { makeTrees } from './trees.js';
 import { makeTowns } from './towns.js';
+import { prepCities, makeSmoke, LOOKS } from './kit.js';
 import { makeZones } from './cities.js';
 import { makeLabels } from './labels.js';
 import { makeRig } from './controls.js';
@@ -37,14 +38,15 @@ export async function createMap(opts) {
   renderer.setClearColor(0x1a100a);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
   const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
+  prepCities(W);                                                       // cities with a look of their own draw their own streets
   const land = makeLand(W), water = makeWater(W), lines = makeLines(W);
   let budget = phone ? 24000 : 48000;
-  const towns = makeTowns(W, lines.bridges), trees = makeTrees(W, 48000, towns.clear);
+  const towns = makeTowns(W, lines.bridges, { minPx: phone ? 8 : 7 }), trees = makeTrees(W, 48000, towns.clear);
   trees.setBudget(budget);
-  lines.addStreets(towns.streets);
-  const zones = makeZones(W, D.cities || []);
+  lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street);
+  const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, towns.smoke);
   zones.group.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
-  scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group);
+  scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group, smoke.group);
   // sky, only seen when the view is tilted right down
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
@@ -101,7 +103,7 @@ export async function createMap(opts) {
     const u = W.u; u.uTime.value = time; u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
     const z = u.uZ.value;
     land.update(camera, vh, phone ? 9 : 7);
-    lines.update(z); zones.update(z);
+    lines.update(z); zones.update(z); towns.update(z); smoke.update(z);
     const growing = trees.update(camera, z, rig.cur, phone);
     renderer.render(scene, camera);
     if (moved || growing || labelZ < 0) {
@@ -180,7 +182,7 @@ export async function createMap(opts) {
     view: () => ({ x: rig.cur.x, z: rig.cur.z, w: W.u.uZ.value * vw, h: W.u.uZ.value * vh }),
     flyTo(x, z, d) { rig.flyTo(x, z, d); },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
-    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE }),
+    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
     /* gives the graphics memory back. The canvases are finished with after this */
     dispose() {
       if (gone) return; gone = true; api.stop();
