@@ -361,7 +361,7 @@ export function buildScene(plan, K, { phone, U }) {
     const a = it.ry * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
     for (const [hx, hy, hz, f, ty] of ss) seats.push({ x: it.x + (hx * c + hz * sn) * it.s, y: hy * it.s, z: it.z + (-hx * sn + hz * c) * it.s, yaw: f + a, table: ty * it.s, i: it.i });
   }
-  return { root, fog, sun, L, fadeIndex, stats, ground, update, wallItems, seats, envScene: () => envScene(L), dispose() {
+  return { root, fog, sun, L, fadeIndex, stats, ground, update, wallItems, seats, lamps: room ? room.lamps : [], envScene: () => envScene(L), dispose() {
     root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !geoIsCached(o.geometry)) o.geometry.dispose(); });
     mat.dispose(); farMat.dispose();
   } };
