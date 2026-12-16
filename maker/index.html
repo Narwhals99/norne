@@ -11565,6 +11565,552 @@ function syncHairRow() {
 }
 
 // ---- outfits: one or two GLBs per body, pieces by mesh name; materials keep their own settings and get tinted
+/*ARCHIVE SCHOLAR*/
+// Reuse the fitted shirt, skirt and footwear patterns with independent
+// materials. The scholar has its own pieces, style choices and saved ID.
+function scholarDefinition(){
+  const base=outfitDef('mage');
+  const styles=[
+    ['Scriptorium','#39304a','#231d32','#792332','#ddc8a1','#694031','#e3ae59','#38a9a4'],
+    ['Verdigris','#224649','#102c34','#b26330','#efe0b9','#503026','#edbb64','#62d4c3'],
+    ['Midnight','#242d48','#191f33','#3b5880','#ded9cf','#3e3040','#c8d3da','#be434e']
+  ].map(([title,Cloth,Ink,Wine,Linen,Hide,Brass,Stone])=>({title,colors:{
+    Cloth,Ink,Wine,Linen,Hide,Brass,Stone,Paper:'#e8c98f',Boot:'#39242a',Sole:'#21191b'
+  }}));
+  const pieces={};
+  for(const tag of ['male','female']){
+    pieces[tag]=base.pieces[tag].filter(p=>['Robe','Skirt','Trousers','Boots'].includes(p.id))
+      .map(p=>({...p,meshes:[...p.meshes],title:p.id==='Robe'?'Coat':p.title}));
+    const add=(id,title,needs)=>pieces[tag].push({id,title,needs,meshes:[],hides:[]});
+    add('Mantle','Mantle',['Robe']);
+    add('Scarf','Scarf',['Robe']);
+    add('Belt','Belt',['Robe']);
+    add('Scrolls','Scrolls',['Belt','Robe']);
+    for(const p of pieces[tag])p.meshes.push('Archive_'+p.id);
+  }
+  return {id:'scholar',title:'Archive Scholar',files:base.files,pieces,styles:{male:styles,female:styles}};
+}
+ASSETS.outfits.push(scholarDefinition());
+
+function scholarLevel(B){
+  let level='auto';
+  try{level=localStorage.getItem('norne-gfx')||level;}catch{}
+  const n=({low:0,medium:1,high:2,extra:3,max:3})[level]??2;
+  return Math.min(B.lod?1:3,n);
+}
+
+// One repeat of the embroidered border. Red is thread coverage and green
+// carries the value of the cloth. The repeat follows each piece's own UVs.
+const scholarTextiles=new Map();
+function scholarTextile(kind,detail){
+  const key=kind+(detail>1?'fine':'coarse');
+  if(scholarTextiles.has(key))return scholarTextiles.get(key);
+  const c=document.createElement('canvas'),size=detail>1?256:128;
+  c.width=size;c.height=size;
+  const g=c.getContext('2d');
+  g.scale(size/256,size/256);
+  g.fillStyle='#007f00';g.fillRect(0,0,256,256);
+  const gold='#ff9600',shadow='#405c00',leaf='#df8d00';
+  function line(points,w,color){
+    g.beginPath();
+    for(const [x,y] of points)g.lineTo(x,y);
+    g.strokeStyle=color;g.lineWidth=w;g.stroke();
+  }
+  function bud(x,y,a,w,h){
+    g.save();g.translate(x,y);g.rotate(a);
+    g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-w,-h*.35,0,-h);
+    g.quadraticCurveTo(w,-h*.35,0,0);g.fillStyle=leaf;g.fill();
+    line([[0,-2],[0,-h*.65]],1.9,shadow);
+    g.restore();
+  }
+  function star(x,y,r){
+    g.save();g.translate(x,y);g.beginPath();
+    for(let i=0;i<16;i++){const a=i*Math.PI/8,k=r*(i%2?.23:i%4?.63:1);g.lineTo(k*Math.cos(a),k*Math.sin(a));}
+    g.fillStyle=gold;g.fill();g.restore();
+  }
+  if(kind!=='field'){
+    for(const x of [8,248,24,232])line([[x,0],[x,256]],x===8||x===248?8:3,gold);
+    for(const x of [16,240])for(let y=4;y<256;y+=8)line([[x,y-2],[x,y+2]],3,leaf);
+  }
+  if(kind==='seal'){
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      bud(128+40*Math.sin(a),128-40*Math.cos(a),a,17,51);
+    }
+    star(128,128,52);
+    for(const r of [37,92,98]){
+      g.strokeStyle=leaf;g.lineWidth=2;g.beginPath();g.arc(128,128,r,0,Math.PI*2);g.stroke();
+    }
+  }
+  if(kind==='vine'||kind==='field'){
+    line([[128,-2],[128,205]],4,leaf);
+    for(let j=0;j<3;j++)for(const s of [-1,1]){
+      const y=72+55*j;
+      line([[128,y],[128+27*s,y-20],[128+50*s,y-52]],3.5,leaf);
+      bud(128+44*s,y-44,s*.63,14,45);
+      bud(128+25*s,y-19,s*.12,12,40);
+      bud(128+33*s,y-26,s*1.33,14,47);
+    }
+    star(128,231,25);star(60,208,11);star(196,208,11);
+  }
+  if(kind==='band'){
+    for(let y=0;y<256;y+=128){
+      line([[128,y],[202,y+64],[128,y+128],[54,y+64],[128,y]],5,leaf);
+      star(128,y+64,48);
+    }
+  }
+  if(kind==='satin'){
+    for(let x=27;x<230;x++){
+      const v=Math.floor(106+25*Math.sin(x*.069)+13*Math.sin(x*.14));
+      g.fillStyle='rgb(0,'+v+',0)';g.fillRect(x,0,1,256);
+    }
+    for(let y=0;y<256;y+=64)for(const x of [38,218])star(x,y+22,9);
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
+  scholarTextiles.set(key,tex);
+  return tex;
+}
+
+function scholarMaterial(name,kind,detail){
+  const metal=name==='Brass';
+  const mt=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:metal?.34:name==='Stone'?.21:.79,
+    metalness:metal?.63:0});
+  mt.name=name;
+  if(metal){mt.envMap=metalEnv();mt.envMapIntensity=.77;}
+  if(kind){
+    mt.map=scholarTextile(kind,detail);
+    const strength=kind==='field'?.025:kind==='vine'?.73:1;
+    mt.customProgramCacheKey=()=>'scholar'+kind+detail;
+    mt.onBeforeCompile=sh=>{
+      const metal=[...faceMats].find(m=>m.name==='Brass'&&m.userData.outfit==='scholar'&&m.userData.body===mt.userData.body);
+      sh.uniforms.scholarThread={value:metal?metal.color:new THREE.Color('#e3ae59')};
+      if(kind==='field'){
+        sh.vertexShader='attribute vec3 hem; varying vec3 vHem;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nvHem=hem;');
+        sh.fragmentShader='varying vec3 vHem;\n'+sh.fragmentShader;
+      }
+      sh.fragmentShader='uniform vec3 scholarThread;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+        vec2 p=vMapUv;
+        vec3 weave=texture2D(map,p).rgb;
+        float thread=weave.r*${strength.toFixed(2)};
+        float light=weave.g*2.;
+        float nap=sin(370.*p.x)*sin(340.*p.y)*.048;
+        diffuseColor.rgb=mix(diffuseColor.rgb*(light+nap),scholarThread*(.78+nap),thread);
+        ${kind==='field'?`
+          if(vHem.x<1.1){
+            float b=abs(vHem.x-.56);
+            float turn=atan(vHem.y,vHem.z)/6.2831853;
+            float d=abs(fract(turn*24.)-.5)+b*1.6;
+            float edge=1.-smoothstep(.025,.055,abs(b-.38));
+            float stitch=1.-smoothstep(.035,.075,abs(d-.38));
+            diffuseColor.rgb=mix(diffuseColor.rgb*.58,scholarThread*.66,max(edge,stitch));
+          }`:''}
+      `);
+    };
+  }
+  return mt;
+}
+
+// Design coordinates are millimetres in the unposed body frame. Project
+// panels onto garment triangles and transfer the same skin and shape data
+// to every attached detail. Rigid fittings share an anchor across a part.
+function scholarTailor(B,meshes){
+  const detail=scholarLevel(B),female=B.tag==='female',V=THREE.Vector3;
+  const find=part=>meshes.find(m=>m.name.endsWith('_'+part+'_1'));
+  const robe=find('Robe'),skirt=find('Skirt'),belt=find('Sash');
+  const materials=new Map();
+  function material(name,kind){
+    const key=name+kind;
+    if(!materials.has(key))materials.set(key,scholarMaterial(name,kind,detail));
+    return materials.get(key);
+  }
+  const vec=(...p)=>new V(...p);
+  const surfaces=new Map();
+  function surface(m){
+    if(surfaces.has(m))return surfaces.get(m);
+    const M=floatMesh(B,m).M,g=m.geometry,A=g.attributes;
+    const pts=Array.from({length:A.position.count},(_,i)=>vec().fromBufferAttribute(A.position,i).applyMatrix4(M).multiplyScalar(1000));
+    const val={m,g,A,pts,M,inv:M.clone().invert()};
+    surfaces.set(m,val);return val;
+  }
+  function anchor(src,x,y,side=1){
+    const {pts,g}=surface(src),I=g.index.array;
+    const onArm=src===robe&&Math.abs(x)>158;
+    // The coat and its piping are separate GLB meshes. Sample just
+    // outside the placket to avoid projecting onto the garment's back.
+    if(src===robe&&Math.abs(x)<28&&side===1)x=x<0?-28:28;
+    let z=-Infinity,idx=null,w=null;
+    for(let j=0;j<I.length;j+=3){
+      const a=pts[I[j]],b=pts[I[j+1]],c=pts[I[j+2]];
+      if(y<Math.min(a.y,b.y,c.y)||y>Math.max(a.y,b.y,c.y)||x<Math.min(a.x,b.x,c.x)||x>Math.max(a.x,b.x,c.x))continue;
+      const d=(b.y-c.y)*(a.x-c.x)+(c.x-b.x)*(a.y-c.y);
+      if(Math.abs(d)<1e-6)continue;
+      const u=((b.y-c.y)*(x-c.x)+(c.x-b.x)*(y-c.y))/d;
+      const v=((c.y-a.y)*(x-c.x)+(a.x-c.x)*(y-c.y))/d;
+      if(u<-.0001||v<-.0001||u+v>1.0001)continue;
+      const h=side*(u*a.z+v*b.z+(1-u-v)*c.z);
+      if(h>z){idx=[I[j],I[j+1],I[j+2]];w=[u,v,1-u-v];z=h;}
+    }
+    // At narrow openings a ray can reach an inside face. Use a nearby
+    // exterior sample instead of folding the whole facing through the shirt.
+    const minimum=side===1&&src===robe&&y<=(female?1415:1465)&&Math.abs(x)<112?67:onArm?-160:-18;
+    if(!idx||z<minimum){
+      let near=Infinity;
+      for(let j=0;j<pts.length;j++){
+        const p=pts[j];
+        if(side*p.z<minimum)continue;
+        const d=(x-p.x)**2+(y-p.y)**2+((onArm?.19:.48)*(p.z-(onArm?65:122)*side))**2;
+        if(d<near){near=d;z=p.z*side;idx=[j];w=[1];}
+      }
+    }
+    return {idx,w,z:z*side};
+  }
+  const batches=new Map();
+  function group(src,piece,mat,kind=''){
+    const key=src.uuid+piece+mat+kind;
+    if(batches.has(key))return batches.get(key);
+    const {g,A,inv}=surface(src);
+    const morph=g.morphAttributes.position||[];
+    const out={src,piece,mt:material(mat,kind),p:[],uv:[],index:[],bones:[],weights:[],delta:morph.map(()=>[])};
+    out.add=(p,bind,u=0,v=0)=>{
+      const n=out.p.length/3;
+      vec(...p).multiplyScalar(.001).applyMatrix4(inv).toArray(out.p,out.p.length);out.uv.push(u,v);
+      const influences=new Map();
+      for(let j=0;j<bind.idx.length;j++)for(let b=0;b<4;b++){
+        const index=A.skinIndex.getComponent(bind.idx[j],b);
+        const value=A.skinWeight.getComponent(bind.idx[j],b)*bind.w[j];
+        if(value>0)influences.set(index,(influences.get(index)||0)+value);
+      }
+      const pairs=[...influences].sort((a,b)=>b[1]-a[1]).slice(0,4);
+      const sum=pairs.reduce((s,p)=>s+p[1],0);
+      for(let j=0;j<4;j++){out.bones.push(pairs[j]?.[0]||0);out.weights.push((pairs[j]?.[1]||0)/sum);}
+      for(let k=0;k<morph.length;k++)for(let c=0;c<3;c++){
+        let d=0;
+        for(let j=0;j<bind.idx.length;j++)d+=morph[k][['getX','getY','getZ'][c]](bind.idx[j])*bind.w[j];
+        out.delta[k].push(d);
+      }
+      return n;
+    };
+    batches.set(key,out);return out;
+  }
+  // Stitch a parametric panel into one draw per fabric and clothing piece.
+  function panel(out,cols,rows,fn,flip=false){
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const u=i/cols,v=j/rows,data=fn(u,v);
+      const a=out.add(data.p,data.bind,data.u??u,data.v??v);
+      if(!j||!i)continue;
+      const b=a-1,c=b-cols,d=c-1;
+      out.index.push(...(flip?[a,b,c,c,b,d]:[a,c,b,c,d,b]));
+    }
+  }
+  // Fold the stock stand collar down under the wide shirt collar.
+  for(const m of meshes.filter(m=>m.name.includes('_Robe'))){
+    const {pts,inv,A}=surface(m);
+    const high=female?1504:1548;
+    pts.forEach((p,i)=>{
+      const dist=Math.abs(p.x);
+      if(dist>(female?450:505)){
+        const shrink=smooth(female?450:505,female?490:551,dist)*.39;
+        p.y+=((female?1416:1448)-p.y)*shrink;
+        p.z+=((female?-55:-74)-p.z)*shrink;
+        const v=p.clone().multiplyScalar(.001).applyMatrix4(inv);
+        A.position.setXYZ(i,v.x,v.y,v.z);
+        return;
+      }
+      if(p.y<=high||dist>122)return;
+      const k=smooth(high,high+32,p.y);
+      p.y=high+Math.min(9,(p.y-high)*.16);
+      p.z=Math.min(lerpLimit(p.z,k),p.z);
+      const v=p.clone().multiplyScalar(.001).applyMatrix4(inv);
+      A.position.setXYZ(i,v.x,v.y,v.z);
+    });
+  }
+  function lerpLimit(z,t){return z*(1-t)+10*t;}
+  scholarDesign({B,robe,skirt,belt,detail,female,group,panel,anchor});
+  // Keep the base fittings isolated from the original Mage outfit.
+  for(let i=meshes.length-1;i>=0;i--){
+    const m=meshes[i],part=m.name.replace(/^Outfit_mage_/,'').replace(/_\d+$/,'');
+    if(!['Robe','Boots','Trousers','Skirt'].includes(part)){
+      if(m!==belt)m.removeFromParent();
+      meshes.splice(i,1);continue;
+    }
+    const source=m.material.name;
+    const name=({Boots:'Boot',Sole:'Sole',Trousers:'Ink',Robe:'Cloth',Lining:'Wine',Trim:'Ink'})[source]||'Cloth';
+    const cloth=source==='Robe',pts=surface(m).pts;
+    if(cloth){
+      const uv=[],colors=[],hem=[];
+      for(const p of pts){
+        const arm=Math.abs(p.x),sleeve=part==='Robe'&&arm>(female?240:268);
+        uv.push(sleeve?p.z/195:(p.x+.38*p.z)/188,(sleeve?arm:p.y)/224);
+        hem.push(part==='Skirt'?(p.y-(female?266:294))/100:9,p.x,p.z+42);
+        const wave=part==='Skirt'?Math.sin(14*Math.atan2(p.x,p.z)+p.y*.003):Math.sin(.12*arm+.016*p.y);
+        const value=.8+wave*.14+Math.sin(.052*p.y+arm*.019)*.075;
+        colors.push(value,value,value);
+      }
+      m.geometry.setAttribute('hem',new THREE.Float32BufferAttribute(hem,3));
+      m.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      m.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    }
+    m.material=material(name,cloth?'field':'');
+    if(cloth)m.material.vertexColors=true;
+  }
+  for(const out of batches.values()){
+    const g=new THREE.BufferGeometry();
+    for(const [key,a,n] of [['position',out.p,3],['uv',out.uv,2],['skinWeight',out.weights,4]])
+      g.setAttribute(key,new THREE.Float32BufferAttribute(a,n));
+    g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(out.bones,4));
+    g.setIndex(out.index);g.computeVertexNormals();g.morphTargetsRelative=true;
+    g.morphAttributes.position=out.delta.map(a=>new THREE.Float32BufferAttribute(a,3));
+    const m=skinnedClone(out.src,g,out.mt);
+    m.morphTargetInfluences=out.delta.map(()=>0);
+    m.name='Archive_'+out.piece;
+    meshes.push(m);
+  }
+  belt.removeFromParent();
+}
+
+function scholarDesign({B,robe,skirt,belt,detail,female,group,panel,anchor}){
+  const {sin,cos,PI,abs,pow}=Math,tau=PI*2;
+  const top=female?1480:1520,waist=female?1018:1035,sz=female?.91:1;
+  const nx=[5,7,10,14][detail],ny=[10,15,21,28][detail],N=[10,14,20,28][detail];
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  function sheet(src,piece,mat,pat,side,length,fn,rows=ny){
+    const out=group(src,piece,mat,pat);
+    panel(out,nx,rows,(u,v)=>{
+      const [x,y,lift]=fn(u,v),bind=anchor(src,x,y,side);
+      return {p:[x,y,bind.z+side*lift],bind,v:v*length};
+    },side<0);
+  }
+  function round(src,piece,mat,bind,center,r,tilt=0,pat=''){
+    const out=group(src,piece,mat,pat);
+    const facets=Math.max(...r)<16?[6,7,9,12][detail]:N;
+    panel(out,facets,Math.ceil(facets/2),(u,v)=>{
+      const a=u*tau,b=PI*(v-.5),x=r[0]*cos(a)*cos(b),y=r[1]*sin(b),z=r[2]*sin(a)*cos(b);
+      return {p:[center[0]+x*cos(tilt)-y*sin(tilt),center[1]+y*cos(tilt)+x*sin(tilt),center[2]+z],bind};
+    });
+  }
+  function tube(src,piece,mat,bind,path,r,pat=''){
+    const out=group(src,piece,mat,pat),V=THREE.Vector3;
+    const pts=path.map(p=>new V(...p));
+    let prev;
+    const frames=pts.map((pt,i)=>{
+      const t=pts[Math.min(i+1,pts.length-1)].clone().sub(pts[Math.max(0,i-1)]).normalize();
+      let x=prev||new V(0,0,1);
+      if(Math.abs(x.dot(t))>.995)x=new V(1,0,0);
+      x=x.clone().addScaledVector(t,-x.dot(t)).normalize();prev=x;
+      return {x,y:new V().crossVectors(t,x),pt};
+    });
+    const radius=Array.isArray(r)?r:null;
+    panel(out,radius?N:detail?8:5,pts.length-1,(u,v)=>{
+      const i=Math.round(v*(pts.length-1)),{x,y,pt}=frames[i],w=radius?radius[i]:r;
+      return {p:pt.clone().addScaledVector(x,w*cos(tau*u)).addScaledVector(y,w*sin(tau*u)).toArray(),bind};
+    });
+  }
+  // Cream shirt inset and a folded V of brocade. Layer the right over left.
+  sheet(robe,'Robe','Linen','',1,1,(u,v)=>[(2*u-1)*lerp(90,14,v)*sz,top+32-v*271,36+4*cos(u*21)]);
+  for(const s of [-1,1]){
+    const lap=group(robe,'Robe','Linen');
+    panel(lap,nx,ny,(u,v)=>{
+      const x=s*sz*(10+v*50+u*(61-56*v));
+      const y=top+51-142*v+10*u-26*pow(1-u,3);
+      const bind=anchor(robe,x,Math.min(y,top),1);
+      const z=lerp((female?98:125)-23*u+6*sin(u*PI),bind.z+66,smooth(.14,.64,v))+15*sin(PI*v);
+      return {p:[x,y,z],bind};
+    },s<0);
+    // Return the high points of the collar into the neckline.
+    panel(lap,nx,nx,(u,v)=>{
+      const x=s*sz*(71-5*v+12*sin(PI*u)),y=top+61-142*v-32*u;
+      const bind=anchor(robe,x,Math.min(y,top),1);
+      const edge=lerp(female?75:102,bind.z+66,smooth(.14,.64,v))+15*sin(PI*v);
+      return {p:[x,y,lerp(edge,-48,u)],bind};
+    },s>0);
+    sheet(robe,'Robe','Ink','vine',1,3,(u,v)=>{
+      const x=lerp(96,-8,v)+u*49-24;
+      return [s*x*sz,top-39-v*232+u*10,47+6*sin(PI*u)+s*3];
+    });
+  }
+  sheet(robe,'Robe','Ink','band',1,3,(u,v)=>[(u-.5)*30,top-252-v*(top-waist-252),15]);
+  // Point collar, placket and brass shirt studs.
+  sheet(robe,'Robe','Paper','',1,1,(u,v)=>[16*(u-.5),top+11-v*205,43]);
+  for(let j=0;j<4;j++){
+    const y=top-41-j*43,b=anchor(robe,0,y);
+    round(robe,'Robe','Brass',b,[0,y,b.z+49],[5,5,4]);
+  }
+  // A silk stock covers the seam where the fitted shirt meets the throat.
+  const stock=group(robe,'Robe','Wine','satin');
+  panel(stock,6,ny,(u,v)=>{
+    const x=(v-.5)*117*sz,y=top+29-60*u-8*sin(PI*v);
+    const b=anchor(robe,x,top-15);
+    return {p:[x,y,(female?89:114)+4*sin(u*13)-x*x*.0022],bind:b,v:1.4*v};
+  });
+  const rear=group(robe,'Mantle','Ink','seal');
+  panel(rear,ny,ny,(u,v)=>{
+    const x=sz*(u-.5)*(286+87*sin(v*PI)-72*v);
+    const y=top+8-v*318+pow(abs(u-.5)*2,1.23)*82*v;
+    const b=anchor(robe,x,Math.min(top,y),-1);
+    return {p:[x,y,b.z-32-9*sin(PI*u)-3*sin(26*u)],bind:b};
+  },true);
+  for(const s of [-1,1]){
+    sheet(robe,'Mantle','Wine','satin',-1,2.7,(u,v)=>[s*sz*(94+u*56+24*sin(v*PI)-21*v),
+      top+7-v*274+61*u*v,54+sin(12*u)*5]);
+  }
+  // A curved, split shoulder cape with a deep embroidered outer border.
+  for(const s of [-1,1]){
+    const out=group(robe,'Mantle','Ink','vine');
+    panel(out,ny,ny,(u,v)=>{
+      const theta=lerp(.025,PI-.025,v);
+      const x=s*sz*(63+(201+57*sin(theta))*u);
+      const y=top-91+173*sin(theta)-u*(79-12*sin(theta))-30*pow(u,4);
+      const z=(female?-34:-57)+(female?148:165)*cos(theta)*(1-.03*u);
+      const bind=anchor(robe,x,lerp(Math.min(top-20,Math.max(y,top-(female?122:151))),female?1411:1434,smooth(126,192,abs(x))),cos(theta)>=0?1:-1);
+      const surf=lerp(z,bind.z+Math.sign(cos(theta))*29,smooth(.47,.95,abs(cos(theta)))*(1-.58*smooth(.38,1,u)));
+      return {p:[x,y,surf],bind,u:u*2,v:v*3};
+    },s<0);
+  }
+  // Drape the scarf over the shoulders to the hip. A second layer descends
+  // behind the sash into two slim embroidered panels on the robe skirt.
+  for(const s of [-1,1]){
+    const out=group(robe,'Scarf','Wine','satin');
+    panel(out,nx,ny*2,(u,v)=>{
+      const a=PI*Math.min(1,v/.42);
+      const t=Math.max(0,(v-.42)/.58);
+      const width=(58+21*sin(a))*sz;
+      const x=s*(sz*(101-(female?15:4)*t+4*sin(t*PI))+(u-.5)*width);
+      const y=top-104+sin(a)*185-t*(top-waist-130)-14*u;
+      const side=v<.21?-1:1;
+      const bind=anchor(robe,x,Math.min(top-2,y),side);
+      const z=lerp((female?-26:-54)-(female?171:182)*cos(a),
+        bind.z+side*(63-46*smooth(.35,1,t)+5*cos(u*12)),smooth(.38,.92,abs(cos(a))));
+      return {p:[x,y,z+4*sin(9*u+7*v)],bind,v:6*v};
+    },s<0);
+    sheet(skirt,'Skirt','Wine','satin',1,3.5,(u,v)=>[s*(115+66*v+(u-.5)*74)*sz,
+      waist-20-v*(s<0?394:341)+u*10-16*sin(u*PI),22+6*sin(11*u+v*5)]);
+    sheet(skirt,'Skirt','Ink','vine',1,4,(u,v)=>[s*(37+37*v+(u-.5)*61)*sz,
+      waist-24-v*(female?659:621)+25*u,12+4*sin(5*u+v*4)]);
+  }
+  // Two folded lengths of cloth around the back of the neck.
+  const shawl=group(robe,'Scarf','Wine','satin');
+  panel(shawl,nx,ny*2,(u,v)=>{
+    const a=PI*(v*1.16-.08),x=sz*(110+32*u)*cos(a);
+    const y=top+29-92*u-20*sin(a)+7*cos(13*u)-40*pow(2*abs(v-.5),6);
+    const z=(female?-21:-49)-(157+18*u)*sin(a);
+    return {p:[x,y,z],bind:anchor(robe,x,Math.min(top-10,y),-1),v:6*v};
+  },true);
+  // Leather waist belt with a cast rectangular buckle and keeper.
+  const center=anchor(belt,0,waist),bz=female?145:158;
+  const waistBand=group(belt,'Belt','Hide','satin');
+  panel(waistBand,nx,ny*3,(u,v)=>{
+    const a=tau*v,x=((female?200:185)-4*u)*sin(a),y=waist+73*(u-.5)-5*cos(a);
+    const bind=anchor(belt,x,waist,Math.sign(cos(a))||1);
+    return {p:[x,y,(female?-30:-23)+(female?158:168)*cos(a)+9*pow(Math.max(0,cos(a)),8)],bind,v:9*v};
+  });
+  for(const edge of [-1,1]){
+    panel(waistBand,2,ny*3,(u,v)=>{
+      const a=tau*v,shrink=1-u*.22,x=(female?198:183)*sin(a)*shrink;
+      const y=waist+36*edge-5*cos(a),bind=anchor(belt,x,waist,Math.sign(cos(a))||1);
+      const z=(female?-30:-23)+shrink*((female?158:168)*cos(a)+9*pow(Math.max(0,cos(a)),8));
+      return {p:[x,y,z],bind,u:.5,v:0};
+    });
+  }
+  const brass=(path,r)=>tube(belt,'Belt','Brass',center,path,r);
+  brass([[-38,waist-32,bz],[-38,waist+17,bz],[-32,waist+22,bz],[32,waist+22,bz],[38,waist+17,bz],
+    [38,waist-32,bz],[32,waist-37,bz],[-32,waist-37,bz],[-38,waist-32,bz]],6);
+  brass([[-35,waist-6,bz+6],[8,waist-6,bz+6]],4);
+  for(const s of [-1,1]){
+    const x=s*75,b=anchor(belt,x,waist);
+    round(belt,'Belt','Brass',b,[x,waist-4,bz-15],[6,6,4]);
+  }
+  // Short bell sleeves. The split ends curl inward to show a wine lining.
+  for(const s of [-1,1]){
+    const cy=female?1411:1434,cz=female?-54:-76;
+    function bell(u,v,returning=0){
+      const a=tau*u,x=lerp(female?193:218,female?345:381,v)+11*v*cos(a*3);
+      const fold=sin(8*a-1.3*v)+.42*sin(13*a+3*v);
+      const r=(female?59:79)+v*v*39+fold*(2+5*v)-returning*38;
+      const b=anchor(robe,s*x,cy);
+      return {p:[s*(x-returning*17),cy+cos(a)*r,cz+sin(a)*r],bind:b,u:v,v:u*6};
+    }
+    panel(group(robe,'Robe','Cloth'),N*2,ny,(u,v)=>bell(u,v),s<0);
+    panel(group(robe,'Robe','Ink','vine'),N*2,nx,(u,v)=>{
+      const t=bell(u,.58+.42*v);
+      t.p[1]+=3*cos(tau*u);t.p[2]+=3*sin(tau*u);t.u=v;return t;
+    },s<0);
+    panel(group(robe,'Robe','Wine'),N*2,3,(u,v)=>bell(u,1,v),s<0);
+  }
+  // Turned-up linen cuffs follow a stable forearm triangle. Use a
+  // flared outer roll, pinched hem, and two narrow contrast seams.
+  for(const s of [-1,1]){
+    const cx=female?562:624,cy=female?1415:1448,cz=female?-54:-75;
+    const b=anchor(robe,s*cx,cy);
+    const sleeve=group(robe,'Robe','Linen');
+    const radius=(a,v)=>(female?73:87)-v*18+4*sin(28*v+sin(a*3))+3*sin(5*a+6*v);
+    panel(sleeve,N,12,(u,v)=>{
+      const a=u*tau,t=v*140-88,r=radius(a,v);
+      return {p:[s*(cx+t+5*sin(a*3)),cy+cos(a)*r,cz+sin(a)*r*.93],bind:b};
+    },s<0);
+    panel(sleeve,N,3,(u,v)=>{
+      const a=u*tau,r=(radius(a,1)+1)*(1-v*.61);
+      return {p:[s*(cx+52-10*v+5*sin(a*3)),cy+cos(a)*r,cz+sin(a)*r*.93],bind:b};
+    });
+    for(const k of [-79,43]){
+      const band=group(robe,'Robe','Ink','band');
+      panel(band,3,N,(u,v)=>{
+        const a=v*tau,r=lerp(radius(a,k>0?11/12:0),radius(a,k>0?1:1/12),u)+2;
+        return {p:[s*(cx+k+18*(u-.5)+5*sin(3*a)),cy+cos(a)*r,cz+sin(a)*r*.93],bind:b,v:v*13};
+      },s>0);
+    }
+  }
+  for(const s of [-1,1]){
+    const x=s*57;
+    round(belt,'Belt','Boot',center,[x,waist-7,bz-9],[10,39,9]);
+    round(belt,'Belt','Brass',center,[x,waist+15,bz],[4,4,3]);
+  }
+  // Stone clasp held by a circular brass bezel.
+  const pin=anchor(robe,0,top-244),py=top-244,pz=pin.z+65;
+  round(robe,'Robe','Brass',pin,[0,py,pz],[33,33,10]);
+  round(robe,'Robe','Stone',pin,[0,py,pz+9],[21,21,9]);
+  // Fine gold chain suspending the seal. Keep each link on its local
+  // patch so that both sides stretch with the broad and narrow torsos.
+  for(const s of [-1,1]){
+    const chain=group(robe,'Robe','Brass');
+    panel(chain,5,ny,(u,v)=>{
+      const x=s*(25+74*v),y=py+12+145*v*v;
+      const b=anchor(robe,x,y);
+      return {p:[x+2.4*sin(tau*u),y+2*cos(tau*u),b.z+73+2*cos(tau*u)],bind:b};
+    });
+  }
+  for(let j=0;j<10;j++){
+    const a=j*tau/10;
+    if(detail>0)round(robe,'Robe','Brass',pin,[26*cos(a),py+26*sin(a),pz+7],[3,3,3]);
+  }
+  // The scroll case is tied to one hip. The rolls share a rigid anchor.
+  const hip=anchor(belt,-132,waist),cx=female?-158:-159,cz=125;
+  function casing(material,a,b,r,pat='',offset=0){
+    const p=h=>[cx+offset-h*.19,waist+h,cz+h*.06];
+    tube(belt,'Scrolls',material,hip,[p(a),p(b)],[r,r],pat);
+  }
+  casing('Boot',-183,36,55);casing('Hide',-148,-14,56,'band');
+  for(const y of [-183,-163,1,26])casing(y===-183||y===26?'Brass':'Hide',y,y+9,57);
+  for(const s of [-1,1]){
+    const h=s<0?156:114;
+    casing('Paper',12,h,23,'',s*23);casing('Hide',h-29,h-21,24,'',s*23);
+    casing('Paper',h-2,h+2,24,'',s*23);
+    casing('Boot',h-16,h-2,17,'',s*23);
+  }
+  // Two strapping bands, their loops, and the flap button.
+  for(const h of [-143,-16]){
+    casing('Hide',h,h+15,59);
+    casing('Brass',h,h+3,60);
+  }
+  for(const x of [-121,-149]){
+    tube(belt,'Scrolls','Hide',hip,[[x,waist+18,70],[x,waist+40,124],[x-12,waist+23,174],[x-17,waist-23,179]],8);
+  }
+  round(belt,'Scrolls','Brass',hip,[cx+16,waist-67,cz+52],[14,14,7]);
+  round(belt,'Scrolls','Hide',hip,[cx+34,waist-180,cz-11],[53,9,53],.19);
+}
+
+/*END ARCHIVE SCHOLAR*/
 async function loadOutfit(B, id) {
   if (B.outfits[id]) return B.outfits[id];
   const od = outfitDef(id);
@@ -11574,6 +12120,7 @@ async function loadOutfit(B, id) {
     const gltf = await loadGLB(pair[B.lod ? 1 : 0]);
     meshes.push(...bindPart(B, gltf.scene, null));
   }
+  if (id === 'scholar') scholarTailor(B, meshes);
   const pieceOf = {};
   for (const pc of od.pieces[B.tag]) for (const n of pc.meshes) pieceOf[n] = pc.id;
   for (const m of meshes) {
