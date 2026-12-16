@@ -40,6 +40,7 @@ const LEVERS = [
   {id:'crowd', g:'world', name:'People in fight areas', opts:[[0, 'None'], [1, 'Some'], [2, 'Busy'], [3, 'Packed']], at:[0, 1, 2, 3, 3], cost:'heavy', looks:2},
   {id:'models', g:'fig', name:'Character models', opts:[[0, 'Light'], [1, 'Full']], at:[0, 1, 1, 1, 1], cost:'medium', looks:1},
   {id:'hair', g:'fig', name:'Hair detail', opts:[[0, 'Coarse'], [1, 'Medium'], [2, 'Fine'], [3, 'Full']], at:[0, 1, 2, 3, 3], cost:'heavy', looks:2},
+  {id:'outfit', g:'fig', name:'Outfit detail', opts:[[0, 'Coarse'], [1, 'Medium'], [2, 'Fine'], [3, 'Full']], at:[0, 1, 2, 3, 3], cost:'heavy', looks:2},
   {id:'figs', g:'fig', name:'Figures on the fight board', opts:[[0, 'Tokens'], [1, 'Figures']], at:[1, 1, 1, 1, 1], cost:'heavy', looks:3},
   {id:'f3d', g:'fig', name:'3D fight areas', opts:OFFON, at:[1, 1, 1, 1, 1], cost:'heavy', looks:3},
 ];
@@ -126,6 +127,6 @@ N.gfxStill = src => {
 };
 /* the levers a page of its own needs, for its address: gfx=<level>&gq=sharp:3,aa:1,... (fight/, maker/) */
 N.GFX_FIGHT = ['sharp', 'aa', 'fps', 'shadow', 'scenery', 'trees', 'smoke', 'crowd', 'idle'];
-N.GFX_MAKER = ['sharp', 'aa', 'shadow', 'models', 'hair'];
+N.GFX_MAKER = ['sharp', 'aa', 'shadow', 'models', 'hair', 'outfit'];
 N.gfxQuery = ids => { const g = N.gfx(); return `gfx=${g.level}&gq=${ids.map(k => k + ':' + g[k]).join(',')}`; };
 })();

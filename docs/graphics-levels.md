@@ -105,6 +105,7 @@ Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (
 | People in fight areas | The tavern and street crowd | None, Some, Busy, Packed | None | Some | Busy | Packed | Packed | Heavy | 2 |
 | Character models | Board figures: coarser heads and fewer segments round bodies and hair; maker: the light model files | Light, Full | Light | Full | Full | Full | Full | Medium | 1 |
 | Hair detail | Maker: strands in River Waves and Shield Braid (below) | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
+| Outfit detail | Archive Scholar panels, fittings and embroidery | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
 | Figures on the fight board | 3D figures or the round tokens | Tokens, Figures | Figures | Figures | Figures | Figures | Figures | Heavy | 3 |
 | 3D fight areas | Test mode fights in the 3D fight areas, or on the flat board | Off, On | On | On | On | On | On | Heavy | 3 |
 
@@ -314,6 +315,25 @@ Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, 
 | Shield Braid, ms | 26.3 | 29.2 | 44.3 | 63.7 | 63.9 |
 | River Waves, MiB | 1.24 | 2.15 | 6.46 | 14.36 | 14.36 |
 | Shield Braid, MiB | 0.61 | 1.06 | 3.05 | 5.82 | 5.82 |
+
+### Archive Scholar (`tools/scholar`)
+
+Heavy in software rendering. Each level keeps the same wearable pieces. Low and Medium use 128 px embroidery
+tiles, High and above use 256 px. Low omits the small bezel studs. The light body caps the outfit at Medium.
+Outfit detail controls the pattern density. A standalone maker defaults to Fine. Extra and Max use the same cuts.
+
+| Archive Scholar | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- |
+| Panel grid | 5 × 10 | 7 × 15 | 10 × 21 | 14 × 28 | 14 × 28 |
+| Outfit triangles | 18,340 | 25,036 | 36,518 | 55,906 | 55,906 |
+| Outfit geometry, MiB | 1.15 | 1.57 | 2.27 | 3.42 | 3.42 |
+| Mage frame, ms | 18.1 | 19.5 | 20.8 | 18.5 | 18.6 |
+| Scholar frame, ms | 23.2 | 27.2 | 28.9 | 36.6 | 33.3 |
+
+Chrome SwiftShader, 480 × 480, idle full male half-elf without hair, median of seven frames after warmup
+with synchronous readback. No physical phone measurements. Mage uses 17,724 outfit triangles and 0.75 MiB of
+geometry. Scholar adds four draws (38 total vs 34) and about 9.2 KiB to the gzipped maker. The fitted garment
+GLBs are reused. Geometry sizes count attribute, index and morph arrays, excluding texture and driver storage.
 
 ## Still to do
 
