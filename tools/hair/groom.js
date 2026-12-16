@@ -5,13 +5,17 @@ ASSETS.hair.male.push(
   {id:'warrior-knot',title:'Warrior Knot',groom:true,lift:1.04,fade:true},
   {id:'coiled-fade',title:'Coiled Fade',groom:true,lift:.91,fade:true}
 );
+ASSETS.hair.female.push(
+  {id:'river-waves',title:'River Waves',groom:true,lift:1.09},
+  {id:'shield-braid',title:'Shield Braid',groom:true,lift:1.08}
+);
 
 function groomSeed(seed){
   return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 }
 
 // Polar samples about the cranial centre in millimetres, in the unposed
-// male head frame. The surface is shared by all hair choices for a rig.
+// head frame. The surface is shared by all hair choices for a rig.
 function hairScalp(B){
   if(B.hairScalp)return B.hairScalp;
   const R=restMesh(B,B.parts[B.headPart]),F=FACE_FRAME[B.tag];
@@ -44,7 +48,8 @@ function hairScalp(B){
 }
 
 function createGroom(B,def){
-  const shag=def.id==='ranger-shag',low=B.lod;
+  const shag=def.id==='ranger-shag',woman=B.tag==='female',waves=def.id==='river-waves';
+  const detail=woman?portraitHairDetail(B):null,low=woman?detail<2:B.lod;
   const {PI,sin,cos,abs,pow,min,max}=Math;
   const random=groomSeed(shag?733:1001),pick=(a,b)=>a+(b-a)*random(),S=smooth;
   const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -54,9 +59,16 @@ function createGroom(B,def){
   const toNormal=new THREE.Matrix3().setFromMatrix4(o.M).transpose();
   const bone=src.skeleton.bones.findIndex(b=>b.name==='Head');
   if(bone<0)throw Error('Missing head joint');
-  const positions=[],normals=[],uv=[],indices=[],flow=[],fiber=[];
+  const positions=[],normals=[],uv=[],indices=[],flow=[],fiber=[],drape=[],collar=[];
+  const toLocal=waves?new THREE.Matrix3().setFromMatrix4(inverse):null;
   const q=vec();
   function vertex(p,n,t,x,y,u,shade,warm,shine){
+    if(waves){
+      drape.push(S(14,202,-p.y)*.89);
+      // The folded rogue hood reaches above the shoulder blades.
+      const raise=S(-20,105,-p.y)*(1-S(133,264,-p.y))*S(12,75,-p.z)*(1-.68*S(100,184,-p.z));
+      q.set(.000115*p.x,.011,-.049).multiplyScalar(raise).applyMatrix3(toLocal).toArray(collar,collar.length);
+    }
     q.copy(p).multiplyScalar(.001).add(origin).applyMatrix4(inverse).toArray(positions,positions.length);
     q.copy(n).applyMatrix3(toNormal).normalize().toArray(normals,normals.length);
     q.copy(t).applyMatrix3(toNormal).normalize().toArray(flow,flow.length);
@@ -68,18 +80,18 @@ function createGroom(B,def){
       indices.push(a,b,a+1,a+1,b,b+1);
     }
   }
-  const radial=p=>vec(p.x,(p.y-55)*.72,p.z*.72).normalize();
+  const radial=p=>vec(p.x,((waves?max(27,p.y):p.y)-55)*.72,p.z*.72).normalize();
   function border(a){
     a=abs(a);
     return 1.07+.031*cos(8*a)+.37*S(.49,1.04,a)+.26*S(.91,1.26,a)
       -.25*S(1.26,1.48,a)+.76*S(1.67,2.53,a)+.055*S(2.51,PI,a);
   }
   // A fitted underlayer bridges the roots. Feather the final row into the skin.
-  const around=low?64:100,rings=low?14:22;
+  const around=detail===0?48:low?64:100,rings=detail===0?10:low?14:22;
   if(!def.fade)for(let j=0;j<=rings;j++){
     const v=j/rings;
     for(let i=0;i<=around;i++){
-      const a=2*PI*(i/around-.5),b=max(.00001,v*(border(a)+.009*sin(29*a)+.066*(1-S(.56,.96,abs(a)))));
+      const a=2*PI*(i/around-.5),b=max(.00001,v*(border(a)+.009*sin(29*a)+(woman?.029:.066)*(1-S(.56,.96,abs(a)))));
       const thick=shag?8:5.8;
       const depth=thick+1.75-(thick+2.55)*S(.78,1,v);
       const p=sample(a,b,depth),n=radial(p),t=sample(a,b+.02,depth).sub(p).normalize();
@@ -92,7 +104,7 @@ function createGroom(B,def){
     const {light=1,twist=0,root=.12,fall=.58,fly=2}=opt;
     const curve=new THREE.CatmullRomCurve3(path.map(p=>Array.isArray(p)?vec(...p):p));
     const steps=max(12,Math.ceil(curve.getLength()/(opt.under?9:6.65)));
-    const points=curve.getPoints(steps),frames=[],phase=pick(0,2*PI);
+    const points=woman?curve.getSpacedPoints(steps):curve.getPoints(steps),frames=[],phase=pick(0,2*PI);
     const start=pick(0,.99),warm=pick(-.105,.115),shine=pick(.8,1.23),shade=pick(.83,1.16)*light;
     let last=null;
     for(let j=0;j<=steps;j++){
@@ -135,14 +147,18 @@ function createGroom(B,def){
         if(j===steps)break;
       }
     }
-    strip(low||opt.under?3:5,low?2:1,0,1,1,0,0,1,0);
+    const stride=woman?(opt.under?[6,5,3,2][detail]:[4,3,2,1][detail]):low?2:1;
+    strip(detail===0?2:low||opt.under?3:5,stride,0,1,1,0,0,1,0);
     // Consume identical random numbers at both resolutions so the larger
     // waves, part and fringe keep their shape through a detail switch.
     for(let h=0;h<fly;h++){
       const side=h%2?1:-1,dense=h<2;
       const cfg=[dense&&!low?2:1,low||!dense?2:1,side*pick(.36,1.06),dense?pick(.08,.235):pick(.018,.066),
         pick(.18,.39),pick(-.86,.86),pick(-.2,1.2),pick(.84,1.24),pick(.2,.69)];
-      if(!opt.under&&(!low||h===0))strip(...cfg);
+      if(woman){
+        cfg[1]=max(stride,2,cfg[1]);
+        if(!opt.under&&h<[0,0,1,3][detail])strip(...cfg);
+      }else if(!opt.under&&(!low||h===0))strip(...cfg);
     }
   }
   const pieces=[];
@@ -153,18 +169,32 @@ function createGroom(B,def){
       data.length=0;
     }
     const bones=new Uint16Array(count*4),weights=new Float32Array(count*4);
-    for(let i=0;i<count;i++){bones[i*4]=bone;weights[i*4]=1;}
+    const spine=waves?src.skeleton.bones.findIndex(b=>b.name==='spine_03'):-1;
+    for(let i=0;i<count;i++){
+      const w=spine>=0?drape[i]:0;
+      bones[i*4]=bone;weights[i*4]=1-w;
+      if(w){bones[i*4+1]=spine;weights[i*4+1]=w;}
+    }
     g.setAttribute('skinIndex',new THREE.BufferAttribute(bones,4));
     g.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
+    if(waves){
+      const hood=new THREE.Float32BufferAttribute(collar,3);
+      hood.name='Fit_rogue_hood';
+      g.morphAttributes.position=[hood];
+      g.morphTargetsRelative=true;
+    }
     g.setIndex(indices);g.computeBoundingSphere();indices.length=0;
     mt.userData.hair=def;faceMats.add(mt);tint(mt);
     const m=skinnedClone(src,g,mt);
     m.name=(fade?'Fade_':'Hair_')+def.id;
     m.morphTargetDictionary=undefined;m.morphTargetInfluences=undefined;
+    if(waves)m.updateMorphTargets();
     m.castShadow=!fade;m.visible=false;
     pieces.unshift(m);
   }
-  if(def.fade){
+  if(woman){
+    womensGuides({waves,lock,pick,vec,sample,radial,vertex,join,detail,count:()=>positions.length/3});
+  }else if(def.fade){
     fadedGroom({knot:def.id==='warrior-knot',low,lock,pick,sample,radial,vec,vertex,join,
       count:()=>positions.length/3,emit});
   }else groomGuides({shag,lock,pick,sample,border});

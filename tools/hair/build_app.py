@@ -18,7 +18,7 @@ def integrate(page):
     if page.count(load) != 1 or page.count(anchor) != 1:
         raise ValueError('Check maker hair loader')
     script = '\n'.join((here / f).read_text(encoding='utf8') for f in
-                       ('fiber.js','groom.js','styles.js','fade.js'))
+                       ('fiber.js','groom.js','styles.js','fade.js','women.js'))
     return page.replace(load, start+'\n'+script+'\n'+end+'\n'+load).replace(anchor,route+anchor)
 
 
