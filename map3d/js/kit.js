@@ -10,10 +10,10 @@ import { Build } from './trees.js';
 import { frame, outline } from './cities.js';
 
 const TAU = Math.PI * 2;
-const faceTo = (dx, dz) => Math.atan2(dx, dz);                 // turn a model so its front (+z) looks along (dx, dz)
-const alongTo = (dx, dz) => Math.atan2(-dz, dx);               // turn a model's x axis along (dx, dz)
-const pick = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
-const STOREY = 0.042;                                          // one floor of a house, world units (the walls' timbers use it too)
+export const faceTo = (dx, dz) => Math.atan2(dx, dz);                 // turn a model so its front (+z) looks along (dx, dz)
+export const alongTo = (dx, dz) => Math.atan2(-dz, dx);               // turn a model's x axis along (dx, dz)
+export const pick = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
+export const STOREY = 0.042;                                          // one floor of a house, world units (the walls' timbers use it too)
 
 // ---- the looks ---------------------------------------------------------------------------------------------------------------
 // roof weights per borough kind: [thatch, slate, shingle]
@@ -32,10 +32,35 @@ export const LOOKS = {
     lit: 0.38,                                                 // the share of windows with a lamp behind them
     street: [[0.46, 0.42, 0.37], [0.31, 0.28, 0.24]],          // cobbles: middle, edge
   },
+  // the sunlit capital of pale limestone (laid out by kitstone.js): arcades, blue tile friezes, terracotta roofs, domes, and the
+  // land's blue-and-gold banners. `sub`: quarters built by other peoples in their own way (style: the painted look, kitstone.js)
+  ondari: {
+    layout: 'stone',
+    stone: [[0.88, 0.82, 0.69], [0.91, 0.86, 0.74], [0.84, 0.77, 0.63], [0.89, 0.83, 0.72], [0.82, 0.76, 0.64], [0.93, 0.89, 0.80], [0.87, 0.73, 0.56], [0.86, 0.68, 0.55]],
+    tile: [[0.68, 0.34, 0.21], [0.73, 0.41, 0.25], [0.62, 0.31, 0.21], [0.71, 0.46, 0.31], [0.66, 0.38, 0.26]],
+    flat: [[0.80, 0.70, 0.56], [0.74, 0.62, 0.48], [0.70, 0.42, 0.30]],
+    slateBlue: [0.32, 0.37, 0.47], dome: [0.80, 0.82, 0.84], copper: [0.40, 0.60, 0.54], white: [0.95, 0.93, 0.87],
+    bronze: [0.50, 0.38, 0.22], gold: [0.86, 0.68, 0.30], bridge: [0.84, 0.79, 0.68], quay: [0.70, 0.66, 0.58],
+    water: [0.22, 0.46, 0.55], lawn: [0.42, 0.52, 0.28], field: [0.36, 0.56, 0.26], seats: [0.62, 0.58, 0.52],
+    leaf: [0.24, 0.40, 0.18], cypress: [0.12, 0.22, 0.13], wood: [0.36, 0.27, 0.19], cargo: [0.50, 0.42, 0.30], sail: [0.90, 0.86, 0.74],
+    awning: [[0.14, 0.24, 0.52], [0.86, 0.70, 0.36], [0.70, 0.22, 0.18], [0.92, 0.88, 0.78], [0.24, 0.44, 0.36]],
+    flag: [[0.12, 0.21, 0.50], [0.88, 0.68, 0.26]],              // Ondari blue, the gold sun
+    lit: 0.3,
+    street: [[0.60, 0.57, 0.51], [0.45, 0.42, 0.37]],
+    paving: [0.66, 0.62, 0.55],                                // open ground of the busy boroughs
+    sub: {
+      brick: { key: 'brick', style: 5, stone: [[0.56, 0.29, 0.21], [0.50, 0.26, 0.19], [0.60, 0.34, 0.24], [0.47, 0.30, 0.24]], tile: [[0.27, 0.28, 0.31], [0.33, 0.32, 0.34]], flag: [[0.60, 0.13, 0.10], [0.86, 0.63, 0.22], 1], lit: 0.5 },
+      bug: { key: 'bug', style: 7, stone: [[0.80, 0.66, 0.46], [0.74, 0.58, 0.40], [0.84, 0.72, 0.52], [0.70, 0.55, 0.38]], tile: [[0.66, 0.52, 0.36], [0.72, 0.60, 0.42]], lit: 0.25 },
+      satyr: { key: 'satyr', style: 3, stone: [[0.95, 0.93, 0.88], [0.92, 0.90, 0.84], [0.96, 0.94, 0.90]], tile: [[0.78, 0.55, 0.30], [0.72, 0.45, 0.27], [0.80, 0.60, 0.33]], flag: [[0.88, 0.70, 0.26], [0.20, 0.42, 0.22]] },
+      daro: { key: 'daro', style: 4, stone: [[0.84, 0.70, 0.50], [0.78, 0.64, 0.46], [0.86, 0.74, 0.56]], tile: [[0.60, 0.34, 0.22], [0.56, 0.30, 0.20]], flag: [[0.18, 0.40, 0.24], [0.82, 0.70, 0.40]] },
+      dwarf: { key: 'dwarf', style: 9, stone: [[0.56, 0.55, 0.54], [0.48, 0.47, 0.47], [0.62, 0.60, 0.57]], tile: [[0.26, 0.28, 0.33], [0.32, 0.31, 0.33]], lit: 0.4 },
+      kenku: { key: 'kenku', timber: true, stone: [[0.52, 0.30, 0.20], [0.46, 0.26, 0.18], [0.58, 0.36, 0.24]], tile: [[0.28, 0.20, 0.15], [0.34, 0.24, 0.17], [0.24, 0.26, 0.18]] },
+    },
+  },
 };
 
 // ---- models: parts 0 wall, 1 roof, 2 dark (timber, doors), 3 stone. Front is +z, width x, up y (the ridge at 1) ----------------
-function sides(b, x0, y0, z0, x1, y1, z1, part) {
+export function sides(b, x0, y0, z0, x1, y1, z1, part) {
   const v = (x, y, z) => [x, y, z];
   b.quad(v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1), part);
   b.quad(v(x1, y0, z0), v(x0, y0, z0), v(x0, y1, z0), v(x1, y1, z0), part);
@@ -43,7 +68,7 @@ function sides(b, x0, y0, z0, x1, y1, z1, part) {
   b.quad(v(x0, y0, z0), v(x0, y0, z1), v(x0, y1, z1), v(x0, y1, z0), part);
 }
 // a pitched roof whose ridge runs front to back, gable ends at z = +-gz; the roof planes meet the walls (x = +-hw) at wallTop
-function gable(b, hw, wallTop, ridge, eave, endZ, gz) {
+export function gable(b, hw, wallTop, ridge, eave, endZ, gz) {
   const yE = ridge - (ridge - wallTop) / hw * eave;
   b.quad([-eave, yE, endZ], [0, ridge, endZ], [0, ridge, -endZ], [-eave, yE, -endZ], 1);
   b.quad([eave, yE, -endZ], [0, ridge, -endZ], [0, ridge, endZ], [eave, yE, endZ], 1);
@@ -147,14 +172,14 @@ function archBridge() {
 }
 
 // ---- roads: inside a city with a look the world's roads give way to the city's own streets --------------------------------------
-function hull(pts) {
+export function hull(pts) {
   const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lo = [], hi = [];
   for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
   for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
   return lo.slice(0, -1).concat(hi.slice(0, -1));
 }
-const inHull = (h, x, z) => h.every((a, i) => { const b = h[(i + 1) % h.length]; return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
+export const inHull = (h, x, z) => h.every((a, i) => { const b = h[(i + 1) % h.length]; return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
 /* Called before the roads are drawn. Cuts the world's roads where they enter a city that has a look (the city draws its own streets
    from those points in) and notes the points on the city as `entries`. */
 export function prepCities(W) {
@@ -192,7 +217,7 @@ export function prepCities(W) {
 
 // ---- laying a city out --------------------------------------------------------------------------------------------------------
 // a smooth curve through points, sampled every `step`
-function spline(P, step) {
+export function spline(P, step) {
   const out = [P[0].slice()];
   for (let i = 0; i < P.length - 1; i++) {
     const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
@@ -206,7 +231,7 @@ function spline(P, step) {
   return out;
 }
 // a closed loop, resampled and bent gently from side to side so that long streets wander as old streets do
-function meander(loop, amp, wl, r) {
+export function meander(loop, amp, wl, r) {
   const p = spline(loop.concat([loop[0]]), 0.04), cum = [0];
   for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
   const len = cum[cum.length - 1], k1 = Math.max(1, Math.round(len / wl)), k2 = Math.max(2, Math.round(len / (wl * 0.43))), f1 = r() * TAU, f2 = r() * TAU;
@@ -216,9 +241,9 @@ function meander(loop, amp, wl, r) {
     return [q[0] - dz / l * off, q[1] + dx / l * off];
   });
 }
-const polyLen = (p) => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
+export const polyLen = (p) => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
 // where along a polyline: point and unit direction at distance s
-function along(p, cum, s) {
+export function along(p, cum, s) {
   let i = 1; while (i < p.length - 1 && cum[i] < s) i++;
   const a = p[i - 1], b = p[i], l = cum[i] - cum[i - 1] || 1e-9, t = Math.min(1, Math.max(0, (s - cum[i - 1]) / l));
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / l, (b[1] - a[1]) / l];

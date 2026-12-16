@@ -45,12 +45,12 @@ export async function createMap(opts) {
   prepCities(W);                                                       // cities with a look of their own draw their own streets
   const land = makeLand(W), water = makeWater(W), lines = makeLines(W);
   let budget = G.trees;
-  const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail }), trees = makeTrees(W, G.trees, towns.clear);
+  const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail, G }), trees = makeTrees(W, G.trees, towns.clear);
   trees.setBudget(budget);
   lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street, G.cobbles);
   const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke : []);
-  zones.group.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
-  scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group, smoke.group);
+  zones.group.renderOrder = towns.pave.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
+  scene.add(water.group, land.group, lines.group, zones.group, towns.pave, trees.group, towns.group, smoke.group);
   // sky, only seen when the view is tilted right down
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false,

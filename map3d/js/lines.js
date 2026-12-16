@@ -167,15 +167,20 @@ export function makeLines(W) {
   const bridges = crossings(D.roads, D.rivers);
   // streets inside the cities that have a borough plan (made once the cities are laid out); a city with a look of its own lays
   // cobbled streets of several widths ({ p, w0, w1 }). detail (graphics level): 0 a plain band, 1 laid stones, 2 lit stones
-  let streets = null, cobbles = null;
+  let streets = null; const cobbles = [];
   function addStreets(list, cob = [], look = null, detail = 2) {
     if (list.length) streets = add(ribbon(W, asLines(list), { width: 0.042, step: 0.14 }), mat({ mode: 1, col: [0.78, 0.69, 0.52], col2: [0.60, 0.50, 0.36], minPx: 0.6 }), 3);
-    if (cob.length) cobbles = add(ribbon(W, cob, { step: 0.05 }), mat({ mode: 3, detail, col: (look || [[0.46, 0.42, 0.37]])[0], col2: (look || [0, [0.31, 0.28, 0.24]])[1], minPx: 0.5 }), 3);
+    // one ribbon per colour of stone (a strip may carry its own city's, c: [middle, edge])
+    const by = new Map(); for (const c of cob) { const k = c.c ? c.c.join() : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(c); }
+    for (const list of by.values()) {
+      const lk = list[0].c || look;
+      cobbles.push(add(ribbon(W, list, { step: 0.05 }), mat({ mode: 3, detail, col: (lk || [[0.46, 0.42, 0.37]])[0], col2: (lk || [0, [0.31, 0.28, 0.24]])[1], minPx: 0.5 }), 3));
+    }
   }
   function update(z) {
     const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     roads.material.uniforms.uAlpha.value = 1 - ss(0.10, 0.20, z); roads.visible = z < 0.20;
-    for (const st of [streets, cobbles]) if (st) { st.material.uniforms.uAlpha.value = 0.9 * (1 - ss(0.022, 0.04, z)); st.visible = z < 0.04; }
+    for (const st of [streets, ...cobbles]) if (st) { st.material.uniforms.uAlpha.value = 0.9 * (1 - ss(0.022, 0.04, z)); st.visible = z < 0.04; }
     wadis.material.uniforms.uAlpha.value = 0.8 * (1 - ss(0.14, 0.30, z)); wadis.visible = z < 0.30;
     const dash = (px) => Math.max(0.25, px * 2 ** Math.round(Math.log2(Math.max(z, 1e-4) / 0.05)) * 0.05);
     borders.material.uniforms.uAlpha.value = 0.75 * ss(0.012, 0.035, z); borders.visible = z > 0.012; borders.material.uniforms.uDash.value = dash(9);
