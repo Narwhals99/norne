@@ -115,8 +115,8 @@ void main(){
     float k = 1.0 - position.y, ph = uTime * 1.7 + aX.y * 40.0 + position.x * 2.5;
     pos.z += sin(ph) * 0.10 * k * aS.y / max(aS.z, 1e-4); pos.x += sin(ph * 0.7 + 1.3) * 0.03 * k;
   }
-  if (uSway > 0.5 && sty == 13.0 && aPart > 2.5) {                   // a windmill's sails turn (in true proportions: the model is scaled)
-    float a = uTime * 0.9 + aX.y * 6.2832, ca = cos(a), sa = sin(a);
+  if (uSway > 0.5 && (sty == 13.0 || sty == 23.0) && aPart > 2.5) {  // a windmill's sails turn (in true proportions: the model is scaled); a turbine's blades and a water wheel too, at their own speed (aX.z)
+    float a = uTime * (sty == 23.0 ? aX.z : 0.9) + aX.y * 6.2832, ca = cos(a), sa = sin(a);
     vec2 t = vec2(pos.x * aS.x, (pos.y - ${WINDMILL_HUB.toFixed(3)}) * aS.y);
     t = vec2(ca * t.x - sa * t.y, sa * t.x + ca * t.y);
     pos.x = t.x / max(aS.x, 1e-6); pos.y = ${WINDMILL_HUB.toFixed(3)} + t.y / max(aS.y, 1e-6);

@@ -7,12 +7,14 @@
 // windows, tile friezes, flowers on the balconies, brickwork) is drawn by the building shader in towns.js from each building's
 // style (x4[0]: 3 arcaded stone, 4 stone with doors and shop fronts, 5 brick, 6 a banner, 7 plain plaster, 8 tiers of arches, and
 // more below; + 0.5 for a ribbed dome) and wall top (x4[3], world units). A frontier garrison's own pieces (a star fort, a camp, a
-// casino strip, the bug folk's clay town) come from kitfort.js. Nothing here knows any place by name.
+// casino strip, the bug folk's clay town) come from kitfort.js; a golden republic's (its forum, turbines, mirrors, water wheels)
+// from kitgold.js. Nothing here knows any place by name.
 import { rng, strSeed, NOISE, LIGHT } from './util.js';
 import { Build } from './trees.js';
 import { frame, outline } from './cities.js';
 import { LOOKS, faceTo, alongTo, pick, STOREY, sides, gable, spline, meander, polyLen, along } from './kit.js';
 import { fortFeatures, fortModels, FWT, WINDMILL_HUB } from './kitfort.js';
+import { goldFeatures, goldModels, GWT, goldFS } from './kitgold.js';
 
 const TAU = Math.PI * 2;
 export const G0 = 0.046, ST = 0.036;                             // a stone house's ground floor and upper floors, world units (the shader paints the same)
@@ -57,7 +59,7 @@ function dome(b, R, y0, h, seg, bands, part, top = 0) {
 const column = (b, x, z, w, y0, y1, part = 3) => sides(b, x - w / 2, y0, z - w / 2, x + w / 2, y1, z + w / 2, part);
 
 // wall top of each model (model units): the shader paints floors up to it and the frieze under it
-export const WT = { town: 0.84, villa: 0.84, terrace: 0.9, palazzo: 0.86, campanile: 0.74, church: 0.40, rotunda: 0.38, shed: 0.7, skybridge: 0.75, temple: 0.62, ...FWT };
+export const WT = { town: 0.84, villa: 0.84, terrace: 0.9, palazzo: 0.86, campanile: 0.74, church: 0.40, rotunda: 0.38, shed: 0.7, skybridge: 0.75, temple: 0.62, ...FWT, ...GWT };
 
 export function stoneModels() {
   const M = {};
@@ -184,7 +186,7 @@ export function stoneModels() {
   for (let i = 0; i < 4; i++) b.quad([-0.5, (i + 1) / 4, 0.5 - i / 4], [0.5, (i + 1) / 4, 0.5 - i / 4], [0.5, (i + 1) / 4, 0.25 - i / 4], [-0.5, (i + 1) / 4, 0.25 - i / 4], 3);
   M.steps = b;
   M.bridge5 = grandBridge();
-  return Object.assign(M, fortModels());
+  return Object.assign(M, fortModels(), goldModels());
 }
 // a stone bridge of five arches with cutwaters on the piers: x runs across the river (-0.5 to 0.5), the deck is 1 above the water
 function grandBridge() {
@@ -408,14 +410,17 @@ export function layoutStone(city, capital, ctx) {
     for (let t = CELL * 0.75; t <= dmax + CELL * 0.75; t += CELL * 0.5) for (const k of [-0.55, 0, 0.55]) { const px = x + bx * t + sx * hw * k, pz = z + bz * t + sz * hw * k; if (occAt(px, pz) !== 0 || wet(px, pz)) return t - CELL * 0.75; }
     return dmax;
   };
-  // the garrison's own features (kitfort.js): the star fort, the camp, the casino strip, the bug folk's towers and kilns
-  const F = fortFeatures({
+  // the looks' own features: the garrison's (kitfort.js: the star fort, the camp, the casino strip, the bug folk's towers and
+  // kilns) and the golden republic's (kitgold.js: the forum, turbines, mirrors, water wheels)
+  const api = {
     L, r, hAt, wet, Z, add, fix, part, keep, take, isFree, occAt, owns, ownAt, zoneAt, findSpot, siteNear, banner, pole, paved, cobbles, smoke, clear,
     cx0, cz0, GROW, G0, ST, ground, dryBox, clipOwn, polyLen, along, outline,
     street: (...a) => street(...a), reach, streetsList: () => streets,
     housesList: () => objs.filter((o) => o.zone), lastPoles: (n) => fixed.slice(-n),
-  });
-  F.landmarks();
+    bridges: city.bridges, waterAt, wetAt, WT, fixedList: () => fixed, sun: W.u && W.u.uSun ? W.u.uSun.value.toArray() : null,
+  };
+  const F = fortFeatures(api), FX = [F, goldFeatures(api)];
+  for (const f of FX) f.landmarks();
 
   // ---- the seat of government: a domed rotunda between two wings on a podium, porticoes, steps, a plaza with a fountain
   for (const Q of Z) if (Q.f.includes('capitol') && !keep.at) {
@@ -713,7 +718,7 @@ export function layoutStone(city, capital, ctx) {
     }
   }
 
-  F.boulevards();
+  for (const f of FX) f.boulevards();
   // ---- each borough's street grid, turned to the borough's own axis and running out into the ground it owns
   for (const Q of Z) {
     const zn = Q.zn, K = KINDS[Q.g] || KINDS.homes;
@@ -732,7 +737,7 @@ export function layoutStone(city, capital, ctx) {
     for (const u of us) { const p = []; for (let v = -B; v <= B + 1e-6; v += 0.03) p.push(Q.F.out(u + bend * Math.sin(v * 9 + ph), v)); for (const run of clipOwn(p, Q)) street(run, K.hw * 0.9, 'grid', Q); }
   }
 
-  F.streets();
+  for (const f of FX) f.streets();
   // ---- buildings along both sides of every street (avenues first), gable or eaves to the street, stepping with the ground
   const SUBM = { bug: 'flat', dwarf: 'terrace', hive: 'cell', strip: 'terrace' };
   const heights = [];
@@ -753,7 +758,7 @@ export function layoutStone(city, capital, ctx) {
       let mm = sub && SUBM[sub.key] ? SUBM[sub.key] : m, H = G0 + (fl - 1) * ST;
       if (sub && sub.mounds && Q.g === 'homes' && fl <= 2 && r() < sub.mounds) { mm = 'mound'; H = G0; }   // a domed clay house
       const sy = mm === 'flat' ? H / 0.82 : H / (WT[mm] || 0.84);
-      const st = sub && sub.style ? sub.style : style;
+      const st = sub && sub.style ? sub.style : L.style || style;
       o = add(mm, x, z, faceTo(fx, fz) + (r() - 0.5) * (extra.tight ? 0.002 : 0.02), [w, sy, d], pick(sub ? sub.stone : L.stone, r), pick(sub ? sub.tile : (mm === 'terrace' ? L.flat : L.tile), r),
         { yoff: lo - hAt(x, z) - 0.003, x4: [st, r(), sub && sub.lit != null ? sub.lit : L.lit, mm === 'flat' ? H : (WT[mm] || 0.84) * sy], pri: mm === 'palazzo' ? 1.6 : fl >= 4 ? 1.25 : 1, H, base: lo, ...extra });
       o.zone = Q; o.front = [fx, fz];
@@ -835,7 +840,7 @@ export function layoutStone(city, capital, ctx) {
       if (!owns(Q, x, z) || occAt(x, z) !== 0 || wet(x, z)) continue;
       const q = r(), ax = r() < 0.5, sg = r() < 0.5 ? 1 : -1, [ux, uz] = Q.F.dir(ax ? sg : 0, ax ? 0 : sg);
       if (Q.g === 'homes' || Q.g === 'villas') {
-        if (q < 0.45) { if (isFree(x, z, 1, 0, 0.02, 0.02)) { const sc = 0.026 + r() * 0.012, palm = Q.sub && Q.sub.palms; add(palm ? 'palm' : 'tree', x, z, r() * TAU, palm ? [sc * 1.5, sc * 1.8, sc * 1.5] : [sc, sc * 1.2, sc], palm ? [0.42, 0.33, 0.22] : [0.3, 0.22, 0.15], L.leaf.map((c) => c * (0.85 + r() * 0.3)), { pri: 0.45, rad: 0.025, x4: [0, 0, 0, 0] }); take(x, z, 1, 0, 0.017, 0.017, 2); } }
+        if (q < 0.45) { if (isFree(x, z, 1, 0, 0.02, 0.02)) { const sc = 0.026 + r() * 0.012, palm = Q.sub ? Q.sub.palms : L.palms; add(palm ? 'palm' : 'tree', x, z, r() * TAU, palm ? [sc * 1.5, sc * 1.8, sc * 1.5] : [sc, sc * 1.2, sc], palm ? [0.42, 0.33, 0.22] : [0.3, 0.22, 0.15], L.leaf.map((c) => c * (0.85 + r() * 0.3)), { pri: 0.45, rad: 0.025, x4: [0, 0, 0, 0] }); take(x, z, 1, 0, 0.017, 0.017, 2); } }
         else if (q < 0.7) house(x, z, ux, uz, K.w[0] * 0.85, K.d[0] * 0.8, 'town', 2, Q, 4, { pri: 0.7 });
       } else if (q < 0.85) house(x, z, ux, uz, K.w[0] + r() * 0.02, K.d[0] * 0.85, Q.g === 'works' ? 'shed' : 'town', Math.max(2, K.fl[0] - 1), Q, 4, { pri: 0.75 });
     }
@@ -866,11 +871,11 @@ export function layoutStone(city, capital, ctx) {
     for (let s = 0.03; s < cum[cum.length - 1] - 0.02; s += 0.042) for (const sg of [-1, 1]) {
       const a = along(p, cum, s), x = a[0] - a[3] * sg * (st.hw + 0.008), z = a[1] + a[2] * sg * (st.hw + 0.008);
       if (wet(x, z) || occAt(x, z) > 1 || !zoneAt(x, z)) continue;
-      const pq = zoneAt(x, z), palm = pq.sub && pq.sub.palms;
+      const pq = zoneAt(x, z), palm = pq.sub ? pq.sub.palms : L.palms;
       fix(palm ? 'palm' : 'tree', x, z, r() * TAU, palm ? [0.026, 0.04, 0.026] : [0.017, 0.024, 0.017], palm ? [0.42, 0.33, 0.22] : [0.3, 0.22, 0.15], L.leaf, { far: 1.7, lv: 'avenueTrees' });
     }
   }
-  F.after();
+  for (const f of FX) f.after();
 
   // ---- cobbles to draw, and ground the forest keeps off
   for (const st of streets) {
@@ -1164,8 +1169,10 @@ vec3 stoneWall(vec3 col, vec2 q, float w, float fw, float sty, float seed){
   }
   return res;
 }
+${goldFS(G0, ST)}
 vec3 stoneLook(vec3 col){
   float sty = floor(vX.x + 0.01), seed = vX.y * 53.0, g = vP.w;
+  if (sty > 19.5) return goldLook(col);                              // the golden look (kitgold.js)
   bool wall = abs(vMN.y) < 0.6, dome = fract(vX.x + 0.01) > 0.26, fz = abs(vMN.z) > abs(vMN.x);
   // every derivative first, while all the pixels of a quad still run together
   vec2 q = vec2(fz ? vLoc.x : vLoc.z, vLoc.y) / g, pw = vLoc.xy / g, rel = pw - vec2(0.0, 0.6 * vS.y);

@@ -224,6 +224,13 @@ with a 4096 shadow map.
 | Windmill sails turning | Buildings (with the banners' wind) | Free | still | still | turning | same | same |
 | Palms along the casino strip and the bug folk's avenues | Buildings (avenue trees) | Light | none | on | on | on | on |
 | The bug folk's banners on poles along their streets | Buildings (banners) | Light | none | still | in the wind | same | same |
+| Golden city facades: gold walls with white marble trim, colonnaded ground floors, carved entablatures, framed windows with pediments, roof gardens, mirror panels and gold leaf on flat roofs, ribbed gold domes, mirrors showing the sky, the gold stadium's crowd (Mara) | Buildings | Medium (part of the facades above) | flat colours | on | on | on | on |
+| Golden city ornaments up close: pilasters, carved rosettes, vines on the window sills | Buildings (ornaments) | Light | off | off | on | on | on |
+| Gold catching the sun (a sheen from the light's direction on gold walls, domes and roofs) | | Free | on | on | on | on | on |
+| The marble forum and its gold-domed rotunda, wind turbines, water wheels, the solar tower and its mirror rings, the solar furnace, the observatory on its terraces, the gold stadium, guild halls, the giant statue, kapok groves (the city's layout, the same at every level) | | Light | on | on | on | on | on |
+| Wind turbine blades and water wheels turning | Buildings (with the banners' wind) | Free | still | still | turning | same | same |
+| Raised walkways between the kapoks in a park | Buildings (skybridges) | Free | none | none | on | on | on |
+| A mirror in the solar field catching the eye now and then | Shadows (Fine, with the glints) | Free | none | none | none | none | on |
 | Small pieces of a look city leave sooner from afar (`farCap` in kit.js LOOKS: domed huts, onion crowns, porticos, sheds, ponds, mill chimneys, windmills; signs, posts, sentry boxes, the gatehouse) | | saves | on | on | on | on | on |
 | Paved city ground (squares, quaysides, the ground between houses), only where paved | Buildings | Light | plain stone colour | laid flagstones up close | same | same | same |
 | Banners on poles, facades and the stadium | Buildings | Light | none | still | still | same | same |
@@ -276,6 +283,29 @@ cities' layouts are byte for byte the same.
 | A nation, Low | 398 ms, 94 calls | 399 ms, 500k, 100 |
 | A nation, High | 791 ms, 94 calls | 841 ms, 845k, 120 |
 | A nation, Max | 1154 ms, 97 calls | 1371 ms, 129 calls |
+
+Measured on Mara's redesign (2026-12-16), same setup, the version before (main, with Fort Storm & Intznof) and after in
+the same run (time per picture, triangles, draw calls). The city's layout is the same at every level; Low drops the
+painting, High adds the ornaments, the turning blades and wheels and the park walkways, Max the mirrors' glints. Over
+the city +6% time on Low, +23 to 25% on Medium and High, +34% on Max; building triangles 57k to 118k on Low and 77k to
+152k on Max; about 27 more draw calls (one a model of the city's own). From a nation away about the same time, 18 more
+draw calls (the forum, the turbines, the solar tower, the observatory and the stadium stay in view, `farCap` 8); from
+the whole map 3 more (the gold dome, the forum and the bridges), as the far caps drop the rest. Mara's buildings go from
+323 to 3,000 (Low) and 3,678 (High and up), about 0.3 MB of instance data. `js/kitgold.js` adds 15 KB to the download
+(gzip). Loading takes about 0.4 to 0.9 s longer. Other cities' layouts are byte for byte the same.
+
+| View | Before | After |
+| --- | --- | --- |
+| Mara, Low | 435 ms, 576k, 40 | 462 ms, 647k, 67 |
+| Mara, Medium | 493 ms, 579k, 41 | 608 ms, 668k, 68 |
+| Mara, High | 501 ms, 583k, 41 | 626 ms, 672k, 69 |
+| Mara, Max | 838 ms, 596k, 44 | 1125 ms, 681k, 71 |
+| Phone over the forum, Medium | 399 ms, 336k, 37 | 466 ms, 422k, 61 |
+| A nation round Mara, Low | 457 ms, 770k, 39 | 451 ms, 779k, 57 |
+| A nation round Mara, High | 1002 ms, 1650k, 44 | 935 ms, 1661k, 67 |
+| A nation round Mara, Max | 1832 ms, 1945k, 49 | 1776 ms, 1974k, 79 |
+| Whole map, Low | 353 ms, 279k, 40 | 352 ms, 281k, 43 |
+| Whole map, Max | 649 ms, 349k, 51 | 621 ms, 351k, 57 |
 
 Max lighting (2026-12-16, `map3d/js/sun.js`: the sun's shadows, sun rays, stronger light, glints), same setup, Max with and
 without it. Below Max the pictures and the times are the same as before (pixel compare within the renderer's own
@@ -344,6 +374,6 @@ GLBs are reused. Geometry sizes count attribute, index and morph arrays, excludi
   filters, `css/depth.css`), and a lighter crowd for Medium.
 - GIFs and emoji on Still need the GIF's site to allow it (GIPHY does); a GIF from a site that doesn't keeps moving.
 - Every city redesigned with a look adds a draw call a model from afar (one mesh a model a city). After Fort Storm &
-  Intznof the nation view on Low is at its budget (100). Before the next city: from a region away, draw each look city
+  Intznof the nation view on Low is at its budget (100); Mara adds 18 from a nation away and 3 from the whole map. Before the next city: from a region away, draw each look city
   as one merged mesh (its far buildings' vertices with their instance values copied in, same shader), so a city costs one
   draw from afar whatever its models.
