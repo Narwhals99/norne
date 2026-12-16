@@ -37,6 +37,7 @@ next to the tools that bake it.
 | `js/sun.js` | Max lighting: the sun's own shadows (a depth picture drawn from the sun each frame, looked up by every surface in `util.js` LIGHT), sun rays (beams on a world grid sized to the view), and the switches for stronger light and glints on water. Off below Max; the levers are Shadows (Fine) and Smoke and sunbeams (Sun rays) |
 | `js/kitstone.js` | The stone look (`layout: 'stone'` in kit.js's LOOKS): a grand stone city's buildings, layout, facade painting and paved ground |
 | `js/kitfort.js` | A frontier garrison's own pieces for the stone look: a bastioned star fort and its camp, wagons, windmills, soldiers, the bug folk's clay houses and hive towers, a casino strip with glowing signs, an oasis, kilns |
+| `js/kitroyal.js` | An old royal capital's own pieces for the stone look: a keep under green copper roofs in its walled ward, town walls with round towers and gatehouses, barricades and a breach, a royal burial ground, roofless houses, rune circles, fishers' boats and nets, shrines by the water |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
 | `js/util.js` | Shared noise, light and haze for every shader |
@@ -83,6 +84,20 @@ poles), `strip` (every house a little casino) and `brick`. Painting codes added:
 glowing in the dome's colour, gilt frames, strings of bulbs, bulb-ringed domes), 16 a glowing sign (its emblem in `x4[2]`:
 0 dice, 1 a spade, 2 a beetle in a laurel, 3 cards, 4 a star). A banner's emblem 2 is the beetle in a gold laurel; a
 stadium's `x4[2]` over 1.5 fills its stands in teal and black.
+
+The `daro` look (kit.js, also `layout: 'stone'`) adds the features of `js/kitroyal.js`: `greenkeep` (a square donjon under
+a steep green roof, round corner towers under cones, a gate tower, in a walled ward with towers and a gatehouse that faces
+the way in; a paved forecourt with a statue and banners; the city's kept landmark), `walls` (the borough walled round a
+little inside its edge: curtains with battlements, a round tower every third stretch, a gatehouse between two towers
+wherever an avenue passes, half of them barricaded, stretches patched in newer stone, two breaches with rubble and a
+stockade), `catacombs` (a walled cypress garden round a domed mausoleum, tombs in rows), `circles` (rings scorched into
+the yards with a faint glow, standing stones), `strand` (the sand kept clear, boats drawn up on it, nets drying) and
+`shrines` (small domed shrines along the water). Its kind `warren` lays narrow lanes that wander and stop short, small
+tall houses pressed together. The look's `ruin` share by borough kind turns houses into roofless shells (and smoke rises
+from a few in the warrens); `noSky` leaves out skybridges. Painting codes added: 17 old royal stone (17.5 round: big
+weathered blocks, soot, heavy doors, boarded shop fronts, tall arched windows shuttered, boarded or dark, few lit; on a
+building over 0.1 tall, a keep's few narrow windows), 18 a rune circle (rings, runes, a seven-pointed star, glowing in its
+roof colour; one faint ring on Low). A banner's emblem 3 is the Daro flag (blue, a green band, white four-pointed stars).
 
 Flags: a place the bake gives `fl` (cells on `flags.jpg`, laid out as `flagSheet` says) and `way` (its main road in, outside
 to in) flies those flags on poles beside that road. An ordinary city turns its wall's gate to face the road and keeps a lane

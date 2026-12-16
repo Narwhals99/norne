@@ -13,6 +13,7 @@ import { Build } from './trees.js';
 import { frame, outline } from './cities.js';
 import { LOOKS, faceTo, alongTo, pick, STOREY, sides, gable, spline, meander, polyLen, along } from './kit.js';
 import { fortFeatures, fortModels, FWT, WINDMILL_HUB } from './kitfort.js';
+import { royalFeatures, royalModels, RWT } from './kitroyal.js';
 
 const TAU = Math.PI * 2;
 export const G0 = 0.046, ST = 0.036;                             // a stone house's ground floor and upper floors, world units (the shader paints the same)
@@ -57,7 +58,7 @@ function dome(b, R, y0, h, seg, bands, part, top = 0) {
 const column = (b, x, z, w, y0, y1, part = 3) => sides(b, x - w / 2, y0, z - w / 2, x + w / 2, y1, z + w / 2, part);
 
 // wall top of each model (model units): the shader paints floors up to it and the frieze under it
-export const WT = { town: 0.84, villa: 0.84, terrace: 0.9, palazzo: 0.86, campanile: 0.74, church: 0.40, rotunda: 0.38, shed: 0.7, skybridge: 0.75, temple: 0.62, ...FWT };
+export const WT = { town: 0.84, villa: 0.84, terrace: 0.9, palazzo: 0.86, campanile: 0.74, church: 0.40, rotunda: 0.38, shed: 0.7, skybridge: 0.75, temple: 0.62, ...FWT, ...RWT };
 
 export function stoneModels() {
   const M = {};
@@ -184,7 +185,7 @@ export function stoneModels() {
   for (let i = 0; i < 4; i++) b.quad([-0.5, (i + 1) / 4, 0.5 - i / 4], [0.5, (i + 1) / 4, 0.5 - i / 4], [0.5, (i + 1) / 4, 0.25 - i / 4], [-0.5, (i + 1) / 4, 0.25 - i / 4], 3);
   M.steps = b;
   M.bridge5 = grandBridge();
-  return Object.assign(M, fortModels());
+  return Object.assign(M, fortModels(), royalModels());
 }
 // a stone bridge of five arches with cutwaters on the piers: x runs across the river (-0.5 to 0.5), the deck is 1 above the water
 function grandBridge() {
@@ -226,8 +227,10 @@ const KINDS = {
   port: { pv: 0.29, pu: 0.44, hw: 0.013, w: [0.12, 0.2], d: [0.07, 0.11], fl: [2, 3], pal: 0, m: [['shed', 0.65], ['town', 0.35]], gap: 0.006 },
   park: { none: true },
   base: { none: true },                                             // an army's ground: its fort and camp (kitfort.js) fill it
+  // the poor quarters of an old city: narrow crooked lanes that end in yards, small tall houses pressed together
+  warren: { pv: 0.17, pu: 0.21, hw: 0.0075, w: [0.045, 0.07], d: [0.045, 0.08], fl: [2, 4], pal: 0, m: [['town', 0.85], ['terrace', 0.15]], gap: 0, maze: true },
 };
-const PAVE = { grand: 1, dense: 1, port: 0.9, works: 0.85, homes: 0.5, base: 0.75 };   // how much of a borough's open ground is paved
+const PAVE = { grand: 1, dense: 1, port: 0.9, works: 0.85, homes: 0.5, base: 0.75, warren: 0.35 };   // how much of a borough's open ground is paved
 const GROW = 0.32;                                                // ground between boroughs, up to this far out, is built up too
 
 /* One city in the stone look. ctx: { W, bankDist, waterY, G } (G: the graphics level's table, levels.js: banners, avenue trees,
@@ -301,7 +304,7 @@ export function layoutStone(city, capital, ctx) {
   const inZone = (Q, x, z, m = 0) => edgeDist(Q, x, z) < -m;
   // who owns the ground: the borough whose edge is closest, out to GROW beyond the edges (dry ground only). Low shore counts
   // as dry except on beaches and in parks: it becomes paved quayside, open ground in front of the houses
-  const soft = (Q) => Q.f.includes('beach') || Q.f.includes('park'), shore = (x, z) => hAt(x, z) < 0.004 || bankDist(x, z) < 0.035;
+  const soft = (Q) => Q.f.includes('beach') || Q.f.includes('park') || Q.f.includes('strand'), shore = (x, z) => hAt(x, z) < 0.004 || bankDist(x, z) < 0.035;
   const OC = 0.025, ONX = Math.ceil(NX * CELL / OC), ONZ = Math.ceil(NZ * CELL / OC), own = new Int16Array(ONX * ONZ).fill(-1);
   {
     const od = new Float32Array(ONX * ONZ).fill(GROW);                // each borough visits only the cells it can reach
@@ -409,13 +412,15 @@ export function layoutStone(city, capital, ctx) {
     return dmax;
   };
   // the garrison's own features (kitfort.js): the star fort, the camp, the casino strip, the bug folk's towers and kilns
-  const F = fortFeatures({
+  // and an old royal capital's (kitroyal.js): the keep and the king's walls, the burial ground, the circles, the fishers' beaches
+  const api = {
     L, r, hAt, wet, Z, add, fix, part, keep, take, isFree, occAt, owns, ownAt, zoneAt, findSpot, siteNear, banner, pole, paved, cobbles, smoke, clear,
-    cx0, cz0, GROW, G0, ST, ground, dryBox, clipOwn, polyLen, along, outline,
+    cx0, cz0, GROW, G0, ST, ground, dryBox, clipOwn, polyLen, along, outline, waterAt, bridges: city.bridges,
     street: (...a) => street(...a), reach, streetsList: () => streets,
     housesList: () => objs.filter((o) => o.zone), lastPoles: (n) => fixed.slice(-n),
-  });
-  F.landmarks();
+  };
+  const F = fortFeatures(api), FX = [F, royalFeatures(api)];
+  for (const f of FX) f.landmarks();
 
   // ---- the seat of government: a domed rotunda between two wings on a podium, porticoes, steps, a plaza with a fountain
   for (const Q of Z) if (Q.f.includes('capitol') && !keep.at) {
@@ -635,6 +640,13 @@ export function layoutStone(city, capital, ctx) {
     const p = []; for (let u = -Q.zn.a - GROW; u <= Q.zn.a + GROW + 1e-6; u += 0.04) p.push(Q.F.out(u, 0));
     for (const run of clipOwn(p, Q)) street(run, AVE, 'main', Q, { shops: true });
   }
+  // a lane broken where it gives out between two houses (a maze's blind ends)
+  function blind(p) {
+    const runs = []; let cur = [];
+    for (let i = 0; i < p.length; i++) { if (r() < 0.05) { if (cur.length > 1) runs.push(cur); cur = []; i += 1 + Math.floor(r() * 3); continue; } cur.push(p[i]); }
+    if (cur.length > 1) runs.push(cur);
+    return runs;
+  }
   function clipOwn(p, Q) {
     const runs = []; let cur = [];
     for (const q of p) { if (owns(Q, q[0], q[1]) && occAt(q[0], q[1]) !== 3) cur.push(q); else { if (cur.length > 1) runs.push(cur); cur = []; } }
@@ -678,7 +690,7 @@ export function layoutStone(city, capital, ctx) {
   }
   // the sea: found from each borough's outline outwards (rivers are done below, from the rivers themselves)
   for (const Q of Z) {
-    if (Q.f.includes('park') || Q.f.includes('beach')) continue;
+    if (Q.f.includes('park') || Q.f.includes('beach') || Q.f.includes('strand')) continue;
     const dock = Q.f.includes('port'), outer = outline(Q.zn, -GROW * 0.6, 22), innr = outline(Q.zn, -GROW * 0.6 + 0.06, 22), edge = [];
     for (let i = 0; i < outer.length; i++) {
       let nx = outer[i][0] - innr[i][0], nz = outer[i][1] - innr[i][1]; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
@@ -706,14 +718,14 @@ export function layoutStone(city, capital, ctx) {
       for (let i = 0; i < mid.length; i++) {
         const a = mid[Math.max(0, i - 1)], b = mid[Math.min(mid.length - 1, i + 1)], tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / tl * sg, nz = (b[0] - a[0]) / tl * sg;
         const x = mid[i][0] + nx * (mid[i][2] + 0.02), z = mid[i][1] + nz * (mid[i][2] + 0.02), lx = x + nx * 0.06, lz = z + nz * 0.06, Q = zoneAt(lx, lz);
-        const ok = Q && !Q.f.includes('park') && !Q.f.includes('beach') && !wet(lx, lz) && !bridgeNear(x, z, 0.14);
+        const ok = Q && !Q.f.includes('park') && !Q.f.includes('beach') && !Q.f.includes('strand') && !wet(lx, lz) && !bridgeNear(x, z, 0.14);
         if (ok && (!curQ || curQ === Q)) { cur.push([x, z]); curQ = Q; } else { flush(); if (ok) { cur.push([x, z]); curQ = Q; } }
       }
       flush();
     }
   }
 
-  F.boulevards();
+  for (const f of FX) f.boulevards();
   // ---- each borough's street grid, turned to the borough's own axis and running out into the ground it owns
   for (const Q of Z) {
     const zn = Q.zn, K = KINDS[Q.g] || KINDS.homes;
@@ -725,14 +737,16 @@ export function layoutStone(city, capital, ctx) {
       }
       continue;
     }
-    const A = zn.a + GROW, B = zn.b + GROW, bend = 0.006, ph = r() * TAU;
+    const A = zn.a + GROW, B = zn.b + GROW, bend = K.maze ? 0.016 : 0.006, ph = r() * TAU;
     const vs = []; for (let v = -B + K.pv * (0.45 + r() * 0.2); v < B - 0.04; v += K.pv * (0.88 + r() * 0.24)) vs.push(v);
     const us = []; for (let u = -A + K.pu * (0.3 + r() * 0.4); u < A - 0.04; u += K.pu * (0.8 + r() * 0.4)) us.push(u);
-    for (const v of vs) { const p = []; for (let u = -A; u <= A + 1e-6; u += 0.03) p.push(Q.F.out(u, v + bend * Math.sin(u * 9 + ph))); for (const run of clipOwn(p, Q)) street(run, K.hw, 'grid', Q); }
-    for (const u of us) { const p = []; for (let v = -B; v <= B + 1e-6; v += 0.03) p.push(Q.F.out(u + bend * Math.sin(v * 9 + ph), v)); for (const run of clipOwn(p, Q)) street(run, K.hw * 0.9, 'grid', Q); }
+    // a maze: every lane wanders on its own, and some stop short in a yard
+    const wob = (a, b) => K.maze ? bend * 0.8 * Math.sin(a * 23 + b * 31) : 0, cut = (p) => K.maze ? blind(p) : [p];
+    for (const v of vs) { const p = []; for (let u = -A; u <= A + 1e-6; u += 0.03) p.push(Q.F.out(u, v + bend * Math.sin(u * 9 + ph) + wob(u, v))); for (const seg of cut(p)) for (const run of clipOwn(seg, Q)) street(run, K.hw, 'grid', Q); }
+    for (const u of us) { const p = []; for (let v = -B; v <= B + 1e-6; v += 0.03) p.push(Q.F.out(u + bend * Math.sin(v * 9 + ph) + wob(v, u), v)); for (const seg of cut(p)) for (const run of clipOwn(seg, Q)) street(run, K.hw * 0.9, 'grid', Q); }
   }
 
-  F.streets();
+  for (const f of FX) f.streets();
   // ---- buildings along both sides of every street (avenues first), gable or eaves to the street, stepping with the ground
   const SUBM = { bug: 'flat', dwarf: 'terrace', hive: 'cell', strip: 'terrace' };
   const heights = [];
@@ -752,10 +766,11 @@ export function layoutStone(city, capital, ctx) {
     } else {
       let mm = sub && SUBM[sub.key] ? SUBM[sub.key] : m, H = G0 + (fl - 1) * ST;
       if (sub && sub.mounds && Q.g === 'homes' && fl <= 2 && r() < sub.mounds) { mm = 'mound'; H = G0; }   // a domed clay house
+      if (L.ruin && !sub && r() < (L.ruin[Q.g] || 0)) mm = 'shell';                              // fallen in: four walls and no roof
       const sy = mm === 'flat' ? H / 0.82 : H / (WT[mm] || 0.84);
-      const st = sub && sub.style ? sub.style : style;
+      const st = sub && sub.style ? sub.style : L.style || style;
       o = add(mm, x, z, faceTo(fx, fz) + (r() - 0.5) * (extra.tight ? 0.002 : 0.02), [w, sy, d], pick(sub ? sub.stone : L.stone, r), pick(sub ? sub.tile : (mm === 'terrace' ? L.flat : L.tile), r),
-        { yoff: lo - hAt(x, z) - 0.003, x4: [st, r(), sub && sub.lit != null ? sub.lit : L.lit, mm === 'flat' ? H : (WT[mm] || 0.84) * sy], pri: mm === 'palazzo' ? 1.6 : fl >= 4 ? 1.25 : 1, H, base: lo, ...extra });
+        { yoff: lo - hAt(x, z) - 0.003, x4: [st, r(), mm === 'shell' ? 0 : sub && sub.lit != null ? sub.lit : L.lit, mm === 'flat' ? H : (WT[mm] || 0.84) * sy], pri: mm === 'palazzo' ? 1.6 : fl >= 4 ? 1.25 : 1, H, base: lo, ...extra });
       o.zone = Q; o.front = [fx, fz];
       if (sub && sub.hives && r() < sub.hives) { const tx = x - fx * d * 0.2, tz = z - fz * d * 0.2, th = H * (1.6 + r() * 0.8), tw = Math.min(w, d) * 0.5; add('hive2', tx, tz, r() * TAU, [tw, th, tw], pick(sub.stone, r).map((c) => c * 0.84), pick(sub.stone, r), { yoff: lo - hAt(tx, tz), x4: [12.5, r(), 0.3, th], pri: 1.2, rad: tw * 0.6 }); }
       if (sub && sub.key === 'bug' && r() < 0.1) { const tx = x - fx * d * 0.2, tz = z - fz * d * 0.2, th = H * (1.4 + r() * 0.6); add('hive', tx, tz, r() * TAU, [w * 0.55, th, w * 0.55], pick(sub.stone, r), pick(sub.stone, r), { yoff: lo - hAt(tx, tz), x4: [7, r(), 0.3, th], pri: 1.2 }); }
@@ -792,7 +807,7 @@ export function layoutStone(city, capital, ctx) {
         const style = Q.sub ? 0 : m === 'shed' ? 4 : (big || Q.g === 'grand' || st.shops) && m !== 'terrace' ? 3 : r() < 0.25 ? 3 : 4;
         const o = owns(Q, x, z) ? house(x, z, -nx, -nz, w, d, m, Math.min(fl, 6), Q, style, { tight: K.gap < 0.003 }) : null;
         const fx = x - nx * (d / 2 + 0.003), fz = z - nz * (d / 2 + 0.003);
-        if (o && big && !Q.sub && o.H > 0.1 && r() < 0.3) banner(fx, fz, faceTo(-nx, -nz), o.base + o.H - 0.042, 0.013, 0.034, L.flag);
+        if (o && big && !Q.sub && o.H > 0.1 && o.m !== 'shell' && r() < 0.3) banner(fx, fz, faceTo(-nx, -nz), o.base + o.H - 0.042, 0.013, 0.034, L.flag);
         if (o && Q.sub && Q.sub.flag && big && r() < (Q.sub.flagRate || 0.25)) banner(fx, fz, faceTo(-nx, -nz), o.base + o.H - 0.042, 0.013, 0.034, Q.sub.flag);
         if (o && st.shops && !Q.sub) fix('awning', x - nx * (d / 2), z - nz * (d / 2), faceTo(-nx, -nz), [w * 0.8, 0.018, 0.014], L.wood, pick(L.awning, r), { yoff: o.base + 0.03 - hAt(x - nx * d / 2, z - nz * d / 2), far: 1.6, x4: [10, r(), 0, 0], lv: 'banners' });
         s += o ? w + K.gap * (0.4 + r()) : 0.012;
@@ -844,7 +859,7 @@ export function layoutStone(city, capital, ctx) {
   {
     const spots = [];
     for (const st of streets) {
-      if (st.kind !== 'grid' || !st.Q || st.Q.sub || (st.Q.g !== 'dense' && st.Q.g !== 'grand')) continue;
+      if (L.noSky || st.kind !== 'grid' || !st.Q || st.Q.sub || (st.Q.g !== 'dense' && st.Q.g !== 'grand')) continue;
       const p = st.p, cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
       for (let s = 0.05; s < cum[cum.length - 1] - 0.05; s += 0.03) {
         if (r() > 0.07) continue;
@@ -870,7 +885,7 @@ export function layoutStone(city, capital, ctx) {
       fix(palm ? 'palm' : 'tree', x, z, r() * TAU, palm ? [0.026, 0.04, 0.026] : [0.017, 0.024, 0.017], palm ? [0.42, 0.33, 0.22] : [0.3, 0.22, 0.15], L.leaf, { far: 1.7, lv: 'avenueTrees' });
     }
   }
-  F.after();
+  for (const f of FX) f.after();
 
   // ---- cobbles to draw, and ground the forest keeps off
   for (const st of streets) {
@@ -887,7 +902,7 @@ export function layoutStone(city, capital, ctx) {
   const pave = new Uint8Array(ONX * ONZ);
   for (let k = 0; k < pave.length; k++) {
     const q = own[k]; if (q < 0) continue; const Q = Z[q];
-    if (Q.sub && Q.sub.timber || Q.f.some((f) => f === 'park' || f === 'beach' || f === 'cemetery' || f === 'oasis')) continue;
+    if (Q.sub && Q.sub.timber || Q.f.some((f) => f === 'park' || f === 'beach' || f === 'cemetery' || f === 'oasis' || f === 'strand')) continue;
     pave[k] = Math.round((PAVE[Q.g] || 0) * 255);
   }
   thin(objs, keep);
@@ -997,6 +1012,8 @@ float emblemD(vec2 p, float k){
   float a = atan(p.x, p.y), k5 = abs(fract(a * 5.0 / 6.2832 + 0.5) - 0.5) * 2.0;   // a star
   return (length(p) - mix(0.88, 0.38, k5)) * 0.6;
 }
+// a four-pointed star of radius r (two thin lozenges crossed)
+float star4D(vec2 p, float r){ p = abs(p); float k = 0.3; return min(p.x / k + p.y, p.y / k + p.x) * k / (1.0 + k) - r * k / (1.0 + k); }
 vec3 sGlow = vec3(0.0);                                              // lamp light the painting adds
 uniform float uOrn;                                                  // graphics level: window frames, shutters, balconies, flowers
 // a wall: q across and up the face (world units), w the face's width, fw how much of q one pixel covers. No derivatives in here,
@@ -1013,11 +1030,16 @@ vec3 stoneWall(vec3 col, vec2 q, float w, float fw, float sty, float seed){
     float m = max(band(min(fract(row), 1.0 - fract(row)) * 0.0042, 0.00035, fw), band(min(fract(bx), 1.0 - fract(bx)) * 0.009, 0.00035, fw));
     base = mix(col, mix(col * (0.85 + 0.25 * hash(vec2(bi, ri))), vec3(0.74, 0.68, 0.58), m * 0.8), nearS);
   } else if (sty == 7.0 || sty == 12.0 || sty == 13.0) base = col * (0.9 + 0.16 * vnoise(q * 400.0 + seed)) * (sty == 12.0 ? 0.96 + 0.06 * vnoise(q * 90.0 + seed) : 1.0);
+  else if (sty == 17.0 && nearS > 0.0) base = mix(col, ashlar(col, q * 1.3, fw * 1.3), nearS * 0.6);   // old royal stone: bigger blocks
   else if (sty != 5.0 && nearS > 0.0) base = mix(col, ashlar(col, q * 2.0, fw * 2.0), nearS * 0.55);
   else base = col;
+  if (sty == 17.0) {                                                 // weathered: blotches of newer and older stone, soot run down from the top
+    base *= mix(1.0, (0.9 + 0.18 * vnoise(q * 60.0 + seed)) * (1.0 - 0.12 * vnoise(vec2(q.x * 600.0, q.y * 25.0) + seed)), nearB);
+    if (H > 0.001) base *= 1.0 - 0.2 * smoothstep(H - 0.03, H, q.y);
+  }
   vec3 res = base;
   // from afar a face is its colour and a hint of windows (a casino's: a glow in its own colour)
-  vec3 farC = sty == 15.0 ? mix(base, vR, 0.14) : mix(base, glass, sty == 9.0 ? 0.04 : 0.12);
+  vec3 farC = sty == 15.0 ? mix(base, vR, 0.14) : mix(base, glass, sty == 9.0 ? 0.04 : sty == 17.0 ? 0.1 : 0.12);
   if (sty == 15.0 && H > 0.001) sGlow += vR * 0.07 * (1.0 - nearB);
   if (sty == 9.0 && vX.z > 0.5) {                                    // a lighthouse's lamp room
     sGlow += lamp * 0.6;
@@ -1027,7 +1049,47 @@ vec3 stoneWall(vec3 col, vec2 q, float w, float fw, float sty, float seed){
     float bw0 = sty == 5.0 ? 0.017 : sty == 8.0 || sty == 15.0 ? 0.024 : 0.021, nb = max(1.0, floor(w / bw0 + 0.3)), bw = w / nb;
     float px = (q.x + w * 0.5) / bw, pi = floor(px), u = (fract(px) - 0.5) * bw, y = q.y, hb = hash(vec2(pi, seed));
     vec3 det = base, fill = glass, ovc = vec3(0.0); float open = 0.0, ova = 0.0, lampOn = 0.0;
-    if (sty == 12.0) {                                               // the bug folk's clay: teal doors, round and six-sided windows in dark frames, a honeycomb frieze
+    if (sty == 17.0) {                                               // old royal stone: heavy doors, tall arched windows, many shuttered or boarded, few lit
+      vec3 wood = vec3(0.27, 0.19, 0.13), shut = vec3(0.22, 0.28, 0.24);
+      float tall = step(0.1, H);                                     // a keep: few and narrow windows
+      if (y > H) open = 0.0;
+      else if (y < G0) {
+        if (hb < 0.45 || tall > 0.5) {                               // a heavy arched door in a stone surround
+          float dd = archD(vec2(u, y), bw * 0.24, G0 * 0.74);
+          float on = tall > 0.5 ? step(0.75, hb) : 1.0;
+          open = cover(dd, fw) * on; fill = wood * (0.8 + 0.3 * hash(vec2(pi, 2.0))) * (1.0 - 0.3 * band(abs(u), 0.0003, fw) * nearS);
+          det = mix(det, col * 1.1, cover(dd - 0.0014, fw) * on * nearS);
+        } else {                                                     // a shop front, boarded up, a plank nailed across
+          float dd = boxD(vec2(u, y - G0 * 0.42), vec2(bw * 0.34, G0 * 0.3)), pl = fract(y / 0.0026);
+          open = cover(dd, fw);
+          fill = wood * (0.72 + 0.3 * hash(vec2(pi, floor(y / 0.0026)))) * (1.0 - 0.3 * band(min(pl, 1.0 - pl) * 0.0026, 0.0002, fw) * nearS);
+          fill = mix(fill, wood * 1.3, band(abs(u * 0.8 + y - G0 * 0.42), 0.0011, fw) * nearS);
+        }
+        det = mix(det, det * 0.74, cover(y - 0.004, fw));          // the plinth, dark with damp
+      } else if (y > H - 0.006) {                                    // a heavy cornice, sooted under its lip, dentils
+        float t = (y - H + 0.006) / 0.006;
+        det = mix(col * 1.05, col * 0.5, smoothstep(0.55, 0.15, t));
+        det = mix(det, col * 0.68, band(abs(fract(q.x / 0.004) - 0.5) * 0.004, 0.0007, fw) * step(t, 0.45) * step(0.2, t) * nearS);
+      } else {
+        float top = H - 0.006, nf = max(1.0, floor((top - G0) / ST + 0.4)), sh = (top - G0) / nf, fi = floor((y - G0) / sh), v = fract((y - G0) / sh) * sh;
+        float hr = hash(vec2(pi * 1.7 + 3.1, fi * 2.3 + seed)), hw = bw * (tall > 0.5 ? 0.09 : 0.21), wy = sh * 0.2;
+        float dd = archD(vec2(u, v - wy), hw, sh * 0.6), on = tall > 0.5 ? step(0.5, mod(fi + pi, 2.0)) : 1.0;
+        open = cover(dd, fw) * on;
+        lampOn = step(hash(vec2(pi + 9.0, fi * 1.31 + seed)), vX.z);
+        if (hr < 0.3) {                                              // shut: two leaves of slats
+          float sl = abs(fract((v - wy) / 0.0016) - 0.5) * 0.0016;
+          fill = shut * (0.8 + 0.3 * hash(vec2(pi, fi))) * (1.0 - 0.25 * band(sl, 0.0002, fw) * nearS) * (1.0 - 0.4 * band(abs(u), 0.0003, fw) * nearS);
+          lampOn = 0.0;
+        } else if (hr < 0.48) {                                      // boarded: planks nailed slantwise over the dark
+          float pk = band(abs(fract((v - wy + u * 0.4) / 0.004) - 0.5) * 0.004, 0.0014, fw);
+          fill = mix(glass, wood * (0.85 + 0.3 * hash(vec2(pi, fi + 7.0))), mix(0.7, pk, nearS));
+          lampOn = 0.0;
+        } else fill = mix(glass, lamp, lampOn);
+        sGlow += lamp * 0.4 * open * lampOn * nearB;
+        det = mix(det, col * 1.08, cover(dd - 0.0011, fw) * on * nearS);   // a plain stone surround
+        det = mix(det, col * 0.82, cover(abs(v - 0.0006) - 0.0006, fw) * nearS);   // a string course at each floor
+      }
+    } else if (sty == 12.0) {                                               // the bug folk's clay: teal doors, round and six-sided windows in dark frames, a honeycomb frieze
       vec3 teal = vec3(0.10, 0.42, 0.40), frame = col * 0.42;
       float top = H - 0.007;
       if (y > H) open = 0.0;
@@ -1177,6 +1239,7 @@ vec3 stoneLook(vec3 col){
   vec3 res = col;
   if (uDetail < 0.5) {
     if (sty == 16.0) { res = mix(col, vR, 0.5); sGlow += vR * 0.3; }  // a glowing sign stays a glow
+    else if (sty == 18.0) { float rr = length(vP.xz) * 2.0; res = mix(col, vR, (1.0 - step(0.05, abs(rr - 0.85))) * 0.6); }   // a circle: one faint ring
     else if (wall && vPart < 0.5 && sty != 6.0 && sty < 9.5) res = col * 0.93;
   }
   else if (sty == 16.0) {                                            // a glowing sign: an emblem in light on a dark board, a border of bulbs
@@ -1189,6 +1252,30 @@ vec3 stoneLook(vec3 col){
       float e = mix(em, 0.35, far);
       res = mix(mix(col, neon, e), bulbC, bl);
       sGlow += neon * e * 0.9 + bulbC * bl * 0.8;
+    }
+  }
+  else if (sty == 18.0) {                                            // a circle scorched into the ground: two rings, runes between, a seven-pointed star, a faint glow
+    vec2 p = vP.xz * 2.0; float rr = length(p), fr = fl * 0.032 / max(vS.x, 1e-4), far = smoothstep(0.03, 0.09, fr);
+    float m = max(band(abs(rr - 0.92), 0.025, fr), band(abs(rr - 0.7), 0.018, fr));
+    float an = atan(p.y, p.x) / 6.2832 + 0.5, sc = floor(an * 28.0), sa = fract(an * 28.0) - 0.5, h = hash(vec2(sc, seed));
+    vec2 gq = vec2(sa * 2.27, (rr - 0.81) / 0.08);                 // a rune: a stem and a slanting stroke across it
+    float rn = max(band(abs(gq.x), 0.13, fr / 0.08), band(abs(gq.x - gq.y * (h - 0.5) * 1.2 - (h > 0.5 ? 0.35 : -0.35)), 0.12, fr / 0.08) * step(0.3, h));
+    m = max(m, rn * step(abs(gq.y), 0.75));
+    float st = 9.0; for (int i = 0; i < 7; i++) { float a = (float(i) + 0.5) * 6.2832 / 7.0; st = min(st, abs(dot(p, vec2(cos(a), sin(a))) - 0.147)); }
+    m = max(m, band(st, 0.018, fr) * step(rr, 0.66));
+    m = mix(m, 0.22, far);
+    res = mix(col * (0.85 + 0.25 * vnoise(p * 6.0 + seed)), vR, m);
+    sGlow += vR * (m * 0.55 + 0.12 * (1.0 - smoothstep(0.3, 1.0, rr)));
+  }
+  else if (sty == 6.0 && vX.z > 2.5) {                               // the Daro flag: blue, a green band from the top of the hoist down to the fly, white stars
+    if (vPart < 0.5) {
+      float W = vS.x, Hh = vS.y;
+      vec2 dl = normalize(vec2(W, -0.85 * Hh)); float bd = abs(dot(pw - vec2(-0.5 * W, 0.9 * Hh), vec2(-dl.y, dl.x)));
+      float band0 = cover(bd - 0.1 * Hh, fwr);
+      float s = star4D(pw - vec2(-0.25 * W, 0.24 * Hh), 0.3 * W);
+      s = min(s, star4D(pw - vec2(0.12 * W, 0.86 * Hh), 0.1 * W)); s = min(s, star4D(pw - vec2(0.3 * W, 0.8 * Hh), 0.1 * W));
+      s = min(s, star4D(pw - vec2(0.2 * W, 0.68 * Hh), 0.1 * W)); s = min(s, star4D(pw - vec2(0.38 * W, 0.6 * Hh), 0.1 * W));
+      res = mix(mix(col, vec3(0.22, 0.45, 0.10), band0), vR, cover(s, fwr)) * (0.92 + 0.08 * vnoise(pw * 900.0));
     }
   }
   else if (sty == 6.0) {                                             // a banner: its field, a gilt border, a sun, a gear, or a beetle in a gold laurel
@@ -1206,7 +1293,7 @@ vec3 stoneLook(vec3 col){
   else if (sty == 11.0) res = col * (0.94 + 0.1 * step(0.5, fract(vP.x * 7.0)));                                          // a mown lawn
   else if (vPart > 0.5 && vPart < 1.5) {
     if (sty == 12.0 || sty == 14.0) res = col * (0.88 + 0.2 * vnoise(vW.xz * 90.0 + vX.y * 10.0)) * (sty == 14.0 ? 0.94 + 0.1 * vnoise(vW.xz * 400.0) : 1.0);   // a flat clay roof; a rampart's turf
-    else if (dome && (vP.y > 0.57 || sty == 15.0)) {                // a dome: gilt ribs and a gilt lantern (a casino's: rings of bulbs)
+    else if (dome && sty != 17.0 && (vP.y > 0.57 || sty == 15.0)) {                // a dome: gilt ribs and a gilt lantern (a casino's: rings of bulbs)
       float rib = smoothstep(0.44 - fa, 0.44 + fa, abs(fract(atan(vP.z, vP.x) * 16.0 / 6.2832) - 0.5)) * (1.0 - smoothstep(0.08, 0.2, fa));
       res = vP.y > 0.93 ? gold : mix(col, gold, rib * 0.9);
       if (sty == 15.0) {
@@ -1240,7 +1327,7 @@ vec3 stoneLook(vec3 col){
   }
   else if (wall && vPart < 0.5) {
     float w = fz ? vS.x : vS.z, fw = fwq;
-    if (sty == 8.0 || (sty == 12.0 && dome)) { w = 3.1416 * (vS.x + vS.z) * 0.5; q.x = (atan(vP.z, vP.x) / 6.2832 + 0.5) * w; fw = max(fwy, fxz) + 1e-6; }
+    if (sty == 8.0 || ((sty == 12.0 || sty == 17.0) && dome)) { w = 3.1416 * (vS.x + vS.z) * 0.5; q.x = (atan(vP.z, vP.x) / 6.2832 + 0.5) * w; fw = max(fwy, fxz) + 1e-6; }
     res = stoneWall(col, q, w, fw, sty, seed);
   }
   return res;
