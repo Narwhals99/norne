@@ -8,6 +8,7 @@ import shutil
 import sys
 
 DATA = ['world.json', 'height.png', 'ground.jpg', 'mask1.png', 'mask2.png', 'canopy.jpg', 'regions.png', 'light.jpg']
+OPTIONAL = ['flags.jpg']                    # flags at the city gates; an older bake has none
 
 
 def main():
@@ -26,7 +27,7 @@ def main():
             if f.is_file():
                 shutil.copy2(f, out / sub / f.name)
     shutil.copy2(here.parent / 'vendor' / 'three.module.min.js', out / 'vendor' / 'three.module.min.js')
-    for f in DATA:
+    for f in DATA + [f for f in OPTIONAL if (data / f).is_file()]:
         shutil.copy2(data / f, out / 'data' / f)
     files = [p for p in out.rglob('*') if p.is_file()]
     print('%d files, %.1f MB in %s' % (len(files), sum(p.stat().st_size for p in files) / 1e6, out))
