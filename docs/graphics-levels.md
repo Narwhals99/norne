@@ -97,11 +97,11 @@ Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (
 | Sharpness | Screen pixels per CSS pixel in every 3D picture (each part's own steps, below) | Low to Max | Low | Medium | High | Extra | Max | Heavy | 3 |
 | Smooth edges | Antialiasing in every 3D picture (software graphics make it look heavy, see below) | Off, On | Off | On | On | On | On | Medium | 2 |
 | Frame rate | Most pictures a second in the 3D map and fight areas | 30, 60 | 30 | 60 | 60 | 60 | 60 | Heavy | 2 |
-| Shadows | Fight areas and maker | Off, Hard, Soft, Fine | Off | Hard | Soft | Soft | Fine | Heavy | 3 |
+| Shadows | Fight areas and maker; map at Fine: the sun's shadows, stronger light, glints on water | Off, Hard, Soft, Fine | Off | Hard | Soft | Soft | Fine | Heavy | 3 |
 | Scenery detail | Map: buildings from afar and land; fight areas: leaf cards, ground, far rows, lamps | Low to Max | Low | Medium | High | Extra | Max | Medium | 2 |
 | Trees and plants | Map: trees drawn at once; fight areas: grass tufts | Low to Max | Low | Medium | High | Extra | Max | Medium | 2 |
 | Buildings | Map: painted detail, cobbles, flags | Flat, Painted, Full | Flat | Painted | Full | Full | Full | Light | 2 |
-| Smoke and sunbeams | Map: chimney smoke; fight areas: smoke puffs and sun shafts | Off, Some, Full | Off | Some | Full | Full | Full | Light | 1 |
+| Smoke and sunbeams | Map: chimney smoke, sun rays at Sun rays; fight areas: smoke puffs and sun shafts (Sun rays as Full) | Off, Some, Full, Sun rays | Off | Some | Full | Full | Sun rays | Light | 2 |
 | People in fight areas | The tavern and street crowd | None, Some, Busy, Packed | None | Some | Busy | Packed | Packed | Heavy | 2 |
 | Character models | Board figures: coarser heads and fewer segments round bodies and hair; maker: the light model files | Light, Full | Light | Full | Full | Full | Full | Medium | 1 |
 | Hair detail | Maker: strands in River Waves and Shield Braid (below) | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
@@ -215,6 +215,18 @@ with a 4096 shadow map.
 | Chimney smoke | Smoke and sunbeams | Light | off | on | on | on | on |
 | Flags at the city gates (2 draw calls, about 17k triangles, only close in) | Buildings | Free | still cloth, ragged edge | in the wind | in the wind, holes and a weave up close | same | same |
 | Buildings drawn only near and on screen (three tiers) | | saves | on | on | on | on | on |
+| Stone city facades: arcades, shop fronts, doors, arched windows, tile friezes, dome ribs, the stadium's crowd (Prince City) | Buildings | Medium | flat colours | on | on | on | on |
+| Stone city ornaments up close: window frames, blue shutters, iron balconies, flowers | Buildings | Light | off | off | on | on | on |
+| Paved city ground (squares, quaysides, the ground between houses), only where paved | Buildings | Light | plain stone colour | laid flagstones up close | same | same | same |
+| Banners on poles, facades and the stadium | Buildings | Light | none | still | still | same | same |
+| Banners stirring in the wind | Buildings | Free | still | still | in the wind | same | same |
+| Rows of trees along avenues and riverside walks | Buildings | Light | none | on | on | on | on |
+| Covered bridges between upper floors across streets | Buildings | Free | none | none | on | on | on |
+| One mesh per model for a city with a look; far meshes skipped off screen | | saves | on | on | on | on | on |
+| The sun's own shadows: buildings, trees, ships and flags shade the ground, the water and each other (a 4096 shadow picture, 2048 on a phone; from a region away and closer) | Shadows (Fine) | Heavy | none | none | none | none | on |
+| Stronger light: a warmer, brighter sun, cooler blue shade, deeper cloud shadows | Shadows (Fine) | Free | plain | plain | plain | plain | on |
+| The sun glinting off the sea, lakes and rivers (most when the view faces the sun) | Shadows (Fine) | Light | none | none | none | none | on |
+| Sun rays: soft beams of light slanting down from the sun through gaps in the clouds, and the haze and low sky glowing towards the sun (1 draw call) | Smoke and sunbeams (Sun rays) | Light | none | none | none | none | on |
 | Water and cloud movement | Idle movement (Still: the map only draws when moved) | Light | on | on | on | on | on |
 
 Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, software graphics, time per picture:
@@ -225,6 +237,39 @@ Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, softwa
 | A nation | 369 ms | 540 ms | 643 ms | 637 ms | 627 ms |
 | Drinkhold | 216 ms | 298 ms | 315 ms | 320 ms | 323 ms |
 | Triangles, a nation | 576k | 625k | 720k | 793k | 810k |
+
+Measured on Prince City's redesign (2026-12-16), same setup, after the changes above (time per picture, triangles, draw
+calls). The city's layout is the same at every level; only the rows above change. Against the version before (main): over
+Prince City +13% time on Low, +30 to 40% on Medium and High, about twice the building triangles (88k to 190k) and 15 more
+draw calls; a nation or the whole map about the same time; Drinkhold's view 10 fewer draw calls. Loading takes about
+0.3 s longer (the city's layout: 0.2 s on this computer).
+
+| View | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- |
+| Prince City | 358 ms, 397k, 74 | 523 ms, 454k, 79 | 589 ms, 458k, 80 | 506 ms, 462k, 78 | 495 ms, 473k, 77 |
+| Close over the Capitol | 343 ms, 359k, 70 | 463 ms, 415k, 73 | 448 ms, 420k, 74 | 481 ms, 425k, 72 | 461 ms, 436k, 73 |
+| A nation | 308 ms, 443k, 95 | 537 ms, 580k, 98 | 741 ms, 767k, 99 | 652 ms, 807k, 102 | 700 ms, 869k, 102 |
+| Whole map | 460 ms, 617k, 46 | 618 ms, 651k, 47 | 665 ms, 683k, 51 | 777 ms, 784k, 57 | 860 ms, 845k, 56 |
+
+Max lighting (2026-12-16, `map3d/js/sun.js`: the sun's shadows, sun rays, stronger light, glints), same setup, Max with and
+without it. Below Max the pictures and the times are the same as before (pixel compare within the renderer's own
+run-to-run noise; times within the noise, same triangles and draw calls). The shadow picture is drawn again every picture
+the map draws, from the buildings, trees and flags only (the hills' shadows are baked); it is skipped from a region away
+up (the view more than about 200 units out). GPU memory: the 4096 shadow picture is about 80 MB (64 MB depth and 16 MB of
+unused colour); a phone steps down to 2048, about 20 MB. Software graphics draw a big depth picture slowly; a graphics card
+does it far faster, so the time here is the worst case.
+
+| View | Max before | Max with lighting | Shadows off | Sun rays off | Shadow pass |
+| --- | --- | --- | --- | --- | --- |
+| Prince City | 475 ms | 848 ms | 548 ms | 869 ms | 59 calls, 231k triangles |
+| Close over the Capitol | 450 ms | 814 ms | 522 ms | 853 ms | 59 calls, 231k triangles |
+| A nation | 633 ms | 968 ms | 661 ms | 956 ms | 67 calls, 329k triangles |
+| Whole map | 560 ms | 587 ms | 594 ms | 592 ms | skipped |
+| Phone over Prince City | 537 ms | 870 ms | 616 ms | 820 ms | 59 calls, 231k triangles |
+
+So the shadows are most of it (about +60% time and the buildings and trees drawn twice), the sun rays are within the
+noise (one draw call), and the stronger light and glints about +10 to 15%. A 2048 shadow picture instead of 4096 saves
+about 10 to 20% here and is softer.
 
 ### Character maker hair (`tools/hair/women.js`, Hair detail lever)
 

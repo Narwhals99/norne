@@ -36,7 +36,7 @@ const LEVERS = [
   {id:'scenery', g:'world', name:'Scenery detail', opts:Q5, at:[1, 2, 3, 4, 5], cost:'medium', looks:2},
   {id:'trees', g:'world', name:'Trees and plants', opts:Q5, at:[1, 2, 3, 4, 5], cost:'medium', looks:2},
   {id:'build', g:'world', name:'Buildings', opts:[[0, 'Flat'], [1, 'Painted'], [2, 'Full']], at:[0, 1, 2, 2, 2], cost:'light', looks:2},
-  {id:'smoke', g:'world', name:'Smoke and sunbeams', opts:[[0, 'Off'], [1, 'Some'], [2, 'Full']], at:[0, 1, 2, 2, 2], cost:'light', looks:1},
+  {id:'smoke', g:'world', name:'Smoke and sunbeams', opts:[[0, 'Off'], [1, 'Some'], [2, 'Full'], [3, 'Sun rays']], at:[0, 1, 2, 2, 3], cost:'light', looks:2},
   {id:'crowd', g:'world', name:'People in fight areas', opts:[[0, 'None'], [1, 'Some'], [2, 'Busy'], [3, 'Packed']], at:[0, 1, 2, 3, 3], cost:'heavy', looks:2},
   {id:'models', g:'fig', name:'Character models', opts:[[0, 'Light'], [1, 'Full']], at:[0, 1, 1, 1, 1], cost:'medium', looks:1},
   {id:'hair', g:'fig', name:'Hair detail', opts:[[0, 'Coarse'], [1, 'Medium'], [2, 'Fine'], [3, 'Full']], at:[0, 1, 2, 3, 3], cost:'heavy', looks:2},

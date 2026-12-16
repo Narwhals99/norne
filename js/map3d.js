@@ -140,7 +140,7 @@
   S.names = new Map(); S.vis = new Map();
   /* the graphics levers the map reads (Settings > Graphics, js/gfx.js; the map's own values: map3d/js/levels.js tuned).
      Idle movement off keeps the water and clouds still. A change makes the map again */
-  const MAP_LEVERS = ['sharp', 'aa', 'fps', 'scenery', 'trees', 'build', 'smoke'];
+  const MAP_LEVERS = ['sharp', 'aa', 'fps', 'shadow', 'scenery', 'trees', 'build', 'smoke'];
   const gsig = () => { const gx = N.gfx(); return [gx.level, gx.idle, ...MAP_LEVERS.map(k => gx[k])].join(','); };
   async function build(v){
     if (S.engP) return;

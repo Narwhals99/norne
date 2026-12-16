@@ -110,7 +110,7 @@ in vec3 vW, vN, vCol; in vec2 vLm; in float vY;
 ${NOISE}${LIGHT}
 void main(){
   vec3 n = normalize(vN + vec3(0.0, 0.35, 0.0));
-  vec3 col = lit(vCol, n, mix(1.0, vLm.r, 0.85), mix(1.0, vLm.g, 0.5), vW.xz);
+  vec3 col = lit(vCol, n, mix(1.0, vLm.r, 0.85), mix(1.0, vLm.g, 0.5), vW);
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;
 
