@@ -37,6 +37,7 @@ next to the tools that bake it.
 | `js/sun.js` | Max lighting: the sun's own shadows (a depth picture drawn from the sun each frame, looked up by every surface in `util.js` LIGHT), sun rays (beams on a world grid sized to the view), and the switches for stronger light and glints on water. Off below Max; the levers are Shadows (Fine) and Smoke and sunbeams (Sun rays) |
 | `js/kitstone.js` | The stone look (`layout: 'stone'` in kit.js's LOOKS): a grand stone city's buildings, layout, facade painting and paved ground |
 | `js/kitfort.js` | A frontier garrison's own pieces for the stone look: a bastioned star fort and its camp, wagons, windmills, soldiers, the bug folk's clay houses and hive towers, a casino strip with glowing signs, an oasis, kilns |
+| `js/kitroyal.js` | An old royal capital's own pieces for the stone look: a keep under green copper roofs in its walled ward, town walls with round towers and gatehouses, barricades and a breach, a royal burial ground, roofless houses, rune circles, fishers' boats and nets, shrines by the water |
 | `js/kitgold.js` | A golden harbour city's own pieces for the stone look: a marble forum with a gold-domed rotunda, wind turbines, water wheels, a solar tower and its mirror field, a solar furnace, an observatory on terraces, a stadium, guild halls, a giant statue, kapok groves with walkways; the gold-and-marble painting |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
@@ -49,7 +50,7 @@ width, turn, corner radius, the plan's colour, a kind such as homes, port, keep 
 cities are built from their boroughs instead of as a cluster, stay in place at every zoom and thin out with
 distance. Their borders and names show only when the view is close.
 
-A city that also carries a `look` (`timber`, `ondari`, `garrison` or `golden`) is built by `js/kit.js` or `js/kitstone.js` instead. Each borough carries a kit
+A city that also carries a `look` (`timber`, `ondari`, `garrison`, `daro` or `golden`) is built by `js/kit.js` or `js/kitstone.js` instead. Each borough carries a kit
 kind (`g`: dense, hill, slum, homes) and features (`f`: castle, market, arena, graves, quay, watch); `k` stays an old
 kind so an older page still draws the city its old way. The kit lays out, in this order: stone arch bridges across the
 river the short way, the landmarks (a castle on the borough's highest ground, a paved market square, an arena, a
@@ -84,6 +85,20 @@ poles), `strip` (every house a little casino) and `brick`. Painting codes added:
 glowing in the dome's colour, gilt frames, strings of bulbs, bulb-ringed domes), 16 a glowing sign (its emblem in `x4[2]`:
 0 dice, 1 a spade, 2 a beetle in a laurel, 3 cards, 4 a star). A banner's emblem 2 is the beetle in a gold laurel; a
 stadium's `x4[2]` over 1.5 fills its stands in teal and black.
+
+The `daro` look (kit.js, also `layout: 'stone'`) adds the features of `js/kitroyal.js`: `greenkeep` (a square donjon under
+a steep green roof, round corner towers under cones, a gate tower, in a walled ward with towers and a gatehouse that faces
+the way in; a paved forecourt with a statue and banners; the city's kept landmark), `walls` (the borough walled round a
+little inside its edge: curtains with battlements, a round tower every third stretch, a gatehouse between two towers
+wherever an avenue passes, half of them barricaded, stretches patched in newer stone, two breaches with rubble and a
+stockade), `catacombs` (a walled cypress garden round a domed mausoleum, tombs in rows), `circles` (rings scorched into
+the yards with a faint glow, standing stones), `strand` (the sand kept clear, boats drawn up on it, nets drying) and
+`shrines` (small domed shrines along the water). Its kind `warren` lays narrow lanes that wander and stop short, small
+tall houses pressed together. The look's `ruin` share by borough kind turns houses into roofless shells (and smoke rises
+from a few in the warrens); `noSky` leaves out skybridges. Painting codes added: 17 old royal stone (17.5 round: big
+weathered blocks, soot, heavy doors, boarded shop fronts, tall arched windows shuttered, boarded or dark, few lit; on a
+building over 0.1 tall, a keep's few narrow windows), 18 a rune circle (rings, runes, a seven-pointed star, glowing in its
+roof colour; one faint ring on Low). A banner's emblem 3 is the Daro flag (blue, a green band, white four-pointed stars).
 
 The golden look (kit.js `golden`, also `layout: 'stone'`) adds the features of `js/kitgold.js`: `assembly` (a marble forum
 on the driest stretch of the borough: a platform with steps, a gold-domed rotunda and a domed court with porticos, two
