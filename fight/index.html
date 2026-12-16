@@ -144,6 +144,7 @@ import { loadFighterData, makeFighter, decodeFighter } from './js/fighters.js';
 import { makeFigCache } from './js/figcache.js';
 import { makeDirector } from './js/fight.js';
 import { focusZones, zoneFrame } from './js/camfocus.js';
+import { fitDist } from './js/cine.js';
 
 const params = new URLSearchParams(location.search);
 // live: the app's test fight (js/combat.js) shows here inside the fight board and sends what happens (see liveApply)
@@ -290,11 +291,12 @@ function placeFighters() {
     }
   });
   wideCache = null;
-  director = makeDirector({ camera, scene, slots, widePose, floor: FLOOR, label: showWord, banner: showBanner,
+  if (director && director.dispose) director.dispose();
+  director = makeDirector({ camera, scene, slots, wide: wideGoal, view: viewBox, floorPts, sight: sightCost, floor: FLOOR, room: plan.theme === 'tavern', label: showWord, banner: showBanner,
     route: (a, b) => (Z ? zoneRoute(Z, a, b, crowd && crowd.keepOff) : null), onReact: (o) => { if (crowd) crowd.react(o); },
     // a free spot in a zone for a fighter who moves there: clear of the others, and a step away from the foe they go for
     zoneCount: state.zones, zoneSpot: (k, who, foe) => zoneSpotFree(Z, k, slots.filter((o) => o !== who).map((o) => [o.home.x, o.home.z]), foe ? [foe.home.x, foe.home.z] : null) });
-  director.cam.pos.copy(camera.position); director.cam.tgt.copy(controls.target);
+  director.fromCamera(camera, controls.target);
   if (params.has('turn')) director.turn = Number(params.get('turn')) - 1;   // tests: start at this turn
   setPlay(state.play);
 }
@@ -313,7 +315,7 @@ window.__liveFigs = () => slots.map((s) => ({ id: s.id, key: s.key, shown: (inst
 // a fighter changes into their own figure when they are not in the middle of a move
 function swapReady() {
   if (!SWAP.size) return;
-  const D = director, idle = !D || D.phase === 'wide' || D.phase === 'start';
+  const D = director, idle = !D || D.idle;
   for (const id of [...SWAP]) {
     const s = slots.find((x) => x.id === id); if (!s) { SWAP.delete(id); continue; }
     if (!idle && (D.A === s || D.T === s)) continue;
@@ -368,7 +370,7 @@ if (LIVE) { let d0 = null;
     if (moved > 10 || dt > 600 || parent === window) return; const r = canvas.getBoundingClientRect(), hit = tapAt(e.clientX - r.left, e.clientY - r.top);
     if (hit) parent.postMessage(Object.assign({ type: 'norne3d-tap' }, hit), location.origin); });
 }
-let liveF = [], liveKey = '', seen = null, liveCur = null, liveAim = '';
+let liveF = [], liveKey = '', seen = null, liveCur = null, liveAim = '', liveDuel = null;
 const tagBox = document.getElementById('tags');
 function placeLive() {
   if (!liveF.length || !built) return;
@@ -398,12 +400,14 @@ function placeLive() {
     if (s.down) { s.F.play('down', { fade: 0, then: null, at: 9 }); } else s.F.play('guard', { fade: 0, at: (s.home.x * 1.7 + s.home.z + 10) % 3 });
   }
   wideCache = null;
-  const old = director;
-  director = makeDirector({ camera, scene, slots, widePose, floor: FLOOR, label: showWord, banner: showBanner, live: true,
+  // a new director for the new set of fighters; the camera, whose turn it is and anything still to play carry over
+  const old = director && director.queue ? director : null;
+  director = makeDirector({ camera, scene, slots, wide: wideGoal, view: viewBox, floorPts, sight: sightCost, floor: FLOOR, room: plan.theme === 'tavern', label: showWord, banner: showBanner, live: true,
     route: (a, b) => (Z ? zoneRoute(Z, a, b, crowd && crowd.keepOff) : null), onReact: (o) => { if (crowd) crowd.react(o); },
-    zoneCount: state.zones, zoneSpot: (k, who) => zoneSpotFree(Z, k, slots.filter((o) => o !== who).map((o) => [o.home.x, o.home.z]), null, 2, 1.1) });
-  if (old && old.queue) director.queue.push(...old.queue);
-  director.cam.pos.copy(camera.position); director.cam.tgt.copy(controls.target);
+    zoneCount: state.zones, zoneSpot: (k, who) => zoneSpotFree(Z, k, slots.filter((o) => o !== who).map((o) => [o.home.x, o.home.z]), null, 2, 1.1),
+    prev: old, focus: liveCur || null });
+  if (!old) director.fromCamera(camera, controls.target);
+  director.app = { aim: liveAim, pick: livePick, duel: liveDuel };
   setPlay(true);
 }
 const LOOKS = {};
@@ -415,24 +419,30 @@ async function liveApply(m) {
   await Promise.all([...new Set(fs.map((f) => f.base))].filter((l) => !LOOKS[l]).map(async (l) => { LOOKS[l] = await loadFighterData('fighters/a-' + l + '.json'); }));
   if (FIGS) { for (const f of fs) if (f.spec) FIGS.want(Object.assign({ t: f.name }, f.spec)); FIGS.keepOnly(new Set(fs.filter((f) => f.spec).map((f) => f.spec.k))); }
   const key = n + '|' + fs.map((f) => [f.id, f.key, f.team, f.name].join(':')).join(',');
-  if (m.pad) { const P = m.pad; if (P.t !== livePad.t || P.b !== livePad.b || P.l !== livePad.l || P.r !== livePad.r) { livePad = { t: +P.t || 0, b: +P.b || 0, l: +P.l || 0, r: +P.r || 0 }; viewOffset(); wideCache = null; } }
+  if (m.pad) { const P = m.pad; if (P.t !== livePad.t || P.b !== livePad.b || P.l !== livePad.l || P.r !== livePad.r) { livePad = { t: +P.t || 0, b: +P.b || 0, l: +P.l || 0, r: +P.r || 0 }; document.body.style.setProperty('--padT', livePad.t + 'px'); wideCache = null; } }
   livePick = Array.isArray(m.pick) ? m.pick : [];
   liveAim = m.aim || '';   // the app is aiming an attack or a move (the camera, js/camfocus.js)
+  liveDuel = m.duel && m.duel.a && m.duel.t ? { a: m.duel.a, t: m.duel.t } : null;   // an attack waiting on its defence (or its soak)
+  if (director) director.app = { aim: liveAim, pick: livePick, duel: liveDuel };
   if (!fs.length && slots.length) { fighterGroup.clear(); slots = []; fighterList = []; tagBox.textContent = ''; liveF = []; liveKey = key; }
   if (n !== state.zones) { state.zones = n; makeZones(); placeCrowd(); liveKey = ''; }
   const Q = () => (director ? director.queue : []);
-  const dropTurn = (a) => { const q = Q(); for (let i = q.length - 1; i >= 0; i--) if (q[i].k === 'turn' && q[i].a === a) q.splice(i, 1); };
-  if (key !== liveKey) { liveKey = key; liveF = fs; placeLive(); }
-  else {
+  const fresh = key !== liveKey;
+  if (fresh) { liveKey = key; liveF = fs; placeLive(); }
+  // new attacks go in the queue first, so a fighter they take out falls at the end of that attack, not before it starts
+  const out = (id) => fs.some((f) => f.id === id && f.out);
+  if (!seen) seen = new Set((m.events || []).map((e) => e.id));
+  else for (const e of m.events || []) if (!seen.has(e.id)) { seen.add(e.id); Q().push({ k: 'attack', a: e.a, t: e.t, o: out(e.t) ? 'down' : e.o, stay: out(e.t), ranged: !!e.ranged }); }
+  if (!fresh) {
     liveF = fs;
     for (const f of fs) {
       const s = slots.find((x) => x.id === f.id); if (!s) continue;
       if (s.key !== f.key) s.key = f.key;
       if (LOOKS[s.key] && inst.get(s.id) && inst.get(s.id).look !== s.key) SWAP.add(s.id);
-      if (f.zone !== s.want) { s.want = f.zone; dropTurn(f.id); Q().push({ k: 'move', a: f.id, zone: f.zone }); }
+      if (f.zone !== s.want) { s.want = f.zone; Q().push({ k: 'move', a: f.id, zone: f.zone }); }
       if (f.out && !s.down) {
         // taken out: an attack on them still to play ends with them lying there; otherwise they fall now
-        const q = Q().filter((c) => c.k === 'attack' && c.t === f.id), D = director, playing = D && D.T === s && D.cur && !D.cur.reacted && D.phase !== 'wide' && D.phase !== 'start';
+        const q = Q().filter((c) => c.k === 'attack' && c.t === f.id), D = director, playing = D && D.T === s && D.cur && !D.cur.reacted && !D.idle;
         if (q.length) Object.assign(q[q.length - 1], { o: 'down', stay: true });
         else if (playing) Object.assign(D.cur, { outcome: 'down', stay: true });
         else { s.down = true; s.F.play('down', { fade: 0.1, then: null }); }
@@ -441,15 +451,15 @@ async function liveApply(m) {
     }
   }
   syncRings();
-  const out = (id) => fs.some((f) => f.id === id && f.out);
-  if (!seen) seen = new Set((m.events || []).map((e) => e.id));
-  else for (const e of m.events || []) if (!seen.has(e.id)) { seen.add(e.id); dropTurn(e.a); Q().push({ k: 'attack', a: e.a, t: e.t, o: out(e.t) ? 'down' : e.o, stay: out(e.t), ranged: !!e.ranged }); }
-  if (m.cur && m.cur !== liveCur) { if (liveCur !== null) Q().push({ k: 'turn', a: m.cur }); liveCur = m.cur; }
-  else if (liveCur === null) liveCur = m.cur || '';
+  // whose turn it is: the first message just sets it (the camera glides there), every change after that is queued, so it
+  // comes after anything still playing
+  const cur = m.cur || '';
+  if (liveCur === null) { liveCur = cur; if (director) director.focus = cur || null; }
+  else if (cur !== liveCur) { Q().push({ k: 'turn', a: cur || null }); liveCur = cur; }
 }
 function placeTags() {
   if (!LIVE) return;
-  const close = director && director.phase !== 'wide' && director.phase !== 'start';
+  const close = director && !director.idle;
   for (const s of slots) {
     const p = s.F.root.position.clone(); p.y += (s.down ? 0.7 : s.F.height + 0.32); p.project(camera);
     const show = (!close || livePick.includes(s.id)) && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;   // names on the wide shot only, the close shots have the banner
@@ -489,27 +499,55 @@ function crowdFade() {
     const P = m.F.root.position; _cv.set(P.x, P.y + m.F.height * 0.6, P.z).sub(camera.position);
     const d = _cv.length(), ahead = _cv.dot(_cf);
     const lateral = Math.sqrt(Math.max(0, d * d - ahead * ahead));
-    const hide = d < 1.1 || (ahead > 0 && ahead < 3.2 && lateral < 0.55 + ahead * 0.12 && director && state.play && director.phase !== 'wide' && director.phase !== 'start');
+    const hide = d < 1.1 || (d < 1.9 && ahead > 0 && director && !director.wideNow) || (ahead > 0 && ahead < 3.2 && lateral < 0.55 + ahead * 0.12 && director && state.play && !director.wideNow);
     m.F.root.visible = m.F.objRoot.visible = !hide;
   }
 }
-// the wide shot as a pose (camera position + look target), from the generator's wide camera, fitted to the screen.
-// Live fights look at the zones where the fight is (js/camfocus.js, Jack 2026-12-15), from the same direction.
+// the wide shot as a goal for the camera rig (js/cine.js): from the generator's wide camera, fitted to the uncovered part of
+// the screen. Live fights look at the zones where the fight is (js/camfocus.js, Jack 2026-12-15), from the same direction.
+// The director only uses it when nobody's turn is on (setting up, rolling Notice); turns have their own shots (js/fight.js).
 let wideCache = null;
-function widePose() {
-  const fk = LIVE && Z ? focusZones({ zones: state.zones, slots, cur: liveCur, pick: livePick, aim: liveAim }) : null, key = fk ? fk.join(',') : '';
+function wideGoal() {
+  const W = viewBox(), port = W.portrait;
+  const fk = LIVE && Z ? focusZones({ zones: state.zones, slots, cur: liveCur, pick: livePick, aim: liveAim }) : null, key = (fk ? fk.join(',') : '') + '|' + viewKey;
   if (wideCache && wideCache.key === key) return wideCache;
-  const m = camMark('wide'), p0 = camera.position.clone(), q0 = camera.quaternion.clone();
-  let tgt = m.target, d = fitDistance(m.target, m.dir, m.side);
+  const m = camMark('wide');
+  const yaw = Math.atan2(m.dir[0], m.dir[2]), pitch = Math.asin(m.dir[1]);
+  let piv = new THREE.Vector3(...m.target), pts;
   const zf = fk && zoneFrame(Z, slots, fk);
-  if (zf) { tgt = [zf.cx, m.target[1], zf.cz]; d = Math.min(d, fitPoints(tgt, m.dir, zf.pts, canvas.clientWidth < canvas.clientHeight ? 1.0 : 0.9)); }
-  camera.position.copy(p0); camera.quaternion.copy(q0); camera.updateMatrixWorld();
-  wideCache = { key, pos: new THREE.Vector3(tgt[0] + m.dir[0] * d, tgt[1] + m.dir[1] * d, tgt[2] + m.dir[2] * d), tgt: new THREE.Vector3(...tgt) };
+  if (zf) { piv = new THREE.Vector3(zf.cx, m.target[1], zf.cz); pts = zf.pts; }
+  else {   // the whole floor; a tall screen shows its middle and lets its ends run off the sides
+    const sx = port ? 1 / (m.side || 1.45) : 1; pts = [];
+    for (const x of [-FLOOR.hx * sx, FLOOR.hx * sx]) for (const z of [-FLOOR.hz, FLOOR.hz]) for (const y of [0, 2]) pts.push(new THREE.Vector3(x, y, z));
+  }
+  const fov = 38, dist = fitDist(piv, yaw, pitch, pts.map((p) => ({ p, r: 0 })), { tanV: Math.tan(fov * Math.PI / 360) / (camera.zoom || 1), aspect: W.aspect, cx: W.cx, cy: W.cy, box: W.box }, 4, 70);
+  wideCache = { key, piv, yaw, pitch, dist, fov };
   return wideCache;
+}
+// every zone's ground (the shot that shows where a fighter can move to)
+function floorPts() { if (!Z) return null; const ks = []; for (let k = 0; k < state.zones; k++) ks.push(k); const zf = zoneFrame(Z, [], ks); return zf ? zf.pts : null; }
+// the part of the screen nothing lies over, in NDC (the app's glass bars in live mode; the page's own title and controls
+// otherwise), and where the middle of the picture sits. Shots fit their fighters inside it, with a little room round them.
+let viewKey = '', viewCache = null;
+let hudPad = { t: 0, b: 0, l: 0, r: 0 };
+function measureHud() {   // the page's own title and controls (not in live mode); measured on resize and when a tab opens
+  const hud = document.querySelector('.hud'), title = document.querySelector('.title');
+  hudPad = { t: title ? Math.round(title.getBoundingClientRect().bottom + 6) : 0, b: hud ? Math.round(hud.getBoundingClientRect().height) : 0, l: 0, r: 0 };
+}
+function screenPad() { return LIVE ? livePad : hudPad; }
+function viewBox() {
+  const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight), P = screenPad();
+  const key = [w, h, P.t, P.b, P.l, P.r].join(',');
+  if (viewCache && key === viewKey) return viewCache;
+  viewKey = key;
+  const vw = Math.max(1, w - P.l - P.r), vh = Math.max(1, h - P.t - P.b), mx = 0.07 * Math.min(1, vw / w), mt = 0.1 * Math.min(1, vh / h), mb = 0.05 * Math.min(1, vh / h);
+  viewCache = { aspect: w / h, zoom: camera.zoom || 1, portrait: vw / vh < 0.95, cx: -(P.r - P.l) / w, cy: (P.b - P.t) / h,
+    box: [-1 + 2 * P.l / w + mx, 1 - 2 * P.r / w - mx, -1 + 2 * P.b / h + mb, 1 - 2 * P.t / h - mt] };
+  return viewCache;
 }
 function setPlay(on) {
   state.play = on; controls.enabled = !on;
-  if (on && director) { director.cam.pos.copy(camera.position); director.cam.tgt.copy(controls.target); camAnim = null; }
+  if (on && director) { director.fromCamera(camera, controls.target); camAnim = null; }
   const b = document.getElementById('b-play'); if (b) { b.textContent = on ? 'Playing' : 'Paused'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 }
 // on-screen words: whose turn it is, and what happened (hit, blocked, dodged, knocked down)
@@ -560,6 +598,7 @@ let camAnim = null;
 function goCam(name, snap) {
   state.cam = name;
   const m = camMark(name); if (!m) return;
+  camera.fov = 38;
   viewOffset();
   // keep the frame centred on the floor in the space above the control bar
   const target = m.target.slice();
@@ -574,17 +613,16 @@ function goCam(name, snap) {
   // centre the floor in the visible band (above the bar) with a view offset
   syncUI();
 }
-function viewOffset() {
-  const w = canvas.clientWidth, h = canvas.clientHeight, f = hudFrac();
+// centre the picture in the part of the screen nothing lies over. In live mode the app's bars change size (the target list,
+// the chat window), so the centre eases there over a moment instead of jumping.
+let padNow = null;
+function viewOffset(dt) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, P = screenPad();
   camera.aspect = w / h;
-  if (LIVE) {   // the app's bars lie over the edges: centre the picture in what is left, and pull back so it fits
-    const P = livePad, vw = Math.max(1, w - P.l - P.r), vh = Math.max(1, h - P.t - P.b);
-    camera.zoom = Math.max(0.62, Math.min(1, vw / w, vh / h));
-    camera.setViewOffset(w, h, (P.r - P.l) / 2, (P.b - P.t) / 2, w, h); camera.updateProjectionMatrix();
-    document.body.style.setProperty('--padT', P.t + 'px'); return;
-  }
-  // shift the projection centre up by half the bar so "centre" means the middle of the visible part
-  camera.setViewOffset(w, h, 0, h * f * 0.5 * 0.85, w, h);
+  if (!padNow || !(dt > 0)) padNow = Object.assign({}, P);
+  else { const k = 1 - Math.exp(-dt * 7); for (const e of ['t', 'b', 'l', 'r']) { padNow[e] += (P[e] - padNow[e]) * k; if (Math.abs(P[e] - padNow[e]) < 0.5) padNow[e] = P[e]; } }
+  camera.zoom = 1;
+  camera.setViewOffset(w, h, (padNow.r - padNow.l) / 2, (padNow.b - padNow.t) / 2, w, h);
   camera.updateProjectionMatrix();
 }
 
@@ -611,6 +649,44 @@ let haveLastCam = false;
 const holdUntil = new Map();
 const NEAR = 1.2, AHEAD = 0.33, HOLD = 0.6;
 function boxArr(b, shrink) { return [b.min.x + shrink, b.min.y, b.min.z + shrink, b.max.x - shrink, b.max.y, b.max.z - shrink]; }
+// What the camera director asks before it picks an angle (js/fight.js): how much stands between a camera spot and the
+// fighters' knees and heads. Tables, benches and barrels count fully (they don't fade), tall pieces a little (they fade out
+// of the way), onlookers most (a head in the way reads as clutter), and a spot right on top of a piece costs extra.
+let sightKey = null, sightBoxes = [];
+function sightCost(pos, pts) {
+  if (!built) return 0;
+  if (sightKey !== built) {
+    sightKey = built; sightBoxes = [];
+    for (const fi of built.fadeIndex.values()) { const bx = fi.box; if (!bx) continue;
+      const h = bx.max.y - Math.max(0, bx.min.y); if (bx.max.y < 0.45 || h < 0.3) continue;
+      sightBoxes.push({ a: boxArr(bx, 0.1), bx, w: h >= 1.6 ? 0.25 : 1, near: 0.9 }); }
+    // the tavern's candle wheels hang at about head height of a raised camera, and never fade
+    for (const l of built.lamps || []) { const bx = new THREE.Box3(new THREE.Vector3(l.x - 0.9, l.y - 0.4, l.z - 0.9), new THREE.Vector3(l.x + 0.9, l.y + 0.3, l.z + 0.9));
+      sightBoxes.push({ a: boxArr(bx, 0), bx, w: 1.5, near: 1.4 }); }
+  }
+  let c = 0;
+  for (const b of sightBoxes) {
+    if (b.bx.distanceToPoint(pos) < b.near) c += b.near === 0.9 ? 0.6 : 2;
+    for (const p of pts) if (segBox(pos, p, b.a)) c += b.w / pts.length;
+  }
+  if (crowd) {
+    const mid = pts.reduce((v, p) => v.add(p), new THREE.Vector3()).divideScalar(pts.length), look = mid.sub(pos).setY(0).normalize();
+    for (const m of crowd.members) {
+      const P = m.F.root.position, h = m.F.height * (m.seat ? 0.72 : 1), r = 0.28;
+      const a = [P.x - r, 0, P.z - r, P.x + r, h, P.z + r];
+      for (const p of pts) if (segBox(pos, p, a)) c += 0.8 / pts.length;
+      // someone big in the foreground of the picture
+      const dx = P.x - pos.x, dz = P.z - pos.z, d = Math.hypot(dx, dz);
+      if (d < 2.8 && (dx * look.x + dz * look.z) > d * 0.5) c += 0.35 * (2.8 - d);
+    }
+  }
+  // a table or barrels filling the bottom of the picture
+  const mid = pts.reduce((v, p) => v.add(p), new THREE.Vector3()).divideScalar(pts.length), lk = mid.sub(pos).setY(0).normalize();
+  for (const b of sightBoxes) { if (b.w !== 1) continue;
+    const cx = (b.a[0] + b.a[3]) / 2 - pos.x, cz = (b.a[2] + b.a[5]) / 2 - pos.z, d = Math.hypot(cx, cz);
+    if (d < 3 && (cx * lk.x + cz * lk.z) > d * 0.4) c += 0.25 * (3 - d); }
+  return c;
+}
 function updateFades(dt) {
   if (!plan || !built) return;
   const now = performance.now() / 1000;
@@ -676,6 +752,7 @@ function syncUI() {
   document.getElementById('seed').value = String(state.seed);
   for (const t of document.querySelectorAll('.tabs button')) t.setAttribute('aria-selected', t.dataset.tab === state.tab ? 'true' : 'false');
   for (const p of document.querySelectorAll('.panel')) p.classList.toggle('off', p.dataset.tab !== state.tab);
+  if (!LIVE) measureHud();
   // kept list
   clearRow('kept-row');
   const kept = loadKept();
@@ -688,7 +765,7 @@ document.getElementById('seed').addEventListener('change', (e) => { const v = Nu
 document.getElementById('b-crowd').addEventListener('click', () => { state.crowd = !state.crowd; placeCrowd(); syncUI(); });
 document.getElementById('b-floor').addEventListener('click', () => { state.floor = !state.floor; if (marks) { scene.remove(marks); marks = null; } if (state.floor && Z) { marks = zoneMarks(Z, built.ground); scene.add(marks); } syncUI(); });
 document.getElementById('b-play').addEventListener('click', () => { setPlay(!state.play); syncUI(); });
-document.getElementById('b-next').addEventListener('click', () => { if (director) { if (!state.play) setPlay(true); director.phase = 'wide'; director.pt = 99; if (!director.T) { director.phase = 'start'; } } });
+document.getElementById('b-next').addEventListener('click', () => { if (director) { if (!state.play) setPlay(true); director.skip(); } });
 document.getElementById('b-slow').addEventListener('click', () => { state.slow = !state.slow; document.getElementById('b-slow').setAttribute('aria-pressed', state.slow ? 'true' : 'false'); });
 document.getElementById('b-wind').addEventListener('click', () => { state.wind = !state.wind; U.uWind.value = state.wind ? 1 : 0; syncUI(); });
 // location dropdown from the style table
@@ -730,6 +807,7 @@ const clock = new THREE.Clock();
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false);
+  if (!LIVE) measureHud();
   viewOffset();
 }
 let lastW = 0, lastH = 0;
@@ -737,7 +815,13 @@ function tick() {
   requestAnimationFrame(tick);
   let dt = Math.min(clock.getDelta(), 0.1);
   if (typeof window.__dt === 'number') dt = window.__dt;          // fixed steps for screenshots
+  if (!window.__hold) frame(dt);
+}
+// tests: window.__hold = true stops the loop, then window.__frame(dt) draws one frame at a time
+window.__frame = (dt) => frame(dt);
+function frame(dt) {
   const fdt = dt * (state.slow ? 0.3 : 1);
+  if (padNow) { const P = screenPad(); if (P.t !== padNow.t || P.b !== padNow.b || P.l !== padNow.l || P.r !== padNow.r) viewOffset(dt); }
   if (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; resize(); wideCache = null; if (plan && !state.play) goCam(state.cam, true); }
   U.uTime.value = typeof window.__time === 'number' ? window.__time : U.uTime.value + dt;
   if (camAnim) {
@@ -745,14 +829,15 @@ function tick() {
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, s); controls.target.lerpVectors(camAnim.t0, camAnim.t1, s);
     if (camAnim.k >= 1) camAnim = null;
   }
+  let ts = 1;   // slow motion when a blow lands (the director's time scale)
   if (director && state.play && plan) {
-    director.update(fdt);
-    camera.position.copy(director.cam.pos); controls.target.copy(director.cam.tgt); camera.lookAt(director.cam.tgt);
+    director.update(fdt); ts = director.ts;
+    director.apply(camera, fdt); controls.target.copy(director.rig.look);
     if (scene.fog && built) { const extra = Math.max(0, camera.position.distanceTo(tmpV.set(0, 1, 0)) - 13); scene.fog.near = built.L.fogNear + extra; scene.fog.far = built.L.fogFar + extra; }
   } else controls.update();
   if (LIVE) swapReady();
-  for (const s of slots) s.F.update(fdt);
-  if (crowd) { crowd.update(fdt); crowdFade(); }
+  for (const s of slots) s.F.update(fdt * ts);
+  if (crowd) { crowd.update(fdt * ts); crowdFade(); }
   placeWord(); placeTags(); if (LIVE) moveRings(U.uTime.value);
   updateFades(dt);
   renderer.render(scene, camera);
