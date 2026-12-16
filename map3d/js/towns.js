@@ -122,6 +122,7 @@ void main(){
 // rows of thatch or slate. All of it fades to its average colour once it is too small to see, so nothing flickers.
 const FS = /* glsl */`
 precision highp float;
+uniform float uDetail;
 in vec3 vW, vN, vCol, vLoc, vMN; in vec2 vLm; in float vY, vPart; in vec4 vX;
 ${NOISE}${LIGHT}
 float band(float d, float hw, float aa){ return 1.0 - smoothstep(hw - aa, hw + aa, d); }
@@ -133,7 +134,9 @@ vec3 ashlar(vec3 c, vec2 q, float fw){
 }
 void main(){
   vec3 col = vCol * (0.80 + 0.20 * smoothstep(0.0, 0.5, vY)), glow = vec3(0.0);
-  if (vX.x > 0.5) {
+  if (vX.x > 0.5 && uDetail < 0.5) {                                 // detail off (low): each wall in the colour its detail averages to
+    if (abs(vMN.y) < 0.6 && vPart < 0.5) col = vX.x < 1.5 ? mix(col, vec3(0.16, 0.115, 0.085), 0.32) : col * 0.93;
+  } else if (vX.x > 0.5) {
     bool wall = abs(vMN.y) < 0.6;
     vec2 q = vec2(abs(vMN.z) > abs(vMN.x) ? vLoc.x : vLoc.z, vLoc.y);
     float fw = max(fwidth(q.x), fwidth(q.y)) + 1e-6, near = 1.0 - smoothstep(0.0032, 0.0065, fw);
@@ -164,7 +167,8 @@ void main(){
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;
 
-/* opts.minPx: the smallest a building may be drawn (px), 8 on phones and 7 elsewhere; it also sets which buildings are close-up detail */
+/* opts.minPx: the smallest a building may be drawn (px), from the graphics level (levels.js); it also sets which buildings are
+   close-up detail. opts.detail: 0 leaves the painted detail off the buildings of a city with a look */
 export function makeTowns(W, bridges, opts = {}) {
   const D = W.data, group = new THREE.Group();
   const inst = {};                                                 // model name -> list of instances
@@ -335,7 +339,7 @@ export function makeTowns(W, bridges, opts = {}) {
   }
 
   const M = models(), minPx = opts.minPx || 7;
-  const uniforms = { ...W.u, uMinPx: { value: minPx } };
+  const uniforms = { ...W.u, uMinPx: { value: minPx }, uDetail: { value: opts.detail ?? 1 } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms });
   /* Drawing in three tiers, so a building costs nothing where it cannot be seen. Every building has a zoom past which it is gone
      (zmax: the vertex shader's rules, worked out here once). Those seen from across the world (zmax >= ZA: capitals, cities, the

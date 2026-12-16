@@ -6,6 +6,7 @@ import { makeLines } from './lines.js';
 import { makeTrees } from './trees.js';
 import { makeTowns } from './towns.js';
 import { prepCities, makeSmoke, LOOKS } from './kit.js';
+import { MAP, pickLevel } from './levels.js';
 import { makeZones } from './cities.js';
 import { makeLabels } from './labels.js';
 import { makeRig } from './controls.js';
@@ -22,7 +23,9 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
      onPick(l)   a tap on a name (l.key is set when the host knows the place), or null for a tap on open map.
                  Return true and the map stays where it is; otherwise it flies to the name
      onDraw(s)   after every drawn frame that moved: s.turn is the compass angle
-     phone, calm, still  small screen, no water movement, no draw loop (the host calls frame()) */
+     phone, calm, still  small screen, no water movement, no draw loop (the host calls frame())
+     level       graphics level: low, medium, high, extra or max (levels.js). Anything else: the device's own (a phone medium,
+                 a computer high). To change it, dispose the map and make a new one */
 export async function createMap(opts) {
   const glc = opts.gl, labc = opts.lab;
   const W = await loadWorld(opts.data, opts.onStep);
@@ -33,18 +36,19 @@ export async function createMap(opts) {
     D.cities = (D.cities || []).filter((c) => (!c.key || see(c.key)) && (!c.map || see(c.map)))
       .map((c) => ({ ...c, zones: c.zones.filter((z) => !z.key || see(z.key)) })).filter((c) => c.zones.length);
   }
-  const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+  const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
+  const level = pickLevel(opts.level, phone), G = MAP[level];
+  const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: G.aa, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('WebGL 2 is needed'); }
   renderer.setClearColor(0x1a100a);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
-  const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
   prepCities(W);                                                       // cities with a look of their own draw their own streets
   const land = makeLand(W), water = makeWater(W), lines = makeLines(W);
-  let budget = phone ? 24000 : 48000;
-  const towns = makeTowns(W, lines.bridges, { minPx: phone ? 8 : 7 }), trees = makeTrees(W, 48000, towns.clear);
+  let budget = G.trees;
+  const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail }), trees = makeTrees(W, G.trees, towns.clear);
   trees.setBudget(budget);
-  lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street);
-  const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, towns.smoke);
+  lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street, G.cobbles);
+  const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke : []);
   zones.group.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
   scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group, smoke.group);
   // sky, only seen when the view is tilted right down
@@ -69,7 +73,7 @@ export async function createMap(opts) {
   });
 
   let ratio = 1, vw = 1, vh = 1, dirty = true, gone = false;
-  const maxRatio = Math.min(devicePixelRatio || 1, phone ? 1.75 : 2);
+  const maxRatio = Math.min(devicePixelRatio || 1, G.ratio);
   function resize() {
     const w = glc.clientWidth, h = glc.clientHeight;
     if (!w || !h || gone) return false;                                // not on the page just now
@@ -80,14 +84,14 @@ export async function createMap(opts) {
     rig.resize(vw, vh); dirty = true; return true;
   }
   resize.first = true; ratio = maxRatio; resize();
-  towns.setMinPx(phone ? 8 : 7);
+  towns.setMinPx(G.minPx);
 
   const nv = new THREE.Vector3(), tv = new THREE.Vector3(), pv = new THREE.Vector3();
   const calm = !!opts.calm, still = !!opts.still, top = budget;
   /* Pacing. The screen asks for a picture at its own rate (a gaming laptop: 144 or more a second), but the map never draws
-     more than 60 a second, and once the view has stood still for WAKE ms only REST a second: just the water and the clouds
+     more than its level allows (60 a second, 30 on low), and once the view has stood still for WAKE ms only REST a second: just the water and the clouds
      move then, slowly. With calm nothing moves at all, and the last picture stands until the view does. */
-  const STEP = 1000 / 60, REST = 1000 / 15, WAKE = 1200;
+  const STEP = 1000 / G.fps, REST = 1000 / 15, WAKE = 1200;
   let last = performance.now(), time = 0, labelZ = -1, raf = 0, running = false;
   let due = 0, stir = 0, pend = false, prev = 0, paced = false;
   // how sharp the picture is: a step down when moving is mostly slower than 30 a second, a step back after a smooth spell
@@ -102,7 +106,7 @@ export async function createMap(opts) {
     moved = moved || dirty; dirty = false;
     const u = W.u; u.uTime.value = time; u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
     const z = u.uZ.value;
-    land.update(camera, vh, phone ? 9 : 7);
+    land.update(camera, vh, G.land);
     lines.update(z); zones.update(z); towns.update(z); smoke.update(z);
     const growing = trees.update(camera, z, rig.cur, phone);
     renderer.render(scene, camera);
@@ -182,7 +186,7 @@ export async function createMap(opts) {
     view: () => ({ x: rig.cur.x, z: rig.cur.z, w: W.u.uZ.value * vw, h: W.u.uZ.value * vh }),
     flyTo(x, z, d) { rig.flyTo(x, z, d); },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
-    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
+    level, stats: () => ({ level, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
     /* gives the graphics memory back. The canvases are finished with after this */
     dispose() {
       if (gone) return; gone = true; api.stop();

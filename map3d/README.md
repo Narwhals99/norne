@@ -31,6 +31,7 @@ next to the tools that bake it.
 | `js/trees.js` | Forests: a few big trees from far off, many true-size trees close up |
 | `js/towns.js` | Settlements as clusters of buildings, city walls, harbours, bridges, ferries |
 | `js/cities.js` | Cities that have a plan: laid out borough by borough, and the borough borders and ground that fade in close up |
+| `js/levels.js` | The graphics levels (low, medium, high, extra, max): what each turns on, and the level a device starts on. Plan and register: `docs/graphics-levels.md` |
 | `js/kit.js` | Cities that also have a look (`look` in their data): a building kit and a street plan made on the device from the boroughs, the land and a few feature tags; chimney smoke |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |

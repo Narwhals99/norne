@@ -18,3 +18,12 @@ Include the commit link with each review. When Jack approves a version, record t
 - When `firestore.rules` changes, the merge does not deploy it. Give Jack step-by-step instructions to paste the file into the Firebase console Rules tab and press Publish, and never assume he has done it.
 - GitHub Pages caches: phones can run the old JS for about 10 minutes after a merge. The app shows a "Norne was updated / Reload" toast.
 - `maker/` and `fight/` are generated. Do not hand-edit them; change the source and re-run its `build_app.py <repo>` (see `maker/README.md` and `fight/README.md`).
+
+## Graphics levels
+
+The app has five graphics levels: Low (old phone), Medium (new phone), High (old computer), Extra (mid-range computer) and Max (everything on). The plan, the budgets and the register of what each level turns on are in `docs/graphics-levels.md`.
+
+- Anything you add that costs frame time, memory, download or battery (3D, shaders, particles, animation, blur, big pictures, video) gets a level when you add it. Measure it, give it a cost (free, light, medium or heavy), and add its row to the register in the same change.
+- Every level must keep working. Say what the levels below your feature show: a cheaper version, or nothing. Levels change looks, never what a player can learn.
+- Read the level from the one setting (`localStorage` key `norne-gfx`; engines take a `level` option). Do not invent your own device checks for it. A level is a ceiling: code may step down on a slow device, never up past the chosen level.
+- With a graphical change, report its cost at the levels it touches, and show screenshots at Low and at the highest level it changes, on top of the usual phone and desktop pair.
