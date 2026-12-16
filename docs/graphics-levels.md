@@ -52,6 +52,7 @@ nothing. Add its row to the register below in the same change.
 | Painted building detail (timber framing, lit windows, stone footings, roof courses) | Light | flat colours | on | on | on | on |
 | City streets | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
 | Chimney smoke | Light | off | on | on | on | on |
+| Flags at the city gates (2 draw calls, about 17k triangles, only close in) | Free | still cloth, ragged edge | in the wind | in the wind, holes and a weave up close | same | same |
 | Buildings drawn only near and on screen (three tiers) | saves | on | on | on | on | on |
 | Water and cloud movement | Light | on | on | on | on | on |
 
@@ -63,6 +64,25 @@ Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, softwa
 | A nation | 369 ms | 540 ms | 643 ms | 637 ms | 627 ms |
 | Drinkhold | 216 ms | 298 ms | 315 ms | 320 ms | 323 ms |
 | Triangles, a nation | 576k | 625k | 720k | 793k | 810k |
+
+### Character maker hair (`tools/hair/women.js`)
+
+| Feature | Cost at full detail | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- | --- |
+| River Waves | Heavy | broad locks, 16k triangles | rounder locks, 31k | fine strands, 98k | full waves, 197k | same |
+| Shield Braid | Heavy in software rendering | 96 braid samples, 9k triangles | 144 samples, 18k | 216 samples, 53k | 288 samples, 100k | same |
+
+The two hairstyles use the device setting when built. The phone model caps them at Medium. Auto uses that cap on the phone model and High on the full model. All versions retain the part, crown and length. Each adds one draw call over a bald portrait. The two guides together add about 5 KiB compressed to the maker and reuse the existing strand shader.
+
+Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, one warm-up followed by four frames per cell with pixel readback. Times include the rest of the portrait. These figures compare versions on one computer. A physical phone was not tested. Memory covers the hair's vertex attributes, indices and hood morph before driver copies.
+
+| Measurement | Low | Medium | High | Extra | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bald, ms | 15.9 | 16.5 | 15.7 | 15.1 | 15.8 |
+| River Waves, ms | 42.0 | 51.8 | 89.0 | 126.3 | 138.8 |
+| Shield Braid, ms | 26.3 | 29.2 | 44.3 | 63.7 | 63.9 |
+| River Waves, MiB | 1.24 | 2.15 | 6.46 | 14.36 | 14.36 |
+| Shield Braid, MiB | 0.61 | 1.06 | 3.05 | 5.82 | 5.82 |
 
 ### Not placed yet
 

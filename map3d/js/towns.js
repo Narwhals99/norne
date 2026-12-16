@@ -2,8 +2,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { NOISE, LIGHT, rng, strSeed } from './util.js';
 import { Build } from './trees.js';
-import { layoutCity } from './cities.js';
-import { layoutKit, kitModels, LOOKS } from './kit.js';
+import { layoutKit, kitModels, hull, inHull, LOOKS } from './kit.js';
+import { layoutCity, outline } from './cities.js';
+import { gateOf, polesAt } from './flags.js';
 import { layoutStone, stoneModels, STONE_FS, PAVE_VS, PAVE_FS } from './kitstone.js';
 
 // ---- building models: parts 0 wall, 1 roof, 2 dark (doors), 3 stone -----------------------------------------------------------
@@ -191,7 +192,7 @@ export function makeTowns(W, bridges, opts = {}) {
   const put = (m, o) => (inst[m] || (inst[m] = [])).push(o);
   const yawTo = (dx, dz) => Math.atan2(-dz, dx);                  // turn a model's x axis to point along (dx, dz)
   const pickc = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
-  const towns = [], clear = [], streets = [], cobbles = [], smoke = [], cityBridges = [], paves = [];
+  const towns = [], clear = [], streets = [], cobbles = [], smoke = [], cityBridges = [], flags = [], paves = [];
   const planned = new Map((D.cities || []).map((c) => [c.n, c]));
   // how far a spot is from the nearest river bank (below zero: in the water)
   const cell = 2, grid = new Map(), gk = (x, z) => Math.floor(x / cell) + ':' + Math.floor(z / cell);
@@ -240,9 +241,11 @@ export function makeTowns(W, bridges, opts = {}) {
       const e = 0.2, a = Math.max(W.heightAt(x + e, z), W.heightAt(x - e, z)), b2 = Math.max(W.heightAt(x, z + e), W.heightAt(x, z - e));
       return !(Math.max(a, b2) - h > 0.055 && h < hc - 0.03);
     };
-    const free = (lx, lz, rad) => out.every((o) => Math.hypot(o.lx - lx, o.lz - lz) > rad + o.rad);
+    const kept = [];                                                   // ground kept for the main road in and its flag poles: [x0, z0, x1, z1, half width]
+    const segD = (lx, lz, k) => { const dx = k[2] - k[0], dz = k[3] - k[1], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((lx - k[0]) * dx + (lz - k[1]) * dz) / l2)); return Math.hypot(lx - k[0] - dx * t, lz - k[1] - dz * t) - k[4]; };
+    const free = (lx, lz, rad) => out.every((o) => Math.hypot(o.lx - lx, o.lz - lz) > rad + o.rad) && kept.every((k) => segD(lx, lz, k) > rad);
     const add = (m, lx, lz, yaw, s, wall, roof, rad, extra = {}) => out.push({ m, lx, lz, yaw, s, wall, roof, rad, yoff: 0, ...extra });
-    let wallR = 0;
+    let wallR = 0, gateAt = null;
     if (kind === 'ruin') {
       for (let i = 0; i < N; i++) { const a = i / N * 6.283 + r() * 0.5, d = 0.08 + r() * 0.1; add('block', Math.cos(a) * d, Math.sin(a) * d, r() * 3, [0.03 + r() * 0.03, 0.04 + r() * 0.12, 0.03 + r() * 0.02], [0.55, 0.54, 0.50], STONE, 0.03); }
     } else if (kind === 'camp') {
@@ -264,12 +267,35 @@ export function makeTowns(W, bridges, opts = {}) {
         wallR = kind === 'capital' ? 0.70 : kind === 'city' ? 0.52 : 0.31;
         const seg = kind === 'capital' ? 12 : kind === 'city' ? 10 : 7, ring = [];
         for (let i = 0; i < seg; i++) { const a = i / seg * 6.283 + 0.2, d = wallR * (0.88 + 0.24 * r()); ring.push([Math.cos(a) * d, Math.sin(a) * d]); }
-        const gate = Math.floor(r() * seg), gate2 = (gate + Math.floor(seg / 2)) % seg;
+        let gate = Math.floor(r() * seg);
+        // the gate the main road comes in by (the bake's `way`), with the flags of the place on poles either side of it
+        const g0 = pl.way && (gateOf(pl.way, (x, z) => Math.hypot(x - cx, z - cz) < wallR) || { x: pl.way[0], z: pl.way[1] });   // no crossing: the side the road comes from
+        if (g0) {
+          const ga = Math.atan2(g0.z - cz, g0.x - cx); let bd = 9;
+          for (let i = 0; i < seg; i++) { const a = ring[i], b2 = ring[(i + 1) % seg], d = Math.abs(Math.atan2(Math.sin(Math.atan2((a[1] + b2[1]) / 2, (a[0] + b2[0]) / 2) - ga), Math.cos(Math.atan2((a[1] + b2[1]) / 2, (a[0] + b2[0]) / 2) - ga))); if (d < bd) { bd = d; gate = i; } }
+          const a = ring[gate], b2 = ring[(gate + 1) % seg], mx = (a[0] + b2[0]) / 2, mz = (a[1] + b2[1]) / 2, ml = Math.hypot(mx, mz) || 1;
+          gateAt = { x: mx, z: mz, dx: -mx / ml, dz: -mz / ml };
+        }
+        const gate2 = (gate + Math.floor(seg / 2)) % seg;
         for (let i = 0; i < seg; i++) {
           const a = ring[i], b2 = ring[(i + 1) % seg], mx = (a[0] + b2[0]) / 2, mz = (a[1] + b2[1]) / 2, len = Math.hypot(b2[0] - a[0], b2[1] - a[1]);
           if (ok(a[0], a[1])) add('tower', a[0], a[1], 0, [0.07, 0.17, 0.07], STONE, pickc(st.roofs, r), 0.035, { t: 0.2 });
           if (i === gate || i === gate2 || !ok(mx, mz)) continue;
           add('wall', mx, mz, yawTo(b2[0] - a[0], b2[1] - a[1]), [len, 0.11, 0.036], STONE, STONE, 0.02, { t: 0.2, thin: true });
+        }
+      }
+      // the flags: at the gate, or for a place without a wall where its main road reaches the houses
+      if (pl.fl && pl.fl.length && kind !== 'estate' && kind !== 'oasis') {
+        if (!gateAt && pl.way) {
+          const g = gateOf(pl.way, (x, z) => Math.hypot(x - cx, z - cz) < R * 0.75);
+          if (g) gateAt = { x: g.x - cx, z: g.z - cz, dx: g.dx, dz: g.dz };
+          else { const a = Math.atan2(pl.way[1] - cz, pl.way[0] - cx); gateAt = { x: Math.cos(a) * R * 0.75, z: Math.sin(a) * R * 0.75, dx: -Math.cos(a), dz: -Math.sin(a) }; }
+        }
+        if (gateAt) {
+          const g = gateAt, reach = R * 1.3;
+          kept.push([g.x, g.z, g.x - g.dx * reach, g.z - g.dz * reach, 0.045]);          // the road in stays open
+          const poles = polesAt(g, pl.fl, 1, (lx, lz, rr) => ok(lx, lz) && out.every((o) => Math.hypot(o.lx - lx, o.lz - lz) > rr + o.rad), 0.035);
+          for (const p of poles) { flags.push({ x: cx, z: cz, lx: p.x, lz: p.z, s: 1, cell: p.cell }); kept.push([p.x, p.z, p.x, p.z, 0.03]); clear.push([cx + p.x, cz + p.z, 0.14]); }
         }
       }
       // houses, thick in the middle and thinning outwards
@@ -330,6 +356,23 @@ export function makeTowns(W, bridges, opts = {}) {
     if (lay.pave) paves.push(lay.pave);
     if (!lay.planBridges) for (const b of city.bridges) if (!bridges.some((o) => Math.hypot(o.x - b.x, o.z - b.z) < 0.6)) cityBridges.push(b);
     towns.push({ x: pl.x, z: pl.z, rank, kind: pl.cap ? 'capital' : 'city', n: pl.n, R: Math.max(city.box[2] - city.box[0], city.box[3] - city.box[1]) / 2, planned: true });
+    // the flags where the main road reaches the city's edge (or, with no road, on the side it faces)
+    if (pl.fl && pl.fl.length && pl.way) {
+      // a city with a look stops the world's roads at the hull round its boroughs; the others at the first borough reached
+      const h = hull(city.zones.flatMap((zn) => outline(zn, -0.12, 3))), rims = city.zones.map((zn) => outline(zn, 0, 3));
+      const inPoly = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+      const inside = city.look ? (x, z) => inHull(h, x, z) : (x, z) => rims.some((P) => inPoly(P, x, z));
+      let g = gateOf(pl.way, inside);
+      if (!g) {                                                          // the road stops short: carry it on in a straight line
+        const w = pl.way, n = w.length, dx = w[n - 2] - w[0], dz = w[n - 1] - w[1], l = Math.hypot(dx, dz) || 1;
+        g = gateOf([w[0] - dx / l * 9, w[1] - dz / l * 9, w[n - 2], w[n - 1]], inside);
+      }
+      if (g && city.look) { g.x -= g.dx * 0.07; g.z -= g.dz * 0.07; }          // out on the road, clear of the first houses
+      if (g) {
+        const s = city.look ? 0.75 : 0.85, dry = (x, z) => W.heightAt(x, z) > 0.03 && bankDist(x, z) > 0.03 && !inside(x, z);
+        for (const p of polesAt(g, pl.fl, s, dry, city.look ? 0.012 : 0.03)) flags.push({ x: p.x, z: p.z, lx: 0, lz: 0, s, cell: p.cell, fixed: true, far: city.look ? 2.4 : 3.5 }), clear.push([p.x, p.z, 0.16 * s]);
+      }
+    }
   }
   for (const p of D.places) {
     if (p.k === 'city' && planned.has(p.n)) planCity(p, planned.get(p.n));
@@ -436,7 +479,7 @@ export function makeTowns(W, bridges, opts = {}) {
   update = (z) => { update0(z); const t = 1 - Math.min(1, Math.max(0, (z - 0.03) / 0.03)); for (const m of paveMats) m.uniforms.uShow.value = t * t * (3 - 2 * t); pave.visible = t > 0; };
   update(1e9);
   return {
-    group, pave, towns, clear, streets, cobbles, smoke, count, update,
+    group, pave, towns, clear, streets, cobbles, smoke, flags, count, update,
     setMinPx(v) { uniforms.uMinPx.value = v; },
     /* what the buildings cost in the last update's view: meshes drawn (after the camera's culling when it is given), instances and
        triangles sent, of how many meshes in all */

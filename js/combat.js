@@ -923,7 +923,9 @@ N.f3dState = (cb = G().combat) => {
   const events = N.fightMsgs(cb.id).filter(m => m.kind === 'sys' && m.res && m.res.k === 'clash' && m.res.anim).map(m => { const a = m.res.anim;
     return {id:m.id, a:a.att, t:a.def, o:O[a.out] || (a.sh ? 'block' : 'dodge'), ranged:!!a.wpn && a.wpn !== 'sword'}; });
   const cur = cb.state === 'live' && !cb.phase ? N.curTok() : null;
-  return {type:'norne3d', zones:cb.zones.length, fighters, events, cur:cur ? cur.id : null};
+  /* an attack rolled and waiting on its defence, its style pick or its soak: the camera holds the two of them (Jack, 2026-12-16) */
+  const p = cb.state === 'live' && cb.pending, duel = p && p.att && p.def && p.att !== p.def ? {a:p.att, t:p.def} : null;
+  return {type:'norne3d', zones:cb.zones.length, fighters, events, cur:cur ? cur.id : null, duel};
 };
 const f3dSrc = v => { const cb = G().combat, sc = G().scenes[N.fightCh()], tod = sc && N.todOf(sc.tod) ? sc.tod : '';
   return `fight/?live=1&theme=${N.f3dArea(cb)}&seed=${cb.seed3d ?? hashS(cb.id) % 100000}${tod ? '&tod=' + tod : ''}${v.dev === 'phone' ? '&phone=1' : ''}`; };
@@ -1024,7 +1026,10 @@ N.f3xView = v => {
 const f3dPad = el => { const sec = el.closest('.f3x'); if (!sec) return null; const R = sec.getBoundingClientRect(), r = q => { const e = sec.querySelector(q); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
   const top = r('.f3x-under') || r('.f3x-top'), dock = r('.f3x-dock') || (sec.classList.contains('ph') ? r('.f3x-setup') : null), rail = r('.f3x-rail'), side = sec.classList.contains('ph') ? null : r('.f3x-setup');
   return {t:top ? Math.round(top.bottom - R.top) : 0, b:dock ? Math.round(R.bottom - dock.top) : 0, l:side ? Math.round(side.right - R.left) : 0, r:rail ? Math.round(R.right - rail.left) : 0}; };
-const f3dPost = (el, v) => { if (!el._ready || !el.contentWindow) return; const st = Object.assign(N.f3dState(), {pick:v ? f3dPick(v) : [], aim:v && v.ui.targeting || '', pad:f3dPad(el)}), j = JSON.stringify(st); if (el._last === j) return; el._last = j; el.contentWindow.postMessage(st, location.origin); };
+/* the GM has picked who to attack and is rolling it: the camera already holds the two of them (the duel) */
+const f3dDuel = v => { const r = v && v.ui.sheet === 'roll' && v.ui.roll, a = r && r.action === 'attack' && r.target && N.tokOfKey(r.who); return a && a.id !== r.target ? {a:a.id, t:r.target} : null; };
+const f3dPost = (el, v) => { if (!el._ready || !el.contentWindow) return; const st = Object.assign(N.f3dState(), {pick:v ? f3dPick(v) : [], aim:v && v.ui.targeting || '', pad:f3dPad(el)}); if (!st.duel) st.duel = f3dDuel(v);
+  const j = JSON.stringify(st); if (el._last === j) return; el._last = j; el.contentWindow.postMessage(st, location.origin); };
 const viewOfEl = el => (N.views || []).find(v => v.root && v.root.contains(el));
 addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data) return;
