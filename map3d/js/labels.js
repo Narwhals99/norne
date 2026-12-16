@@ -184,6 +184,7 @@ export function makeLabels(canvas, W, camera, towns, live) {
         // sized to the land or water it names
         const spanPx = (l.t === 'nation' ? l.span : [9, 12, 34][l.size]) / z;
         let size = l.t === 'nation' ? clamp(spanPx * 0.085, small ? 12.5 : 15, 46) : clamp(spanPx * 0.11, 12, 30);
+        size = Math.round(size * 2) / 2;                               // in half pixels: the browser keeps every letter it has drawn at each size, so a size that changes with every zoom step piles those up all session
         const font = fontOf(s, size), space = (s.space || 0.04) * size;
         const lines = l.t === 'nation' ? split(l.text, font, Math.max(spanPx * 0.8, 110)) : (width(l.text, font, space) > spanPx * 1.25 ? split(l.text + ' ', font, 1) : [l.text]).map((t) => t.trim());
         const w = Math.max(...lines.map((t) => width(t, font, space))), lh = size * 1.02, hgt = lh * lines.length;
