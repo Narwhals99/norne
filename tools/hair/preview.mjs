@@ -1,6 +1,6 @@
 // Bundle a local comparison without campaign loading, saves or external fonts.
 import fs from 'node:fs';
-function prepare(page,fade){
+function prepare(page,fade,women){
   const start=page.indexOf('/*APP SAVE BUTTONS*/'),end=page.indexOf('main().catch(',start);
   if(start<0||end<0)throw Error('Missing preview hooks');
   page=page.slice(0,start)+page.slice(end);
@@ -35,10 +35,11 @@ function prepare(page,fade){
     </style>`);
   swap('main().catch(',`
     const choices=document.getElementById('choice');
+    const rig='${women?'female':'male'}';
     const pairs=[['side-swept','windswept'],['shaggy','ranger-shag']];
     let cut=0;
     function markChoice(){
-      const hair=state.body==='male'?state.hairStyle.male:null;
+      const hair=state.body===rig?state.hairStyle[rig]:null;
       const index=pairs.findIndex(pair=>pair.includes(hair));
       if(index>=0)cut=index;
       for(const b of choices.querySelectorAll('button')){
@@ -51,10 +52,11 @@ function prepare(page,fade){
       const d=e.target.dataset;
       if(d.kind)setRace(d.kind);
       else{
-        if(state.body!=='male')await showBody('male',state.lod);
+        if(state.body!==rig)await showBody(rig,state.lod);
         const era=d.era===undefined?1:+d.era;
         if(d.cut!==undefined)cut=+d.cut;
         await setHair(pairs[cut][era]);
+        if(rig==='female'&&camGoal)fitCamera();
       }
       markChoice();
     });
@@ -63,7 +65,17 @@ function prepare(page,fade){
     refresh.observe(document.getElementById('hair-row'),{childList:true,attributes:true,subtree:true});
     markChoice();
     main().then(markChoice).catch(`);
-  if(fade){
+  if(women){
+    swap('body=male&race=half-elf&view=front&tab=hair&eye=Blue&brow=Brown&hair=windswept',
+      'body=female&race=half-elf&view=front&tab=hair&eye=Green&brow=Brown&female_hair=river-waves');
+    swap('>Side Sweep</button><button data-cut="1">Ranger Shag<',
+      '>River Waves</button><button data-cut="1">Shield Braid<');
+    swap("[['side-swept','windswept'],['shaggy','ranger-shag']]",
+      "[['wavy-shoulder','river-waves'],['bun-updo','shield-braid']]");
+    swap('len * 1.82 / free; needW = len * 1.65',
+      "len * (cut===0?2.54:1.82) / free; needW = len * (cut===0?1.89:1.65)");
+    swap('dir = new THREE.Vector3(...FACE_VIEWS', 'target.y+=cut===0?-.052:.017; dir = new THREE.Vector3(...FACE_VIEWS');
+  }else if(fade){
     swap('view=front&tab=hair&eye=Blue&brow=Brown&hair=windswept',
       'view=q34&tab=hair&eye=Blue&brow=Dark+brown&hair=warrior-knot');
     swap('[0.62, 0.05, 0.95]', '[1, 0.055, 0.42]');
@@ -79,7 +91,7 @@ function prepare(page,fade){
 const output=process.argv[2];
 if(!output || !output.endsWith('.html'))throw Error('Pass a new .html output path');
 const read=p=>fs.readFileSync(p,'utf8'),b64=p=>fs.readFileSync(p).toString('base64');
-let s=prepare(read('maker/index.html'),process.argv.includes('--fade'));
+let s=prepare(read('maker/index.html'),process.argv.includes('--fade'),process.argv.includes('--women'));
 const replace=(a,b)=>{if(!s.includes(a))throw Error(a);s=s.replace(a,()=>b)};
 const imports={};
 for(const p of ['vendor/three.module.min.js',...fs.readdirSync('maker/lib',{recursive:true}).filter(f=>f.endsWith('.js')).map(f=>'maker/lib/'+f.replaceAll('\\','/'))]){
