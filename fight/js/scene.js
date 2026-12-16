@@ -134,7 +134,7 @@ export function pieceGeometry(kitId, model, v, pal, palKey, lite = false, surf =
   if (geoCache.has(key)) return geoCache.get(key);
   const fn = (KIT_MODELS[kitId] || {})[model] || Object.values(KIT_MODELS).map((M) => M[model]).find(Boolean);
   if (!fn) throw new Error('no model ' + model);
-  const ctx = { r: mulberry32(hash32(model + '|' + v)), nz: makeNoise(model + '|' + v), pal, v, lite, smoke: [], seats: [] };      // lite: phones get fewer leaf cards
+  const ctx = { r: mulberry32(hash32(model + '|' + v)), nz: makeNoise(model + '|' + v), pal, v, lite, smoke: [], seats: [] };      // lite: fewer leaf cards (lower Scenery detail, js/levels.js)
   const g = fn(ctx);
   if (surf && !g.attributes.aSurf) {      // a model borrowed from a kit without the surface sheet: plain colour, no leaf cards
     const n = g.attributes.position.count, uv = new Float32Array(n * 2);
@@ -161,7 +161,10 @@ export function makeGround(seed) {
 }
 
 // ---- the builder -------------------------------------------------------------------------------------------------------
-export function buildScene(plan, K, { phone, U }) {
+// Q: the page's graphics values (js/levels.js quality). Without it, a phone gets the lighter scene and a computer the full one
+export function buildScene(plan, K, { phone, U, Q }) {
+  Q = Q || { lite: !!phone, farK: phone ? 0.7 : 1, grass: phone ? 'phone' : 1, smoke: phone ? 10 : 18, shafts: phone ? 5 : 8, shadow: phone ? 1 : 2, shadowMap: phone ? 1024 : 2048 };
+  const lite = !!Q.lite;
   const root = new THREE.Group(); root.name = 'fight-scene';
   const L = K.light[plan.time] || K.light.day;
   const palRaw = Object.assign({}, K.palette, L.pal || {});
@@ -191,7 +194,7 @@ export function buildScene(plan, K, { phone, U }) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
   const footY = (x, z, r) => { let y = ground.H(x, z); for (let a = 0; a < 4; a++) y = Math.min(y, ground.H(x + Math.cos(a * 1.571) * r * 0.7, z + Math.sin(a * 1.571) * r * 0.7)); return y; };
   for (const [k, list] of groups) {
-    const base = pieceGeometry(K.id, list[0].p.model, list[0].v, pal, palKey, !!phone, !!K.shell.surf);
+    const base = pieceGeometry(K.id, list[0].p.model, list[0].v, pal, palKey, lite, !!K.shell.surf);
     const g = new THREE.BufferGeometry();
     for (const [n, a] of Object.entries(base.attributes)) g.setAttribute(n, a);
     const fade = new THREE.InstancedBufferAttribute(new Float32Array(list.length), 1); fade.setUsage(THREE.DynamicDrawUsage);
@@ -216,17 +219,17 @@ export function buildScene(plan, K, { phone, U }) {
 
   // the shell: outdoor ground + far trees + grass, or a room
   let room = null;
-  if (kind === 'room') { room = roomShell(plan, K, pal, U, L, phone, patchMaterial); root.add(room.group); }
-  if (kind === 'street') { room = streetShell(plan, K, pal, U, L, phone, patchMaterial); root.add(room.group); }
-  if (kind === 'outdoor') root.add(groundMesh(plan, K, pal, ground, items, phone, U, L));
+  if (kind === 'room') { room = roomShell(plan, K, pal, U, L, lite, patchMaterial); root.add(room.group); }
+  if (kind === 'street') { room = streetShell(plan, K, pal, U, L, lite, patchMaterial); root.add(room.group); }
+  if (kind === 'outdoor') root.add(groundMesh(plan, K, pal, ground, items, lite, U, L));
 
   // far ring: a dense tree line, instanced, no shadows (villages get one too, kept off the street)
   if (kind === 'outdoor' || (kind === 'street' && K.shell.far)) {
     const r = stream(plan.seed, 'far');
-    const F = K.shell.far, n = Math.round(F.count * (phone ? 0.7 : 1));
+    const F = K.shell.far, n = Math.round(F.count * Q.farK);
     const kinds = F.kinds || ['pine', 'round'];
     for (const kind of kinds) {
-      const ctx = { r: mulberry32(hash32('far|' + kind)), nz: makeNoise('far|' + kind), pal, v: 0, lite: !!phone };
+      const ctx = { r: mulberry32(hash32('far|' + kind)), nz: makeNoise('far|' + kind), pal, v: 0, lite };
       const geo = farTree(ctx, kind);
       const mesh = new THREE.InstancedMesh(geo, farMat, n);
       let c = 0;
@@ -250,7 +253,7 @@ export function buildScene(plan, K, { phone, U }) {
   // grass cover tufts (surface dressing, regenerated from the seed)
   if (kind === 'outdoor') {
     const r = stream(plan.seed, 'cover');
-    const n = phone ? K.shell.cover.grassPhone : K.shell.cover.grass;
+    const n = Q.grass === 'phone' ? K.shell.cover.grassPhone : Math.round(K.shell.cover.grass * Q.grass);
     const ctx = { r: mulberry32(hash32('cover')), nz: makeNoise('cover'), pal, v: 0 };
     const geo = coverTuft(ctx);
     const mesh = new THREE.InstancedMesh(geo, mat, n);
@@ -282,8 +285,8 @@ export function buildScene(plan, K, { phone, U }) {
   const el = L.elev * Math.PI / 180, az = L.az * Math.PI / 180;
   const sun = new THREE.DirectionalLight(L.sun, L.sunI);
   sun.position.set(Math.sin(az) * Math.cos(el) * 40, Math.sin(el) * 40, Math.cos(az) * Math.cos(el) * 40);
-  sun.castShadow = true;
-  const sm = phone ? 1024 : 2048;
+  sun.castShadow = Q.shadow > 0;
+  const sm = Q.shadowMap || 1024;
   sun.shadow.mapSize.set(sm, sm);
   Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 100 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
@@ -297,7 +300,7 @@ export function buildScene(plan, K, { phone, U }) {
   }
   // nearest the floor centre first, so the lights that touch the fight are the ones kept
   glowLights.sort((a, b) => Math.hypot(a.x, a.z * 1.5) - Math.hypot(b.x, b.z * 1.5));
-  let maxL = (K.shell.lights || [2, 4])[phone ? 0 : 1];
+  let maxL = (K.shell.lights || [2, 4])[lite ? 0 : 1];
   if (room) for (const lp of room.lamps.slice(0, Math.max(1, maxL - 2))) {
     const pl = new THREE.PointLight(K.shell.lampColor || '#ffc27a', (K.shell.lampI || 9) * (L.lampK || 1), 11, 1.5); pl.position.set(lp.x, lp.y, lp.z); lights.add(pl); maxL--;
   }
@@ -322,18 +325,18 @@ export function buildScene(plan, K, { phone, U }) {
     const hp = haloPoints(hs, strength, U); if (hp) root.add(hp);
   }
   // chimney smoke: from pieces that have chimneys (geometry userData.smoke) and from the shell (far mill stacks)
-  if (K.shell.smoke !== false) {
+  if (K.shell.smoke !== false && Q.smoke > 0) {
     const src = [];
     for (const it of items) {
-      const sm = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, !!phone, !!K.shell.surf).userData.smoke; if (!sm) continue;
+      const sm = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, lite, !!K.shell.surf).userData.smoke; if (!sm) continue;
       const c = Math.cos(it.ry * Math.PI / 180), sn = Math.sin(it.ry * Math.PI / 180);
       for (const [hx, hy, hz, sc] of sm) src.push({ x: it.x + (hx * c + hz * sn) * it.s, y: hy * it.s, z: it.z + (-hx * sn + hz * c) * it.s, s: sc * it.s });
     }
     if (room && room.smoke) src.push(...room.smoke);
-    const sp = smokePuffs(src.slice(0, phone ? 10 : 18), L, U, plan.seed); if (sp) root.add(sp);
+    const sp = smokePuffs(src.slice(0, Q.smoke), L, U, plan.seed); if (sp) root.add(sp);
   }
   // sun shafts through the trees, distant mountains
-  if (L.shafts) { const sh = sunShafts(plan.seed, L, ground, edgeDist, { U, count: phone ? 5 : 8 }); if (sh) root.add(sh); }
+  if (L.shafts && Q.shafts > 0) { const sh = sunShafts(plan.seed, L, ground, edgeDist, { U, count: Q.shafts }); if (sh) root.add(sh); }
   if (K.shell.backdrop === 'mountains') root.add(mountains(plan.seed, L, K.shell.mountains || {}));
   // light falling in through windows (day and dusk)
   if (L.windowBeams) {
@@ -357,7 +360,7 @@ export function buildScene(plan, K, { phone, U }) {
   // places to sit (chairs round tables, benches), in world space, for the crowd
   const seats = [];
   for (const it of items) {
-    const ss = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, !!phone, !!K.shell.surf).userData.seats; if (!ss) continue;
+    const ss = pieceGeometry(K.id, it.p.model, it.v, pal, palKey, lite, !!K.shell.surf).userData.seats; if (!ss) continue;
     const a = it.ry * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
     for (const [hx, hy, hz, f, ty] of ss) seats.push({ x: it.x + (hx * c + hz * sn) * it.s, y: hy * it.s, z: it.z + (-hx * sn + hz * c) * it.s, yaw: f + a, table: ty * it.s, i: it.i });
   }
@@ -368,8 +371,8 @@ export function buildScene(plan, K, { phone, U }) {
 }
 function geoIsCached(g) { for (const v of geoCache.values()) if (v === g) return true; return false; }
 
-function groundMesh(plan, K, pal, ground, items, phone, U, L) {
-  const segs = phone ? 70 : 90, ext = 75, a = 11, b = ext - a;
+function groundMesh(plan, K, pal, ground, items, lite, U, L) {
+  const segs = lite ? 70 : 90, ext = 75, a = 11, b = ext - a;
   const g = new THREE.PlaneGeometry(2, 2, segs, segs); g.rotateX(-Math.PI / 2);
   const P = g.attributes.position, n = P.count;
   const col = new Float32Array(n * 3), uv = new Float32Array(n * 2);

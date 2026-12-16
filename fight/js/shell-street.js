@@ -18,7 +18,7 @@ export function streetDims(K) {
   return { fx: S.fronts || 7.0, kerb: S.kerb || 5.6, water: w };
 }
 
-export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
+export function streetShell(plan, K, pal, U, L, lite, patchMaterial) {
   const D = streetDims(K), S = K.shell.street || {}, J = plan.junction || null;
   const g = new THREE.Group(); g.name = 'street';
   const loc = new THREE.Group(); loc.name = 'street-local'; loc.rotation.y = Math.PI / 2; g.add(loc);
@@ -33,7 +33,7 @@ export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
   for (let i = 0; i < (S.puddles ?? 6); i++) puddles.push({ x: (r() * 2 - 1) * (D.kerb - 1), z: -16 + r() * 32, a: 0.6 + r() * 1.6, b: 0.4 + r() * 0.9, t: r() * 3 });
   {
     const xa = D.water === 'left' ? -(D.kerb + 1.2) : -40, xb = D.water === 'right' ? D.kerb + 1.2 : XB;
-    const geo = new THREE.PlaneGeometry(xb - xa, Z1 - Z0, phone ? 30 : 90, phone ? 56 : 180); geo.rotateX(-Math.PI / 2); geo.translate((xa + xb) / 2, 0, (Z0 + Z1) / 2);
+    const geo = new THREE.PlaneGeometry(xb - xa, Z1 - Z0, lite ? 30 : 90, lite ? 56 : 180); geo.rotateX(-Math.PI / 2); geo.translate((xa + xb) / 2, 0, (Z0 + Z1) / 2);
     const P = geo.attributes.position, n = P.count, col = new Float32Array(n * 3), uv = new Float32Array(n * 2), tx = new Float32Array(n), c = new THREE.Color();
     const base = pal.road ? pal.road.clone() : C('#8a8478'), dirt = pal.dirt || C('#7a6448'), grass = (pal.grass && pal.grass[0]) || C('#5a6a34');
     for (let i = 0; i < n; i++) {
@@ -135,7 +135,7 @@ export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
     const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: L.env });
     fm.userData.surf = true;
     const mat = patchMaterial(fm, U, { sway: false });
-    const x0 = S.rowEnd || 27.6, x1 = phone ? 86 : 108, fx = D.fx, geos = [];
+    const x0 = S.rowEnd || 27.6, x1 = lite ? 86 : 108, fx = D.fx, geos = [];
     const add = (len, x, z, ry) => { const geo = farRow(ctx, kind, len); if (geo) { geo.rotateY(ry); geo.translate(x, 0, z); geos.push(geo); } };
     add(x1 - x0, x0, -fx, 0); add(x1 - x0, -x1, -fx, 0);                                   // back row, both ends
     if (D.water !== 'left') { add(x1 - x0, x1, fx, Math.PI); add(x1 - x0, -x0, fx, Math.PI); }   // front row, both ends
@@ -148,7 +148,7 @@ export function streetShell(plan, K, pal, U, L, phone, patchMaterial) {
       if (!['arch', 'factory'].includes(S.end)) { const span = J.w / 2 + 16; add(2 * span, J.x - span, -zEnd, 0); }
     }
     if (geos.length) {
-      const fmesh = new THREE.Mesh(merge(geos), mat); fmesh.receiveShadow = true; fmesh.castShadow = !phone; fmesh.name = 'far-rows'; g.add(fmesh);
+      const fmesh = new THREE.Mesh(merge(geos), mat); fmesh.receiveShadow = true; fmesh.castShadow = !lite; fmesh.name = 'far-rows'; g.add(fmesh);
     }
   }
 

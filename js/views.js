@@ -254,11 +254,11 @@ function chatPage(v){
   const gm = isGM(v), fa = fightAvail(v);
   if (v.dev === 'phone') {
     const sl = v.ui.slide ? ` slide-${v.ui.slide}` : '';
-    if (fa && v.ui.fightPane === 'fight') return `<main class="page${sl}">${N.f3x() && !v.lite ? N.f3xView(v) : N.fightView(v)}</main>`;
+    if (fa && v.ui.fightPane === 'fight') return `<main class="page${sl}">${N.f3x() && N.gfx().f3d ? N.f3xView(v) : N.fightView(v)}</main>`;
     if (sideOpen(v)) return N.nlOn(v) ? N.nl.sidePhone(v, sl) : sidePage(v, sl);
     return `<main class="page${sl}">${chatView(v)}${rollFx(v)}<button type="button" class="sidetab" data-a="sidePane" data-v="1" aria-label="Open the side panels" title="Side panels (or swipe in from the right edge)">${IC('left')}</button></main>`;
   }
-  if (fa && v.ui.fightOpen && N.f3x() && !v.lite) return `<main class="page f3xpage">${N.f3xView(v)}</main>`;
+  if (fa && v.ui.fightOpen && N.f3x() && N.gfx().f3d) return `<main class="page f3xpage">${N.f3xView(v)}</main>`;
   if (fa && v.ui.fightOpen && G().combat.state === 'live') return N.combatDesk(v);
   if (fa && v.ui.fightOpen) return `<main class="page fighting">${N.fightView(v)}${G().combat.state === 'setup' ? `<aside class="fight-chat setup-col scroll" data-sk="setup">${N.setupPanel(v)}</aside>` : `<div class="fight-chat">${chatView(v, true)}</div>`}</main>`;
   /* roleplay: the chat, the card (or GM screen) on the right, and the roleplay actions under it */
@@ -626,7 +626,7 @@ function rMsg(v, m, prev, firstNarr){
   if (m.kind === 'gif') {
     const p = metaObj(m), gf = m.gif || {}, src = N.gifSrc(gf.u);
     /* GIFs are always table talk: posted as the person, never as a character */
-    return `<div class="m ooc gifm${mine?' mine':''}">${N.av(p,32)}<div class="body"><div class="who" style="--who:var(--ink-3)">${esc(p.name)}<span class="tag">Meta</span> ${time}</div>${N.gifBad.has(src) ? `<div class="gifbox gifbad">${IC('image')}<span>This GIF didn’t load</span>${N.gifLinkOk(gf.u) ? `<a href="${esc(gf.u)}" target="_blank" rel="noopener noreferrer">Open link</a>` : ''}</div>` : `<div class="gifbox"><img class="gif" src="${esc(src)}" alt="GIF" loading="lazy" ${gf.w && gf.h ? `style="aspect-ratio:${+gf.w}/${+gf.h}"` : ''}></div>`}</div></div>`;
+    return `<div class="m ooc gifm${mine?' mine':''}">${N.av(p,32)}<div class="body"><div class="who" style="--who:var(--ink-3)">${esc(p.name)}<span class="tag">Meta</span> ${time}</div>${N.gifBad.has(src) ? `<div class="gifbox gifbad">${IC('image')}<span>This GIF didn’t load</span>${N.gifLinkOk(gf.u) ? `<a href="${esc(gf.u)}" target="_blank" rel="noopener noreferrer">Open link</a>` : ''}</div>` : `<div class="gifbox"><img class="gif" src="${esc(N.gfxStill(src))}" alt="GIF" loading="lazy" ${gf.w && gf.h ? `style="aspect-ratio:${+gf.w}/${+gf.h}"` : ''}></div>`}</div></div>`;
   }
   if (m.kind === 'pic') {
     const p = metaObj(m), pc = m.pic || {};
@@ -1016,7 +1016,7 @@ N.gmScreen = gmScreen; N.heroQuick = heroQuick; N.meBtn = meBtn; N.sideBtn = sid
 function gifPane(v){
   const ui = v.ui, key = G().gifKey, res = ui.gifRes || [];
   const search = key ? `<div class="pop-find">${IC('search')}<input class="inp" id="gq-${v.id}" data-i="gifQ" placeholder="Search GIFs" value="${esc(ui.gifQ || '')}" autocomplete="off" enterkeyhint="search"></div>
-    <div class="gif-grid">${ui.gifErr ? `<p class="muted gif-msg">${esc(ui.gifErr)}</p>` : !res.length ? `<p class="muted gif-msg">${ui.gifBusy ? 'Looking…' : 'Nothing found.'}</p>` : res.map((r, i) => `<button type="button" class="gifb" data-a="gifSend" data-i="${i}" aria-label="${esc(r.t || 'GIF')}"><img src="${esc(r.p)}" alt="" loading="lazy" style="aspect-ratio:${r.w}/${r.h}"></button>`).join('')}</div>
+    <div class="gif-grid">${ui.gifErr ? `<p class="muted gif-msg">${esc(ui.gifErr)}</p>` : !res.length ? `<p class="muted gif-msg">${ui.gifBusy ? 'Looking…' : 'Nothing found.'}</p>` : res.map((r, i) => `<button type="button" class="gifb" data-a="gifSend" data-i="${i}" aria-label="${esc(r.t || 'GIF')}"><img src="${esc(!N.gfx().gifs && r.s || r.p)}" alt="" loading="lazy" style="aspect-ratio:${r.w}/${r.h}"></button>`).join('')}</div>
     <p class="gif-by">Powered by GIPHY</p>`
     : `<div class="note" style="margin:4px 2px 8px">${IC('info')}${isGM(v) ? 'GIF search needs a free GIPHY key. Add it in GM tools &gt; Emoji and GIFs.' : `GIF search isn’t switched on yet. ${esc(N.gmName())} can turn it on.`} Pasting a link works already.</div>`;
   return `${search}<div class="gif-link"><input class="inp" id="gl-${v.id}" data-i="gifUrl" placeholder="…or paste a GIF link" value="${esc(ui.gifUrl || '')}" autocomplete="off" inputmode="url"><button type="button" class="btn sm primary" data-a="gifLink" ${N.gifLinkOk(ui.gifUrl) ? '' : 'disabled'}>Send</button></div>`;

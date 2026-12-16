@@ -82,9 +82,14 @@ function metalCap(hex){
 }
 
 /* ---------- geometry builders ---------- */
+/* Character models Light (graphics levels, js/gfx.js): while buildFigure(spec, {light:true}) runs, LOD < 1 and the
+   builders below go round with fewer segments (a count above 12 is cut to 0.6 of it, never below 12) */
+let LOD = 1;
+const lod = n => LOD < 1 && n > 12 ? Math.max(12, Math.round(n * LOD)) : n;
 /* a surface from fn(u, v, off, out): off 0 is the outside, -1 the inside, +1 only says which way is out.
    o.thick closes it into a thin solid (outside, inside and rims) so outlines and hems read right. */
 function surface(nu, nv, fn, o = {}){
+  nu = lod(nu);
   const P = [], UV = [], I = [], I2 = [], cols = nu + 1, a = new V3(), b = new V3(), r = new V3();
   const A = new V3(), B = new V3(), C = new V3(), Q = new V3(), n = new V3();
   const add = (p, u, v) => { P.push(p.x, p.y, p.z); UV.push(u, v); return P.length / 3 - 1; };
@@ -129,7 +134,7 @@ function surface(nu, nv, fn, o = {}){
 /* a lock, braid strand or snake: a tube along points; prof(t) -> [half width, half thickness]; up(p, t, out) says which way is "out" */
 function tube(pts, prof, up, o = {}){
   const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const nS = o.nS || 16, nR = o.nR || 8, cols = nR + 1, P = [], UV = [], I = [];
+  const nS = lod(o.nS || 16), nR = o.nR || 8, cols = nR + 1, P = [], UV = [], I = [];
   const p = new V3(), T = new V3(), U = new V3(), N = new V3(), B = new V3(), lastN = new V3(0, 0, 1), C = [], SC = [], SK = [], sid = o.soft ? o.soft.id || ++softIds : 0;
   for (let s = 0; s <= nS; s++) {
     const t = s / nS; cv.getPointAt(t, p); cv.getTangentAt(t, T);
@@ -534,8 +539,10 @@ function weldNormals(geo){
   for (let i = 0; i < P.count; i++) { const s = keys[i], l = s.length() || 1; N.setXYZ(i, s.x / l, s.y / l, s.z / l); }
   N.needsUpdate = true; return geo;
 }
-function headGeo(HR, warp, fine, paint = true){
-  const geo = new THREE.SphereGeometry(HR, fine ? 112 : 72, fine ? 80 : 52);
+/* fine: the maker's one big figure. light: the fight board's figures on Character models Light (graphics levels, js/gfx.js):
+   a coarser head, 2,700 triangles instead of 7,300 for each of its two layers */
+function headGeo(HR, warp, fine, paint = true, light = false){
+  const geo = new THREE.SphereGeometry(HR, fine ? 112 : light ? 44 : 72, fine ? 80 : light ? 32 : 52);
   // The paint layer references the sculpt's exact triangles, including the nose in profile.
   const uv = [], front = [], p = geo.attributes.position, index = geo.index.array;
   if(paint) for (let i = 0; i < p.count; i++) uv.push((p.getX(i) / HR + FS.X0) * FS.K / FS.W, 1 - (FS.Y0 - p.getY(i) / HR) * FS.K / FS.H);
@@ -780,9 +787,9 @@ function featureGeometry(HR, warp, ridges){
   geo.computeVertexNormals(); geo.userData.warped=true; return geo;
 }
 
-function faceSculpt(spec,R,HR,fine){
+function faceSculpt(spec,R,HR,fine,light){
   const warp=headWarp(spec,R,HR), ridges=[];
-  const skull=headGeo(HR,warp,fine), map=ctex(faceSheet(spec,R,fine?1.5:1,ridges));
+  const skull=headGeo(HR,warp,fine,true,light), map=ctex(faceSheet(spec,R,fine?1.5:1,ridges));
   const paint=new THREE.BufferGeometry();
   paint.setAttribute('position',skull.attributes.position);
   paint.setAttribute('normal',skull.attributes.normal);
@@ -862,6 +869,10 @@ function addBase(root, rig, opt, baseR = 21){
 }
 /* opt.noModel: the maker's own figure even when the look has an AI model */
 function buildFigure(spec, opt = {}){
+  const was = LOD; LOD = opt.light && !opt.fine ? .6 : 1;
+  try { return buildFigure0(spec, opt); } finally { LOD = was; }
+}
+function buildFigure0(spec, opt){
   if (spec.model && !opt.noModel && !spec.beast && AI.ready(spec.model)) return AI.build(spec, opt);
   if (spec.beast) { const bm = !opt.noModel && spec.model !== 'none' && beastModel(spec.beast); if (bm && AI.ready(bm)) return AI.build(spec, opt, bm);
     return BK.build(spec, opt, API); }
@@ -1009,15 +1020,15 @@ function buildFigure(spec, opt = {}){
   const hairInfo = R.nohair ? null : buildHair(head, HR, spec, R, M, env, hood, hairHex, warp);
   const ft = ctex(faceTex(spec, R, hairInfo && !hood ? hairInfo : null));
   const mFace = M(0xffffff, {std:true,map:ft,roughness:.84}); rig.face = mFace;
-  if (R.beast === 'bug') head.add(inked(headGeo(HR,warp,!!opt.fine,false),mFace,.40));
+  if (R.beast === 'bug') head.add(inked(headGeo(HR,warp,!!opt.fine,false,!!opt.light),mFace,.40));
   else {
-    const base=faceSculpt(spec,R,HR,!!opt.fine), shell=inked(base.skull,mFace,.38);
+    const base=faceSculpt(spec,R,HR,!!opt.fine,!!opt.light), shell=inked(base.skull,mFace,.38);
     const paint=new THREE.Mesh(base.paint,M(0xffffff,{std:true,map:base.map,roughness:.84,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
     const details=new THREE.Mesh(base.features,M(0xffffff,{std:true,roughness:.8,vertexColors:true,side:THREE.DoubleSide}));
     paint.renderOrder=1; head.add(shell,paint,details);
     rig.faceParts={base,shell,paint,details,active:base};
     rig.faces={base:base.map}; // The fight board preloads the hurt texture before the first attack.
-    rig.fine=!!opt.fine;
+    rig.fine=!!opt.fine; rig.light=!!opt.light;
   }
   headExtras(head, HR, R, spec, M, mSkin, hairHex, hairInfo, hood);
   if (g.hood) hoodParts(head, HR, g, headY);
@@ -1712,7 +1723,7 @@ function animate(rig, name, t){ if (rig.ai) return AI.animate(rig, name, t); if 
 function faceFor(rig, expr){
   const F=rig.faceParts; if(!F) return;
   if(expr && !F.hurt){
-    F.hurt=faceSculpt({...rig.spec,expr},RACES[rig.spec.race]||RACES.Human,rig.dbg.HR,rig.fine);
+    F.hurt=faceSculpt({...rig.spec,expr},RACES[rig.spec.race]||RACES.Human,rig.dbg.HR,rig.fine,rig.light);
     setInk(F.hurt.skull,.38); rig.faces.hurt=F.hurt.map;
   }
   const next=expr?F.hurt:F.base; if(F.active===next) return;

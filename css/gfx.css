@@ -1,0 +1,20 @@
+/* Graphics levers on the app's own effects (Settings > Graphics, js/gfx.js; the plan and what each costs:
+   docs/graphics-levels.md). render() in js/app.js puts them on .app: data-glass, data-idle, data-dice (and data-sky, read in
+   css/sky.css; Edge shading and Raised shadows keep their own attributes, data-vg and data-depth). Loaded last so it wins.
+   Colours, tints, rims and layout stay at every level: only the costly drawing goes. */
+
+/* Frosted glass. 0: no live blur anywhere (the see-through tints stay, so everything reads the same) and no glass rim mask
+   on Meta bubbles. 1: none behind Meta chat bubbles, up to 150 of them in one chat (blurring each one is heavy work on every
+   frame of a scroll). 2: everywhere */
+.app[data-glass="0"],.app[data-glass="0"] *,.app[data-glass="0"] *::before,.app[data-glass="0"] *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.app[data-glass="0"] .m.ooc .bub::after{display:none}
+.app[data-glass="1"] .m.ooc .bub{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* Idle movement still: what moves by itself while nothing happens (turn glows, pulsing dots, beacons, typing dots, tour
+   pointers) plays once and stays put; its resting look still says the same thing. Star glints: css/sky.css */
+.app[data-idle="0"] *,.app[data-idle="0"] *::before,.app[data-idle="0"] *::after,html:has(.app[data-idle="0"]) .mtour *{animation-iteration-count:1!important}
+
+/* Dice rolls on Result only: the roll shows straight away, as with reduced motion: no full-screen tumble on a phone, and
+   the dice on the board and in the roll window land without rolling */
+.app[data-dice="0"] .rfx{display:none}
+.app[data-dice="0"] .rl.fx,.app[data-dice="0"] .dicefx .die,.app[data-dice="0"] .dice.fresh .die{animation:none}

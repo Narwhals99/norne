@@ -2,8 +2,9 @@
    Every fighter on the board stands as their toy figure instead of a round token, and the attack animations
    (js/fx.js) play on the figures: the attacker swings a sword, draws a bow or casts with a staff, the target is hit,
    blocks, dodges or is knocked down, and someone taken out stays lying down. A token moved to another zone walks there.
-   Shown to everyone at the table since 2026-11-11 (before that only Jack and the GM); always on since 2026-12-14 (the
-   switch is gone), except in Smooth mode (Profile), where the board keeps its round tokens. A device without 3D keeps them too.
+   Shown to everyone at the table since 2026-11-11 (before that only Jack and the GM). Since 2026-12-16 the graphics levers
+   decide (Settings > Graphics, js/gfx.js): Figures on the fight board (Tokens keeps the round tokens), Idle movement (still
+   figures only move when something happens), Sharpness and Smooth edges. A device without 3D keeps the tokens too.
    Whose figure: a character's saved figure (c.fig), an NPC card's (n.fig) or the fighter's own random look (t.fig).
    A look with an AI-made model (fig.model, js/aikit.js, since 2026-11-20) stands as that model instead of the toy figure.
    A fighter with none gets a look made from their id, so it is the same on every screen and a crowd isn't clones.
@@ -21,7 +22,7 @@ const TILT = 22 * Math.PI / 180, SIN = Math.sin(TILT), COS = Math.cos(TILT), IDL
 const PX = 38, BASE_R = 21, DROP = .2;
 const RMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let kit = null, kitBusy = false, no3d = false;
-const on = v => !no3d && !(v && v.lite) && !!(N.figOk && N.figOk()) && !!v && !!v.role;
+const on = v => !no3d && !!N.gfx().figs && !!(N.figOk && N.figOk()) && !!v && !!v.role;
 /* the board lays out for figures once the first one stands there */
 N.figOn = v => { const S = v && v._fig; if (!S || S.lost || !on(v)) return false; for (const F of S.figs.values()) if (F.rig) return true; return false; };
 /* the token hides its circle only once its figure is really standing there */
@@ -50,7 +51,9 @@ function wantOf(t){
   /* a player's character an AI model was made for stands as it, unless their saved figure says otherwise (js/aikit.js);
      an NPC that happens to share the name doesn't */
   if (spec.model == null && !spec.beast && who) { const own = K.modelFor(who.name, who.short); if (own) spec.model = own; }
-  return {spec, base:BASES[side], key:side + '|' + JSON.stringify(spec)};
+  /* Character models Light (Settings > Graphics): the lighter toy figure */
+  const light = !N.gfx().models;
+  return {spec, base:BASES[side], light, key:side + '|' + (light ? 'l|' : '') + JSON.stringify(spec)};
 }
 
 /* ---------- the 3D scene of one screen ---------- */
@@ -58,7 +61,8 @@ function init(v){
   const {THREE} = kit, cv = document.createElement('canvas');
   cv.className = 'figcv'; cv.setAttribute('aria-hidden', 'true'); cv.dataset.keep = '1';
   let r = null;
-  try { r = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true, powerPreference:'default'}); } catch (e) {}
+  const aa = !!N.gfx().aa;
+  try { r = new THREE.WebGLRenderer({canvas:cv, antialias:aa, alpha:true, powerPreference:'default'}); } catch (e) {}
   if (!r) { no3d = true; if (N.renderAll) N.renderAll(); return null; }
   r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
   const scene = new THREE.Scene();
@@ -68,7 +72,7 @@ function init(v){
      depth z shows z*sin(tilt) pixels down the board */
   const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 60000), D = 20000;
   camera.position.set(0, D * SIN, D * COS); camera.rotation.set(-TILT, 0, 0);
-  const S = v._fig = {v, r, scene, camera, cv, figs:new Map(), q:[], W:0, H:0, pr:0, raf:0, last:0, cols:{}};
+  const S = v._fig = {v, r, scene, camera, cv, aa, figs:new Map(), q:[], W:0, H:0, pr:0, raf:0, last:0, cols:{}};
   /* a lost picture (an iPhone short of memory) shows the plain token circles again until it comes back */
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); S.lost = true; if (N.renderAll) N.renderAll(); });
   cv.addEventListener('webglcontextrestored', () => { S.lost = false; draw(S, performance.now()); if (N.renderAll) N.renderAll(); });
@@ -94,6 +98,8 @@ function park(v){
 function attach(v){
   const board = v.root.querySelector('[data-board]'), cam = board && board.querySelector('.cam');
   if (!on(v)) { if (v._fig) teardown(v); return; }
+  /* Smooth edges is set when the picture is made, so a change makes it again */
+  if (v._fig && v._fig.aa !== !!N.gfx().aa) teardown(v);
   if (!cam) { park(v); return; }
   if (!kit) { if (!kitBusy && N.figKit) { kitBusy = true; N.figKit().then(k => { kit = k; }).catch(() => { no3d = true; }).then(() => { kitBusy = false; if (N.renderAll) N.renderAll(); }); } return; }
   const S = v._fig || init(v); if (!S) return;
@@ -187,7 +193,7 @@ function pump(S){
 function build(S, F, w){
   const K = kit.K;
   if (F.rig) { S.scene.remove(F.rig.root); K.dispose(F.rig); }
-  const rig = K.buildFigure(w.spec, {baseColor:w.base});
+  const rig = K.buildFigure(w.spec, {baseColor:w.base, light:w.light});
   if (rig.ring) { rig.ring.material.transparent = true; rig.ring.material.depthWrite = false; }
   /* the colours the figure is painted in, so a taken-out figure can be greyed and given back its colours */
   F.paint = rig.mats.map(m => m.color.clone());
@@ -256,7 +262,10 @@ function draw(S, now){
   const v = S.v, K = kit.K, a = v._afx, run = v._afxRun && v._afxRun.fx, RM = RMQ.matches;
   const ft = run && a && a.start && !a.done ? Date.now() - a.start : null;
   /* sharp while the attack camera zooms in: the canvas zooms with the board, so it draws more pixels then */
-  const dpr = devicePixelRatio || 1, pr = Math.min(4, dpr * Math.max(run && run.Z > 1 ? run.Z : 1, dpr < 2 ? 1.25 : 1));
+  /* the screen's own sharpness (a little more on a plain screen), more while the attack camera zooms in, up to the
+     Sharpness lever's cap for the board (js/gfx.js N.GFX_SHARP: 1x on Low, else 4x as before levels) */
+  const dpr = devicePixelRatio || 1, cap = N.GFX_SHARP.board[N.gfx().sharp - 1] || 4;
+  const pr = Math.min(cap, dpr * Math.max(run && run.Z > 1 ? run.Z : 1, dpr < 2 ? 1.25 : 1));
   if (pr !== S.pr || S.W !== S.cw || S.H !== S.ch) {
     S.pr = pr; S.cw = S.W; S.ch = S.H; S.r.setPixelRatio(pr); S.r.setSize(S.W, S.H, false);
     Object.assign(S.camera, {left:0, right:S.W, top:0, bottom:-S.H}); S.camera.updateProjectionMatrix();
@@ -345,7 +354,7 @@ function loop(S){
     if (document.hidden) return;
     /* while an attack plays, its own frames draw the figures (N.figFrame) */
     if (S.v._afxRun && S.v._afxRun.fx) return;
-    if (!S.busy && (RMQ.matches || now - S.last < IDLE_MS)) return;
+    if (!S.busy && (RMQ.matches || !N.gfx().idle || now - S.last < IDLE_MS)) return;
     draw(S, now);
   };
   S.raf = requestAnimationFrame(tick);

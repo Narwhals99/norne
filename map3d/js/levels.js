@@ -33,3 +33,29 @@ export const MAP = {
 export const autoLevel = (phone) => (phone ? 'medium' : 'high');
 // the level to use: the one asked for when it is a real level, else the device's own
 export const pickLevel = (asked, phone) => (LEVELS.includes(asked) ? asked : autoLevel(phone));
+// The app's graphics levers (Settings > Graphics, js/gfx.js in the app) turned into the map's own values: the level's row with
+// each lever the host passes laid over it. A Custom mix in the app is a level with some levers changed.
+//   sharp 1 to 5: the sharpness as at low .. max (the app's N.GFX_SHARP.map)
+//   aa 0 or 1, fps 30 or 60: as they are
+//   scenery 1 to 5: buildings kept from afar and land detail as at low .. max
+//   trees 1 to 5: trees as at low .. max
+//   build 0 to 2: painted building detail, city streets, flags and a stone city's extras as at low, medium, high
+//   smoke 0 to 3: chimney smoke from 1 on, sun rays at 3
+//   shadow 0 to 3: the sun's shadows, stronger light and glints on the water at 3 (Fine); below it the map has none
+export function tuned(level, L) {
+  const G = { ...MAP[level] };
+  if (!L) return G;
+  const at = (n) => MAP[LEVELS[Math.max(0, Math.min(4, Math.round(n) - 1))]];
+  if (L.sharp > 0) G.ratio = at(L.sharp).ratio;
+  if (L.aa != null) G.aa = !!L.aa;
+  if (L.fps > 0) G.fps = L.fps;
+  if (L.scenery != null) { const s = at(L.scenery); G.minPx = s.minPx; G.land = s.land; }
+  if (L.trees != null) G.trees = at(L.trees).trees;
+  if (L.build != null) {
+    const b = MAP[['low', 'medium', 'high'][Math.max(0, Math.min(2, L.build))]];
+    for (const k of ['detail', 'cobbles', 'flags', 'banners', 'avenueTrees', 'skybridges', 'sway', 'ornaments']) G[k] = b[k];
+  }
+  if (L.smoke != null) { G.smoke = L.smoke > 0; G.rays = L.smoke >= 3; }
+  if (L.shadow != null) { const fine = L.shadow >= 3; G.shadows = fine ? MAP.max.shadows : 0; G.light = G.glint = fine; }
+  return G;
+}

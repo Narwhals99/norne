@@ -23,4 +23,8 @@ Inventory screen (`figShot()`, saved with the look as `shot`; the app keeps it o
 
 Fighters' figures (2026-12-15): the 3D fight page opens this maker hidden, as `index.html?bake=1&lod#{id, look, weapon}`,
 to record a fighter's figure (body, outfit and the combat moves) the way the ready-made fighters were baked, and posts it
-back as `norne-figbake`. Added by `tools/figbake/build_app.py .`, run LAST, after the steps above (see its README).
+back as `norne-figbake`. Added by `tools/figbake/build_app.py .`, run after the steps above (see its README).
+
+Graphics levels (2026-12-16): Norne opens the maker as `?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1` from Settings >
+Graphics (js/gfx.js). The maker reads them for its sharpness, smooth edges, shadows and light models; without them it is as
+it always was. Added by `tools/gfx/build_app.py .`, run LAST, after the figbake step (its own docstring says what it swaps).
