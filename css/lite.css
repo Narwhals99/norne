@@ -1,9 +1,0 @@
-/* Smooth mode (Profile, per device): the costly drawing is switched off so a phone that struggles runs lighter, and so it
-   can be told whether the looks or something else is what slows it down. data-lite="1" on .app (js/app.js render()).
-   Off: every live blur, the Depth shadows and Edge shading (render() drops their attributes), the glass rim mask,
-   Storybook Night's glints and the phone's pencil drawing layer. Colours, tints and layout stay. Loaded last so it wins.
-   Outside CSS it also brings back the flat maps in place of the 3D map (N.map3dOn in js/map3d.js) and the round tokens in
-   fights: no 3D figures on the board (js/figboard.js) and Test mode fights on the 2D board (js/views.js). */
-.app[data-lite],.app[data-lite] *,.app[data-lite] *::before,.app[data-lite] *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.app[data-lite] .glints,.app[data-lite] .sketchsky{display:none!important}
-.app[data-lite] .m.ooc .bub::after{display:none}

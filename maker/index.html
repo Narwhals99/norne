@@ -7512,6 +7512,19 @@ const MOODS = [['', 'Neutral'], ['Sly', 'Sly'], ['Happy', 'Happy'], ['Sad', 'Sad
 const MOOD_NOD = { Sly: 4 };
 
 const params = new URLSearchParams(location.search);
+/*GFX*/
+// graphics levels (the app's Settings > Graphics; tools/gfx/build_app.py): maker/?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1,hair:2.
+// Without them (the preview, the fighters' bake) it is as it always was
+const GFX = (() => {
+  const AT = { low: { sharp: 1, aa: 0, shadow: 0, models: 0, hair: 0, outfit: 0 }, medium: { sharp: 2, aa: 1, shadow: 1, models: 1, hair: 1, outfit: 1 },
+    high: { sharp: 3, aa: 1, shadow: 2, models: 1, hair: 2, outfit: 2 }, extra: { sharp: 4, aa: 1, shadow: 2, models: 1, hair: 3, outfit: 3 },
+    max: { sharp: 5, aa: 1, shadow: 3, models: 1, hair: 3, outfit: 3 } };
+  const g = { ...(AT[params.get('gfx')] || AT.high) };
+  for (const kv of (params.get('gq') || '').split(',')) { const [k, v] = kv.split(':'); if (k in g && v !== '' && Number.isFinite(+v)) g[k] = +v; }
+  g.ratio = [1, 2, 2, 2, 3][Math.max(1, Math.min(5, Math.round(g.sharp) || 3)) - 1]; g.shadow = Math.max(0, Math.min(3, Math.round(g.shadow)));
+  return g;
+})();
+/*END GFX*/
 // faces remade in another set keep working from old links (female sets A and B -> female-c, 2026-12-03)
 const FACE_ALIAS = { 'fa-bright': 'fc-bright', 'fa-heroine': 'fc-heroine', 'fa-gentle': 'fc-gentle', 'fa-spark': 'fc-spark',
   'young-warden': 'fc-warden', 'iron-matron': 'fc-matron', 'scarred-veteran': 'fc-veteran', 'hawk-inquisitor': 'fc-inquisitor' };
@@ -7520,7 +7533,7 @@ const pick = (list, name, dflt) => { const i = list.findIndex((x) => x[0].toLowe
 const state = {
   wire: false, parts: false, trousers: false, pose: params.get('pose') || 'stance', stance: (STANCE_LABELS.find(([k]) => k === params.get('stance')) || [null])[0], poseSince: 0, view: params.get('view') || 'q34',
   focus: params.get('focus') || (['body', 'view', 'outfit', 'moves'].includes(params.get('tab')) ? 'body' : 'face'),
-  tab: params.get('tab') || 'face', body: 'male', lod: params.has('lod'), head: 1.15, weight: 0, muscle: 0, height: null,
+  tab: params.get('tab') || 'face', body: 'male', lod: params.has('lod') || GFX.models === 0, head: 1.15, weight: 0, muscle: 0, height: null,
   face: { male: params.get('body') !== 'female' && params.get('face') || 'hero', female: params.get('body') === 'female' && faceParam() || 'fc-rose' }, mood: MOODS[pick(MOODS, params.get('mood'), 0)][0], moodAmt: 1,
   outfit: params.get('outfit') || 'none', beard: params.get('beard') || 'none', hairStyle: { male: (params.get('hair') === 'long-curly' ? 'tousled-curls' : params.get('hair')) || 'short-crop', female: params.get('female_hair') || 'wavy-shoulder' }, style: {}, wear: {},
   race: params.get('race') || 'human',
@@ -7530,11 +7543,11 @@ const state = {
 if (!['body', 'face', 'hair', 'outfit', 'colour', 'view', 'moves'].includes(state.tab)) state.tab = 'face';
 
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !!GFX.aa, alpha: true, preserveDrawingBuffer: true });   /*GFX aa*/
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GFX.ratio));   /*GFX sharp*/
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = GFX.shadow > 0;   /*GFX shadow*/
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -7552,7 +7565,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a86, 1.05));
 const key = new THREE.DirectionalLight(0xffffff, 1.8);
 key.position.set(-1.8, 4.2, 3.9);
 key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
+key.shadow.mapSize.setScalar(GFX.shadow >= 3 ? 4096 : 2048);   /*GFX shadow map*/
 Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 3.4, bottom: -0.6, near: 0.5, far: 14 });
 key.shadow.bias = -0.0004;
 key.shadow.normalBias = 0.02;
@@ -10881,12 +10894,12 @@ function coiledFade({low,tube,vec,sample,pick,radial,line}){
   }
 }
 
-// The chosen device setting limits detail. An explicit phone body can
-// always step down. Keep the part, silhouette and braiding at every level.
+// Settings > Graphics > Hair detail limits detail: the app opens the maker
+// with it in the address, which the maker reads into GFX.hair (tools/gfx).
+// Without it, Fine (High). An explicit phone body can always step down.
+// Keep the part, silhouette and braiding at every level.
 function portraitHairDetail(B){
-  let level='auto';
-  try{level=localStorage.getItem('norne-gfx')||level;}catch{}
-  const limit=({low:0,medium:1,high:2,extra:3,max:3})[level]??2;
+  const limit=typeof GFX==='object'&&Number.isFinite(GFX.hair)?Math.max(0,Math.min(3,Math.round(GFX.hair))):2;
   return Math.min(B.lod?1:3,limit);
 }
 
@@ -11593,9 +11606,7 @@ function scholarDefinition(){
 ASSETS.outfits.push(scholarDefinition());
 
 function scholarLevel(B){
-  let level='auto';
-  try{level=localStorage.getItem('norne-gfx')||level;}catch{}
-  const n=({low:0,medium:1,high:2,extra:3,max:3})[level]??2;
+  const n=typeof GFX==='object'&&Number.isFinite(GFX.outfit)?Math.max(0,Math.min(3,Math.round(GFX.outfit))):2;
   return Math.min(B.lod?1:3,n);
 }
 

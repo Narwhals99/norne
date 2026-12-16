@@ -25,9 +25,7 @@ function scholarDefinition(){
 ASSETS.outfits.push(scholarDefinition());
 
 function scholarLevel(B){
-  let level='auto';
-  try{level=localStorage.getItem('norne-gfx')||level;}catch{}
-  const n=({low:0,medium:1,high:2,extra:3,max:3})[level]??2;
+  const n=typeof GFX==='object'&&Number.isFinite(GFX.outfit)?Math.max(0,Math.min(3,Math.round(GFX.outfit))):2;
   return Math.min(B.lod?1:3,n);
 }
 

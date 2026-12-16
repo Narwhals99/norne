@@ -254,7 +254,7 @@ void main(){
   vec3 wash = mix(vec3(0.66, 0.59, 0.45) * (0.93 + 0.14 * vnoise(vW.xz * 22.0)), vCol, 0.24);
   vec3 ink = mix(vCol * 0.50, vec3(0.17, 0.10, 0.06), 0.36);
   float a = mix(0.46 * smoothstep(0.0, 0.05, vEU.x), 0.86, line) * uShow;
-  vec3 col = mix(wash, ink, line) * (1.0 - 0.18 * cloudShade(vW.xz));
+  vec3 col = mix(wash, ink, line) * (1.0 - 0.18 * cloudShade(vW.xz)) * shadeAt(vW);
   if (a < 0.004) discard;
   gl_FragColor = vec4(haze(col, vW), a);
 }`;

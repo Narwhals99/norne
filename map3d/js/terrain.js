@@ -61,6 +61,9 @@ export async function loadWorld(src, onStep) {
     uSun: { value: new THREE.Vector3(-0.72, 0.62, 0.30).normalize() }, uCam: { value: new THREE.Vector3() },
     uFog: { value: new THREE.Vector2(100, 900) }, uHaze: { value: new THREE.Color(0.80, 0.77, 0.68) },
     uTime: { value: 0 }, uZ: { value: 0.3 }, uPx: { value: 1 }, uTrees: { value: 0 },
+    // Max only (sun.js): stronger light, sun rays, glints; the sun's shadows. All off below Max
+    uMax: { value: new THREE.Vector4() }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() },
+    uShadowP: { value: new THREE.Vector4() },
   };
   return W;
 }
@@ -152,7 +155,7 @@ void main(){
   // dune ripples, wet sand at the water's edge
   n = normalize(n + vec3(sin(p.x * 31.0 + d1 * 19.0), 0.0, cos(p.y * 9.0 + d1 * 13.0)) * 0.07 * m2.r * near2);
   col = mix(col, col * vec3(0.80, 0.78, 0.72), smoothstep(0.07, 0.0, vW.y) * 0.7);
-  col = lit(col, n, mix(1.0, lm.r, 0.9), lm.g, p);
+  col = lit(col, n, mix(1.0, lm.r, 0.9), lm.g, vW);
   // seen from far off it is still a painted map: an inked coast and calmer colours
   float ink = (1.0 - smoothstep(0.0, 0.04 + uZ * 0.22, abs(vW.y - 0.012))) * far;
   col = mix(col, vec3(0.21, 0.15, 0.10), ink * 0.5);
@@ -240,6 +243,7 @@ void main(){
   float surf = smoothstep(0.045 + 0.02 * sin(uTime * 0.7 + vnoise(p * 1.7) * 6.28), 0.0, depth);
   col = mix(col, vec3(0.93, 0.96, 0.94), surf * 0.8);
   col *= 0.86 + 0.20 * (1.0 - 0.6 * cloudShade(p));
+  vec3 sh = shadeAt(vW); col = col * mix(vec3(1.0), sh, 0.8) + glint(vW, sh.r) * (1.0 - smoothstep(-2.0, 0.0, outside));
   // the painted sea washes out into bare parchment near the edge of the sheet
   float wob = (fbm(p * 0.22) - 0.5) * 2.4;
   float pm = smoothstep(-5.0, -0.8, outside + wob);
@@ -275,6 +279,7 @@ void main(){
   vec3 col = seaColour(p, clamp(depth * 1.6, 0.0, 0.45), depth, near1);
   col = mix(col, vec3(0.93, 0.96, 0.94), smoothstep(0.03, 0.0, depth) * 0.7);
   col *= 0.86 + 0.20 * (1.0 - 0.6 * cloudShade(p));
+  vec3 sh = shadeAt(vW); col = col * mix(vec3(1.0), sh, 0.8) + glint(vW, sh.r);
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;
 

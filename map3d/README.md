@@ -34,6 +34,9 @@ next to the tools that bake it.
 | `js/levels.js` | The graphics levels (low, medium, high, extra, max): what each turns on, and the level a device starts on. Plan and register: `docs/graphics-levels.md` |
 | `js/flags.js` | Flags on poles at the main way into a city: where the road meets the wall or the city's edge, weathered cloth in the wind |
 | `js/kit.js` | Cities that also have a look (`look` in their data): a building kit and a street plan made on the device from the boroughs, the land and a few feature tags; chimney smoke |
+| `js/sun.js` | Max lighting: the sun's own shadows (a depth picture drawn from the sun each frame, looked up by every surface in `util.js` LIGHT), sun rays (beams on a world grid sized to the view), and the switches for stronger light and glints on water. Off below Max; the levers are Shadows (Fine) and Smoke and sunbeams (Sun rays) |
+| `js/kitstone.js` | The stone look (`layout: 'stone'` in kit.js's LOOKS): a grand stone city's buildings, layout, facade painting and paved ground |
+| `js/kitfort.js` | A frontier garrison's own pieces for the stone look: a bastioned star fort and its camp, wagons, windmills, soldiers, the bug folk's clay houses and hive towers, a casino strip with glowing signs, an oasis, kilns |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
 | `js/util.js` | Shared noise, light and haze for every shader |
@@ -45,7 +48,7 @@ width, turn, corner radius, the plan's colour, a kind such as homes, port, keep 
 cities are built from their boroughs instead of as a cluster, stay in place at every zoom and thin out with
 distance. Their borders and names show only when the view is close.
 
-A city that also carries a `look` (only `timber` so far) is built by `js/kit.js` instead. Each borough carries a kit
+A city that also carries a `look` (`timber` or `ondari`) is built by `js/kit.js` or `js/kitstone.js` instead. Each borough carries a kit
 kind (`g`: dense, hill, slum, homes) and features (`f`: castle, market, arena, graves, quay, watch); `k` stays an old
 kind so an older page still draws the city its old way. The kit lays out, in this order: stone arch bridges across the
 river the short way, the landmarks (a castle on the borough's highest ground, a paved market square, an arena, a
@@ -56,6 +59,31 @@ stop at the city's edge and its own cobbled streets take over. Timber framing, w
 ashlar and roof courses are painted by the fragment shader and fade out with distance, so close-up detail costs no
 triangles (a house is 16 to 42).
 
+The stone look (`js/kitstone.js`) is for a grand capital. Borough kinds (`g`): grand, dense, homes, villas, works, port,
+park; features (`f`) add a capitol, squares, a market, a stadium, a temple, a cemetery, a park, a beach, bell and bank
+towers, a lighthouse; `lk` gives a borough a neighbourhood look of its own (brick, plaster, a people's own stone). It lays
+out arch bridges with statues, the capitol on a stone podium with its plaza, the landmarks, quays along the sea (with
+ships at a port) and embankments with tree-lined walks along both river banks, avenues and each borough's grid, then
+houses shoulder to shoulder round every block, each as deep as the block allows, palazzi with courtyards, back courts,
+mills, skybridges and banners. The ground between is paved from a mask (`pave` in the layout's result, drawn by
+`PAVE_VS/FS` before the buildings). Arcades, shop fronts, doors, arched windows with frames, blue shutters, iron
+balconies, flowers, tile friezes, ribbed domes, the stadium's tiers and crowd, banners and flagstones are all painted
+(`STONE_FS`, painting codes in `x4`) and drop out with distance. The layout is the same at every graphics level: a level
+only drops whole extras (`lv` on an object: banners, avenue trees, skybridges) and painting.
+
+The garrison look (kit.js `garrison`, also `layout: 'stone'`) adds the features of `js/kitfort.js`: `starfort` (a five-bastion
+fort with ditch, ravelins and glacis, barracks round a drill yard, a watchtower, sentry boxes and flags; it is the city's kept
+landmark), `camp` (the rest of a `base` borough in blocks of tents, wagons drawn up, a supply train on the road in),
+`windmills` (in the open beyond a borough's far edge; the sails turn with the banners' sway), `hives` (clusters of clay
+towers), `strip` (a boulevard down the borough with casino palaces, towers and drums along both sides, glowing signs on
+posts and facades, palms, crowds), `oasis` (a pool among palms, an inn) and `kilns`. Its neighbourhood looks: `hive` (clay
+houses under a rounded parapet, some domed, a floor lower than their neighbours, palms, hive towers, the club's banners on
+poles), `strip` (every house a little casino) and `brick`. Painting codes added: 12 clay (12.5 round), 13 a windmill
+(sails as canvas on laths), 14 the fort's earthworks (turf, a sandy ditch), 15 a casino (arcades of light, arched windows
+glowing in the dome's colour, gilt frames, strings of bulbs, bulb-ringed domes), 16 a glowing sign (its emblem in `x4[2]`:
+0 dice, 1 a spade, 2 a beetle in a laurel, 3 cards, 4 a star). A banner's emblem 2 is the beetle in a gold laurel; a
+stadium's `x4[2]` over 1.5 fills its stands in teal and black.
+
 Flags: a place the bake gives `fl` (cells on `flags.jpg`, laid out as `flagSheet` says) and `way` (its main road in, outside
 to in) flies those flags on poles beside that road. An ordinary city turns its wall's gate to face the road and keeps a lane
 of the road clear of houses; the poles stand either side of the gate. A city with a plan gets them where the road reaches
@@ -65,7 +93,9 @@ and which road are the bake's business, so the code holds no names. A bake witho
 
 Buildings are drawn in three tiers (`towns.js`): those seen from across the world share one mesh per model; the rest
 sit in tiles of the world (64 units for what is seen a region away, 32 for close-up detail), and a tile is drawn only
-when the view is close enough for it and it is on screen. In every mesh the buildings are sorted by the zoom they
+when the view is close enough for it and it is on screen. A city with a look has one mesh per model of its own instead,
+whatever the zoom (its many kinds of building would otherwise cost up to three draws each). Meshes outside the tiles
+carry bounds that grow with the zoom as their buildings do, so they too are skipped when off screen. In every mesh the buildings are sorted by the zoom they
 disappear at, so only the ones still showing are sent. `stats().buildings` reports the draw calls, instances and
 triangles sent for the last picture.
 

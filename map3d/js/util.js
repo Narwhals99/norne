@@ -33,16 +33,65 @@ float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a 
 // the look was tuned as paint, not as physics.
 export const LIGHT = /* glsl */`
 uniform vec3 uSun; uniform vec3 uCam; uniform vec2 uFog; uniform vec3 uHaze; uniform float uTime;
+// Max only, all zero below it (and then nothing here changes the picture): x stronger light, y sun rays (here only the haze
+// glowing towards the sun; the beams are their own mesh, sun.js), z glints on water
+uniform vec4 uMax;
+// the sun's own shadows (Max only): its depth picture and matrix; x strength (0: none), y one texel across the picture,
+// z one texel in world units, w depth bias
+uniform highp sampler2D uShadow; uniform mat4 uShadowM; uniform vec4 uShadowP;
 float cloudShade(vec2 xz){ return smoothstep(0.50, 0.78, fbm(xz * 0.03 + vec2(uTime * 0.010, uTime * 0.004))); }
-vec3 lit(vec3 col, vec3 n, float shadow, float ao, vec2 xz){
+// 1 in the sun, 0 in the shadow of a building, tree or flag; soft at the edges (16 looks at the depth picture)
+float sunShadow(vec3 w, vec3 n){
+  if (uShadowP.x <= 0.0) return 1.0;
+  vec3 c = (uShadowM * vec4(w + n * (uShadowP.z * 1.5), 1.0)).xyz * 0.5 + 0.5;
+  vec2 e = min(c.xy, 1.0 - c.xy); float fade = smoothstep(0.0, 0.05, min(e.x, e.y)) * uShadowP.x;
+  if (fade <= 0.0 || c.z >= 1.0) return 1.0;
+  vec2 g = c.xy / uShadowP.y - 0.5, f = fract(g); ivec2 b = ivec2(floor(g)), top = textureSize(uShadow, 0) - 1;
+  float z = c.z - uShadowP.w, s = 0.0;
+  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+    float wx = i == 0 ? 1.0 - f.x : i == 3 ? f.x : 1.0, wy = j == 0 ? 1.0 - f.y : j == 3 ? f.y : 1.0;
+    s += wx * wy * step(z, texelFetch(uShadow, clamp(b + ivec2(i - 1, j - 1), ivec2(0), top), 0).r);
+  }
+  return mix(1.0, s / 9.0, fade);
+}
+vec3 ambient(vec3 n){ float up = 0.5 + 0.5 * n.y; return mix(mix(vec3(0.40, 0.42, 0.50), vec3(0.50, 0.57, 0.70), up), mix(vec3(0.34, 0.38, 0.50), vec3(0.43, 0.53, 0.74), up), uMax.x); }
+vec3 sunColour(){ return mix(vec3(1.02, 0.94, 0.78), vec3(1.22, 1.05, 0.79), uMax.x); }
+vec3 lit(vec3 col, vec3 n, float shadow, float ao, vec3 w){
   float sunv = max(dot(n, uSun), 0.0);
-  vec3 amb = mix(vec3(0.40, 0.42, 0.50), vec3(0.50, 0.57, 0.70), 0.5 + 0.5 * n.y) * ao;
-  vec3 sun = vec3(1.02, 0.94, 0.78) * sunv * shadow * (1.0 - 0.38 * cloudShade(xz));
+  if (sunv > 0.0) shadow *= sunShadow(w, n);
+  vec3 amb = ambient(n) * ao;
+  vec3 sun = sunColour() * sunv * shadow * (1.0 - mix(0.38, 0.50, uMax.x) * cloudShade(w.xz));
   return col * (amb + sun);
+}
+// what a flat patch of ground painted over the land (streets, paving, borough ground, water) keeps in the sun's shadow
+vec3 shadeAt(vec3 w){
+  if (uShadowP.x <= 0.0) return vec3(1.0);
+  vec3 up = vec3(0.0, 1.0, 0.0), amb = ambient(up), sun = sunColour() * uSun.y;
+  return (amb + sun * sunShadow(w, up)) / (amb + sun);
+}
+// sun glints where small waves throw the sun back (Max only)
+vec3 glint(vec3 w, float shade){
+  if (uMax.z <= 0.0) return vec3(0.0);
+  vec3 v = normalize(w - uCam);
+  float k = 1.0 / max(uFog.x * 0.004, 0.002), t = uTime * 0.9;          // wave size follows the zoom: a few pixels at every distance
+  vec2 q = w.xz * k;
+  vec2 tilt = vec2(vnoise(q + vec2(t, 0.0)) - vnoise(q * 1.7 + vec2(3.1, t * 1.3)), vnoise(q.yx + vec2(5.3, -t)) - vnoise(q * 1.3 + vec2(-t, 8.7)));
+  vec3 n = normalize(vec3(tilt.x * 0.55, 1.0, tilt.y * 0.55));
+  float r = max(dot(reflect(v, n), uSun), 0.0);
+  float sparkle = 1.0 - 0.8 * smoothstep(15.0, 80.0, uFog.x);           // from far off the glints run together into a sheen
+  return vec3(1.0, 0.90, 0.70) * (pow(r, 80.0) * 1.1 * sparkle + pow(r, 8.0) * 0.06) * shade * (1.0 - 0.8 * cloudShade(w.xz)) * uMax.z;
 }
 // bright paint rolls off softly instead of burning out to flat white
 vec3 knee(vec3 c){ return min(c, vec3(0.7)) + 0.3 * tanh(max(c - 0.7, 0.0) / 0.3); }
-vec3 haze(vec3 col, vec3 w){ float d = length(w - uCam); return mix(knee(col), uHaze, smoothstep(uFog.x, uFog.y, d)); }
+vec3 haze(vec3 col, vec3 w){
+  float d = length(w - uCam), f = smoothstep(uFog.x, uFog.y, d);
+  vec3 h = uHaze;
+  if (uMax.y > 0.0) {
+    vec2 v = (w.xz - uCam.xz) / max(length(w.xz - uCam.xz), 1e-4);
+    h += vec3(0.10, 0.05, -0.03) * uMax.y * pow(max(dot(v, normalize(uSun.xz)), 0.0), 2.0);     // the haze glows towards the sun
+  }
+  return mix(knee(col), h, f);
+}
 `;
 
 export async function loadBitmap(src) {

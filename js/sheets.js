@@ -562,7 +562,7 @@ N.sheetHtml = function(v){
       <div class="team-list">${tms.map(head).join('')}<button type="button" class="btn sm ghost" data-a="teamAdd" style="justify-self:start">${IC('plus')}Add a team</button></div>
       ${toks.length ? `<div><h4>Who is on which team</h4><div class="team-ps">${toks.map(who).join('')}</div></div>` : ''}`, `<button type="button" class="btn primary" data-a="closeSheet">${IC('check')}Done</button>`);
   }
-  case 'addFoe': return sheet(`Add to the ${N.kw().w}`, `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${N.f3x() && !v.lite ? 'They start in zone 1. Pick their zone in the list.' : g.combat.zones.length?'They appear in the first zone. Drag them where they belong.':'Draw a zone first, then place them.'}</p>${N.foeList(true, v)}
+  case 'addFoe': return sheet(`Add to the ${N.kw().w}`, `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${N.f3x() && N.gfx().f3d ? 'They start in zone 1. Pick their zone in the list.' : g.combat.zones.length?'They appear in the first zone. Drag them where they belong.':'Draw a zone first, then place them.'}</p>${N.foeList(true, v)}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" data-a="npcNew" style="flex:1">${IC('plus')}Make a new NPC</button>${N.cbKind() !== 'challenge' ? `<button type="button" class="btn" data-a="crowdNew" data-place="1" style="flex:1">${IC('users')}Add a crowd</button>` : ''}</div>`);
   /* Jake (2026-11-19): a crowd, many identical people fighting as one NPC. The GM sets one member's skills and gear
      (or copies them from an NPC card) and how many there are; each member past the first adds +1 to every skill */
@@ -1401,12 +1401,11 @@ function profSecs(v){
   S.push({id:'look', ic:'sun', name:'Look', body:`<div class="setcard">
       <div class="setrow2"><span>${IC(v.theme === 'day' ? 'sun' : 'moon')}Appearance</span><div class="seg" role="group" aria-label="Appearance"><button type="button" data-a="theme" data-v="night" aria-pressed="${v.theme==='night'}">${IC('moon')}Night</button><button type="button" data-a="theme" data-v="day" aria-pressed="${v.theme==='day'}">${IC('sun')}Day</button></div></div>
       ${swRow('todTint', v.tod !== false, 'Time of day tint', 'clock')}
-      ${nl ? '' : swRow('dp', v.dp !== false, 'Depth', 'cards')}
     </div>
     <div><h4>Theme</h4>${stylePick(v)}</div>
     <div><h4>Text size</h4>${fzPick(v)}</div>`});
-  S.push({id:'device', ic:'sparkle', name:'This device', body:`<div class="setcard">
-      ${swRow('lite', v.lite, 'Smooth mode', 'sparkle')}
+  S.push({id:'gfx', ic:'sparkle', name:'Graphics', body:gfxPick(v)});
+  S.push({id:'device', ic:'gear', name:'This device', body:`<div class="setcard">
       ${notifyToggle()}</div>`});
   const T = [
     N.isJack() ? swRow('gmTest', !!N.TEST, 'GM test mode', 'potion') : '',
@@ -1423,6 +1422,21 @@ function profSheet(v){
   const cur = S.find(x => x.id === v.ui.profSec) || S[0];
   return sheet('Settings', `<div class="setdt"><nav class="setnav" aria-label="Settings">${S.map(x => `<button type="button" data-a="profSec" data-v="${x.id}" aria-current="${x === cur ? 'page' : 'false'}">${IC(x.ic)}<span>${x.name}</span></button>`).join('')}</nav>
     <div class="setpane scroll" data-sk="setpane"><h3>${cur.name}</h3>${cur.body}</div></div>`, '', {wide:true, cls:'setsh dt'});
+}
+/* Settings > Graphics (Jack, 2026-12-16; js/gfx.js): the five levels and Custom, then every lever with what it costs to run
+   and how much it shows. A lever changed while on a level starts Custom from that level. The levers stay folded until
+   opened, and show by themselves on Custom */
+N.gfxOpenNow = v => v.ui.gfxOpen ?? N.gfx().custom;
+function gfxPick(v){
+  const gx = N.gfx(), X = N.GFX, mode = gx.custom ? 'custom' : gx.level, base = gx.custom ? N.gfxPreset(gx.level) : null, open = N.gfxOpenNow(v);
+  const lv = (id, name, who) => `<button type="button" class="gx-lv" role="radio" data-a="gfx" data-v="${id}" aria-checked="${mode === id}"><i aria-hidden="true"></i><b>${name}</b><span>${who}</span>${id === 'custom' && gx.custom ? `<em>From ${X.LEVEL_INFO[gx.level].name}</em>` : ''}</button>`;
+  const dots = n => `<span class="gx-dots" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const lever = L => { const cur = gx[L.id], moved = base && base[L.id] !== cur;
+    return `<div class="gx-row${moved ? ' moved' : ''}"><div class="gx-h"><b>${L.name}</b><span class="gx-tags"><span class="gx-cost ${L.cost}" title="What it costs to run">${X.COST_NAME[L.cost]}</span><span class="gx-look" title="How much it shows">${dots(L.looks)}</span></span></div>
+      <div class="seg gx-seg" role="group" aria-label="${esc(L.name)}">${L.opts.map(([x, t]) => `<button type="button" data-a="gfxLever" data-k="${L.id}" data-v="${x}" aria-pressed="${cur === x}">${t}</button>`).join('')}</div></div>`; };
+  return `<div class="setcard gx-lvs" role="radiogroup" aria-label="Graphics level">${X.LEVELS.map(id => lv(id, X.LEVEL_INFO[id].name, X.LEVEL_INFO[id].who)).join('')}${lv('custom', 'Custom', 'Your own mix')}</div>
+    <div class="setcard">${linkRow('data-a="gfxOpen" aria-expanded="' + open + '"', 'list', 'Each setting', IC(open ? 'minus' : 'plus'))}</div>
+    ${open ? `<div class="gx-levers">${X.GROUPS.map(G => `<section class="gx-grp"><h4>${G.name}</h4><div class="setcard">${X.LEVERS.filter(L => L.g === G.id).map(lever).join('')}</div></section>`).join('')}</div>` : ''}`;
 }
 function notifyToggle(){
   const st = N.notifyState ? N.notifyState() : 'none';

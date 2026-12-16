@@ -928,7 +928,7 @@ N.f3dState = (cb = G().combat) => {
   return {type:'norne3d', zones:cb.zones.length, fighters, events, cur:cur ? cur.id : null, duel};
 };
 const f3dSrc = v => { const cb = G().combat, sc = G().scenes[N.fightCh()], tod = sc && N.todOf(sc.tod) ? sc.tod : '';
-  return `fight/?live=1&theme=${N.f3dArea(cb)}&seed=${cb.seed3d ?? hashS(cb.id) % 100000}${tod ? '&tod=' + tod : ''}${v.dev === 'phone' ? '&phone=1' : ''}`; };
+  return `fight/?live=1&theme=${N.f3dArea(cb)}&seed=${cb.seed3d ?? hashS(cb.id) % 100000}${tod ? '&tod=' + tod : ''}${v.dev === 'phone' ? '&phone=1' : ''}&${N.gfxQuery(N.GFX_FIGHT)}`; };
 const actorOf = v => N.actorTok(v) || (isGM(v) ? N.curTok() : null);
 /* who gets a ring in 3D right now: everyone the actor can attack while an attack is being aimed */
 const f3dPick = v => { const a = actorOf(v); return v.ui.targeting === 'attack' && a ? G().combat.tokens.filter(t => t !== a && !t.out && t.zone).map(t => t.id) : []; };

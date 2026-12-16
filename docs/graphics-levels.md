@@ -1,60 +1,241 @@
 # Graphics levels
 
-Norne is getting five graphics levels. Anything that costs frame time, memory, download or battery is placed on a level when
-it is added, and every level below it gets a cheaper version or goes without. The rules agents follow are in `AGENTS.md`;
-this file is the plan and the register.
+Norne has five graphics levels and a Custom mix, in Settings > Graphics. Anything that costs frame time, memory, download or
+battery is a lever with a value at each level, and every level below its fullest gets a cheaper version or goes without.
+The rules agents follow are in `AGENTS.md`; this file is the plan, the levers and the register of what they cost.
 
-| Level | Meant for | Pictures a second while moving | Sharpness cap | Triangles a picture | Draw calls |
-| --- | --- | --- | --- | --- | --- |
-| Low | Old phones (about 2018 to 2020, 3 GB or less) | 30 | 1x | 600k | 100 |
-| Medium | New phones | 60 | 1.75x | 900k | 150 |
-| High | Old computers, built-in graphics | 60 | 2x | 1.5M | 250 |
-| Extra | Mid-range computers, a graphics card | 60 | 2x | 3M | 400 |
-| Max | Everything on | 60 | 3x | no cap | no cap |
+| Level | Meant for | Pictures a second while moving | Triangles a picture | Draw calls |
+| --- | --- | --- | --- | --- |
+| Low | Old phones (about 2018 to 2020, 3 GB or less) | 30 | 600k | 100 |
+| Medium | New phones | 60 | 900k | 150 |
+| High | Old computers, built-in graphics | 60 | 1.5M | 250 |
+| Extra | Mid-range computers, a graphics card | 60 | 3M | 400 |
+| Max | Everything on | 60 | no cap | no cap |
+
+## The setting
 
 - One setting per device, not per account: `localStorage` key `norne-gfx`, one of `auto`, `low`, `medium`, `high`, `extra`,
-  `max`. `auto` starts a phone on Medium and a computer on High, which is how the app looked before levels existed.
-- A level is a ceiling. Code may step down by itself on a slow device (the 3D map already lowers its sharpness and forests
-  when frames run slow) and back up after a smooth spell, but never past the level the person chose.
-- Engines take the level as an option and never decide it themselves: the 3D map is `createMap({ level })`, with its table
-  in `map3d/js/levels.js`. The 3D fight areas and the character maker get the same option when they are next worked on.
-- Levels change how things look, never what a player can learn. Names, pins, borders, rolls, cards and anything else a player
-  needs to see work the same on Low.
+  `max` or `custom`. `auto` starts a phone on Medium and a computer on High, which is how the app looked before levels.
+- Custom is a level with some levers changed: `norne-gfx-c` = `{"base": "<level>", "v": {"<lever>": value}}`. Changing a
+  lever while on a level starts Custom from that level; picking Custom again brings back the last mix.
+- `js/gfx.js` holds the levers and their values at each level. In the app read them with `N.gfx()` (one object, every lever
+  plus `level`, `mode`, `custom` and `sig`); do not read the keys yourself and do not invent your own device checks.
+- The app's own effects are switched by data attributes that `render()` puts on `.app`: `data-glass`, `data-depth`,
+  `data-vg`, `data-sky`, `data-idle`, `data-dice` (stylesheet rules in `css/gfx.css` and the effect's own file).
+- Pages of their own get the level and their levers in the address: `?gfx=<level>&gq=sharp:3,aa:1,...` (`N.gfxQuery`).
+  The 3D fight areas read it in `fight/js/levels.js`, the character maker in its `/*GFX*/` block (`tools/gfx/build_app.py`).
+  Without it they pick Medium on a phone and High on a computer (the maker: as it always was).
+- The 3D map is `createMap({ level, levers })`; `map3d/js/levels.js` `tuned()` lays the levers over the level's row.
+- A level is a ceiling. A part may step down by itself on a slow device (the map lowers its sharpness and forests, the fight
+  areas their sharpness and then shadows), never up past what is set.
+- Levels change how things look, never what a player can learn. Names, pins, borders, rolls, cards and anything else a
+  player needs work the same on Low.
+- Smooth mode and the Depth switch were folded in on 2026-12-16: a device that had Smooth mode on starts on Low, one with
+  Depth off starts on Custom with Raised shadows off.
 
 ## Placing a feature
 
-Measure the change against the version before it: triangles, draw calls, time per picture, memory and download. For the 3D
-map, `map3d/tools/bench.cjs` in the private repo gives all but memory for two builds side by side. Software graphics in the
-cloud only compare one version with another; say so, and say when a real phone was not tried.
+A new effect, model or animation is placed in the change that adds it. In order:
 
-| Cost | What it adds | Lowest level |
-| --- | --- | --- |
-| Free | Nothing measurable: under 2% time, no draw call, under 5k triangles | Low |
-| Light | Under 5% time, under 5 draw calls, under 50k triangles, under 2 MB | Medium (Low too if it carries information) |
-| Medium | Under 15% time, under 20 draw calls, under 200k triangles, under 10 MB | High, with a lighter version on Medium when the look depends on it |
-| Heavy | More than that | Extra or Max |
+1. **Measure** the change against the version before it: triangles, draw calls, time per picture, memory and download.
+   For the 3D map, `map3d/tools/bench.cjs` in the private repo gives all but memory for two builds side by side; the
+   tools in each part's README do the rest. Software graphics in the cloud only compare one version with another; say
+   so, and say when a real phone was not tried. Then give it a cost:
 
-Every feature above Low says what the levels below it show: a cheaper version (fewer, smaller, flat colour, still) or
-nothing. Add its row to the register below in the same change.
+   | Cost | What it adds |
+   | --- | --- |
+   | Free | Nothing measurable: under 2% time, no draw call, under 5k triangles |
+   | Light | Under 5% time, under 5 draw calls, under 50k triangles, under 2 MB |
+   | Medium | Under 15% time, under 20 draw calls, under 200k triangles, under 10 MB |
+   | Heavy | More than that |
+
+2. **Pick its lever** from the table below.
+   - Under an existing lever when it is the same kind of thing that lever already turns down: a new kind of grass goes
+     under Trees and plants, a new glow on chat bubbles under Frosted glass or Raised shadows, a new crowd member under
+     People in fight areas.
+   - A lever of its own when no lever fits, when it is medium or heavy and a player could want it off without losing
+     anything else, or when it has its own steps of detail (Hair detail: Coarse, Medium, Fine, Full).
+   - Free and light extras go under an existing lever, so the list in Settings stays short.
+   - Its group is what it changes: **The app** (the app's own effects: blur, shadows, animation, dice, GIFs), **3D
+     picture** (how every 3D picture is drawn: sharpness, edges, frame rate, shadows), **3D places** (what fills the map
+     and the fight areas: scenery, trees, buildings, smoke, people) or **Figures and fights** (character models, hair,
+     the fight board, the 3D fight areas).
+   - A new lever is one line in `LEVERS` in `js/gfx.js`: id, group, name, options, its value at Low, Medium, High,
+     Extra and Max, cost, and looks (1 a little, 2 clearly, 3 a lot). Settings shows it from there. Add a row to the
+     levers table below. When a page of its own reads it (the fight areas, the maker), add its id to `N.GFX_FIGHT` or
+     `N.GFX_MAKER` and read it there (`fight/js/levels.js`, `tools/gfx/build_app.py`); the 3D map reads it in
+     `map3d/js/levels.js` `tuned()`.
+
+3. **Pick its level.** First versions go low; the more demanding versions Jack asks for later go up.
+
+   | | Where it goes |
+   | --- | --- |
+   | A first version | Build it light. On from Low when it is free or a player needs it, otherwise from Medium. If it cannot be made that light, say so with the numbers before placing it higher. |
+   | An upgrade Jack asks for (more detail, more of something, a richer effect) | A higher step of the feature's lever, on from at least one level above the version it builds on and no lower than its cost allows: medium from High, heavy from Extra or Max. The earlier version stays as what the levels below show. |
+
+   Do not move an existing feature to another level on your own. The effects that were already on before levels keep
+   their place on Medium and High even where they measure heavy, so Auto looks as it did; Low is the way out for a device
+   that struggles.
+
+4. **Register it** below, in the same change: its lever, its cost at each level it touches, and what the levels below
+   show (the earlier, cheaper version, or nothing).
+
+## The levers
+
+Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (both are on each lever in Settings).
+
+| Lever | What it changes | Options | Low | Medium | High | Extra | Max | Cost | Looks |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Frosted glass | Blurred see-through panels, bars and Meta bubbles | Off, Except chat, Everywhere | Off | Except chat | Everywhere | Everywhere | Everywhere | Heavy | 2 |
+| Raised shadows | Soft drop shadows under bubbles, pictures and buttons (`css/depth.css`) | Off, On | Off | On | On | On | On | Heavy | 2 |
+| Edge shading | Darker screen edges (`css/vignette.css`) | Off, On | Off | On | On | On | On | Light | 1 |
+| Night sky doodles | Storybook's night sky sketches | Off, On | Off | On | On | On | On | Light | 1 |
+| Idle movement | Looping animations, star glints, figures breathing, leaves and grass in the wind | Still, Moving | Still | Moving | Moving | Moving | Moving | Medium | 1 |
+| Dice rolls | The rolling dice before a result | Result only, Rolling dice | Rolling dice | Rolling dice | Rolling dice | Rolling dice | Rolling dice | Light | 3 |
+| Attack animations | Camera zoom and shake on the fight board | Calm, Full | Calm | Full | Full | Full | Full | Light | 2 |
+| GIFs and emoji | GIFs and animated emoji move, or show their first frame | Still, Moving | Still | Moving | Moving | Moving | Moving | Light | 2 |
+| Sharpness | Screen pixels per CSS pixel in every 3D picture (each part's own steps, below) | Low to Max | Low | Medium | High | Extra | Max | Heavy | 3 |
+| Smooth edges | Antialiasing in every 3D picture (software graphics make it look heavy, see below) | Off, On | Off | On | On | On | On | Medium | 2 |
+| Frame rate | Most pictures a second in the 3D map and fight areas | 30, 60 | 30 | 60 | 60 | 60 | 60 | Heavy | 2 |
+| Shadows | Fight areas and maker; map at Fine: the sun's shadows, stronger light, glints on water | Off, Hard, Soft, Fine | Off | Hard | Soft | Soft | Fine | Heavy | 3 |
+| Scenery detail | Map: buildings from afar and land; fight areas: leaf cards, ground, far rows, lamps | Low to Max | Low | Medium | High | Extra | Max | Medium | 2 |
+| Trees and plants | Map: trees drawn at once; fight areas: grass tufts | Low to Max | Low | Medium | High | Extra | Max | Medium | 2 |
+| Buildings | Map: painted detail, cobbles, flags | Flat, Painted, Full | Flat | Painted | Full | Full | Full | Light | 2 |
+| Smoke and sunbeams | Map: chimney smoke, sun rays at Sun rays; fight areas: smoke puffs and sun shafts (Sun rays as Full) | Off, Some, Full, Sun rays | Off | Some | Full | Full | Sun rays | Light | 2 |
+| People in fight areas | The tavern and street crowd | None, Some, Busy, Packed | None | Some | Busy | Packed | Packed | Heavy | 2 |
+| Character models | Board figures: coarser heads and fewer segments round bodies and hair; maker: the light model files | Light, Full | Light | Full | Full | Full | Full | Medium | 1 |
+| Hair detail | Maker: strands in River Waves and Shield Braid (below) | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
+| Outfit detail | Archive Scholar panels, fittings and embroidery | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
+| Figures on the fight board | 3D figures or the round tokens | Tokens, Figures | Figures | Figures | Figures | Figures | Figures | Heavy | 3 |
+| 3D fight areas | Test mode fights in the 3D fight areas, or on the flat board | Off, On | On | On | On | On | On | Heavy | 3 |
+
+Sharpness, screen pixels per CSS pixel (never more than the screen has). Each part keeps what it drew before levels on
+Medium and High; the board's figures are a small picture, so they stay as sharp as the screen (`N.GFX_SHARP` in
+`js/gfx.js`, copied in each part):
+
+| Part | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- |
+| Fight board figures (more while the attack camera zooms) | 1x | up to 4x | up to 4x | up to 4x | up to 4x |
+| 3D map | 1x | 1.75x | 2x | 2x | 3x |
+| 3D fight areas | 1x | 1.5x | 2x | 2x | 3x |
+| Character maker | 1x | 2x | 2x | 2x | 3x |
 
 ## Register
 
+Measured 2026-12-16 in the cloud: Chrome with software graphics, so the numbers compare one setting with another and are
+not what a phone does. A real phone's graphics chip does blur, shadows and smoothing far faster. Not yet tried on a real
+phone at each level.
+
+### The app's own effects
+
+Phone screen 390 x 844 at 3x, the processor slowed 4 times, CPU and graphics time added up over all threads:
+
+| Test | Medium | Low | One lever changed from Medium |
+| --- | --- | --- | --- |
+| Scrolling the Everyone chat for 4 s | 6.4 s | 3.0 s | Frosted glass Off 3.4 s, Everywhere 7.4 s; Raised shadows Off 3.5 s; both Off 3.2 s; Edge shading Off 6.2 s; Night sky doodles Off 6.1 s; Idle movement Still 5.9 s |
+| Sitting still in a chat for 5 s | 4.3 s | 1.0 s | Idle movement Still 1.1 s |
+| A dice roll, 3 s | 7.1 s | | Result only 2.3 s; Frosted glass Off 2.5 s (the roll's full-screen blur is most of it; the dice themselves add about 12%) |
+| An attack on the fight board, 4 s | 15.0 s | | Attack animations Calm 14.7 s (about 2%) |
+
+Frosted glass and Raised shadows cost together: the blur redraws the shadowed things under it, so turning off either takes
+off most of the cost. Lower levels: Low has neither; Medium keeps the glass off the chat's Meta bubbles (as phones were).
+GIFs could not be measured here (they come from the internet); Still draws each GIF's first frame once.
+
+### Fight board figures
+
+Six figures on the phone board, 5 s with the figures breathing:
+
+| Setting | Time | Pictures drawn | Triangles |
+| --- | --- | --- | --- |
+| Medium | 17.8 s | 58 | 330k |
+| Idle movement Still (figures only move when something happens) | 1.2 s | none needed | 330k |
+| Sharpness Low (1x) | 17.1 s | 67 | |
+| Smooth edges Off | 16.8 s | 71 | |
+| Character models Light | | | 36% fewer: 36k a figure instead of 56k (60 looks), built 30% faster |
+| Low | 1.2 s | none needed | |
+
+Light models are the same figures with a coarser head (2,700 triangles a layer instead of 7,300) and 0.6 of the segments
+round bodies, clothes and hair (never under 12); at board size they look the same.
+
+### 3D fight areas (`fight/js/levels.js`)
+
+Phone 390 x 844 at 3x (desktop 1280 x 800 at 2x), seed 11 by day, with the page's own slow-frame step-down off
+(`&shot=1`). Time per picture is software graphics; draw calls and triangles are what a real device draws too:
+
+| Area | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- |
+| Tavern, phone | 76 ms, 68 calls, 74k | 259 ms, 242 calls, 172k | 426 ms, 417 calls, 259k | 488 ms, 567 calls, 327k | 886 ms, 567 calls, 327k |
+| Streets, phone | 172 ms, 53 calls, 93k | 624 ms, 142 calls, 190k | 1114 ms, 236 calls, 300k | 1166 ms, 324 calls, 376k | 2555 ms, 324 calls, 378k |
+| Wilderness, phone | 98 ms, 67 calls, 78k | 364 ms, 120 calls, 81k | 669 ms, 120 calls, 102k | 722 ms, 120 calls, 102k | 1564 ms, 120 calls, 108k |
+| Tavern, desktop | 236 ms, 79 calls | 886 ms, 253 calls | 1486 ms, 428 calls | | 1654 ms, 578 calls |
+| Wilderness, desktop | 222 ms, 73 calls | 778 ms, 126 calls | 1606 ms, 126 calls | | 1822 ms, 126 calls |
+
+One lever changed from Medium, phone (Tavern and Wilderness unless said; the same test runs about 15% apart):
+
+| Lever | Change |
+| --- | --- |
+| Shadows Off | 27% and 39% less time, 99 and 52 fewer draw calls |
+| Shadows Soft (the crowd casts shadows too) | 15% and 5% more, 33 more calls in the tavern |
+| Shadows Fine (4096 map) | 14% and 66% more |
+| Smooth edges Off | 24% and 27% less |
+| Sharpness Low (1x) / High (2x) | 37% and 50% less / 52% and 56% more |
+| People None / Busy / Packed (Tavern) | 24% less, 117 fewer calls, 98k fewer triangles / 7% more, 107 more calls, 87k more / 28% more, 218 more calls, 155k more |
+| Scenery Low / High / Max (Streets, Wilderness) | the same / 36k and 16k more triangles / 38k and 19k more; time within the noise |
+| Trees and plants Low / High / Max (Wilderness) | the same triangles / 5k more / 8k more; time within the noise |
+| Smoke and sunbeams Off / Full (Streets) | within the noise / 20% more (the puffs are see-through and overlap) |
+| Frame rate 30 | half the pictures while the camera moves |
+
+Smooth edges cost a quarter of the time here because software graphics draws every sample with the processor. A phone's
+graphics chip smooths edges in its own tile memory for little, which is why it stays on from Medium; the fight areas used
+to switch it off on sharp phone screens. Low draws at 1x with no smoothing, no shadows, nobody in the tavern or street,
+the old phone scenery with half the far trees and half the grass, no smoke and 30 pictures a second, about a third of
+Medium's time. Medium is the page as phones had it (1.5x, hard shadows, the phone crowd and scenery), High as computers
+had it.
+
+Over budget: the tavern on Medium draws 242 times a picture (budget 150), on High 417 (250) and on Extra 567 (400). The
+crowd (each person is several meshes) and the shadow pass are most of it.
+
+### Character maker
+
+One figure, so its cost is small next to the fight areas. Low draws at 1x with no smoothing or shadows and loads the light
+model files; Medium and High are the maker as it always was (2x, smooth edges, soft shadows from a 2048 map); Max is 3x
+with a 4096 shadow map.
+
 ### 3D map (`map3d/js/levels.js`)
 
-| Feature | Cost | Low | Medium | High | Extra | Max |
-| --- | --- | --- | --- | --- | --- | --- |
-| Sharpness (screen pixels per CSS pixel) | Heavy on big screens | 1x | 1.75x | 2x | 2x | up to 3x |
-| Smoothed edges | Medium | off | on | on | on | on |
-| Pictures a second while moving | Medium | 30 | 60 | 60 | 60 | 60 |
-| Trees drawn at once | Medium | 12k | 24k | 48k | 64k | 80k |
-| Buildings kept from afar (smallest on screen, px) | Light | 9 | 8 | 7 | 6 | 5 |
-| Land detail (coarsest on screen, px) | Medium | 11 | 9 | 7 | 6 | 5 |
-| Painted building detail (timber framing, lit windows, stone footings, roof courses) | Light | flat colours | on | on | on | on |
-| City streets | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
-| Chimney smoke | Light | off | on | on | on | on |
-| Flags at the city gates (2 draw calls, about 17k triangles, only close in) | Free | still cloth, ragged edge | in the wind | in the wind, holes and a weave up close | same | same |
-| Buildings drawn only near and on screen (three tiers) | saves | on | on | on | on | on |
-| Water and cloud movement | Light | on | on | on | on | on |
+| Feature | Lever | Cost | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sharpness (screen pixels per CSS pixel) | Sharpness | Heavy on big screens | 1x | 1.75x | 2x | 2x | up to 3x |
+| Smoothed edges | Smooth edges | Medium | off | on | on | on | on |
+| Pictures a second while moving | Frame rate | Medium | 30 | 60 | 60 | 60 | 60 |
+| Trees drawn at once | Trees and plants | Medium | 12k | 24k | 48k | 64k | 80k |
+| Buildings kept from afar (smallest on screen, px) | Scenery detail | Light | 9 | 8 | 7 | 6 | 5 |
+| Land detail (coarsest on screen, px) | Scenery detail | Medium | 11 | 9 | 7 | 6 | 5 |
+| Painted building detail (timber framing, lit windows, stone footings, roof courses) | Buildings | Light | flat colours | on | on | on | on |
+| City streets | Buildings | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
+| Chimney smoke | Smoke and sunbeams | Light | off | on | on | on | on |
+| Flags at the city gates (2 draw calls, about 17k triangles, only close in) | Buildings | Free | still cloth, ragged edge | in the wind | in the wind, holes and a weave up close | same | same |
+| Buildings drawn only near and on screen (three tiers) | | saves | on | on | on | on | on |
+| Stone city facades: arcades, shop fronts, doors, arched windows, tile friezes, dome ribs, the stadium's crowd (Prince City) | Buildings | Medium | flat colours | on | on | on | on |
+| Stone city ornaments up close: window frames, blue shutters, iron balconies, flowers | Buildings | Light | off | off | on | on | on |
+| Garrison and bug folk facades: clay walls with round and six-sided windows, teal doors, honeycomb friezes; casino arcades and arched windows glowing in the dome's colour, gilt frames, strings of bulbs, bulb-ringed domes; the fort's turf; windmill sails of canvas on laths (Fort Storm & Intznof) | Buildings | Medium (part of the facades above) | flat colours | on | on | on | on |
+| Glowing casino signs: an emblem (dice, a spade, a beetle in a laurel, cards, a star) in light on a dark board, a border of bulbs (2 draw calls with their posts, close in only) | Buildings | Light | a plain glow in the sign's colour | on | on | on | on |
+| The star fort, its camp and wagons, soldiers, crowds of gamblers, casinos, hive towers, windmills (the city's layout, the same at every level) | | Light | on | on | on | on | on |
+| Windmill sails turning | Buildings (with the banners' wind) | Free | still | still | turning | same | same |
+| Palms along the casino strip and the bug folk's avenues | Buildings (avenue trees) | Light | none | on | on | on | on |
+| The bug folk's banners on poles along their streets | Buildings (banners) | Light | none | still | in the wind | same | same |
+| Small pieces of a look city leave sooner from afar (`farCap` in kit.js LOOKS: domed huts, onion crowns, porticos, sheds, ponds, mill chimneys, windmills; signs, posts, sentry boxes, the gatehouse) | | saves | on | on | on | on | on |
+| Paved city ground (squares, quaysides, the ground between houses), only where paved | Buildings | Light | plain stone colour | laid flagstones up close | same | same | same |
+| Banners on poles, facades and the stadium | Buildings | Light | none | still | still | same | same |
+| Banners stirring in the wind | Buildings | Free | still | still | in the wind | same | same |
+| Rows of trees along avenues and riverside walks | Buildings | Light | none | on | on | on | on |
+| Covered bridges between upper floors across streets | Buildings | Free | none | none | on | on | on |
+| One mesh per model for a city with a look; far meshes skipped off screen | | saves | on | on | on | on | on |
+| The sun's own shadows: buildings, trees, ships and flags shade the ground, the water and each other (a 4096 shadow picture, 2048 on a phone; from a region away and closer) | Shadows (Fine) | Heavy | none | none | none | none | on |
+| Stronger light: a warmer, brighter sun, cooler blue shade, deeper cloud shadows | Shadows (Fine) | Free | plain | plain | plain | plain | on |
+| The sun glinting off the sea, lakes and rivers (most when the view faces the sun) | Shadows (Fine) | Light | none | none | none | none | on |
+| Sun rays: soft beams of light slanting down from the sun through gaps in the clouds, and the haze and low sky glowing towards the sun (1 draw call) | Smoke and sunbeams (Sun rays) | Light | none | none | none | none | on |
+| Water and cloud movement | Idle movement (Still: the map only draws when moved) | Light | on | on | on | on | on |
 
 Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, software graphics, time per picture:
 
@@ -65,14 +246,65 @@ Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, softwa
 | Drinkhold | 216 ms | 298 ms | 315 ms | 320 ms | 323 ms |
 | Triangles, a nation | 576k | 625k | 720k | 793k | 810k |
 
-### Character maker hair (`tools/hair/women.js`)
+Measured on Prince City's redesign (2026-12-16), same setup, after the changes above (time per picture, triangles, draw
+calls). The city's layout is the same at every level; only the rows above change. Against the version before (main): over
+Prince City +13% time on Low, +30 to 40% on Medium and High, about twice the building triangles (88k to 190k) and 15 more
+draw calls; a nation or the whole map about the same time; Drinkhold's view 10 fewer draw calls. Loading takes about
+0.3 s longer (the city's layout: 0.2 s on this computer).
 
-| Feature | Cost at full detail | Low | Medium | High | Extra | Max |
+| View | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- |
+| Prince City | 358 ms, 397k, 74 | 523 ms, 454k, 79 | 589 ms, 458k, 80 | 506 ms, 462k, 78 | 495 ms, 473k, 77 |
+| Close over the Capitol | 343 ms, 359k, 70 | 463 ms, 415k, 73 | 448 ms, 420k, 74 | 481 ms, 425k, 72 | 461 ms, 436k, 73 |
+| A nation | 308 ms, 443k, 95 | 537 ms, 580k, 98 | 741 ms, 767k, 99 | 652 ms, 807k, 102 | 700 ms, 869k, 102 |
+| Whole map | 460 ms, 617k, 46 | 618 ms, 651k, 47 | 665 ms, 683k, 51 | 777 ms, 784k, 57 | 860 ms, 845k, 56 |
+
+Measured on Fort Storm & Intznof's redesign (2026-12-16), same setup, the version before (main, with Prince City and Max
+lighting) and after in the same run (time per picture, triangles, draw calls). The city's layout is the same at every
+level. Over the city about +25% time on Low and +35 to 70% from Medium up, building triangles 45k to 130k on Low and 175k
+on Max, about 28 more draw calls; a nation on Low about the same time at 100 draw calls (its budget, from 94; the far
+caps in the look's `farCap` hold it there), on High +6%, on Max +19%. Loading takes about 0.2 to 0.4 s longer. Other
+cities' layouts are byte for byte the same.
+
+| View | Before | After |
+| --- | --- | --- |
+| Fort Storm & Intznof, Low | 383 ms, 297k, 37 | 477 ms, 397k, 64 |
+| Fort Storm & Intznof, Medium | 371 ms, 299k, 38 | 627 ms, 432k, 66 |
+| Fort Storm & Intznof, High | 447 ms, 301k, 37 | 607 ms, 434k, 66 |
+| Fort Storm & Intznof, Max | 649 ms, 310k, 36 | 1105 ms, 443k, 67 |
+| Phone over the Strip, Medium | 365 ms, 324k, 38 | 523 ms, 452k, 53 |
+| A nation, Low | 398 ms, 94 calls | 399 ms, 500k, 100 |
+| A nation, High | 791 ms, 94 calls | 841 ms, 845k, 120 |
+| A nation, Max | 1154 ms, 97 calls | 1371 ms, 129 calls |
+
+Max lighting (2026-12-16, `map3d/js/sun.js`: the sun's shadows, sun rays, stronger light, glints), same setup, Max with and
+without it. Below Max the pictures and the times are the same as before (pixel compare within the renderer's own
+run-to-run noise; times within the noise, same triangles and draw calls). The shadow picture is drawn again every picture
+the map draws, from the buildings, trees and flags only (the hills' shadows are baked); it is skipped from a region away
+up (the view more than about 200 units out). GPU memory: the 4096 shadow picture is about 80 MB (64 MB depth and 16 MB of
+unused colour); a phone steps down to 2048, about 20 MB. Software graphics draw a big depth picture slowly; a graphics card
+does it far faster, so the time here is the worst case.
+
+| View | Max before | Max with lighting | Shadows off | Sun rays off | Shadow pass |
+| --- | --- | --- | --- | --- | --- |
+| Prince City | 475 ms | 848 ms | 548 ms | 869 ms | 59 calls, 231k triangles |
+| Close over the Capitol | 450 ms | 814 ms | 522 ms | 853 ms | 59 calls, 231k triangles |
+| A nation | 633 ms | 968 ms | 661 ms | 956 ms | 67 calls, 329k triangles |
+| Whole map | 560 ms | 587 ms | 594 ms | 592 ms | skipped |
+| Phone over Prince City | 537 ms | 870 ms | 616 ms | 820 ms | 59 calls, 231k triangles |
+
+So the shadows are most of it (about +60% time and the buildings and trees drawn twice), the sun rays are within the
+noise (one draw call), and the stronger light and glints about +10 to 15%. A 2048 shadow picture instead of 4096 saves
+about 10 to 20% here and is softer.
+
+### Character maker hair (`tools/hair/women.js`, Hair detail lever)
+
+| Feature | Cost at full detail | Coarse (Low) | Medium (Medium) | Fine (High) | Full (Extra) | Full (Max) |
 | --- | --- | --- | --- | --- | --- | --- |
 | River Waves | Heavy | broad locks, 16k triangles | rounder locks, 31k | fine strands, 98k | full waves, 197k | same |
 | Shield Braid | Heavy in software rendering | 96 braid samples, 9k triangles | 144 samples, 18k | 216 samples, 53k | 288 samples, 100k | same |
 
-The two hairstyles use the device setting when built. The phone model caps them at Medium. Auto uses that cap on the phone model and High on the full model. All versions retain the part, crown and length. Each adds one draw call over a bald portrait. The two guides together add about 5 KiB compressed to the maker and reuse the existing strand shader.
+The two hairstyles take the Hair detail lever when built (the maker reads it from its address, `GFX.hair`; opened on its own, Fine). The light character models cap them at Medium. All versions retain the part, crown and length. Each adds one draw call over a bald portrait. The two guides together add about 5 KiB compressed to the maker and reuse the existing strand shader.
 
 Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, one warm-up followed by four frames per cell with pixel readback. Times include the rest of the portrait. These figures compare versions on one computer. A physical phone was not tested. Memory covers the hair's vertex attributes, indices and hood morph before driver copies.
 
@@ -88,7 +320,7 @@ Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, 
 
 Heavy in software rendering. Each level keeps the same wearable pieces. Low and Medium use 128 px embroidery
 tiles, High and above use 256 px. Low omits the small bezel studs. The light body caps the outfit at Medium.
-Auto uses High on the full body. Extra and Max use the same cuts.
+Outfit detail controls the pattern density. A standalone maker defaults to Fine. Extra and Max use the same cuts.
 
 | Archive Scholar | Low | Medium | High | Extra | Max |
 | --- | --- | --- | --- | --- | --- |
@@ -103,13 +335,15 @@ with synchronous readback. No physical phone measurements. Mage uses 17,724 outf
 geometry. Scholar adds four draws (38 total vs 34) and about 9.2 KiB to the gzipped maker. The fitted garment
 GLBs are reused. Geometry sizes count attribute, index and morph arrays, excluding texture and driver storage.
 
-### Not placed yet
-
-Tag these when they are next worked on: the 3D fight areas (crowd size, full or light figures, shadows), the character
-maker (full or light models), and the heavier effects in the app itself (blurred glass panels, animated stars, the dice
-animation, animated emoji).
-
 ## Still to do
 
-- A Graphics row in the app's Settings that writes `norne-gfx`, and `js/map3d.js` passing it to the map as `level`.
-- The fight areas and the maker reading the same setting.
+- Try each level on a real old phone, a new phone and a computer; the cloud has no graphics chip.
+- The tavern's draw calls on Medium, High and Extra are over budget: draw the crowd as one mesh a material (or instanced),
+  and keep only the nearest people in the shadow pass.
+- Lighter versions still to make: Raised shadows as plain box shadows for rounded things (cheaper than drop-shadow
+  filters, `css/depth.css`), and a lighter crowd for Medium.
+- GIFs and emoji on Still need the GIF's site to allow it (GIPHY does); a GIF from a site that doesn't keeps moving.
+- Every city redesigned with a look adds a draw call a model from afar (one mesh a model a city). After Fort Storm &
+  Intznof the nation view on Low is at its budget (100). Before the next city: from a region away, draw each look city
+  as one merged mesh (its far buildings' vertices with their instance values copied in, same shader), so a city costs one
+  draw from afar whatever its models.

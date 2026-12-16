@@ -76,7 +76,7 @@ in vec3 vW, vN, vCol; in vec2 vLm;
 ${NOISE}${LIGHT}
 void main(){
   vec3 col = vCol * (0.85 + 0.3 * vnoise(vW.xz * 900.0 + vW.y * 1400.0));
-  col = lit(col, normalize(vN), mix(1.0, vLm.r, 0.85), 1.0, vW.xz);
+  col = lit(col, normalize(vN), mix(1.0, vLm.r, 0.85), 1.0, vW);
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;
 
@@ -132,7 +132,7 @@ void main(){
     c *= mix(1.0, 0.92 + 0.10 * weave, 1.0 - smoothstep(0.25, 0.6, fw));
   }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-  vec3 col = lit(c, n, mix(1.0, vLm.r, 0.85), 1.0, vW.xz);
+  vec3 col = lit(c, n, mix(1.0, vLm.r, 0.85), 1.0, vW);
   col += c * 0.10 * max(dot(-n, uSun), 0.0);                            // sun through the cloth
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;

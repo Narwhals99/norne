@@ -16,7 +16,7 @@ export function roomDims(K) {
   return { rx: S.rx || FLOOR.hx + 4.5, back: S.back || FLOOR.hz + 5, front: S.front || FLOOR.hz + 6, height: S.height || 6.2, beamY: S.beamY || 4.9, gallery: S.gallery !== false, galleryY: S.galleryY || 3.2 };
 }
 
-export function roomShell(plan, K, pal, U, L, phone, patchMaterial) {
+export function roomShell(plan, K, pal, U, L, lite, patchMaterial) {
   const D = roomDims(K), S = K.shell.room || {};
   const g = new THREE.Group(); g.name = 'room';
   const groups = { left: new THREE.Group(), right: new THREE.Group(), back: new THREE.Group(), beams: new THREE.Group() };
@@ -126,7 +126,7 @@ export function roomShell(plan, K, pal, U, L, phone, patchMaterial) {
   {
     const ctx = { r: mulberry32(hash32('chandelier')), nz: makeNoise('chandelier'), pal, v: 0 };
     const geo = chandelier(ctx);
-    const spots = phone ? [[-3, -0.6], [3.2, 0.2]] : [[-3.4, -0.8], [3.4, 0.1], [0, -4.6]];
+    const spots = lite ? [[-3, -0.6], [3.2, 0.2]] : [[-3.4, -0.8], [3.4, 0.1], [0, -4.6]];
     const mesh = new THREE.InstancedMesh(geo, vmat, spots.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     spots.forEach(([x, z], i) => {
