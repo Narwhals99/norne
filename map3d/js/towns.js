@@ -6,6 +6,7 @@ import { layoutKit, kitModels, hull, inHull, LOOKS } from './kit.js';
 import { layoutCity, outline } from './cities.js';
 import { gateOf, polesAt } from './flags.js';
 import { layoutStone, stoneModels, STONE_FS, PAVE_VS, PAVE_FS } from './kitstone.js';
+import { WINDMILL_HUB } from './kitfort.js';
 
 // ---- building models: parts 0 wall, 1 roof, 2 dark (doors), 3 stone -----------------------------------------------------------
 function models() {
@@ -114,6 +115,12 @@ void main(){
     float k = 1.0 - position.y, ph = uTime * 1.7 + aX.y * 40.0 + position.x * 2.5;
     pos.z += sin(ph) * 0.10 * k * aS.y / max(aS.z, 1e-4); pos.x += sin(ph * 0.7 + 1.3) * 0.03 * k;
   }
+  if (uSway > 0.5 && sty == 13.0 && aPart > 2.5) {                   // a windmill's sails turn (in true proportions: the model is scaled)
+    float a = uTime * 0.9 + aX.y * 6.2832, ca = cos(a), sa = sin(a);
+    vec2 t = vec2(pos.x * aS.x, (pos.y - ${WINDMILL_HUB.toFixed(3)}) * aS.y);
+    t = vec2(ca * t.x - sa * t.y, sa * t.x + ca * t.y);
+    pos.x = t.x / max(aS.x, 1e-6); pos.y = ${WINDMILL_HUB.toFixed(3)} + t.y / max(aS.y, 1e-6);
+  }
   vec3 p = pos * aS * grow * show; p.xz = r * p.xz;
   vec3 n = normal / max(aS, vec3(1e-4)); n.xz = r * n.xz;
   vW = vec3(base.x, h + aK.w * grow, base.y) + p; vN = normalize(n); vY = position.y;
@@ -123,7 +130,7 @@ void main(){
   bool own = aX.x > 0.5, stn = sty > 2.5;
   // the stone look (styles 3 and up): dark parts are the wall's own colour in shadow (a banner's rod is gilt), trim is a paler
   // stone (cream on brick; the wall's own on bridges, quays and the stadium)
-  vec3 dark = stn ? (sty == 6.0 ? aR * 0.7 : aK.rgb * 0.3 + vec3(0.03, 0.025, 0.02)) : own ? vec3(0.16, 0.115, 0.085) : aK.rgb * 0.32;
+  vec3 dark = stn ? (sty == 6.0 ? aR * 0.7 : sty == 14.0 ? aK.rgb * 0.82 : aK.rgb * 0.3 + vec3(0.03, 0.025, 0.02)) : own ? vec3(0.16, 0.115, 0.085) : aK.rgb * 0.32;
   vec3 trim = sty == 5.0 ? vec3(0.80, 0.74, 0.62) : sty > 7.5 ? aK.rgb : sty == 7.0 ? aK.rgb * 0.95 : mix(aK.rgb, vec3(0.96, 0.93, 0.85), 0.45);
   vCol = aPart < 0.5 ? aK.rgb : aPart < 1.5 ? aR : aPart < 2.5 ? dark
        : stn ? trim : (own ? vec3(0.47, 0.45, 0.42) : vec3(${STONE.join(',')})) * (0.9 + 0.2 * aK.g);
