@@ -117,6 +117,29 @@ export const LOOKS = {
         flag: [[0.48, 0.09, 0.16], [0.95, 0.76, 0.32], 2], lit: 0.9, palms: true, flMax: 5, flagRate: 0.35 },
     },
   },
+  // a republic of engineers at a river's mouth in the jungle (laid out by kitstone.js, its own pieces from kitgold.js): every
+  // building gold, from pale to rose, painted with white marble colonnades, frames and cornices (style 20); gold tile roofs, the flat
+  // ones planted as gardens or laid with sun panels; white marble bridges, quays and halls of state; palms and the jungle's green;
+  // the republic's gold banners with a green sun
+  golden: {
+    layout: 'stone', style: 20, palms: true,
+    stone: [[0.92, 0.70, 0.28], [0.95, 0.76, 0.36], [0.86, 0.62, 0.22], [0.96, 0.80, 0.44], [0.93, 0.66, 0.34], [0.90, 0.72, 0.30]],
+    tile: [[0.88, 0.62, 0.18], [0.92, 0.68, 0.24], [0.82, 0.56, 0.16], [0.94, 0.72, 0.30]],
+    flat: [[0.30, 0.46, 0.20], [0.26, 0.42, 0.18], [0.34, 0.50, 0.22]],
+    slateBlue: [0.86, 0.66, 0.28], dome: [0.94, 0.75, 0.32], copper: [0.92, 0.72, 0.30], white: [0.95, 0.93, 0.88],
+    bronze: [0.92, 0.72, 0.30], gold: [0.94, 0.75, 0.32], bridge: [0.93, 0.91, 0.86], quay: [0.86, 0.84, 0.78],
+    water: [0.20, 0.50, 0.56], lawn: [0.36, 0.54, 0.24], field: [0.32, 0.58, 0.24], seats: [0.88, 0.72, 0.42], grass: [0.36, 0.50, 0.24],
+    leaf: [0.18, 0.42, 0.16], canopy: [[0.16, 0.40, 0.14], [0.20, 0.46, 0.16], [0.13, 0.34, 0.12]], cypress: [0.10, 0.26, 0.12],
+    wood: [0.40, 0.30, 0.20], cargo: [0.56, 0.46, 0.30], sail: [0.95, 0.92, 0.84],
+    awning: [[0.94, 0.75, 0.32], [0.95, 0.93, 0.88], [0.18, 0.44, 0.24], [0.56, 0.16, 0.14]],
+    flag: [[0.92, 0.72, 0.28], [0.16, 0.42, 0.22]],              // the republic's gold, a green sun
+    lit: 0.3,
+    street: [[0.86, 0.82, 0.72], [0.66, 0.62, 0.54]],
+    paving: [0.84, 0.80, 0.70],
+    // from a nation away these go before the thinning would take them: each model is a draw of its own (see docs/graphics-levels.md)
+    farCap: { portico: 2, stoa: 2, pool: 2, pavilion: 2, stack: 2, column: 2, palazzo: 2, shed: 2, drum: 2, steps: 2, palm: 2, kapok: 2.5, parasol: 2, stall: 2,
+      turbine: 8, soltower: 8, observatory: 8, colosseum: 8, oval: 8, statue: 8, block: 8, lighthouse: 8 },
+  },
 };
 
 // ---- models: parts 0 wall, 1 roof, 2 dark (timber, doors), 3 stone. Front is +z, width x, up y (the ridge at 1) ----------------

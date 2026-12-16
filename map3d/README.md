@@ -38,6 +38,7 @@ next to the tools that bake it.
 | `js/kitstone.js` | The stone look (`layout: 'stone'` in kit.js's LOOKS): a grand stone city's buildings, layout, facade painting and paved ground |
 | `js/kitfort.js` | A frontier garrison's own pieces for the stone look: a bastioned star fort and its camp, wagons, windmills, soldiers, the bug folk's clay houses and hive towers, a casino strip with glowing signs, an oasis, kilns |
 | `js/kitroyal.js` | An old royal capital's own pieces for the stone look: a keep under green copper roofs in its walled ward, town walls with round towers and gatehouses, barricades and a breach, a royal burial ground, roofless houses, rune circles, fishers' boats and nets, shrines by the water |
+| `js/kitgold.js` | A golden harbour city's own pieces for the stone look: a marble forum with a gold-domed rotunda, wind turbines, water wheels, a solar tower and its mirror field, a solar furnace, an observatory on terraces, a stadium, guild halls, a giant statue, kapok groves with walkways; the gold-and-marble painting |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
 | `js/util.js` | Shared noise, light and haze for every shader |
@@ -49,7 +50,7 @@ width, turn, corner radius, the plan's colour, a kind such as homes, port, keep 
 cities are built from their boroughs instead of as a cluster, stay in place at every zoom and thin out with
 distance. Their borders and names show only when the view is close.
 
-A city that also carries a `look` (`timber` or `ondari`) is built by `js/kit.js` or `js/kitstone.js` instead. Each borough carries a kit
+A city that also carries a `look` (`timber`, `ondari`, `garrison`, `daro` or `golden`) is built by `js/kit.js` or `js/kitstone.js` instead. Each borough carries a kit
 kind (`g`: dense, hill, slum, homes) and features (`f`: castle, market, arena, graves, quay, watch); `k` stays an old
 kind so an older page still draws the city its old way. The kit lays out, in this order: stone arch bridges across the
 river the short way, the landmarks (a castle on the borough's highest ground, a paved market square, an arena, a
@@ -98,6 +99,20 @@ from a few in the warrens); `noSky` leaves out skybridges. Painting codes added:
 weathered blocks, soot, heavy doors, boarded shop fronts, tall arched windows shuttered, boarded or dark, few lit; on a
 building over 0.1 tall, a keep's few narrow windows), 18 a rune circle (rings, runes, a seven-pointed star, glowing in its
 roof colour; one faint ring on Low). A banner's emblem 3 is the Daro flag (blue, a green band, white four-pointed stars).
+
+The golden look (kit.js `golden`, also `layout: 'stone'`) adds the features of `js/kitgold.js`: `assembly` (a marble forum
+on the driest stretch of the borough: a platform with steps, a gold-domed rotunda and a domed court with porticos, two
+stoas, a column and statues; the city's kept landmark), `turbines` (rows of three-bladed wind turbines along the borough's
+sea shore, facing the wind off the sea), `solar` (a tower with a glowing receiver and rings of mirrors on the side away
+from the sun, each turned to throw the sun at it), `furnace` (a concave mirror facing the sun with rows of heliostats
+before it and the furnace at its focus), `wheels` (undershot water wheels along the zone's quays and riverside walks),
+`observatory` (three marble terraces on the borough's highest ground, a ribbed dome with a telescope), `spring` (a pool
+among stoas and palms), `guild` (a palazzo with a domed drum and banners on a square), `arena` (an oval stadium in gold),
+`colossus` (a giant gilt statue) and `jungle` (kapok trees; in a park, raised walkways between them). Its houses are gold
+with white marble trim: colonnaded ground floors, framed windows with pediments, flat roofs of gardens, mirror panels or
+gold leaf. Painting codes added: 20 gold (20.5 a drum), 21 marble (21.5 a civic building), 22 a mirror (`x4[2]` 0 a
+heliostat, 1 the great dish), 23 a machine (its blades or wheel turn at `x4[2]`, from High), 24 the solar tower, 25 the
+gold stadium. Gold catches the sun (a sheen from the light's direction, the same at every level).
 
 Flags: a place the bake gives `fl` (cells on `flags.jpg`, laid out as `flagSheet` says) and `way` (its main road in, outside
 to in) flies those flags on poles beside that road. An ordinary city turns its wall's gate to face the road and keeps a lane
