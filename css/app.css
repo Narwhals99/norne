@@ -2250,7 +2250,7 @@
 /* the chat list: hide it to leave only the slim menu bar, drag its edge to resize it */
 @container dev (min-width: 760px){
   .app .shell.shelved.shelf-off{grid-template-columns:auto 1fr}
-  .app .shelf:not(.drawer):not(.mini){width:var(--shelfw,256px);position:relative}
+  .app .shelf:not(.drawer):not(.mini){width:var(--shelfw,256px);position:relative;z-index:2}
 }
 .app .shelf .shx{flex:none;width:30px;height:30px;color:var(--ink-3)}
 .app .shelf .shx svg{width:15px;height:15px}
