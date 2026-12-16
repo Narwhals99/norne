@@ -75,6 +75,7 @@ Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (
 | Smoke and sunbeams | Map: chimney smoke; fight areas: smoke puffs and sun shafts | Off, Some, Full | Off | Some | Full | Full | Full | Light | 1 |
 | People in fight areas | The tavern and street crowd | None, Some, Busy, Packed | None | Some | Busy | Packed | Packed | Heavy | 2 |
 | Character models | Board figures: coarser heads and fewer segments round bodies and hair; maker: the light model files | Light, Full | Light | Full | Full | Full | Full | Medium | 1 |
+| Hair detail | Maker: strands in River Waves and Shield Braid (below) | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
 | Figures on the fight board | 3D figures or the round tokens | Tokens, Figures | Figures | Figures | Figures | Figures | Figures | Heavy | 3 |
 | 3D fight areas | Test mode fights in the 3D fight areas, or on the flat board | Off, On | On | On | On | On | On | Heavy | 3 |
 
@@ -195,6 +196,25 @@ Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, softwa
 | A nation | 369 ms | 540 ms | 643 ms | 637 ms | 627 ms |
 | Drinkhold | 216 ms | 298 ms | 315 ms | 320 ms | 323 ms |
 | Triangles, a nation | 576k | 625k | 720k | 793k | 810k |
+
+### Character maker hair (`tools/hair/women.js`, Hair detail lever)
+
+| Feature | Cost at full detail | Coarse (Low) | Medium (Medium) | Fine (High) | Full (Extra) | Full (Max) |
+| --- | --- | --- | --- | --- | --- | --- |
+| River Waves | Heavy | broad locks, 16k triangles | rounder locks, 31k | fine strands, 98k | full waves, 197k | same |
+| Shield Braid | Heavy in software rendering | 96 braid samples, 9k triangles | 144 samples, 18k | 216 samples, 53k | 288 samples, 100k | same |
+
+The two hairstyles take the Hair detail lever when built (the maker reads it from its address, `GFX.hair`; opened on its own, Fine). The light character models cap them at Medium. All versions retain the part, crown and length. Each adds one draw call over a bald portrait. The two guides together add about 5 KiB compressed to the maker and reuse the existing strand shader.
+
+Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, one warm-up followed by four frames per cell with pixel readback. Times include the rest of the portrait. These figures compare versions on one computer. A physical phone was not tested. Memory covers the hair's vertex attributes, indices and hood morph before driver copies.
+
+| Measurement | Low | Medium | High | Extra | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bald, ms | 15.9 | 16.5 | 15.7 | 15.1 | 15.8 |
+| River Waves, ms | 42.0 | 51.8 | 89.0 | 126.3 | 138.8 |
+| Shield Braid, ms | 26.3 | 29.2 | 44.3 | 63.7 | 63.9 |
+| River Waves, MiB | 1.24 | 2.15 | 6.46 | 14.36 | 14.36 |
+| Shield Braid, MiB | 0.61 | 1.06 | 3.05 | 5.82 | 5.82 |
 
 ## Still to do
 

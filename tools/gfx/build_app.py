@@ -1,6 +1,6 @@
 """tools/gfx/build_app.py <repo> [--check]: the character maker follows the app's graphics levels (Jack, 2026-12-16).
 
-Norne opens the maker in a frame as maker/?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1 (js/app.js N.makerFrame, the
+Norne opens the maker in a frame as maker/?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1,hair:2 (js/app.js N.makerFrame, the
 levers from Settings > Graphics, js/gfx.js). This step makes the maker read them:
   - /*GFX*/ (after the address is read): the level's own levers, with the ones in gq laid over them. Without gfx in the
     address (the preview, the fighters' bake) the maker is as it was: 2x sharpness, smooth edges, soft shadows, full models,
@@ -9,6 +9,7 @@ levers from Settings > Graphics, js/gfx.js). This step makes the maker read them
   - Shadows under the key light: off, or soft with a 2048 map (Hard and Soft: one figure, so soft costs next to nothing and
     is what the maker always drew), or soft and fine with a 4096 map,
   - Character models Light loads the light model files (the same as the Phone LOD testing tool, which still flips it).
+  - Hair detail Coarse..Full (0..3) is read by the procedural hair (tools/hair/women.js portraitHairDetail, GFX.hair).
 The register of what each level turns on is in docs/graphics-levels.md.
 
 It patches the checked-in maker/index.html in place and can be re-run (it swaps its own blocks). Run it LAST, after the
@@ -24,11 +25,12 @@ s = open(path, encoding='utf-8').read()
 orig = s
 
 GFX = r'''/*GFX*/
-// graphics levels (the app's Settings > Graphics; tools/gfx/build_app.py): maker/?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1.
+// graphics levels (the app's Settings > Graphics; tools/gfx/build_app.py): maker/?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1,hair:2.
 // Without them (the preview, the fighters' bake) it is as it always was
 const GFX = (() => {
-  const AT = { low: { sharp: 1, aa: 0, shadow: 0, models: 0 }, medium: { sharp: 2, aa: 1, shadow: 1, models: 1 }, high: { sharp: 3, aa: 1, shadow: 2, models: 1 },
-    extra: { sharp: 4, aa: 1, shadow: 2, models: 1 }, max: { sharp: 5, aa: 1, shadow: 3, models: 1 } };
+  const AT = { low: { sharp: 1, aa: 0, shadow: 0, models: 0, hair: 0 }, medium: { sharp: 2, aa: 1, shadow: 1, models: 1, hair: 1 },
+    high: { sharp: 3, aa: 1, shadow: 2, models: 1, hair: 2 }, extra: { sharp: 4, aa: 1, shadow: 2, models: 1, hair: 3 },
+    max: { sharp: 5, aa: 1, shadow: 3, models: 1, hair: 3 } };
   const g = { ...(AT[params.get('gfx')] || AT.high) };
   for (const kv of (params.get('gq') || '').split(',')) { const [k, v] = kv.split(':'); if (k in g && v !== '' && Number.isFinite(+v)) g[k] = +v; }
   g.ratio = [1, 2, 2, 2, 3][Math.max(1, Math.min(5, Math.round(g.sharp) || 3)) - 1]; g.shadow = Math.max(0, Math.min(3, Math.round(g.shadow)));
