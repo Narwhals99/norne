@@ -1,7 +1,9 @@
 // The normal maker IDs remain available for existing saved looks.
 ASSETS.hair.male.push(
   {id:'windswept',title:'Side Sweep',groom:true,lift:1.06},
-  {id:'ranger-shag',title:'Ranger Shag',groom:true,lift:1.04}
+  {id:'ranger-shag',title:'Ranger Shag',groom:true,lift:1.04},
+  {id:'warrior-knot',title:'Warrior Knot',groom:true,lift:1.04,fade:true},
+  {id:'coiled-fade',title:'Coiled Fade',groom:true,lift:.91,fade:true}
 );
 
 function groomSeed(seed){
@@ -74,7 +76,7 @@ function createGroom(B,def){
   }
   // A fitted underlayer bridges the roots. Feather the final row into the skin.
   const around=low?64:100,rings=low?14:22;
-  for(let j=0;j<=rings;j++){
+  if(!def.fade)for(let j=0;j<=rings;j++){
     const v=j/rings;
     for(let i=0;i<=around;i++){
       const a=2*PI*(i/around-.5),b=max(.00001,v*(border(a)+.009*sin(29*a)+.066*(1-S(.56,.96,abs(a)))));
@@ -143,20 +145,29 @@ function createGroom(B,def){
       if(!opt.under&&(!low||h===0))strip(...cfg);
     }
   }
-  groomGuides({shag,lock,pick,sample,border});
-  const g=new THREE.BufferGeometry(),count=positions.length/3;
-  for(const [key,data,size] of [['position',positions,3],['normal',normals,3],['flow',flow,3],['fiber',fiber,4],['uv',uv,2]]){
-    g.setAttribute(key,new THREE.Float32BufferAttribute(data,size));
+  const pieces=[];
+  function emit(mt,fade=false){
+    const g=new THREE.BufferGeometry(),count=positions.length/3;
+    for(const [key,data,size] of [['position',positions,3],['normal',normals,3],['flow',flow,3],['fiber',fiber,4],['uv',uv,2]]){
+      g.setAttribute(key,new THREE.Float32BufferAttribute(data,size));
+      data.length=0;
+    }
+    const bones=new Uint16Array(count*4),weights=new Float32Array(count*4);
+    for(let i=0;i<count;i++){bones[i*4]=bone;weights[i*4]=1;}
+    g.setAttribute('skinIndex',new THREE.BufferAttribute(bones,4));
+    g.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
+    g.setIndex(indices);g.computeBoundingSphere();indices.length=0;
+    mt.userData.hair=def;faceMats.add(mt);tint(mt);
+    const m=skinnedClone(src,g,mt);
+    m.name=(fade?'Fade_':'Hair_')+def.id;
+    m.morphTargetDictionary=undefined;m.morphTargetInfluences=undefined;
+    m.castShadow=!fade;m.visible=false;
+    pieces.unshift(m);
   }
-  const bones=new Uint16Array(count*4),weights=new Float32Array(count*4);
-  for(let i=0;i<count;i++){bones[i*4]=bone;weights[i*4]=1;}
-  g.setAttribute('skinIndex',new THREE.BufferAttribute(bones,4));
-  g.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
-  g.setIndex(indices);g.computeBoundingSphere();
-  const mt=hairFiberMaterial();mt.userData.hair=def;
-  faceMats.add(mt);tint(mt);
-  const m=skinnedClone(src,g,mt);
-  m.name='Hair_'+def.id;m.morphTargetDictionary=undefined;m.morphTargetInfluences=undefined;
-  m.castShadow=true;m.visible=false;
-  return [m];
+  if(def.fade){
+    fadedGroom({knot:def.id==='warrior-knot',low,lock,pick,sample,radial,vec,vertex,join,
+      count:()=>positions.length/3,emit});
+  }else groomGuides({shag,lock,pick,sample,border});
+  emit(hairFiberMaterial());
+  return pieces;
 }
