@@ -17,7 +17,7 @@ void main(){
 }`;
 const FS = /* glsl */`
 precision highp float;
-uniform sampler2D uLight; uniform vec2 uWorld; uniform float uZ, uAlpha, uDash, uGap; uniform int uMode, uPass; uniform vec3 uCol, uCol2;
+uniform sampler2D uLight; uniform vec2 uWorld; uniform float uZ, uAlpha, uDash, uGap, uDetail; uniform int uMode, uPass; uniform vec3 uCol, uCol2;
 in vec3 vW; in float vU, vV, vHalf, vEnd; in vec2 vCap;
 ${NOISE}${LIGHT}
 void main(){
@@ -44,7 +44,23 @@ void main(){
     if (uDash > 0.0 && fract(vU / uDash) > uGap) discard;
     vec3 lm = texture(uLight, clamp(p / uWorld, 0.0, 1.0)).rgb;
     col = mix(uCol2, uCol, smoothstep(0.0, 0.5, edge));
-    if (uMode == 1) { col *= 0.92 + 0.16 * vnoise(p * 30.0); col *= (0.50 + 0.50 * mix(1.0, lm.r, 0.9)) * (1.0 - 0.3 * cloudShade(p)); a *= smoothstep(0.0, 0.25, edge); }
+    if (uMode == 3 && uDetail > 0.5) {
+      // cobbles: rows of stones across the street, every other row half a stone along, each stone its own shade, dark joints;
+      // with uDetail 2 their rounded tops catch the light. All of it fades to the street's own colour once a stone is a few pixels
+      float S = 0.0085;
+      vec2 q = vec2(vU, vV * vHalf) / S;
+      float row = floor(q.x), off = mod(row, 2.0) * 0.5, cy = floor(q.y + off);
+      vec2 f = vec2(fract(q.x), fract(q.y + off)) - 0.5;
+      float h = hash(vec2(row, cy)), h2 = hash(vec2(cy + 7.1, row * 1.3 + 2.7));
+      f += (vec2(h, h2) - 0.5) * 0.12;
+      vec2 e = abs(f) - vec2(0.30, 0.32) + 0.05 * h2;
+      float d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.1;
+      float fw = max(fwidth(q.x), fwidth(q.y)) + 1e-4, k = 1.0 - smoothstep(0.3, 0.7, fw), stone = 1.0 - smoothstep(-fw, fw, d);
+      vec3 cob = mix(uCol2 * 0.55, mix(uCol2, uCol, 0.35 + 0.65 * h) * (0.86 + 0.26 * h2), stone);
+      if (uDetail > 1.5) cob *= 1.0 + stone * (0.30 * smoothstep(-0.24, 0.0, d) * dot(normalize(f + 1e-4), vec2(-0.6, -0.8)) + 0.07 * (1.0 - smoothstep(-0.3, -0.1, d)));
+      col = mix(col, cob * mix(0.8, 1.0, smoothstep(0.0, 0.35, edge)), k);
+    }
+    if (uMode == 1 || uMode == 3) { col *= 0.92 + 0.16 * vnoise(p * 30.0); col *= (0.50 + 0.50 * mix(1.0, lm.r, 0.9)) * (1.0 - 0.3 * cloudShade(p)); a *= smoothstep(0.0, 0.25, edge); }
   }
   if (a < 0.01) discard;
   gl_FragColor = vec4(haze(col, vW), a);
@@ -126,7 +142,7 @@ export function makeLines(W) {
     vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     uniforms: { ...u, uMode: { value: o.mode }, uCol: { value: new THREE.Color(...o.col) }, uCol2: { value: new THREE.Color(...(o.col2 || o.col)) },
-      uAlpha: { value: 1 }, uPass: { value: o.pass || 0 }, uDash: { value: o.dash || 0 }, uGap: { value: o.gap || 0.5 }, uMinPx: { value: o.minPx }, uRise: { value: o.rise ?? 0.8 }, uLift: { value: o.liftPx ?? 0.5 } },
+      uAlpha: { value: 1 }, uPass: { value: o.pass || 0 }, uDetail: { value: o.detail || 0 }, uDash: { value: o.dash || 0 }, uGap: { value: o.gap || 0.5 }, uMinPx: { value: o.minPx }, uRise: { value: o.rise ?? 0.8 }, uLift: { value: o.liftPx ?? 0.5 } },
   });
   const add = (geo, m, order) => { const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = order; group.add(mesh); return mesh; };
   // rivers run on half their width past both ends and finish round, so joins and forks show no square ends; a mouth runs out under the sea and fades
@@ -149,16 +165,17 @@ export function makeLines(W) {
   const tunnels = add(ribbon(W, asLines(D.tunnels), { width: 0.05, step: 0.3, lift: 0.03, hug: false }), mat({ mode: 2, col: [0.16, 0.13, 0.12], minPx: 1.6, dash: 1, gap: 0.5, liftPx: 1.5 }), 4);
   const routes = add(ribbon(W, asLines(D.routes).map((l) => ({ p: l.p })), { width: 0.05, step: 0.3, lift: 0.02, hug: false }), mat({ mode: 2, col: [0.93, 0.95, 0.90], minPx: 1.3, dash: 1, gap: 0.45, liftPx: 0.3 }), 4);
   const bridges = crossings(D.roads, D.rivers);
-  // streets inside the cities that have a borough plan (made once the cities are laid out)
-  let streets = null;
-  function addStreets(list) {
-    if (!list.length) return;
-    streets = add(ribbon(W, asLines(list), { width: 0.042, step: 0.14 }), mat({ mode: 1, col: [0.78, 0.69, 0.52], col2: [0.60, 0.50, 0.36], minPx: 0.6 }), 3);
+  // streets inside the cities that have a borough plan (made once the cities are laid out); a city with a look of its own lays
+  // cobbled streets of several widths ({ p, w0, w1 }). detail (graphics level): 0 a plain band, 1 laid stones, 2 lit stones
+  let streets = null, cobbles = null;
+  function addStreets(list, cob = [], look = null, detail = 2) {
+    if (list.length) streets = add(ribbon(W, asLines(list), { width: 0.042, step: 0.14 }), mat({ mode: 1, col: [0.78, 0.69, 0.52], col2: [0.60, 0.50, 0.36], minPx: 0.6 }), 3);
+    if (cob.length) cobbles = add(ribbon(W, cob, { step: 0.05 }), mat({ mode: 3, detail, col: (look || [[0.46, 0.42, 0.37]])[0], col2: (look || [0, [0.31, 0.28, 0.24]])[1], minPx: 0.5 }), 3);
   }
   function update(z) {
     const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     roads.material.uniforms.uAlpha.value = 1 - ss(0.10, 0.20, z); roads.visible = z < 0.20;
-    if (streets) { streets.material.uniforms.uAlpha.value = 0.9 * (1 - ss(0.022, 0.04, z)); streets.visible = z < 0.04; }
+    for (const st of [streets, cobbles]) if (st) { st.material.uniforms.uAlpha.value = 0.9 * (1 - ss(0.022, 0.04, z)); st.visible = z < 0.04; }
     wadis.material.uniforms.uAlpha.value = 0.8 * (1 - ss(0.14, 0.30, z)); wadis.visible = z < 0.30;
     const dash = (px) => Math.max(0.25, px * 2 ** Math.round(Math.log2(Math.max(z, 1e-4) / 0.05)) * 0.05);
     borders.material.uniforms.uAlpha.value = 0.75 * ss(0.012, 0.035, z); borders.visible = z > 0.012; borders.material.uniforms.uDash.value = dash(9);

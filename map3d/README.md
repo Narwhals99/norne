@@ -31,6 +31,8 @@ next to the tools that bake it.
 | `js/trees.js` | Forests: a few big trees from far off, many true-size trees close up |
 | `js/towns.js` | Settlements as clusters of buildings, city walls, harbours, bridges, ferries |
 | `js/cities.js` | Cities that have a plan: laid out borough by borough, and the borough borders and ground that fade in close up |
+| `js/levels.js` | The graphics levels (low, medium, high, extra, max): what each turns on, and the level a device starts on. Plan and register: `docs/graphics-levels.md` |
+| `js/kit.js` | Cities that also have a look (`look` in their data): a building kit and a street plan made on the device from the boroughs, the land and a few feature tags; chimney smoke |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
 | `js/util.js` | Shared noise, light and haze for every shader |
@@ -41,6 +43,23 @@ A city with a plan comes in `world.json` under `cities`: its boroughs as rounded
 width, turn, corner radius, the plan's colour, a kind such as homes, port, keep or park) and its bridges. Those
 cities are built from their boroughs instead of as a cluster, stay in place at every zoom and thin out with
 distance. Their borders and names show only when the view is close.
+
+A city that also carries a `look` (only `timber` so far) is built by `js/kit.js` instead. Each borough carries a kit
+kind (`g`: dense, hill, slum, homes) and features (`f`: castle, market, arena, graves, quay, watch); `k` stays an old
+kind so an older page still draws the city its old way. The kit lays out, in this order: stone arch bridges across the
+river the short way, the landmarks (a castle on the borough's highest ground, a paved market square, an arena, a
+walled graveyard, a watch house), main streets from the bridges and the roads coming in, then each borough's own
+streets (on a hill: contour streets a block apart and lanes down the slope; on the flat: meandering rings joined by
+short staggered lanes), quays with cranes and boats, and houses gable to the street on both sides. The world's roads
+stop at the city's edge and its own cobbled streets take over. Timber framing, windows with lamps, stone footings,
+ashlar and roof courses are painted by the fragment shader and fade out with distance, so close-up detail costs no
+triangles (a house is 16 to 42).
+
+Buildings are drawn in three tiers (`towns.js`): those seen from across the world share one mesh per model; the rest
+sit in tiles of the world (64 units for what is seen a region away, 32 for close-up detail), and a tile is drawn only
+when the view is close enough for it and it is on screen. In every mesh the buildings are sorted by the zoom they
+disappear at, so only the ones still showing are sent. `stats().buildings` reports the draw calls, instances and
+triangles sent for the last picture.
 
 ## In the app
 

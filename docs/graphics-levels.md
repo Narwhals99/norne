@@ -1,0 +1,76 @@
+# Graphics levels
+
+Norne is getting five graphics levels. Anything that costs frame time, memory, download or battery is placed on a level when
+it is added, and every level below it gets a cheaper version or goes without. The rules agents follow are in `AGENTS.md`;
+this file is the plan and the register.
+
+| Level | Meant for | Pictures a second while moving | Sharpness cap | Triangles a picture | Draw calls |
+| --- | --- | --- | --- | --- | --- |
+| Low | Old phones (about 2018 to 2020, 3 GB or less) | 30 | 1x | 600k | 100 |
+| Medium | New phones | 60 | 1.75x | 900k | 150 |
+| High | Old computers, built-in graphics | 60 | 2x | 1.5M | 250 |
+| Extra | Mid-range computers, a graphics card | 60 | 2x | 3M | 400 |
+| Max | Everything on | 60 | 3x | no cap | no cap |
+
+- One setting per device, not per account: `localStorage` key `norne-gfx`, one of `auto`, `low`, `medium`, `high`, `extra`,
+  `max`. `auto` starts a phone on Medium and a computer on High, which is how the app looked before levels existed.
+- A level is a ceiling. Code may step down by itself on a slow device (the 3D map already lowers its sharpness and forests
+  when frames run slow) and back up after a smooth spell, but never past the level the person chose.
+- Engines take the level as an option and never decide it themselves: the 3D map is `createMap({ level })`, with its table
+  in `map3d/js/levels.js`. The 3D fight areas and the character maker get the same option when they are next worked on.
+- Levels change how things look, never what a player can learn. Names, pins, borders, rolls, cards and anything else a player
+  needs to see work the same on Low.
+
+## Placing a feature
+
+Measure the change against the version before it: triangles, draw calls, time per picture, memory and download. For the 3D
+map, `map3d/tools/bench.cjs` in the private repo gives all but memory for two builds side by side. Software graphics in the
+cloud only compare one version with another; say so, and say when a real phone was not tried.
+
+| Cost | What it adds | Lowest level |
+| --- | --- | --- |
+| Free | Nothing measurable: under 2% time, no draw call, under 5k triangles | Low |
+| Light | Under 5% time, under 5 draw calls, under 50k triangles, under 2 MB | Medium (Low too if it carries information) |
+| Medium | Under 15% time, under 20 draw calls, under 200k triangles, under 10 MB | High, with a lighter version on Medium when the look depends on it |
+| Heavy | More than that | Extra or Max |
+
+Every feature above Low says what the levels below it show: a cheaper version (fewer, smaller, flat colour, still) or
+nothing. Add its row to the register below in the same change.
+
+## Register
+
+### 3D map (`map3d/js/levels.js`)
+
+| Feature | Cost | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sharpness (screen pixels per CSS pixel) | Heavy on big screens | 1x | 1.75x | 2x | 2x | up to 3x |
+| Smoothed edges | Medium | off | on | on | on | on |
+| Pictures a second while moving | Medium | 30 | 60 | 60 | 60 | 60 |
+| Trees drawn at once | Medium | 12k | 24k | 48k | 64k | 80k |
+| Buildings kept from afar (smallest on screen, px) | Light | 9 | 8 | 7 | 6 | 5 |
+| Land detail (coarsest on screen, px) | Medium | 11 | 9 | 7 | 6 | 5 |
+| Painted building detail (timber framing, lit windows, stone footings, roof courses) | Light | flat colours | on | on | on | on |
+| City streets | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
+| Chimney smoke | Light | off | on | on | on | on |
+| Buildings drawn only near and on screen (three tiers) | saves | on | on | on | on | on |
+| Water and cloud movement | Light | on | on | on | on | on |
+
+Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, software graphics, time per picture:
+
+| View | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- |
+| Whole map | 315 ms | 401 ms | 584 ms | 517 ms | 551 ms |
+| A nation | 369 ms | 540 ms | 643 ms | 637 ms | 627 ms |
+| Drinkhold | 216 ms | 298 ms | 315 ms | 320 ms | 323 ms |
+| Triangles, a nation | 576k | 625k | 720k | 793k | 810k |
+
+### Not placed yet
+
+Tag these when they are next worked on: the 3D fight areas (crowd size, full or light figures, shadows), the character
+maker (full or light models), and the heavier effects in the app itself (blurred glass panels, animated stars, the dice
+animation, animated emoji).
+
+## Still to do
+
+- A Graphics row in the app's Settings that writes `norne-gfx`, and `js/map3d.js` passing it to the map as `level`.
+- The fight areas and the maker reading the same setting.
