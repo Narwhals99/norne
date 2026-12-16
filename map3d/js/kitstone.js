@@ -930,7 +930,7 @@ void main(){
   vec2 f = abs(fract(q + vec2(0.0, 0.5 * mod(floor(q.x), 2.0))) - 0.5);
   float joint = 1.0 - smoothstep(0.44 - fw, 0.47 + fw, max(f.x, f.y));
   vec3 col = uCol * (0.9 + 0.14 * vnoise(vW.xz * 34.0)) * (1.0 - 0.14 * (1.0 - joint) * k) * (0.92 + 0.1 * hash(floor(q)) * k);
-  col *= 1.0 - 0.18 * cloudShade(vW.xz);
+  col *= (1.0 - 0.18 * cloudShade(vW.xz)) * shadeAt(vW);
   gl_FragColor = vec4(haze(col, vW), a);
 }`;
 

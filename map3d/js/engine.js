@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { loadWorld, makeLand, makeWater } from './terrain.js';
 import { makeLines } from './lines.js';
 import { makeTrees } from './trees.js';
+import { makeSun } from './sun.js';
 import { makeTowns } from './towns.js';
 import { prepCities, makeSmoke, LOOKS } from './kit.js';
 import { MAP, pickLevel } from './levels.js';
@@ -56,11 +57,20 @@ export async function createMap(opts) {
   scene.add(water.group, land.group, lines.group, zones.group, towns.pave, trees.group, towns.group, flags.group, smoke.group);
   // sky, only seen when the view is tilted right down
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: false,
+    side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uSun: W.u.uSun, uMax: W.u.uMax },
     vertexShader: 'out vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(position * 100.0 + cameraPosition, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: 'in vec3 vD; void main(){ float h = normalize(vD).y; vec3 c = mix(vec3(0.80, 0.77, 0.68), vec3(0.46, 0.61, 0.77), smoothstep(0.0, 0.2, h)); gl_FragColor = vec4(c, 1.0); }',
+    // on Max the low sky glows towards the sun, as the haze does
+    fragmentShader: `uniform vec3 uSun; uniform vec4 uMax; in vec3 vD;
+void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77, 0.68), vec3(0.46, 0.61, 0.77), smoothstep(0.0, 0.2, h));
+  if (uMax.y > 0.0) c += vec3(0.10, 0.05, -0.03) * uMax.y * pow(max(dot(normalize(d.xz + 1e-5), normalize(uSun.xz)), 0.0), 2.0) * (1.0 - smoothstep(0.0, 0.25, h));
+  gl_FragColor = vec4(c, 1.0); }`,
   }));
   sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+  // Max: the sun's shadows, sun rays, stronger light and glints (sun.js). Below Max it only sets the air the rays would light
+  const sun = makeSun(renderer, W, scene, {
+    size: G.shadows, light: G.light, rays: G.rays, glint: G.glint,
+    casters: [towns.group, trees.group, flags.group], hide: [water.group, land.group, lines.group, zones.group, towns.pave, smoke.group, sky],
+  });
 
   const labels = makeLabels(labc, W, camera, towns.towns, opts.live);
   function flyToLabel(l) {
@@ -112,6 +122,7 @@ export async function createMap(opts) {
     land.update(camera, vh, G.land);
     lines.update(z); zones.update(z); towns.update(z); flags.update(z); smoke.update(z);
     const growing = trees.update(camera, z, rig.cur, phone);
+    sun.update(camera, rig.cur);
     renderer.render(scene, camera);
     if (moved || growing || labelZ < 0) {
       labels.draw(z); labelZ = z;
@@ -189,13 +200,13 @@ export async function createMap(opts) {
     view: () => ({ x: rig.cur.x, z: rig.cur.z, w: W.u.uZ.value * vw, h: W.u.uZ.value * vh }),
     flyTo(x, z, d) { rig.flyTo(x, z, d); },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
-    level, stats: () => ({ level, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
+    level, stats: () => ({ level, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, shadow: { ...sun.stats }, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
     /* gives the graphics memory back. The canvases are finished with after this */
     dispose() {
       if (gone) return; gone = true; api.stop();
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose()); });
       for (const t of Object.values(W.tex)) t.dispose();
-      renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
+      sun.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
     },
   };
   return api;

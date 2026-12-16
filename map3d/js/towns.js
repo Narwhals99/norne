@@ -179,7 +179,7 @@ void main(){
       col *= 0.9 + 0.2 * vnoise(vW.xz * 70.0 + vX.y * 10.0);
     }
   }
-  col = lit(col, normalize(vN), mix(1.0, vLm.r, 0.85), 1.0, vW.xz) * 1.04 + glow;
+  col = lit(col, normalize(vN), mix(1.0, vLm.r, 0.85), 1.0, vW) * 1.04 + glow;
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;
 

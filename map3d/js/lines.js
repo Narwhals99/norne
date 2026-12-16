@@ -40,6 +40,7 @@ void main(){
     col = mix(vec3(0.30, 0.59, 0.59), col, smoothstep(0.1, 1.8, vEnd));           // a river meets the sea in the sea's own colour
     a *= smoothstep(0.0, 0.9, vEnd);
     col *= 0.86 + 0.20 * (1.0 - 0.6 * cloudShade(p));
+    vec3 sh = shadeAt(vW); col = col * mix(vec3(1.0), sh, 0.8) + glint(vW, sh.r) * run;
   } else {
     if (uDash > 0.0 && fract(vU / uDash) > uGap) discard;
     vec3 lm = texture(uLight, clamp(p / uWorld, 0.0, 1.0)).rgb;
@@ -60,7 +61,7 @@ void main(){
       if (uDetail > 1.5) cob *= 1.0 + stone * (0.30 * smoothstep(-0.24, 0.0, d) * dot(normalize(f + 1e-4), vec2(-0.6, -0.8)) + 0.07 * (1.0 - smoothstep(-0.3, -0.1, d)));
       col = mix(col, cob * mix(0.8, 1.0, smoothstep(0.0, 0.35, edge)), k);
     }
-    if (uMode == 1 || uMode == 3) { col *= 0.92 + 0.16 * vnoise(p * 30.0); col *= (0.50 + 0.50 * mix(1.0, lm.r, 0.9)) * (1.0 - 0.3 * cloudShade(p)); a *= smoothstep(0.0, 0.25, edge); }
+    if (uMode == 1 || uMode == 3) { col *= 0.92 + 0.16 * vnoise(p * 30.0); col *= (0.50 + 0.50 * mix(1.0, lm.r, 0.9)) * (1.0 - 0.3 * cloudShade(p)) * shadeAt(vW); a *= smoothstep(0.0, 0.25, edge); }
   }
   if (a < 0.01) discard;
   gl_FragColor = vec4(haze(col, vW), a);
