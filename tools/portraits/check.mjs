@@ -79,9 +79,17 @@ for(const tag of ['male','female'])for(const lod of [false,true]){
         assert(d.some(x=>Math.abs(x)>1e-5),id+' missing sculpt');
         assert(g.attributes.position.array.some((x,i)=>x!==g.userData.orig.p[i]),id+' neutral mesh');
         if(m!==head)continue;
+        const inside=g.attributes.mouthInside.array;
+        assert(inside.some(Boolean) && inside.every(x=>x===0||x===1),id+' mouth lining mask');
+        assert(shader.fragmentShader.includes('vInside') && shader.uniforms.earStrength.value>0,id+' lining shader');
+        for(let j=0;j<R.tris.length;j+=3){
+          const a=inside[R.tris[j]],b=inside[R.tris[j+1]],c=inside[R.tris[j+2]];
+          assert(a===b && b===c,id+' mask crosses lip edge');
+        }
         const delta=new THREE.Matrix3().setFromMatrix4(g.userData.orig.M);
         for(let i=0;i<R.n;i++){
           const y=R.pos[3*R.weld[i]+1]-FACE_FRAME[tag].o[1];
+          if(inside[i])assert(Math.abs(y*1000/FACE_FRAME[tag].s[1]-portraitProfiles[id].mouth[0])<=16,id+' mask outside mouth');
           if(y<-.1)assert(vector.fromArray(d,i*3).applyMatrix3(delta).length()<1e-6,id+' collar moved');
         }
       }

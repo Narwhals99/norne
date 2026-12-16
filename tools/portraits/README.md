@@ -10,6 +10,8 @@ In `elven.js`, each row contains two sets of dimensions in millimetres, first el
 
 `paint.py` generates two additional WebPs per preset. The family maps use the same neutral UVs, with separate brow masks, lid contours, cheek colour and lip treatments. Ear shading uses the shaped head coordinates so it stays on the rim when the head turns.
 
+The mouth uses the preset's sampled lip line. `elvenMouth` fits both lip edges to that line and eases their depth into the cheeks. `softenLipRim` blends the shading around the fold under the lower lip. `portraitMouthMask` isolates the inner mouth using the original triangle connectivity before subdivision, so the lining no longer catches a strip of skin colour when the character smiles. Human portraits keep the original shading.
+
 ## Rebuild
 
 Run the upstream maker generator first for a full rebuild. If rebuilding the Bugfolk, run [their build step](../bugfolk/README.md) too. The following commands also work directly on the checked-in page.

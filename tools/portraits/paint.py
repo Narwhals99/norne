@@ -131,27 +131,34 @@ def run(name, family=''):
  a=cupid*(1-u**1.93)**.85
  b=(8.25 if female else 7.18)*(1-u**2)**.93
  if family:
-  a*=1.06 if female else 1.17
-  b*=1.04 if female else 1.14
+  a=((7.08 if female else 6.46)+.59*g(x-6.4,4.6)-.36*g(x,4.3))*(1-u**1.93)**.97
+  b=(8.8 if female else 7.95)*(1-u**2)**1.19
  edge=S(w+1,w-1.6,x)
  mouth=S(-b-1.25,-b+1.18,v)*S(a+1.4,a-1.45,v)*edge
  lip=mouth*(1+.042*P3+.057*P2+.049*P1)
  if family:
-  glaze(lip,(.99,.48,.51) if female else (.95,.56,.58))
-  glaze(g(v+4.25,1.26)*g(x,13)*mouth,(1.41,1.46,1.51))
-  shade(g(v+4.28,.61)*g(X+4,4)*mouth,1.47)
-  glaze(g(v-a-.36,.73)*g(x-6,7),(1.24,1.22,1.19))
+  # Feather the pigment into skin. Let the rounded surface catch the light.
+  mouth=S(-b-1.75,-b+1.65,v)*S(a+1.34,a-1.47,v)*edge
+  pigment=mouth*(1+.019*P3+.035*P2+.023*P1)
+  glaze(pigment,(.95,.50,.536) if female else (.94,.62,.636))
+  glaze(g(v-.49*a,3)*mouth,(1.09,1.069,1.07))
+  shade(g(v+.44*b,4)*mouth,.81)
+  shade(g(v+4.65,1.57)*g(x,10)*mouth,1.19)
+  shade(g(v-a-.34,.95)*g(x-6,6),1.092)
+  glaze(g(v,1.35)*edge,(.69,.55,.55))
+  shade(g(v,.75)*edge,.6)
+  shade(at(w-.84,line,3.6,2.32),.77)
  else:
   glaze(lip,(.937,.537,.556) if female else (.941,.73,.738))
- glaze(lip*S(-1,2,v),(1.15,1.074,1.084))
- shade(g(v+.44*b,3.8)*mouth,.726)
- shade(g(v+1.55,1.42)*mouth,.74)
- shade(g(v-a-1.25,.9)*edge*g(x-8,9),1.11)
- shade(g(v+b+1.84,2.43)*edge*g(x,18),.743)
- glaze(g(v+.19,1.04)*edge,(.67,.491,.466))
- glaze(g(v,.51)*edge,(.661,.472,.421))
- shade(at(w-.33,line,3.5,2.25),.615)
- shade(at(w+2,line-2.4,1.88,2.58),.858)
+  glaze(lip*S(-1,2,v),(1.15,1.074,1.084))
+  shade(g(v+.44*b,3.8)*mouth,.726)
+  shade(g(v+1.55,1.42)*mouth,.74)
+  shade(g(v-a-1.25,.9)*edge*g(x-8,9),1.11)
+  shade(g(v+b+1.84,2.43)*edge*g(x,18),.743)
+  glaze(g(v+.19,1.04)*edge,(.67,.491,.466))
+  glaze(g(v,.51)*edge,(.661,.472,.421))
+  shade(at(w-.33,line,3.5,2.25),.615)
+  shade(at(w+2,line-2.4,1.88,2.58),.858)
  glaze(at(1,-59,14,5.8),(1.07,1.027,.997))
  # Age, sun and the individual scar paths.
  for i in range(3):

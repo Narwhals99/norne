@@ -8568,6 +8568,7 @@ async function sculptPortrait(B,ms,fd){
       frame.multiply(new THREE.Matrix4().makeTranslation(...F.o.map(x=>-x))).multiply(orig.M);
       mt.userData.earFrame={value:frame};
       mt.userData.earStrength={value:0};
+      g.setAttribute('mouthInside',portraitMouthMask(R,F,landmarks));
       portraitSoften(m,R,originalNormal,F,orig);
       portraitMoods(m,R,F,orig,landmarks);
       if(!B.lod)portraitRefine(m,R,F);
@@ -8607,17 +8608,43 @@ function syncPortraitSkin(){
   }).catch(err=>{delete mt.userData.finish;console.error(err);});
 }
 
+// The inner lining is a separate island of triangles with a split edge.
+// Its projected UVs overlap the lip pigment. Mask that island so no bright
+// strip of skin shows through the contact line, including during smiles.
+function portraitMouthMask(R,F,marks) {
+  const parent=Int32Array.from({length:R.n},(_,i)=>i);
+  function root(i){
+    while(parent[i]!==i)i=parent[i]=parent[parent[i]];
+    return i;
+  }
+  const tri=R.tris;
+  for(let i=0;i<tri.length;i+=3){
+    const a=root(tri[i]);
+    parent[root(tri[i+1])]=a;
+    parent[root(tri[i+2])]=a;
+  }
+  const outside=new Set();
+  for(let i=0;i<R.n;i++){
+    const k=3*R.weld[i],x=1000*R.pos[k]/F.s[0];
+    const y=1000*(R.pos[k+1]-F.o[1])/F.s[1],z=1000*(R.pos[k+2]-F.o[2])/F.s[2];
+    if(Math.abs(x)>marks.width+6 || Math.abs(y-marks.mouth[0])>16 || z< -61 || z> -9)
+      outside.add(root(i));
+  }
+  return new THREE.BufferAttribute(Float32Array.from(parent,i=>outside.has(root(i))?0:1),1);
+}
+
 // Project in the deformed bind pose so the fold follows the swept rim
 // and never repeats on the back of the head or moves during a head turn.
 function portraitEars(mt,sh) {
   sh.uniforms.earFrame=mt.userData.earFrame;
   sh.uniforms.earStrength=mt.userData.earStrength;
-  sh.vertexShader='uniform mat4 earFrame;\nvarying vec3 vEar;\n'+
+  sh.vertexShader='uniform mat4 earFrame;\nvarying vec3 vEar;\nattribute float mouthInside;\nvarying float vInside;\n'+
     sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nvEar = (earFrame * vec4(position,1.0)).xyz;');
-  sh.fragmentShader='uniform float earStrength;\nvarying vec3 vEar;\n'+
+      '#include <begin_vertex>\nvInside = mouthInside;\nvEar = (earFrame * vec4(position,1.0)).xyz;');
+  sh.fragmentShader='uniform float earStrength;\nvarying vec3 vEar;\nvarying float vInside;\n'+
     sh.fragmentShader.replace('#include <color_fragment>', `
     #include <color_fragment>
+    if (earStrength > 0.0 && vInside > .5) diffuseColor.rgb *= vec3(.085,.034,.028);
     float ex = abs(vEar.x);
     if (earStrength > 0.0 && ex > 75.0 && vEar.z < -108.0) {
       float h = vEar.y;
@@ -8662,6 +8689,55 @@ const elvenSculpts={
   'fc-inquisitor':  [[34,5.6,2.6,3.2,1.3,3.8,26,1.5,4.6],[32,3,4,2,.4,3.8,26,2.1,3]]
 };
 
+// Work along the measured line of contact. The two rigs have different
+// depth and spacing between the rolled edges of the upper and lower lip.
+function elvenMouth(marks,female,elf,rogue,lift) {
+  const {width:w,mouth}=marks, {abs,min,exp}=Math;
+  const G=(x,r)=>exp(-x*x/(r*r)),S=smooth;
+  const neutral=mouth[0]+(female?-.28:rogue?-.25:1.82);
+  const rise=.14*(mouth.at(-1)-mouth[0])+.4*lift+(female?.59:.12)+(elf?.07:.39);
+  return (x,y,z,side,dy,dz)=>{
+    const u=min(1,x/w),t=u*(mouth.length-1),i=min(mouth.length-2,Math.floor(t));
+    const line=mouth[i]+(mouth[i+1]-mouth[i])*(t-i),v=y-line;
+    const fall=S(w+9,w-3,x)*S(19,6,abs(v))*S(-48,-36,z);
+    if(!fall)return [dy,dz];
+    const volume=S(1,.33,u);
+    const arc=neutral+.44*G(x-6,5.7)-.24*G(x,4)-.26*G(u-.57,.2)
+      +(rise+side*(rogue?1.6:elf?.23:.46))*S(.57,1.11,u);
+    // Bring the rims into contact before tapering into the corners. Keep
+    // the inner mouth behind them and preserve the existing expression rig.
+    const roll=(female?1.02:1.09)-.67*G(v,2.4);
+    const height=arc+roll*v+.33*G(v-6,3)*G(x-6,4);
+    const pad=volume*((female?3.2:1.8)*G(v,3.6)
+      -(female?2.35:1.15)*G(v-7,4.9)+
+      (female?.65:1.69)*G(v+5,4.3)-(female?1.68:.81)*G(v+9,3.2)
+      +2.3*G(v+14,4.8));
+    const depth=pad+1.22*G(v,6)*G(u-.62,.35)-.41*G(u-1,.21)*G(v,6);
+    return [dy+fall*(height-y-dy),dz+fall*depth];
+  };
+}
+
+// The inside and outside lip faces meet at a hard normal split. Round
+// the transition to the skin without dragging the mouth cavity forward.
+function softenLipRim(g,R,F,orig,marks) {
+  const N=g.attributes.normal,normal=new THREE.Vector3(),plane=new THREE.Vector3();
+  const frame=new THREE.Matrix3().setFromMatrix4(orig.M).transpose();
+  for(let i=0;i<R.n;i++){
+    const k=R.weld[i]*3,x=(R.pos[k]-F.o[0])*1000/F.s[0];
+    const y=(R.pos[k+1]-F.o[1])*1000/F.s[1],z=(R.pos[k+2]-F.o[2])*1000/F.s[2];
+    const u=Math.abs(x)/marks.width;
+    if(u>1.35 || z < -44)continue;
+    const h=y-marks.mouth[0];
+    const a=smooth(21,9,Math.abs(h))*smooth(1.35,.89,u)*smooth(-44,-35,z);
+    if(!a)continue;
+    plane.set(.56*x/marks.width,0,1).applyMatrix3(frame).normalize();
+    normal.fromBufferAttribute(N,i);
+    const rim=Math.exp(-h*h/12);
+    normal.lerp(plane,a*(.16+.24*rim+.17*smooth(.65,1,u)+.32*smooth(-7,-14,h))).normalize();
+    N.setXYZ(i,normal.x,normal.y,normal.z);
+  }
+}
+
 function elvenTarget(B,m,race) {
   const {id,R,originalNormal,skin}=m.userData.portraitBind;
   const elf=race==='elf',female=B.tag==='female',F=FACE_FRAME[B.tag];
@@ -8677,6 +8753,7 @@ function elvenTarget(B,m,race) {
   const ear=skin&&earField(B,{geometry:g});
   const line=mouth[0],half=(r-l)/2,cornerSlope=((hi.at(-1)+lo.at(-1))-(hi[0]+lo[0]))/2;
   const mid=(hi[12]+lo[12])/2;
+  const shapeLips=elvenMouth(portraitProfiles[id],female,elf,id==='md-scoundrel',lift);
   const eyeCentre=female?(elf?34.6:33.7):(elf?33.6:32.9);
   const eyeHeight=female?(elf?36.4:35.6):(id==='md-scoundrel'?41:elf?38.2:37.4);
   const aperture=hi[12]-lo[12];
@@ -8705,29 +8782,24 @@ function elvenTarget(B,m,race) {
       const nose=at(0,0,13,12),ala=at(14,-6,9,8),dorsum=at(0,20,8.2,24);
       const cheekbone=at(62,13,21,19);
       const mouthArea=at(0,line,width*1.7,17);
-      const corner=at(width,line,9,11),bow=at(7,line+6,5,4.8);
-      const lips=G(y-line,9)*S(width+5,width-6,x);
       const centre=S(0,16,x);
       const rogue=id==='md-scoundrel',young=profile[5]<.23;
       dx+=front*((jaw-(female?1.35:.7))*hinge+(female?1.5:1.8)*edge+(elf?.3:1.05)*pad*centre+
         (elf?1.9:.9)*cheekbone-(elf?2.5:.65)*hollow+
-        (lipWidth/width-1-(female?.044:.021))*x*mouthArea*1.34-(inset+.94)*(ala+.57*dorsum)*S(0,8,x));
+        (lipWidth/width-1-(female?.046:.056))*x*mouthArea*1.34-(inset+.94)*(ala+.57*dorsum)*S(0,8,x));
       dy+=front*((chin+(female?.33:2.6))*pad+(elf?2:1.3)*edge+cheek*.49*cheekbone+
         (female?1.16:2.34)*nose+(elf?.7:1.26)*ala+1.69*at(1,-10,6.3,6)-
         (female?.8:1.93)*at(8,-3,7,4.8)+
-        (female?-1.15:rogue?-.9:1.25)*mouthArea+(.59+lift*.08)*bow+
-        (female?.16:.26)*(y-line)*lips+
-        (female?0:1.28)*at(0,line,6,9)+
-        (lift+(female?.8:1.07)+side*(rogue?1.75:elf?.31:.78))*corner+side*.43*brow);
+        (female?-.28:rogue?-.25:1.82)*mouthArea+side*.43*brow);
       dz+=front*(bridge*dorsum-(female?.8:3.48)*nose-.44*ala-
         1.11*at(13,16,7,17)+cheek*arch+
         (elf?1.36:3.59)*apple+(elf?-1.42:.54)*hollow+
         (female?1.58:1.83)*brow+1.2*at(ex,ey-8,17,5.5)+
         (female?2.1:young?2.28:1.25)*pad-
-        .65*at(0,line-14,16,5)+(female?.24:1.56)*lips+1.08*at(4,line-5,12,4)+
-        .72*bow+.7*at(4,line+11,2.8,6)-.61*at(0,line+12,2.4,6)-
-        (elf?.67:1.44)*corner+2.31*at(width+1,line-4,11,13)+
+        .38*at(0,line-14,16,5)+.43*at(4,line+11,2.8,6)-.38*at(0,line+12,2.4,6)+
+        1.76*at(width+1,line-4,11,13)+
         (female?.56:2.96)*at(32,-13,22,19));
+      if(x<width+9 && abs(y-line)<24)[dy,dz]=shapeLips(x,y,z,side,dy,dz);
       // Pull the top rim out and back, leaving the lobe and root anchored.
       if(ear.inBox[w] && ear.dist[w]>.002){
         const root=S(.002,.014,ear.dist[w])*(female?S(80,85,x):1);
@@ -8743,6 +8815,7 @@ function elvenTarget(B,m,race) {
   }
   if(skin){
     portraitSoften({geometry:g},R,originalNormal,F,orig);
+    softenLipRim(g,R,F,orig,portraitProfiles[id]);
     if(!B.lod)portraitRefine({geometry:g},R,F,true);
   }
   const d=g.attributes.position.array;

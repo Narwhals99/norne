@@ -185,6 +185,7 @@ async function sculptPortrait(B,ms,fd){
       frame.multiply(new THREE.Matrix4().makeTranslation(...F.o.map(x=>-x))).multiply(orig.M);
       mt.userData.earFrame={value:frame};
       mt.userData.earStrength={value:0};
+      g.setAttribute('mouthInside',portraitMouthMask(R,F,landmarks));
       portraitSoften(m,R,originalNormal,F,orig);
       portraitMoods(m,R,F,orig,landmarks);
       if(!B.lod)portraitRefine(m,R,F);
