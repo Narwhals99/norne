@@ -632,7 +632,9 @@ N.emoById = n => (N.G.emoji || []).find(e => e.n === n);
 /* an emoji's picture: a still one is kept inline (d is a data URL), an animated one in the picture store (d is "fs:<id>") */
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBAAA=';
 N.emoSrc = x => (x && N.imgUrl(x.d)) || BLANK;
-N.emj = (e, cls='cemo') => { const c = /^:([\w-]+):$/.exec(e || ''); if (!c) return esc(e); const x = N.emoById(c[1]); return x ? `<img class="${cls}" src="${esc(N.show(N.emoSrc(x)))}" alt=":${esc(x.n)}:" title=":${esc(x.n)}:" draggable="false">` : esc(e); };
+/* an animated one shows still when GIFs and emoji is on Still (Settings > Graphics, js/gfx.js) */
+const emoShow = x => { const s = N.show(N.emoSrc(x)); return String(x.d || '').startsWith('fs:') && N.gfxStill ? N.gfxStill(s) : s; };
+N.emj = (e, cls='cemo') => { const c = /^:([\w-]+):$/.exec(e || ''); if (!c) return esc(e); const x = N.emoById(c[1]); return x ? `<img class="${cls}" src="${esc(emoShow(x))}" alt=":${esc(x.n)}:" title=":${esc(x.n)}:" draggable="false">` : esc(e); };
 /* a row over a long form (wiki entry, news edition, character card): the emoji go into whichever box was typed in last */
 /* link: the GM's Insert link button too, for a wiki entry, a character, an NPC or another entry */
 N.textTools = (v, link) => `<div class="ttools${link ? ' lk' : ''}"><span>Emoji${link ? ' and links' : ''} go where you were typing.</span><button type="button" class="btn sm ghost" data-a="pop" data-v="fmtg"><b class="aaw">Aa</b>Formatting</button><button type="button" class="btn sm" data-a="pop" data-v="emof">${IC('smile')}Emoji</button>${link && v.role === 'gm' ? `<button type="button" class="btn sm" data-a="pop" data-v="linkf">${IC('link')}Link</button>` : ''}</div>`;

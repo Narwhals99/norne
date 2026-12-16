@@ -1,9 +1,9 @@
-// The chosen device setting limits detail. An explicit phone body can
-// always step down. Keep the part, silhouette and braiding at every level.
+// Settings > Graphics > Hair detail limits detail: the app opens the maker
+// with it in the address, which the maker reads into GFX.hair (tools/gfx).
+// Without it, Fine (High). An explicit phone body can always step down.
+// Keep the part, silhouette and braiding at every level.
 function portraitHairDetail(B){
-  let level='auto';
-  try{level=localStorage.getItem('norne-gfx')||level;}catch{}
-  const limit=({low:0,medium:1,high:2,extra:3,max:3})[level]??2;
+  const limit=typeof GFX==='object'&&Number.isFinite(GFX.hair)?Math.max(0,Math.min(3,Math.round(GFX.hair))):2;
   return Math.min(B.lod?1:3,limit);
 }
 

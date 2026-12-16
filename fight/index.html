@@ -145,11 +145,14 @@ import { makeFigCache } from './js/figcache.js';
 import { makeDirector } from './js/fight.js';
 import { focusZones, zoneFrame } from './js/camfocus.js';
 import { fitDist } from './js/cine.js';
+import { quality } from './js/levels.js';
 
 const params = new URLSearchParams(location.search);
 // live: the app's test fight (js/combat.js) shows here inside the fight board and sends what happens (see liveApply)
 const LIVE = params.has('live'); if (LIVE) document.body.classList.add('live');
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 || params.has('phone');
+// graphics: the app's level and levers from the address (js/levels.js); a phone gets medium and a computer high without them
+const Q = quality(params, phone);
 const THEMES = [['forest', 'Wilderness'], ['tavern', 'Tavern or inn'], ['street', 'Streets'], ['cave', 'Cave'], ['road', 'Road']];
 const READY = { forest: true, tavern: true, street: true };
 // The scene's time of day, handed over by the app when it opens this page (?tod=evening). Norne has ten times of day and
@@ -167,7 +170,7 @@ const state = {
   theme: 'forest', stylePick: params.get('style') || 'auto', loc: params.get('loc') || '',
   seed: params.has('seed') ? Number(params.get('seed')) >>> 0 : (Date.now() % 100000),
   time: params.get('time') || (sceneTod ? 'scene' : 'seed'), cam: params.get('cam') || 'wide', zones: Number(params.get('zones') || 2), fighters: Number(params.get('fighters') || 2),
-  floor: params.get('floor') !== '0', crowd: params.get('crowd') !== '0', wind: true, play: params.get('play') !== '0', slow: params.has('slow'), tab: params.get('tab') || 'scene', kept: null,
+  floor: params.get('floor') !== '0', crowd: params.get('crowd') !== '0' && Q.crowd > 0, wind: Q.wind, play: params.get('play') !== '0', slow: params.has('slow'), tab: params.get('tab') || 'scene', kept: null,
 };
 
 // ---- data ----
@@ -183,9 +186,9 @@ if (params.get('theme') && READY[params.get('theme')]) state.theme = params.get(
 // ---- renderer ----
 const canvas = document.getElementById('c');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone || (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.aa, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') }); }
 catch (e) { document.getElementById('status').textContent = '3D is not available on this device. In the app, the chat\'s normal background picture shows here instead.'; throw e; }
-let pxCap = phone ? 1.5 : 2;
+let pxCap = Q.ratio;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pxCap));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // painterly grade on top of ACES: a little more colour, warm highlights, cool lifted shadows (Jake's reference art)
@@ -194,8 +197,8 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   c = mix( vec3( l ), c, 1.16 ); c *= mix( vec3( 0.97, 0.98, 1.04 ), vec3( 1.05, 1.0, 0.92 ), smoothstep( 0.15, 0.85, l ) );
   c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.18 ); return clamp( c, 0.0, 1.0 ); }`);
 renderer.toneMapping = THREE.CustomToneMapping;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = Q.shadow > 0;
+renderer.shadowMap.type = Q.shadow >= 2 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.3, 400);
 const controls = new OrbitControls(camera, canvas);
@@ -204,6 +207,7 @@ controls.minPolarAngle = 0.12; controls.maxPolarAngle = 1.42; controls.minDistan
 controls.enablePan = false;
 const pmrem = new THREE.PMREMGenerator(renderer);
 const U = makeUniforms();
+U.uWind.value = state.wind ? 1 : 0;      // Idle movement still (graphics levels): leaves and grass hold still
 
 // ---- state of the shown scene ----
 let built = null, plan = null, K = null, envRT = null, marks = null;
@@ -222,7 +226,7 @@ function rebuild(fromKept) {
   }
   if (built) { scene.remove(built.root); built.dispose(); }
   if (marks) { scene.remove(marks); marks = null; }
-  built = buildScene(plan, K, { phone, U });
+  built = buildScene(plan, K, { phone, U, Q });
   scene.add(built.root);
   scene.fog = built.fog;
   if (envRT) envRT.dispose();
@@ -480,11 +484,11 @@ function placeCrowd() {
   const gen = ++crowdGen;
   if (crowd) { scene.remove(crowd.group); crowd.dispose(); crowd = null; }
   if (!K.crowd || !state.crowd || !built || !Z) return (crowdReady = Promise.resolve());
-  const ids = crowdPick(K, plan.seed, PEOPLE.people.length, phone);
+  const ids = crowdPick(K, plan.seed, PEOPLE.people.length, phone, Q.crowd || 1);
   crowdReady = loadPeople(PEOPLE.people, ids).then((data) => {
     if (gen !== crowdGen) return;
     const boxes = [...built.fadeIndex.values()].filter((f) => f.box).map((f) => ({ min: f.box.min, max: f.box.max, local: f.local, m: f.m }));
-    crowd = makeCrowd({ K, plan, built, Z, people: data, U, phone, boxes });
+    crowd = makeCrowd({ K, plan, built, Z, people: data, U, phone: Q.lite, boxes, shadow: Q.crowdShadow });
     if (crowd) { scene.add(crowd.group); window.__crowd = crowd; }
     info();
   }).catch((e) => console.warn('crowd', e));
@@ -799,7 +803,7 @@ function info() {
     Math.round(r.triangles / 1000) + 'k tris', r.calls + ' draws', 'built in ' + (built ? built.ms : 0) + ' ms', fps && !params.has('shot') ? fps + ' fps' : ''];
   if (lowered) parts.push(lowered > 1 ? 'lite mode' : 'reduced');
   document.getElementById('info').textContent = parts.filter(Boolean).join(' · ');
-  window.__fight = { plan, hash: planHash(plan), tris: r.triangles, calls: r.calls, fps, buildMs: built ? built.ms : 0, genMs: plan.ms, phone };
+  window.__fight = { plan, hash: planHash(plan), tris: r.triangles, calls: r.calls, fps, buildMs: built ? built.ms : 0, genMs: plan.ms, phone, level: Q.level, gfx: Q };
 }
 
 // ---- loop ----
@@ -811,8 +815,12 @@ function resize() {
   viewOffset();
 }
 let lastW = 0, lastH = 0;
-function tick() {
+let lastDraw = -1e9;
+function tick(now) {
   requestAnimationFrame(tick);
+  // Frame rate (graphics levels): never more than Q.fps pictures a second, whatever the screen's own rate
+  if (typeof window.__dt !== 'number' && now - lastDraw < 1000 / Q.fps - 4) return;
+  lastDraw = now;
   let dt = Math.min(clock.getDelta(), 0.1);
   if (typeof window.__dt === 'number') dt = window.__dt;          // fixed steps for screenshots
   if (!window.__hold) frame(dt);

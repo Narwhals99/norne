@@ -13,7 +13,7 @@
 .app[data-theme="day"]{
   --line:rgba(var(--edge-rgb),.36); --line-2:rgba(var(--edge-rgb),.54); --line-3:rgba(var(--edge-rgb),.74);
   --edge:rgba(var(--edge-rgb),.42)}
-/* a crisp contact line under raised things (Depth switch), stronger than before by day */
+/* a crisp contact line under raised things (Raised shadows, Settings > Graphics), stronger than before by day */
 .app[data-theme="day"][data-depth="soft"]{--dp-c:.42;--dp-a:.24}
 .app[data-theme="day"][data-depth="strong"]{--dp-c:.5;--dp-a:.38}
 /* Meta glass: white rims vanish on a pale page */

@@ -1,12 +1,14 @@
 /* Storybook Night sky extras: faint pencil doodles on the empty backgrounds and stars that glint now and then.
    Doodles (img/sky-sketch-*.svg) are original, drawn in code for Norne; the glints sit on real stars of the star tile (js/views.js glintsHtml).
-   Only Storybook Night: hidden for other styles and by day. Glints only move with motion allowed; everything sits behind the UI (z-index:-1). */
+   Only Storybook Night: hidden for other styles and by day. Glints only move with motion allowed; everything sits behind the UI (z-index:-1).
+   Graphics levers (Settings > Graphics, js/gfx.js): Night sky doodles off (data-sky="0") leaves the doodles out, Idle movement
+   still (data-idle="0") the glints. */
 .app .sketchsky,.app .glints{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;display:none}
-.app[data-style="storybook"]:not([data-theme="day"]) .sketchsky{display:block;background:url(../img/sky-sketch-phone.svg) 0 0/390px auto repeat}
-.app[data-style="storybook"][data-dev="desktop"]:not([data-theme="day"]) .sketchsky{background:url(../img/sky-sketch-wide.svg) 0 0/1400px 1400px repeat}
+.app[data-style="storybook"]:not([data-sky="0"]):not([data-theme="day"]) .sketchsky{display:block;background:url(../img/sky-sketch-phone.svg) 0 0/390px auto repeat}
+.app[data-style="storybook"][data-dev="desktop"]:not([data-sky="0"]):not([data-theme="day"]) .sketchsky{background:url(../img/sky-sketch-wide.svg) 0 0/1400px 1400px repeat}
 /* desktop: the page and the empty side lists get their own sheet over their colour */
-.app[data-style="storybook"][data-dev="desktop"]:not([data-theme="day"]) .page{background-image:url(../img/sky-sketch-wide.svg);background-position:30px -100px;background-size:1400px 1400px;background-repeat:repeat}
-.app[data-style="storybook"][data-dev="desktop"]:not([data-theme="day"]) .ff-list{background-image:url(../img/sky-sketch-wide.svg);background-position:-290px -700px;background-size:1400px 1400px}
+.app[data-style="storybook"][data-dev="desktop"]:not([data-sky="0"]):not([data-theme="day"]) .page{background-image:url(../img/sky-sketch-wide.svg);background-position:30px -100px;background-size:1400px 1400px;background-repeat:repeat}
+.app[data-style="storybook"][data-dev="desktop"]:not([data-sky="0"]):not([data-theme="day"]) .ff-list{background-image:url(../img/sky-sketch-wide.svg);background-position:-290px -700px;background-size:1400px 1400px}
 
 .app .gl{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;opacity:0;
   --c:rgba(236,232,255,.95);--h:rgba(170,160,255,.55);--L:24px;
@@ -23,5 +25,5 @@
   8.5%{opacity:0;transform:scale(.3) rotate(25deg)}
   100%{opacity:0;transform:scale(.3) rotate(25deg)}}
 @media (prefers-reduced-motion:no-preference){
-  .app[data-style="storybook"]:not([data-theme="day"]) .glints{display:block}
+  .app[data-style="storybook"]:not([data-idle="0"]):not([data-theme="day"]) .glints{display:block}
 }
