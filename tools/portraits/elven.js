@@ -115,20 +115,50 @@ function elvenMouth(marks,female,elf,rogue,lift) {
     const line=mouth[i]+(mouth[i+1]-mouth[i])*(t-i),v=y-line;
     const fall=S(w+9,w-3,x)*S(19,6,abs(v))*S(-48,-36,z);
     if(!fall)return [dy,dz];
-    const volume=S(1,.33,u);
+    const volume=S(1,.38,u);
     const arc=neutral+.44*G(x-6,5.7)-.24*G(x,4)-.26*G(u-.57,.2)
       +(rise+side*(rogue?1.6:elf?.23:.46))*S(.57,1.11,u);
     // Bring the rims into contact before tapering into the corners. Keep
     // the inner mouth behind them and preserve the existing expression rig.
-    const roll=(female?1.02:1.09)-.67*G(v,2.4);
-    const height=arc+roll*v+.33*G(v-6,3)*G(x-6,4);
-    const pad=volume*((female?3.2:1.8)*G(v,3.6)
-      -(female?2.35:1.15)*G(v-7,4.9)+
-      (female?.65:1.69)*G(v+5,4.3)-(female?1.68:.81)*G(v+9,3.2)
-      +2.3*G(v+14,4.8));
-    const depth=pad+1.22*G(v,6)*G(u-.62,.35)-.41*G(u-1,.21)*G(v,6);
+    // Keep the contact line narrow. Build the two lip volumes independently
+    // on either side, with paired peaks above and a broad cushion below.
+    const roll=1.03-.65*G(v,2.15)+(.14+.065*volume)*G(abs(v)-6,4.5);
+    const bow=G(x-6.2,4.8),centre=G(x,4.2);
+    const height=arc+roll*v+(.54*bow-.28*centre)*G(v-6,3.6);
+    const upper=(female?-1.17:1.07)*G(v-6.6,4.2)
+      +(.49*bow-.19*centre)*G(v-7,3.7);
+    const lower=(female?1.66:3.61)*G(v+5.25,3.6)
+      -(female?1.25:.36)*G(v+10,2.9)+1.95*G(v+14,4.3);
+    const pad=volume*((female?2.92:1.94)*G(v,3.05)+upper+lower);
+    const depth=pad+1.58*G(v,6)*G(u-.62,.35)-.41*G(u-1,.21)*G(v,6);
     return [dy+fall*(height-y-dy),dz+fall*depth];
   };
+}
+
+// Roll the centre of the lip out between its two edges. Use the same
+// unposed coordinates as the pigment, including on the finer mesh.
+function lipCurvature(g,source,orig,marks,female) {
+  const {position,normal}=g.attributes,{uv,mouthInside}=source;
+  const lift=new THREE.Vector3(0,0,.001).applyMatrix3(new THREE.Matrix3().setFromMatrix4(orig.M).invert());
+  const localUp=new THREE.Vector3(0,1,0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(orig.M).transpose()).normalize();
+  const n=new THREE.Vector3(),p=new THREE.Vector3(),{width,mouth}=marks;
+  for(let i=0;i<position.count;i++){
+    const x=Math.abs(192*uv.getX(i)-96),y=208*uv.getY(i)-88;
+    if(x>=width || Math.abs(y-mouth[0])>17)continue;
+    const t=x/width*(mouth.length-1),k=Math.floor(t);
+    const h=y-mouth[k]-(t-k)*(mouth[k+1]-mouth[k]);
+    const amplitude=smooth(.95,.24,x/width);
+    const lower=h<0, r=lower?(female?5.2:7.15):5.8;
+    const f=Math.min(1,Math.abs(h)/r);
+    const amount=amplitude*(lower?(female?.66:1.07):.42);
+    if(f===1)continue;
+    p.fromBufferAttribute(position,i).addScaledVector(lift,amount*Math.sin(Math.PI*f));
+    position.setXYZ(i,p.x,p.y,p.z);
+    if(mouthInside.getX(i))continue;
+    n.fromBufferAttribute(normal,i).addScaledVector(localUp,
+      (lower?1:-1)*amount*.31*Math.cos(Math.PI*f)).normalize();
+    normal.setXYZ(i,n.x,n.y,n.z);
+  }
 }
 
 // The inside and outside lip faces meet at a hard normal split. Round
@@ -147,7 +177,7 @@ function softenLipRim(g,R,F,orig,marks) {
     plane.set(.56*x/marks.width,0,1).applyMatrix3(frame).normalize();
     normal.fromBufferAttribute(N,i);
     const rim=Math.exp(-h*h/12);
-    normal.lerp(plane,a*(.16+.24*rim+.17*smooth(.65,1,u)+.32*smooth(-7,-14,h))).normalize();
+    normal.lerp(plane,a*(.075+.27*rim+.15*smooth(.65,1,u)+.36*smooth(-7,-14,h))).normalize();
     N.setXYZ(i,normal.x,normal.y,normal.z);
   }
 }
@@ -231,6 +261,7 @@ function elvenTarget(B,m,race) {
     portraitSoften({geometry:g},R,originalNormal,F,orig);
     softenLipRim(g,R,F,orig,portraitProfiles[id]);
     if(!B.lod)portraitRefine({geometry:g},R,F,true);
+    lipCurvature(g,m.geometry.attributes,orig,portraitProfiles[id],female);
   }
   const d=g.attributes.position.array;
   if(d.length!==orig.p.length)throw Error('Mismatched portrait topology '+id);

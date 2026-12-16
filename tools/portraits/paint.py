@@ -131,22 +131,25 @@ def run(name, family=''):
  a=cupid*(1-u**1.93)**.85
  b=(8.25 if female else 7.18)*(1-u**2)**.93
  if family:
-  a=((7.08 if female else 6.46)+.59*g(x-6.4,4.6)-.36*g(x,4.3))*(1-u**1.93)**.97
-  b=(8.8 if female else 7.95)*(1-u**2)**1.19
+  a=((7.48 if female else 6.62)+.82*g(x-6.4,4.3)-.59*g(x,4))*(1-u**1.98)**.9
+  b=(9.0 if female else 8.68)*(1-u**2.12)**1.03
  edge=S(w+1,w-1.6,x)
  mouth=S(-b-1.25,-b+1.18,v)*S(a+1.4,a-1.45,v)*edge
  lip=mouth*(1+.042*P3+.057*P2+.049*P1)
  if family:
-  # Feather the pigment into skin. Let the rounded surface catch the light.
-  mouth=S(-b-1.75,-b+1.65,v)*S(a+1.34,a-1.47,v)*edge
-  pigment=mouth*(1+.019*P3+.035*P2+.023*P1)
-  glaze(pigment,(.95,.50,.536) if female else (.94,.62,.636))
-  glaze(g(v-.49*a,3)*mouth,(1.09,1.069,1.07))
-  shade(g(v+.44*b,4)*mouth,.81)
-  shade(g(v+4.65,1.57)*g(x,10)*mouth,1.19)
-  shade(g(v-a-.34,.95)*g(x-6,6),1.092)
-  glaze(g(v,1.35)*edge,(.69,.55,.55))
-  shade(g(v,.75)*edge,.6)
+  # Taper the natural pigment at the corners and catch light on the
+  # centre of the lower lip. Keep the bow legible at phone scale.
+  mouth=S(-b-1.32,-b+1.36,v)*S(a+1.06,a-1.12,v)*edge
+  pigment=mouth*(1+.027*P3+.045*P2+.031*P1)
+  glaze(pigment,(.89,.41,.464) if female else (.89,.499,.521))
+  glaze(g(v-.54*a,3.9)*mouth,(1.075,1.055,1.06))
+  shade(g(v+.48*b,4.2)*mouth,.73)
+  shade(g(v+.53*b,1.86)*g(x,11.5)*mouth,1.42)
+  shade(g(v+.49*b,.82)*g(X+3.8,4.6)*mouth,1.31)
+  shade(g(v-a-.73,1.06)*g(x-6,6),1.18)
+  shade(g(v+b+1.64,2.5)*g(x,15)*edge,.83)
+  glaze(g(v,1.28)*edge,(.685,.49,.46))
+  shade(g(v,.69)*edge,.62)
   shade(at(w-.84,line,3.6,2.32),.77)
  else:
   glaze(lip,(.937,.537,.556) if female else (.941,.73,.738))

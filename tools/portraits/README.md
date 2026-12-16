@@ -10,7 +10,7 @@ In `elven.js`, each row contains two sets of dimensions in millimetres, first el
 
 `paint.py` generates two additional WebPs per preset. The family maps use the same neutral UVs, with separate brow masks, lid contours, cheek colour and lip treatments. Ear shading uses the shaped head coordinates so it stays on the rim when the head turns.
 
-The mouth uses the preset's sampled lip line. `elvenMouth` fits both lip edges to that line and eases their depth into the cheeks. `softenLipRim` blends the shading around the fold under the lower lip. `portraitMouthMask` isolates the inner mouth using the original triangle connectivity before subdivision, so the lining no longer catches a strip of skin colour when the character smiles. Human portraits keep the original shading.
+The mouth uses the preset's sampled lip line. `elvenMouth` shapes the upper bow and lower lip independently around the line of contact. `softenLipRim` blends the shading into the chin. After subdivision, `lipCurvature` rounds each lip in the same coordinates as the pigment map. It runs on both levels of detail. `portraitMouthMask` isolates the inner mouth using the original triangle connectivity so the lining stays dark during smiles. Human portraits keep their original shading.
 
 ## Rebuild
 
