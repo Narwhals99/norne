@@ -21,9 +21,9 @@ Include the commit link with each review. When Jack approves a version, record t
 
 ## Graphics levels
 
-The app has five graphics levels: Low (old phone), Medium (new phone), High (old computer), Extra (mid-range computer) and Max (everything on). The plan, the budgets and the register of what each level turns on are in `docs/graphics-levels.md`.
+The app has five graphics levels: Low (old phone), Medium (new phone), High (old computer), Extra (mid-range computer) and Max (everything on), plus a Custom mix, in Settings > Graphics. Each level is a set of levers in `js/gfx.js`. The plan, the budgets, the levers and the register of what they cost are in `docs/graphics-levels.md`.
 
-- Anything you add that costs frame time, memory, download or battery (3D, shaders, particles, animation, blur, big pictures, video) gets a level when you add it. Measure it, give it a cost (free, light, medium or heavy), and add its row to the register in the same change.
+- Anything you add that costs frame time, memory, download or battery (3D, shaders, particles, animation, blur, big pictures, video) gets a level when you add it: put it under a lever in `js/gfx.js` (an existing one, or a new one with its value at each level). Measure it, give it a cost (free, light, medium or heavy), and add it to the register in the same change.
 - Every level must keep working. Say what the levels below your feature show: a cheaper version, or nothing. Levels change looks, never what a player can learn.
-- Read the level from the one setting (`localStorage` key `norne-gfx`; engines take a `level` option). Do not invent your own device checks for it. A level is a ceiling: code may step down on a slow device, never up past the chosen level.
+- Read the levers through `N.gfx()` in the app (it covers Custom); pages and engines of their own take the level and their levers (`?gfx=<level>&gq=...` from `N.gfxQuery`, or `level` and `levers` options). Do not read `norne-gfx` yourself or invent your own device checks. A level is a ceiling: code may step down on a slow device, never up past the chosen level.
 - With a graphical change, report its cost at the levels it touches, and show screenshots at Low and at the highest level it changes, on top of the usual phone and desktop pair.

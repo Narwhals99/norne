@@ -176,15 +176,11 @@ N.splitOther = (v, fn) => { const id = v.id; N.splitSwap(v); v.id = id + 's'; v.
 const splitNew = ch => ({ch, draft:'', mode:'ooc', voice:'Narrator', reply:null, sceneBig:false, sceneMin:false, stick:true, fresh:null});
 
 /* ---------------- mount + render ---------------- */
-N.liteOn = () => { try { return localStorage.getItem('norne-lite') === '1'; } catch(e) { return false; } };
 N.mount = function(root, o){
   const v = {id:'v' + Math.random().toString(36).slice(2,6), root, role:o.role, dev:o.dev, theme:o.theme || 'night', style:N.styleOk(o.style), fz:N.fzOk(o.fz), ui:newUi(o.role)};
   try { v.pal = localStorage.getItem('norne-pal') || ''; } catch(e) { v.pal = ''; }
-  try { v.dp = localStorage.getItem('norne-dp') !== '0'; } catch(e) { v.dp = true; }
   try { v.tod = localStorage.getItem('norne-tod') !== '0'; } catch(e) { v.tod = true; }
-  /* Smooth mode (per device, off unless switched on in Profile): shadows, blur, edge shading and moving stars off, the flat
-     map instead of the 3D map, and the round tokens on the fight board instead of 3D figures */
-  v.lite = N.liteOn();
+  /* Smooth mode and the Depth switch are gone (2026-12-16): Settings > Graphics has a level and each lever (js/gfx.js) */
   /* switches that are gone (2026-12-14): Edge shading (always on), Frame counter, Figures in fights (always on), Earth zoom */
   try { for (const k of ['norne-vg', 'norne-fps', 'norne-figs', 'norne-earth', 'norne-earth-live']) localStorage.removeItem(k); } catch(e) {}
   try { v.lay = localStorage.getItem('norne-lay') === 'new' ? 'new' : 'classic';
@@ -339,9 +335,12 @@ function render(v){
   root.dataset.theme = v.theme; const st = N.styleOf(v); root.dataset.style = st; if (nl) { root.dataset.nl = '1'; root.dataset.nlp = N.palOk('plain', v.pal); } else { delete root.dataset.nl; delete root.dataset.nlp; }
   if (N.nlOn(v)) root.dataset.lay = 'new'; else delete root.dataset.lay;
   if (N.TEST) root.dataset.test = '1'; root.dataset.pal = N.palOk(st, v.pal); root.dataset.dev = v.dev; root.dataset.role = v.role || ''; duoSet(v); duoSide(v); if (v._duo) root.dataset.duo = v._duo; else delete root.dataset.duo;
-  /* shading + depth: on by default, strong at night and soft by day (css/vignette.css, css/depth.css) */
-  { const k = v.theme === 'day' ? 'soft' : 'strong'; if (v.lite || nl) delete root.dataset.vg; else root.dataset.vg = k; if (v.dp === false || v.lite || nl) delete root.dataset.depth; else root.dataset.depth = k;
-    if (v.lite) root.dataset.lite = '1'; else delete root.dataset.lite; }
+  /* graphics levers (Settings > Graphics, js/gfx.js) as attributes for the stylesheets: glass (css/gfx.css), edge shading and
+     raised shadows (strong at night, soft by day: css/vignette.css, css/depth.css), night sky doodles, idle movement, dice */
+  { const gx = N.gfx(), k = v.theme === 'day' ? 'soft' : 'strong';
+    if (!gx.shade || nl) delete root.dataset.vg; else root.dataset.vg = k;
+    if (!gx.depth || nl) delete root.dataset.depth; else root.dataset.depth = k;
+    root.dataset.glass = gx.glass; root.dataset.sky = gx.sky; root.dataset.idle = gx.idle; root.dataset.dice = gx.dice; }
   fzSet(v);
   if (N.gated || !v.role) { root.innerHTML = N.gateHtml(N.gated || '<p>Opening the campaign…</p>'); fzInline(v); return; }
   /* a chat this person can't see (a deleted group, Everyone for someone in a party) falls back to their first chat */
@@ -1343,7 +1342,7 @@ N.makerFrame = () => {
   if (document.getElementById('makerfr')) return;
   const w = document.createElement('div'); w.id = 'makerfr';
   w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:inherit;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box';
-  const f = document.createElement('iframe'); f.src = 'maker/'; f.title = 'Character maker'; f.allow = 'fullscreen';
+  const f = document.createElement('iframe'); f.src = 'maker/?' + N.gfxQuery(N.GFX_MAKER); f.title = 'Character maker'; f.allow = 'fullscreen';
   f.style.cssText = 'display:block;width:100%;height:100%;border:0;background:transparent';
   w.appendChild(f); document.body.appendChild(w); f.focus();
 };
@@ -1818,7 +1817,7 @@ function gifSearch(v){
     if (n !== v._gn) return;
     const st = +(d.meta?.status || r.status);
     if (!r.ok || st >= 400 || !Array.isArray(d.data)) { const e = new Error(d.meta?.msg || d.message || 'refused'); e.st = st; throw e; }
-    ui.gifRes = d.data.map(x => { const f = x.images || {}, big = f.downsized || f.fixed_width || f.original, sm = f.fixed_width_downsampled || f.fixed_width || big; return big?.url && sm?.url ? {u:big.url, p:sm.url, w:+big.width || 1, h:+big.height || 1, t:x.title || ''} : null; }).filter(Boolean);
+    ui.gifRes = d.data.map(x => { const f = x.images || {}, big = f.downsized || f.fixed_width || f.original, sm = f.fixed_width_downsampled || f.fixed_width || big, st = f.fixed_width_still; return big?.url && sm?.url ? {u:big.url, p:sm.url, s:st?.url || '', w:+big.width || 1, h:+big.height || 1, t:x.title || ''} : null; }).filter(Boolean);
     gifCache.set(ck, ui.gifRes);
   })).catch(err => { if (n === v._gn) { ui.gifRes = []; const st = err?.st;
     ui.gifErr = st === 429 ? 'GIPHY’s free key is out of searches for this hour. Try again later, or paste a GIF link below.'
@@ -2507,7 +2506,7 @@ function act(v, a, el, e){
     N.makerFrame(); return; }
   /* the 3D fight areas, their own page (fight/, built from the fight areas preview, 2026-12-03); GM tools > 3D fight areas */
   /* the 3D fight areas open in the light of this chat's scene: its time of day rides along, and the page's Time row can still change it */
-  case 'fightAreas': { const sc = g.scenes[ui.ch === 'gm' ? 'table' : ui.ch], tod = sc && N.todOf(sc.tod) ? sc.tod : ''; location.href = 'fight/' + (tod ? '?tod=' + encodeURIComponent(tod) : ''); return; }
+  case 'fightAreas': { const sc = g.scenes[ui.ch === 'gm' ? 'table' : ui.ch], tod = sc && N.todOf(sc.tod) ? sc.tod : ''; location.href = 'fight/?' + (tod ? 'tod=' + encodeURIComponent(tod) + '&' : '') + N.gfxQuery(N.GFX_FIGHT); return; }
   /* the toy figure maker test (js/figures.js): one player account, and the GM for NPC cards and fighters (val npc:<id> / tok:<id>) */
   case 'figOpen': close(); if (N.figOk && N.figOk()) { ui.figs = true; N.figOpen(v, val); } break;
   /* a random look for a fighter in the fight being set up (js/figures.js) */
@@ -2620,9 +2619,12 @@ function act(v, a, el, e){
     const sc = {...m.scene}; if (val && N.todOf(val)) sc.tod = val; else delete sc.tod;
     m.scene = sc; N.invalidateScenes(); ui.sheet = null;
     toast(v, sc.tod ? `Time of day: ${N.todName(sc.tod)}.` : 'Time of day cleared.'); renderAll(); return; }
-  case 'dp': v.dp = val === 'on'; try { localStorage.setItem('norne-dp', v.dp ? '1' : '0'); } catch(e) {} break;
   case 'profSec': ui.profSec = val; break;
-  case 'lite': v.lite = val === 'on'; try { localStorage.setItem('norne-lite', v.lite ? '1' : '0'); } catch(e) {} views.forEach(x => { x.lite = v.lite; }); ui.mapT = null; break;
+  /* Settings > Graphics (js/gfx.js): a level, or one lever (which starts Custom from the level in use). Every screen on this
+     device follows; the 3D map, the fight board's figures and the 3D fight areas pick the change up on their next draw */
+  case 'gfx': N.gfxSet(val); ui.mapT = null; renderAll(); return;
+  case 'gfxLever': N.gfxLever(el.dataset.k, val); ui.mapT = null; renderAll(); return;
+  case 'gfxOpen': ui.gfxOpen = !N.gfxOpenNow(v); break;
   case 'pal': v.pal = val; try { localStorage.setItem('norne-pal', val); } catch(e) {} break;
   case 'style': v.style = N.styleOk(val); try { localStorage.setItem('norne-style', v.style); } catch(e) {}
     /* Jake's tour: the first time he picks Black & White, on a phone and on a computer each. Finishing or skipping it ends it for good there */

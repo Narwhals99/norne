@@ -11,12 +11,15 @@ import { FLOOR } from './generate.js';
 export function loadPeople(list, ids) {
   return Promise.all(ids.map((i) => loadFighterData('npc/a-' + list[i].id + '.json')));
 }
-// which people a scene shows (indexes into the people list), so only those files are fetched
-export function crowdPick(K, seed, total, phone) {
+// which people a scene shows (indexes into the people list), so only those files are fetched.
+// size (People in fight areas, js/levels.js): 0 nobody, 1 the kit's phone count, 2 its computer count, 3 everyone there is.
+// Without it a phone gets the phone count
+export function crowdPick(K, seed, total, phone, size) {
   const cfg = K.crowd; if (!cfg) return [];
   const r = stream(seed, 'crowd:who'), ids = [...Array(total).keys()];
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-  return ids.slice(0, Math.min(total, phone ? cfg.phone : cfg.desktop));
+  const n = size == null ? (phone ? cfg.phone : cfg.desktop) : [0, cfg.phone, cfg.desktop, total][size];
+  return ids.slice(0, Math.min(total, n));
 }
 
 const CELL = 0.25;
@@ -50,7 +53,8 @@ function zoneDist(Z) {
     return d[cj * W + ci] * Z.cell + Math.hypot((i - ci) * Z.cell, (j - cj) * Z.cell); };
 }
 
-export function makeCrowd({ K, plan, built, Z, people, U, phone, boxes }) {
+// phone: the lighter scene (shorter walks); shadow: the crowd casts shadows (without it: not on a phone)
+export function makeCrowd({ K, plan, built, Z, people, U, phone, boxes, shadow }) {
   const cfg = K.crowd; if (!cfg || !people.length) return null;
   const r = stream(plan.seed, 'crowd:' + cfg.kind);
   const group = new THREE.Group(); group.name = 'crowd';
@@ -61,7 +65,7 @@ export function makeCrowd({ K, plan, built, Z, people, U, phone, boxes }) {
   const faceTo = (x, z, t, jit) => Math.atan2(t.x - x, t.z - z) + (r() * 2 - 1) * jit;
   const add = (D, opts) => {
     const F = makeFighter(D, U);
-    if (phone) for (const m of F.meshes) m.castShadow = false;
+    if (shadow === false || (shadow == null && phone)) for (const m of F.meshes) m.castShadow = false;
     const m = Object.assign({ F, base: 'idle', t: 0, cheerUntil: 0 }, opts);
     F.play(m.base, { fade: 0, at: r() * 6 }); F.speed = range(r, 0.88, 1.1);
     group.add(F.root); group.add(F.objRoot); members.push(m);

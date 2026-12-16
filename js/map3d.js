@@ -33,7 +33,7 @@
   const S = {data:null, dataP:null, eng:null, engP:null, stage:null, view:null, fail:'', bye:0, rest:0, marks:[], pinSig:'', markSig:''};
   N.map3dOk = () => !!N.MAP3D_ALL || N.nlOk();
   N.map3dSaved = () => pref;
-  N.map3dOn = () => pref && N.map3dOk() && !N.liteOn();   /* Smooth mode shows the flat maps */
+  N.map3dOn = () => pref && N.map3dOk();
   N.map3dSet = on => {
     pref = !!on; N.map3dCrashed = false; S.fail = '';
     try { if (pref) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch(e) {}
@@ -41,7 +41,7 @@
   };
   /* what Profile says when the switch is on but the flat maps are showing */
   N.map3dNote = () => N.map3dCrashed ? 'It turned itself off because the page ran out of memory with it on.'
-    : !pref ? '' : N.liteOn() ? 'Off while Smooth mode is on.' : S.fail === 'gl' ? 'This device can’t draw it, so the flat maps are showing.'
+    : !pref ? '' : S.fail === 'gl' ? 'This device can’t draw it, so the flat maps are showing.'
     : S.fail === 'step' ? 'Reload Norne to get the newest map.' : S.fail ? 'The 3D map isn’t loaded for you yet, so the flat maps are showing.' : '';
 
   const frames = () => (S.data && S.data.world.frames) || {};
@@ -138,8 +138,13 @@
   /* ---- the map on the page ---- */
   const liveName = key => S.names.get(key);
   S.names = new Map(); S.vis = new Map();
+  /* the graphics levers the map reads (Settings > Graphics, js/gfx.js; the map's own values: map3d/js/levels.js tuned).
+     Idle movement off keeps the water and clouds still. A change makes the map again */
+  const MAP_LEVERS = ['sharp', 'aa', 'fps', 'scenery', 'trees', 'build', 'smoke'];
+  const gsig = () => { const gx = N.gfx(); return [gx.level, gx.idle, ...MAP_LEVERS.map(k => gx[k])].join(','); };
   async function build(v){
     if (S.engP) return;
+    const gx = N.gfx(); S.gsig = gsig();
     const stage = document.createElement('div'); stage.className = 'm3d-stage'; stage.id = 'm3d-stage'; stage.setAttribute('data-keep', '');
     stage.innerHTML = `<canvas class="m3d-gl" tabindex="0" role="img" aria-label="3D map. Drag to move, scroll or pinch to zoom."></canvas><canvas class="m3d-lab" aria-hidden="true"></canvas><div class="m3d-marks"></div>
       <button type="button" class="m3d-rose glass" aria-label="Turn the map north up" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 16.5 13H7.500z" fill="currentColor"/><path d="M12 21.500 7.500 13H16.500z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg></button>`;
@@ -148,7 +153,8 @@
     const vis = new Map(pinsOf(v).map(o => [o.key, o]));
     const see = key => key.includes('|') ? vis.has(key) : N.G.maps.some(m => m.id === key && sees(v, m));
     S.engP = import(new URL('map3d/js/engine.js', document.baseURI).href).then(E => E.createMap({
-      gl:stage.querySelector('.m3d-gl'), lab:stage.querySelector('.m3d-lab'), data:S.data.file, phone:v.dev === 'phone', calm:!!v.lite,
+      gl:stage.querySelector('.m3d-gl'), lab:stage.querySelector('.m3d-lab'), data:S.data.file, phone:v.dev === 'phone', calm:!gx.idle,
+      level:gx.level, levers:Object.fromEntries(MAP_LEVERS.map(k => [k, gx[k]])),
       see, live:liveName, onPick:pick, onDraw:drawn,
     })).then(eng => {
       S.engP = null;
@@ -261,6 +267,7 @@
     S.view = v; clearTimeout(S.bye);
     if (!S.data) { load(); return; }
     if (!S.eng) { build(v); return; }
+    if (S.gsig !== gsig()) { drop(); v.ui.mapT = null; build(v); return; }
     if (S.stage.parentNode !== host) host.appendChild(S.stage);
     const night = v.theme === 'night'; if (S.stage.classList.contains('night') !== night) S.stage.classList.toggle('night', night);
     S.eng.resize(); if (!document.hidden) { S.eng.start(); mark(true); }

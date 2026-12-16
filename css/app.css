@@ -313,9 +313,9 @@
   background:radial-gradient(130% 85% at 22% -18%,var(--glass-sheen),transparent 62%),linear-gradient(180deg,transparent 70%,var(--glass-rim-2)),linear-gradient(135deg,var(--glass-tint),var(--glass-tint-2));
   box-shadow:inset 0 1px 0 var(--glass-rim),inset 0 -1px 2px var(--glass-rim-2),var(--glass-shadow);
   backdrop-filter:var(--glass-filter);-webkit-backdrop-filter:var(--glass-filter)}
-/* phones: no live blur behind the Meta glass (Jack, 2026-11-14). Every Meta line blurring what is behind it, up to 150 of
-   them in one chat, is heavy work for a phone on every frame of a scroll; the tint, sheen and rims carry the look */
-.app[data-dev="phone"] .m.ooc .bub{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* no live blur behind the Meta glass below Frosted glass Everywhere (Jack, 2026-11-14, phones; since 2026-12-16 the Frosted
+   glass lever, css/gfx.css). Every Meta line blurring what is behind it, up to 150 of them in one chat, is heavy work on
+   every frame of a scroll; the tint, sheen and rims carry the look */
 .app .m.ooc .bub::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(140deg,var(--glass-rim),var(--glass-rim-2) 38%,var(--glass-rim-2) 62%,var(--glass-rim-3));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -4288,6 +4288,36 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
 .app .setnav button[aria-current="page"] svg{color:var(--accent)}
 .app .setpane{min-height:0;height:100%;padding:2px 24px 24px;display:grid;gap:16px;align-content:start;grid-auto-rows:max-content}
 .app .setpane>h3{margin:0;font:600 24px/1.2 var(--f-display)}
+
+/* Settings > Graphics (js/sheets.js gfxPick, js/gfx.js): the levels as a list to pick from, then each lever with what it costs
+   to run (coloured) and how much it shows (dots). A dot by a lever's name: Custom changed it from its level */
+.app .gx-lv{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 14px;text-align:left;font:700 14px/1.25 var(--f-ui);color:var(--ink)}
+.app .gx-lv:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.app .gx-lv i{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-2)}
+.app .gx-lv[aria-checked="true"] i{box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 0 5px var(--raise),inset 0 0 0 9px var(--accent)}
+.app .gx-lv span{margin-left:auto;font:600 12.5px/1.25 var(--f-ui);color:var(--ink-3);text-align:right}
+.app .gx-lv em{font:700 11px/1 var(--f-ui);font-style:normal;color:var(--accent);padding:4px 7px;border-radius:999px;background:var(--accent-soft);white-space:nowrap}
+.app .gx-levers{display:grid;gap:16px}
+.app .gx-grp{display:grid;gap:8px}
+.app .gx-grp>h4{margin:0 0 0 4px}
+.app .gx-row{display:grid;gap:8px;padding:11px 12px 12px 14px}
+.app .gx-h{display:flex;align-items:center;gap:8px;min-width:0}
+.app .gx-h>b{flex:1;min-width:0;font:700 14px/1.25 var(--f-ui);color:var(--ink)}
+.app .gx-row.moved .gx-h>b::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 1px 7px;border-radius:50%;background:var(--accent);vertical-align:middle}
+.app .gx-tags{flex:none;display:flex;align-items:center;gap:8px}
+.app .gx-cost{font:800 10px/1 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;color:var(--gc);background:color-mix(in srgb,var(--gc) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 35%,transparent)}
+.app .gx-cost.free{--gc:#3fae6a}.app .gx-cost.light{--gc:#3d9bd6}.app .gx-cost.medium{--gc:#d9962b}.app .gx-cost.heavy{--gc:#e0524a}
+.app[data-theme="day"] .gx-cost.free{--gc:#1f7a46}.app[data-theme="day"] .gx-cost.light{--gc:#1f6ea3}.app[data-theme="day"] .gx-cost.medium{--gc:#9a5d00}.app[data-theme="day"] .gx-cost.heavy{--gc:#b02a22}
+.app .gx-dots{display:flex;gap:3px}
+.app .gx-dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}
+.app .gx-dots i.on{background:var(--ink-2)}
+.app .gx-seg{display:flex;width:100%}
+.app .gx-seg button{flex:1 1 0;min-width:0;justify-content:center;height:32px;padding:0 6px;font-size:12.5px;white-space:nowrap}
+/* computer: name and grades on the left, the choices on the right of the same row */
+.app .setsh.dt .gx-row{display:flex;align-items:center;gap:14px;padding:9px 10px 9px 14px}
+.app .setsh.dt .gx-h{flex:1}
+.app .setsh.dt .gx-seg{width:auto;flex:none}
+.app .setsh.dt .gx-seg button{flex:none;padding:0 12px}
 
 /* hold your picture: the character wheel (js/app.js seatWheel) */
 .seatwheel{position:absolute;inset:0;z-index:9000;background:rgba(6,8,20,.62);touch-action:none;animation:fade .15s both}

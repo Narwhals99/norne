@@ -6,7 +6,7 @@ import { makeLines } from './lines.js';
 import { makeTrees } from './trees.js';
 import { makeTowns } from './towns.js';
 import { prepCities, makeSmoke, LOOKS } from './kit.js';
-import { MAP, pickLevel } from './levels.js';
+import { tuned, pickLevel } from './levels.js';
 import { makeZones } from './cities.js';
 import { makeLabels } from './labels.js';
 import { makeFlags } from './flags.js';
@@ -26,7 +26,9 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
      onDraw(s)   after every drawn frame that moved: s.turn is the compass angle
      phone, calm, still  small screen, no water movement, no draw loop (the host calls frame())
      level       graphics level: low, medium, high, extra or max (levels.js). Anything else: the device's own (a phone medium,
-                 a computer high). To change it, dispose the map and make a new one */
+                 a computer high). To change it, dispose the map and make a new one
+     levers      optional. The app's graphics levers laid over the level (levels.js tuned): sharp, aa, fps, scenery, trees,
+                 build, smoke */
 export async function createMap(opts) {
   const glc = opts.gl, labc = opts.lab;
   const W = await loadWorld(opts.data, opts.onStep);
@@ -38,7 +40,7 @@ export async function createMap(opts) {
       .map((c) => ({ ...c, zones: c.zones.filter((z) => !z.key || see(z.key)) })).filter((c) => c.zones.length);
   }
   const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
-  const level = pickLevel(opts.level, phone), G = MAP[level];
+  const level = pickLevel(opts.level, phone), G = tuned(level, opts.levers);
   const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: G.aa, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('WebGL 2 is needed'); }
   renderer.setClearColor(0x1a100a);

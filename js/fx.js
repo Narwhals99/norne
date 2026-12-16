@@ -490,7 +490,8 @@ function finish(v){
 function go(v){
   const s = v._afx, board = v.root.querySelector('[data-board]');
   if (!board || s.done) return;
-  RM = RMQ.matches;
+  /* calm: the device asks for less movement, or Attack animations is on Calm (Settings > Graphics): no camera zoom or shake */
+  RM = RMQ.matches || !N.gfx().hits;
   const fx = build(board, s);
   if (!fx) { s.done = true; return; }
   s.TI = fx.TI; s.total = fx.total;

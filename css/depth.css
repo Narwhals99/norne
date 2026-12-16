@@ -1,5 +1,5 @@
 /* Depth panels, buttons, avatars and icons look raised, with a contact shadow plus a softer ambient one.
-   Drop-shadows follow each shape, so every style's own frames/rounding stay as they are. Switched per device in Profile (data-depth="soft|strong" on .app, set in render()). */
+   Drop-shadows follow each shape, so every style's own frames/rounding stay as they are. Raised shadows in Settings > Graphics, per device (data-depth="soft|strong" on .app, set in render(); js/gfx.js). */
 .app{--dp-rgb:var(--vg-rgb,3,4,16)}
 .app[data-depth="soft"]{--dp-c:.22;--dp-a:.26;--dp-y:4px;--dp-b:6px;--dp-ic:.35}
 .app[data-depth="strong"]{--dp-c:.34;--dp-a:.46;--dp-y:9px;--dp-b:11px;--dp-ic:.55}
