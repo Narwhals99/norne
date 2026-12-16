@@ -251,6 +251,26 @@ draw calls; a nation or the whole map about the same time; Drinkhold's view 10 f
 | A nation | 308 ms, 443k, 95 | 537 ms, 580k, 98 | 741 ms, 767k, 99 | 652 ms, 807k, 102 | 700 ms, 869k, 102 |
 | Whole map | 460 ms, 617k, 46 | 618 ms, 651k, 47 | 665 ms, 683k, 51 | 777 ms, 784k, 57 | 860 ms, 845k, 56 |
 
+Max lighting (2026-12-16, `map3d/js/sun.js`: the sun's shadows, sun rays, stronger light, glints), same setup, Max with and
+without it. Below Max the pictures and the times are the same as before (pixel compare within the renderer's own
+run-to-run noise; times within the noise, same triangles and draw calls). The shadow picture is drawn again every picture
+the map draws, from the buildings, trees and flags only (the hills' shadows are baked); it is skipped from a region away
+up (the view more than about 200 units out). GPU memory: the 4096 shadow picture is about 80 MB (64 MB depth and 16 MB of
+unused colour); a phone steps down to 2048, about 20 MB. Software graphics draw a big depth picture slowly; a graphics card
+does it far faster, so the time here is the worst case.
+
+| View | Max before | Max with lighting | Shadows off | Sun rays off | Shadow pass |
+| --- | --- | --- | --- | --- | --- |
+| Prince City | 475 ms | 848 ms | 548 ms | 869 ms | 59 calls, 231k triangles |
+| Close over the Capitol | 450 ms | 814 ms | 522 ms | 853 ms | 59 calls, 231k triangles |
+| A nation | 633 ms | 968 ms | 661 ms | 956 ms | 67 calls, 329k triangles |
+| Whole map | 560 ms | 587 ms | 594 ms | 592 ms | skipped |
+| Phone over Prince City | 537 ms | 870 ms | 616 ms | 820 ms | 59 calls, 231k triangles |
+
+So the shadows are most of it (about +60% time and the buildings and trees drawn twice), the sun rays are within the
+noise (one draw call), and the stronger light and glints about +10 to 15%. A 2048 shadow picture instead of 4096 saves
+about 10 to 20% here and is softer.
+
 ### Character maker hair (`tools/hair/women.js`, Hair detail lever)
 
 | Feature | Cost at full detail | Coarse (Low) | Medium (Medium) | Fine (High) | Full (Extra) | Full (Max) |

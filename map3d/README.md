@@ -34,6 +34,7 @@ next to the tools that bake it.
 | `js/levels.js` | The graphics levels (low, medium, high, extra, max): what each turns on, and the level a device starts on. Plan and register: `docs/graphics-levels.md` |
 | `js/flags.js` | Flags on poles at the main way into a city: where the road meets the wall or the city's edge, weathered cloth in the wind |
 | `js/kit.js` | Cities that also have a look (`look` in their data): a building kit and a street plan made on the device from the boroughs, the land and a few feature tags; chimney smoke |
+| `js/sun.js` | Max lighting: the sun's own shadows (a depth picture drawn from the sun each frame, looked up by every surface in `util.js` LIGHT), sun rays (beams on a world grid sized to the view), and the switches for stronger light and glints on water. Off below Max; the levers are Shadows (Fine) and Smoke and sunbeams (Sun rays) |
 | `js/kitstone.js` | The stone look (`layout: 'stone'` in kit.js's LOOKS): a grand stone city's buildings, layout, facade painting and paved ground |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
