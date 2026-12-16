@@ -1,4 +1,4 @@
-"""Install two additional procedural cuts in a generated Norne maker."""
+"""Install the procedural cuts in a generated Norne maker."""
 from pathlib import Path
 import argparse
 
@@ -18,7 +18,7 @@ def integrate(page):
     if page.count(load) != 1 or page.count(anchor) != 1:
         raise ValueError('Check maker hair loader')
     script = '\n'.join((here / f).read_text(encoding='utf8') for f in
-                       ('fiber.js','groom.js','styles.js'))
+                       ('fiber.js','groom.js','styles.js','fade.js'))
     return page.replace(load, start+'\n'+script+'\n'+end+'\n'+load).replace(anchor,route+anchor)
 
 
@@ -36,4 +36,4 @@ if __name__ == '__main__':
         print('Hair code matches the maker')
     else:
         index.write_bytes(result.encode('utf8'))
-        print('Added Side Sweep and Ranger Shag')
+        print('Installed procedural hair')

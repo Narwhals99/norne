@@ -1,6 +1,6 @@
 // Bundle a local comparison without campaign loading, saves or external fonts.
 import fs from 'node:fs';
-function prepare(page){
+function prepare(page,fade){
   const start=page.indexOf('/*APP SAVE BUTTONS*/'),end=page.indexOf('main().catch(',start);
   if(start<0||end<0)throw Error('Missing preview hooks');
   page=page.slice(0,start)+page.slice(end);
@@ -63,13 +63,23 @@ function prepare(page){
     refresh.observe(document.getElementById('hair-row'),{childList:true,attributes:true,subtree:true});
     markChoice();
     main().then(markChoice).catch(`);
+  if(fade){
+    swap('view=front&tab=hair&eye=Blue&brow=Brown&hair=windswept',
+      'view=q34&tab=hair&eye=Blue&brow=Dark+brown&hair=warrior-knot');
+    swap('[0.62, 0.05, 0.95]', '[1, 0.055, 0.42]');
+    swap('len * 1.82 / free; needW = len * 1.65','len * 1.93 / free; needW = len * 1.92');
+    swap('>Side Sweep</button><button data-cut="1">Ranger Shag<',
+      '>Warrior Knot</button><button data-cut="1">Coiled Fade<');
+    swap("[['side-swept','windswept'],['shaggy','ranger-shag']]",
+      "[['warrior-tail','warrior-knot'],['short-curly','coiled-fade']]");
+  }
   return page;
 }
 
 const output=process.argv[2];
 if(!output || !output.endsWith('.html'))throw Error('Pass a new .html output path');
 const read=p=>fs.readFileSync(p,'utf8'),b64=p=>fs.readFileSync(p).toString('base64');
-let s=prepare(read('maker/index.html'));
+let s=prepare(read('maker/index.html'),process.argv.includes('--fade'));
 const replace=(a,b)=>{if(!s.includes(a))throw Error(a);s=s.replace(a,()=>b)};
 const imports={};
 for(const p of ['vendor/three.module.min.js',...fs.readdirSync('maker/lib',{recursive:true}).filter(f=>f.endsWith('.js')).map(f=>'maker/lib/'+f.replaceAll('\\','/'))]){
