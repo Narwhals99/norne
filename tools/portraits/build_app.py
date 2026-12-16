@@ -12,6 +12,12 @@ END = 'async function loadFace(B, id) {'
 STUBBLE_START = '// Facial hair clipped close to the skin.'
 STUBBLE_END = 'function syncBeard() {'
 STUBBLE_SWITCH = 'setPortraitStubble(B) ? null : '
+ELVEN_HOOKS = (
+    ('  if (g.userData.shapeDeltas[key]) return g.userData.shapeDeltas[key];\n',
+     '  if (m.userData.portraitBind && elvenFamily(shape)) return g.userData.shapeDeltas[key] = elvenTarget(B, m, elvenFamily(shape));\n'),
+    ('  syncBeard();\n', '  syncPortraitSkin();\n'),
+    ('  for (const mt of faceMats) tint(mt);\n', '  if (cur) syncPortraitSkin();\n'),
+)
 HOOKS = (
     ('  B.faces[id] = ms;', '  await sculptPortrait(B,ms,fd);\n'),
     ("    case 'Sclera': mt.color.set",
@@ -36,6 +42,9 @@ def integrate(page, profiles):
         if not page[a:b].rstrip().endswith('g.setIndex(faces);\n}'):
             raise ValueError('Unexpected code before loadFace. Check the template.')
         page = page[:a] + page[b:]
+        if ELVEN_HOOKS[0][1] in page:
+            for anchor, extra in ELVEN_HOOKS:
+                once(anchor + extra, anchor)
         for anchor, extra in HOOKS:
             once(extra, '')
         if STUBBLE_START in page:
@@ -49,12 +58,14 @@ def integrate(page, profiles):
             once(STUBBLE_SWITCH, '')
 
     script = '\n'.join((HERE / name).read_text('utf8')
-                       for name in ('portrait-face.js', 'surface.js', 'refine.js'))
+                       for name in ('portrait-face.js', 'elven.js', 'surface.js', 'refine.js'))
     if script.count('/*FACES_DATA*/') != 1:
         raise ValueError('Missing face definition marker')
     script = script.replace('/*FACES_DATA*/', json.dumps(profiles, separators=(',', ':')))
     for anchor, extra in HOOKS:
         once(anchor, anchor + extra if anchor.startswith('function ') else extra + anchor)
+    for anchor, extra in ELVEN_HOOKS:
+        once(anchor, anchor + extra)
     once(END, script + '\n' + END)
     beard = 'beardDefs(B.tag).find'
     once('const bd = ' + beard, 'const bd = ' + STUBBLE_SWITCH + beard)
@@ -81,7 +92,7 @@ def build(args):
     outputs = {}
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([args.numpy_python, str(HERE / 'paint.py'), tmp], check=True)
-        for name in landmarks:
+        for name in (prefix + key for prefix in ('', 'elf-', 'half-elf-') for key in landmarks):
             path = maker / 'assets' / f'portrait-{name}.webp'
             raw = (Path(tmp) / f'{name}.rgba').read_bytes()
             im = Image.frombytes('RGBA', (768, 832), raw)
