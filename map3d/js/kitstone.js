@@ -229,17 +229,49 @@ const GROW = 0.32;                                                // ground betw
 
 /* One city in the stone look. ctx: { W, bankDist, waterY, G } (G: the graphics level's table, levels.js: banners, avenue trees,
    skybridges). Gives back what layoutKit does. */
+/* The distance to the nearest river bank (below zero: in the water), on a raster over the city: a layout asks it hundreds of
+   thousands of times and the exact test (towns.js) walks river segments each time. Same rivers, same widths; beyond reach it
+   says reach, and outside the raster it asks the exact test. */
+function bankRaster(rivers, exact, x0, z0, x1, z1, step = 0.02, reach = 0.6) {
+  const nx = Math.ceil((x1 - x0) / step) + 2, nz = Math.ceil((z1 - z0) / step) + 2, d = new Float32Array(nx * nz).fill(reach);
+  for (const rv of rivers || []) {
+    if (rv.k === 'channel') continue;
+    const p = rv.p, n = p.length / 3;
+    for (let i = 0; i < n - 1; i++) {
+      const ax = p[i * 3], az = p[i * 3 + 1], bx = p[i * 3 + 3], bz = p[i * 3 + 4], hw = (rv.w0 + (rv.w1 - rv.w0) * (i / (n - 1))) / 2, m = hw + reach;
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - m - x0) / step)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + m - x0) / step));
+      const j0 = Math.max(0, Math.floor((Math.min(az, bz) - m - z0) / step)), j1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz) + m - z0) / step));
+      if (i0 > i1 || j0 > j1) continue;
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+      for (let j = j0; j <= j1; j++) {
+        const z = z0 + j * step;
+        for (let k = i0; k <= i1; k++) {
+          const x = x0 + k * step, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), v = Math.hypot(x - ax - dx * t, z - az - dz * t) - hw, q = j * nx + k;
+          if (v < d[q]) d[q] = v;
+        }
+      }
+    }
+  }
+  return (x, z) => {
+    const fx = (x - x0) / step, fz = (z - z0) / step, i = Math.floor(fx), j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= nx - 1 || j >= nz - 1) return exact(x, z);
+    const u = fx - i, v = fz - j, q = j * nx + i;
+    return (d[q] * (1 - u) + d[q + 1] * u) * (1 - v) + (d[q + nx] * (1 - u) + d[q + nx + 1] * u) * v;
+  };
+}
+
 export function layoutStone(city, capital, ctx) {
   const L = LOOKS[city.look], { W } = ctx, hAt = W.heightAt, G = ctx.G || {};
   const r = rng(strSeed('stone:' + city.box.join(':')));
   const objs = [], fixed = [], cobbles = [], clear = [], smoke = [], keep = { at: null, parts: [] };
-  const wet = (x, z) => hAt(x, z) < 0.015 || ctx.bankDist(x, z) < 0.035;
-  const wetAt = (x, z) => hAt(x, z) < -0.004 || ctx.bankDist(x, z) < -0.02;
+  const wet = (x, z) => hAt(x, z) < 0.015 || bankDist(x, z) < 0.035;
+  const wetAt = (x, z) => hAt(x, z) < -0.004 || bankDist(x, z) < -0.02;
   const waterAt = (x, z) => (ctx.waterY ? ctx.waterY(x, z) : 0);
   // ground taken, on a fine raster: 1 street, 2 building, 3 kept clear; and which building stands on a cell
   const pad = 1.0, X0 = city.box[0] - pad, Z0 = city.box[1] - pad, CELL = 0.0125;
   const NX = Math.ceil((city.box[2] - city.box[0] + 2 * pad) / CELL), NZ = Math.ceil((city.box[3] - city.box[1] + 2 * pad) / CELL);
   const occ = new Uint8Array(NX * NZ), who = new Int32Array(NX * NZ);
+  const bankDist = bankRaster(ctx.rivers, ctx.bankDist, X0, Z0, X0 + NX * CELL, Z0 + NZ * CELL);
   const cellAt = (x, z) => { const i = Math.floor((x - X0) / CELL), j = Math.floor((z - Z0) / CELL); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; };
   const occAt = (x, z) => { const k = cellAt(x, z); return k < 0 ? 9 : occ[k]; };
   function cells(cx, cz, ux, uz, hl, hw, fn) {
@@ -261,17 +293,25 @@ export function layoutStone(city, capital, ctx) {
     const F = frame(zn), c = Math.cos(zn.ang), s = Math.sin(zn.ang);
     return { i, zn, F, g: zn.g || 'homes', f: zn.f || [], sub: (L.sub || {})[zn.lk] || null, loc: (x, z) => [(x - zn.x) * c + (z - zn.z) * s, -(x - zn.x) * s + (z - zn.z) * c], hub: null };
   });
+  for (const Q of Z) Q.reach = Math.hypot(Q.zn.a, Q.zn.b);           // no point of a borough is farther than this from its middle
   const edgeDist = (Q, x, z) => { const [u, v] = Q.loc(x, z), rr = Math.min(Q.zn.r, Q.zn.b), qu = Math.abs(u) - (Q.zn.a - rr), qv = Math.abs(v) - (Q.zn.b - rr); return Math.hypot(Math.max(qu, 0), Math.max(qv, 0)) + Math.min(Math.max(qu, qv), 0) - rr; };
   const inZone = (Q, x, z, m = 0) => edgeDist(Q, x, z) < -m;
   // who owns the ground: the borough whose edge is closest, out to GROW beyond the edges (dry ground only). Low shore counts
   // as dry except on beaches and in parks: it becomes paved quayside, open ground in front of the houses
-  const soft = (Q) => Q.f.includes('beach') || Q.f.includes('park'), shore = (x, z) => hAt(x, z) < 0.004 || ctx.bankDist(x, z) < 0.035;
+  const soft = (Q) => Q.f.includes('beach') || Q.f.includes('park'), shore = (x, z) => hAt(x, z) < 0.004 || bankDist(x, z) < 0.035;
   const OC = 0.025, ONX = Math.ceil(NX * CELL / OC), ONZ = Math.ceil(NZ * CELL / OC), own = new Int16Array(ONX * ONZ).fill(-1);
-  for (let j = 0; j < ONZ; j++) for (let i = 0; i < ONX; i++) {
-    const x = X0 + (i + 0.5) * OC, z = Z0 + (j + 0.5) * OC;
-    let best = -1, bd = GROW;
-    for (const Q of Z) { const d = edgeDist(Q, x, z); if (d < bd) { bd = d; best = Q.i; } }
-    if (best >= 0 && !(soft(Z[best]) ? wet(x, z) : shore(x, z))) own[j * ONX + i] = best;
+  {
+    const od = new Float32Array(ONX * ONZ).fill(GROW);                // each borough visits only the cells it can reach
+    for (const Q of Z) {
+      const m = Q.reach + GROW, i0 = Math.max(0, Math.floor((Q.zn.x - m - X0) / OC)), i1 = Math.min(ONX - 1, Math.floor((Q.zn.x + m - X0) / OC));
+      const j0 = Math.max(0, Math.floor((Q.zn.z - m - Z0) / OC)), j1 = Math.min(ONZ - 1, Math.floor((Q.zn.z + m - Z0) / OC));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * ONX + i, d = edgeDist(Q, X0 + (i + 0.5) * OC, Z0 + (j + 0.5) * OC); if (d < od[q]) { od[q] = d; own[q] = Q.i; } }
+    }
+    for (let j = 0; j < ONZ; j++) for (let i = 0; i < ONX; i++) {
+      const q = j * ONX + i; if (own[q] < 0) continue;
+      const x = X0 + (i + 0.5) * OC, z = Z0 + (j + 0.5) * OC;
+      if (soft(Z[own[q]]) ? wet(x, z) : shore(x, z)) own[q] = -1;
+    }
   }
   const ownAt = (x, z) => { const i = Math.floor((x - X0) / OC), j = Math.floor((z - Z0) / OC); return i < 0 || j < 0 || i >= ONX || j >= ONZ ? -1 : own[j * ONX + i]; };
   const zoneAt = (x, z) => { const i = ownAt(x, z); return i >= 0 ? Z[i] : null; };
@@ -313,7 +353,7 @@ export function layoutStone(city, capital, ctx) {
     take(mx, mz, ux, uz, len / 2, 0.07, 3);
     for (const sg of [-1, 1]) for (const sd of [-1, 1]) {
       const d = len / 2 - 0.012, x = mx + ux * sg * d - uz * sd * 0.043, z = mz + uz * sg * d + ux * sd * 0.043;
-      fix('statue', x, z, faceTo(-ux * sg, -uz * sg), [0.012, 0.03, 0.012], L.bridge, L.bronze, { yoff: deck + 0.008 - hAt(x, z), far: 2.6, x4: [9, r(), 0, 0] });
+      fix('statue', x, z, faceTo(-ux * sg, -uz * sg), [0.012, 0.03, 0.012], L.bridge, L.bronze, { yoff: deck + 0.008 - hAt(x, z), far: 1.6, x4: [9, r(), 0, 0] });
     }
     for (const e of ends) {
       nodes.push({ x: e[0], z: e[1], Q: zoneFor(e[0], e[1]), kind: 'bridge' });
@@ -381,7 +421,7 @@ export function layoutStone(city, capital, ctx) {
       const wg = P(-0.02, sd * 0.175); part('terrace', ...wg, yaw, [0.17 * k, 0.1 * k, 0.15 * k], cream, slateB, [4, r(), 0.15, WT.terrace * 0.1 * k], pY(wg));
       const wp = P(0.07, sd * 0.175); part('portico', ...wp, yaw, [0.09 * k, 0.09 * k, 0.04 * k], cream, slateB, [4, r(), 0, 0], pY(wp));
       const pv = P(-0.02, sd * 0.255); part('campanile', ...pv, 0, [0.04 * k, 0.2 * k, 0.04 * k], cream, L.dome, [4, r(), 0.1, WT.campanile * 0.2 * k], pY(pv));
-      const stt = P(0.17 - 0.012, sd * 0.11); part('statue', ...stt, yaw, [0.018, 0.044, 0.018], cream, L.bronze, [9, r(), 0, 0], pY(stt));
+      const stt = P(0.17 - 0.012, sd * 0.11); fix('statue', ...stt, yaw, [0.018, 0.044, 0.018], cream, L.bronze, { yoff: top - hAt(...stt), far: 1.6, x4: [9, r(), 0, 0] });   // small: not kept from afar
     }
     // the plaza in front, paved, a fountain and a column in it, banners round it
     const pc = P(0.17 + 0.13, 0);
@@ -496,7 +536,7 @@ export function layoutStone(city, capital, ctx) {
       const p = out[i], nx = p[0] - Q.zn.x, nz = p[1] - Q.zn.z, nl = Math.hypot(nx, nz) || 1;
       for (let d = -0.15; d < 0.35; d += 0.02) {
         const x = p[0] + nx / nl * d, z = p[1] + nz / nl * d, h = hAt(x, z);
-        if (h < 0.003 && h > -0.03 && ctx.bankDist(x, z) > 0.1) {
+        if (h < 0.003 && h > -0.03 && bankDist(x, z) > 0.1) {
           for (const k of [1, 2, 3]) { const bx = x - nx / nl * (0.025 * k + 0.01), bz = z - nz / nl * (0.025 * k + 0.01), bh = hAt(bx, bz); if (bh > 0.0 && bh < 0.02 && occAt(bx, bz) === 0 && r() < 0.55) { fix('parasol', bx, bz, 0, [0.014, 0.016, 0.014], L.wood, pick(L.awning, r), { far: 1.4 }); take(bx, bz, 1, 0, 0.008, 0.008, 3); } }
           break;
         }
@@ -587,6 +627,7 @@ export function layoutStone(city, capital, ctx) {
   // everywhere else a stone embankment with a promenade along the top
   const bridgeNear = (x, z, d) => city.bridges.some((bg) => Math.hypot(bg.x - x, bg.z - z) < d);
   // one stretch of waterfront: line runs along the land a little in from the water's edge
+  const moored = [];                                                 // where ships lie already: two runs of quay can meet at a corner
   function waterfront(line, Q, dock) {
     const sm = spline(line, 0.03), cum = [0]; for (let i = 1; i < sm.length; i++) cum.push(cum[i - 1] + Math.hypot(sm[i][0] - sm[i - 1][0], sm[i][1] - sm[i - 1][1]));
     const len = cum[cum.length - 1]; if (len < 0.2) return;
@@ -602,10 +643,12 @@ export function layoutStone(city, capital, ctx) {
         const a = along(sm, cum, s), wx = -a[3] * sgn, wz = a[2] * sgn;
         if (r() < 0.7) fix('crane', a[0] + wx * 0.01, a[1] + wz * 0.01, alongTo(wx, wz), [0.19, 0.22, 0.19], L.wood, L.cargo, { far: 2.8, yoff: 0.008 });
         const bx = a[0] + wx * 0.09, bz = a[1] + wz * 0.09;
-        if (wetAt(bx, bz) && wetAt(bx + wx * 0.05, bz + wz * 0.05) && !bridgeNear(bx, bz, 0.3)) {
+        const afloat = (k) => wetAt(bx + a[2] * k + wx * 0.02, bz + a[3] * k + wz * 0.02);        // bow and stern on water too, round a bend
+        if (wetAt(bx, bz) && wetAt(bx + wx * 0.05, bz + wz * 0.05) && afloat(0.13) && afloat(-0.13) && !bridgeNear(bx, bz, 0.3) && moored.every((m) => Math.hypot(m[0] - bx, m[1] - bz) > 0.24)) {
+          moored.push([bx, bz]);
           const wy = waterAt(bx, bz) - hAt(bx, bz);
           if (r() < 0.65) fix('bigship', bx + wx * 0.02, bz + wz * 0.02, alongTo(a[2], a[3]) + (r() < 0.5 ? Math.PI : 0), [0.3, 0.3, 0.3], [0.32, 0.22, 0.15], L.sail, { wet: true, yoff: wy - 0.005, far: 3.0 });
-          else fix('barge', bx, bz, alongTo(a[2], a[3]), [0.15, 0.05, 0.055], L.wood, L.cargo, { wet: true, yoff: wy - 0.006, far: 2.4 });
+          else fix('barge', bx, bz, alongTo(a[2], a[3]), [0.15, 0.05, 0.055], L.wood, L.cargo, { wet: true, yoff: wy - 0.006, far: 1.8 });
         }
       }
     }
@@ -623,7 +666,7 @@ export function layoutStone(city, capital, ctx) {
       let hit = null;
       // the first wet step after a dry one: the outline can lie well out over the water
       for (let d = -0.4, dry = false; d < 0.3; d += 0.012) { const x = outer[i][0] + nx * d, z = outer[i][1] + nz * d; if (!wetAt(x, z)) dry = true; else if (dry) { hit = { x, z, nx, nz }; break; } }
-      edge.push(hit && ctx.bankDist(hit.x, hit.z) > 0.15 && !bridgeNear(hit.x, hit.z, 0.14) && owns(Q, hit.x - nx * 0.05, hit.z - nz * 0.05) ? hit : null);
+      edge.push(hit && bankDist(hit.x, hit.z) > 0.15 && !bridgeNear(hit.x, hit.z, 0.14) && owns(Q, hit.x - nx * 0.05, hit.z - nz * 0.05) ? hit : null);
     }
     const runs = []; let cur = [];
     const n = edge.length, start = edge.findIndex((e) => !e);
@@ -898,6 +941,7 @@ float cover(float d, float fw){ return 1.0 - smoothstep(-fw, fw, d); }
 float archD(vec2 p, float hw, float h){ float sp = h - hw; return p.y < sp ? max(abs(p.x) - hw, -p.y) : length(p - vec2(0.0, sp)) - hw; }
 float boxD(vec2 p, vec2 hs){ vec2 d = abs(p) - hs; return max(d.x, d.y); }
 vec3 sGlow = vec3(0.0);                                              // lamp light the painting adds
+uniform float uOrn;                                                  // graphics level: window frames, shutters, balconies, flowers
 // a wall: q across and up the face (world units), w the face's width, fw how much of q one pixel covers. No derivatives in here,
 // and one way out: both matter on some graphics chips
 vec3 stoneWall(vec3 col, vec2 q, float w, float fw, float sty, float seed){
@@ -906,17 +950,20 @@ vec3 stoneWall(vec3 col, vec2 q, float w, float fw, float sty, float seed){
   const float G0 = ${G0.toFixed(3)}, ST = ${ST.toFixed(3)};
   float nearB = 1.0 - smoothstep(0.0022, 0.0045, fw), nearS = 1.0 - smoothstep(0.0009, 0.002, fw), H = vX.w;
   vec3 base;
-  if (sty == 5.0) {                                                  // brick in stretcher bond, pale mortar
+  // (the work below is skipped where its result would be faded out anyway: far off, a face is its colour and a hint of windows)
+  if (sty == 5.0 && nearS > 0.0) {                                   // brick in stretcher bond, pale mortar
     float row = q.y / 0.0042, ri = floor(row), bx = q.x / 0.009 + mod(ri, 2.0) * 0.5, bi = floor(bx);
     float m = max(band(min(fract(row), 1.0 - fract(row)) * 0.0042, 0.00035, fw), band(min(fract(bx), 1.0 - fract(bx)) * 0.009, 0.00035, fw));
     base = mix(col, mix(col * (0.85 + 0.25 * hash(vec2(bi, ri))), vec3(0.74, 0.68, 0.58), m * 0.8), nearS);
   } else if (sty == 7.0) base = col * (0.9 + 0.16 * vnoise(q * 400.0 + seed));
-  else base = mix(col, ashlar(col, q * 2.0, fw * 2.0), nearS * 0.55);
+  else if (sty != 5.0 && nearS > 0.0) base = mix(col, ashlar(col, q * 2.0, fw * 2.0), nearS * 0.55);
+  else base = col;
   vec3 res = base;
   if (sty == 9.0 && vX.z > 0.5) {                                    // a lighthouse's lamp room
     sGlow += lamp * 0.6;
     res = mix(lamp, iron, step(0.88, fract(atan(vP.z, vP.x) * 10.0 / 6.2832)) * nearS);
-  } else if (H > 0.001) {
+  } else if (H > 0.001 && nearB <= 0.0) res = mix(base, glass, sty == 9.0 ? 0.04 : 0.12);
+  else if (H > 0.001) {
     float bw0 = sty == 5.0 ? 0.017 : sty == 8.0 ? 0.024 : 0.021, nb = max(1.0, floor(w / bw0 + 0.3)), bw = w / nb;
     float px = (q.x + w * 0.5) / bw, pi = floor(px), u = (fract(px) - 0.5) * bw, y = q.y, hb = hash(vec2(pi, seed));
     vec3 det = base, fill = glass, ovc = vec3(0.0); float open = 0.0, ova = 0.0, lampOn = 0.0;
@@ -981,7 +1028,7 @@ vec3 stoneWall(vec3 col, vec2 q, float w, float fw, float sty, float seed){
         det = mix(det, cream, cover(boxD(vec2(u, v - wy + 0.0009), vec2(hw * 1.15, 0.0009)), fw) * nearS);
         det = mix(det, cream * 0.92, cover(abs(v - 0.0008) - 0.0008, fw) * nearS);
       }
-      if (sty == 3.0 || sty == 4.0) {
+      if ((sty == 3.0 || sty == 4.0) && nearS > 0.0 && uOrn > 0.5) {
         det = mix(det, mix(det, cream, 0.6), cover(archD(vec2(u, v - wy), hw + 0.0009, wh + 0.0009), fw) * nearS);   // a moulded frame
         det = mix(det, cream, cover(boxD(vec2(u, v - wy + 0.0007), vec2(hw * 1.3, 0.0007)), fw) * nearS);        // the sill
         if (hr < 0.6) {                                              // shutters folded back, painted blue

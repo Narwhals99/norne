@@ -54,6 +54,14 @@ nothing. Add its row to the register below in the same change.
 | Chimney smoke | Light | off | on | on | on | on |
 | Flags at the city gates (2 draw calls, about 17k triangles, only close in) | Free | still cloth, ragged edge | in the wind | in the wind, holes and a weave up close | same | same |
 | Buildings drawn only near and on screen (three tiers) | saves | on | on | on | on | on |
+| Stone city facades: arcades, shop fronts, doors, arched windows, tile friezes, dome ribs, the stadium's crowd (Prince City) | Medium | flat colours | on | on | on | on |
+| Stone city ornaments up close: window frames, blue shutters, iron balconies, flowers | Light | off | off | on | on | on |
+| Paved city ground (squares, quaysides, the ground between houses), only where paved | Light | plain stone colour | laid flagstones up close | same | same | same |
+| Banners on poles, facades and the stadium | Light | none | still | still | same | same |
+| Banners stirring in the wind | Free | still | still | in the wind | same | same |
+| Rows of trees along avenues and riverside walks | Light | none | on | on | on | on |
+| Covered bridges between upper floors across streets | Free | none | none | on | on | on |
+| One mesh per model for a city with a look; far meshes skipped off screen | saves | on | on | on | on | on |
 | Water and cloud movement | Light | on | on | on | on | on |
 
 Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, software graphics, time per picture:
@@ -64,6 +72,19 @@ Measured on Drinkhold's redesign (2026-12-16), desktop window 1280 x 800, softwa
 | A nation | 369 ms | 540 ms | 643 ms | 637 ms | 627 ms |
 | Drinkhold | 216 ms | 298 ms | 315 ms | 320 ms | 323 ms |
 | Triangles, a nation | 576k | 625k | 720k | 793k | 810k |
+
+Measured on Prince City's redesign (2026-12-16), same setup, after the changes above (time per picture, triangles, draw
+calls). The city's layout is the same at every level; only the rows above change. Against the version before (main): over
+Prince City +13% time on Low, +30 to 40% on Medium and High, about twice the building triangles (88k to 190k) and 15 more
+draw calls; a nation or the whole map about the same time; Drinkhold's view 10 fewer draw calls. Loading takes about
+0.3 s longer (the city's layout: 0.2 s on this computer).
+
+| View | Low | Medium | High | Extra | Max |
+| --- | --- | --- | --- | --- | --- |
+| Prince City | 358 ms, 397k, 74 | 523 ms, 454k, 79 | 589 ms, 458k, 80 | 506 ms, 462k, 78 | 495 ms, 473k, 77 |
+| Close over the Capitol | 343 ms, 359k, 70 | 463 ms, 415k, 73 | 448 ms, 420k, 74 | 481 ms, 425k, 72 | 461 ms, 436k, 73 |
+| A nation | 308 ms, 443k, 95 | 537 ms, 580k, 98 | 741 ms, 767k, 99 | 652 ms, 807k, 102 | 700 ms, 869k, 102 |
+| Whole map | 460 ms, 617k, 46 | 618 ms, 651k, 47 | 665 ms, 683k, 51 | 777 ms, 784k, 57 | 860 ms, 845k, 56 |
 
 ### Character maker hair (`tools/hair/women.js`)
 

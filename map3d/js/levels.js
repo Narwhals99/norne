@@ -16,12 +16,13 @@ export const LEVELS = ['low', 'medium', 'high', 'extra', 'max'];
 //   avenueTrees  rows of trees along a grand city's avenues and riverside walks
 //   skybridges   covered bridges between upper floors across a grand city's streets
 //   sway     banners stir in the wind
+//   ornaments  a stone city's window frames, shutters, balconies and flowers up close
 export const MAP = {
-  low: { ratio: 1, aa: false, fps: 30, trees: 12000, minPx: 9, land: 11, detail: 0, cobbles: 0, smoke: false, flags: 0, banners: false, avenueTrees: false, skybridges: false, sway: false },
-  medium: { ratio: 1.75, aa: true, fps: 60, trees: 24000, minPx: 8, land: 9, detail: 1, cobbles: 1, smoke: true, flags: 1, banners: true, avenueTrees: true, skybridges: false, sway: false },
-  high: { ratio: 2, aa: true, fps: 60, trees: 48000, minPx: 7, land: 7, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true },
-  extra: { ratio: 2, aa: true, fps: 60, trees: 64000, minPx: 6, land: 6, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true },
-  max: { ratio: 3, aa: true, fps: 60, trees: 80000, minPx: 5, land: 5, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true },
+  low: { ratio: 1, aa: false, fps: 30, trees: 12000, minPx: 9, land: 11, detail: 0, cobbles: 0, smoke: false, flags: 0, banners: false, avenueTrees: false, skybridges: false, sway: false, ornaments: false },
+  medium: { ratio: 1.75, aa: true, fps: 60, trees: 24000, minPx: 8, land: 9, detail: 1, cobbles: 1, smoke: true, flags: 1, banners: true, avenueTrees: true, skybridges: false, sway: false, ornaments: false },
+  high: { ratio: 2, aa: true, fps: 60, trees: 48000, minPx: 7, land: 7, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true },
+  extra: { ratio: 2, aa: true, fps: 60, trees: 64000, minPx: 6, land: 6, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true },
+  max: { ratio: 3, aa: true, fps: 60, trees: 80000, minPx: 5, land: 5, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true },
 };
 // where a device starts when the person has not chosen: a phone on medium, a computer on high
 export const autoLevel = (phone) => (phone ? 'medium' : 'high');

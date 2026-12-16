@@ -174,7 +174,9 @@ export function makeLines(W) {
     const by = new Map(); for (const c of cob) { const k = c.c ? c.c.join() : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(c); }
     for (const list of by.values()) {
       const lk = list[0].c || look;
-      cobbles.push(add(ribbon(W, list, { step: 0.05 }), mat({ mode: 3, detail, col: (lk || [[0.46, 0.42, 0.37]])[0], col2: (lk || [0, [0.31, 0.28, 0.24]])[1], minPx: 0.5 }), 3));
+      const m = add(ribbon(W, list, { step: 0.05 }), mat({ mode: 3, detail, col: (lk || [[0.46, 0.42, 0.37]])[0], col2: (lk || [0, [0.31, 0.28, 0.24]])[1], minPx: 0.5 }), 3);
+      m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 0.3; m.frustumCulled = true;    // one city's streets: skipped off screen
+      cobbles.push(m);
     }
   }
   function update(z) {
