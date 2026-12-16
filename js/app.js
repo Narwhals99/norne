@@ -107,7 +107,16 @@ const tell = (x, kind, text, only) => { const a = N.audOf(x, kind); if (a === 'g
 
 /* the new layout's side panel: which tab it shows and whether it is folded, per device */
 const nlUi = () => { try { return {nlSide:localStorage.getItem('norne-nlside') || '', nlSide2:localStorage.getItem('norne-nlside2') || '', nlTwo:localStorage.getItem('norne-nltwo') === '1', nlSideOff:localStorage.getItem('norne-nlsideoff') === '1', gnSide:localStorage.getItem('norne-gnside') === '1'}; } catch(e) { return {}; } };
-const newUi = N.newUi = role => ({...nlUi(), tab:'chat', ch:'table', sheet:null, sheetArg:null, pop:null, toast:null, mode:'ooc', voice:'Narrator', draft:'', sceneMin:false, folded:new Map(), fresh:null,
+/* the desktop panels: the sizes their edges were dragged to, which ones are folded and which page each side panel shows, per device.
+   Part of every fresh ui, so they survive signing in (start() in sync.js makes a new ui) and not only the first draw */
+const deskUi = () => { const u = {}; try {
+  const r = localStorage.getItem('norne-rail'); if (r) u.rail = r === '1';
+  for (const k of ['railW','railWc','rcH','rcHc','shelfW','sceneH','navW','nlH']) { const n = +localStorage.getItem('norne-' + k.toLowerCase()); if (n) u[k] = n; }
+  u.recentOff = localStorage.getItem('norne-recent') === '0';
+  for (const k of ['railOff','railOffc','shelfOff']) u[k] = localStorage.getItem('norne-' + k.toLowerCase()) === '1';
+  for (const k of ['paneA','paneB','paneAc','paneBc']) { const p = localStorage.getItem('norne-' + k.toLowerCase()); if (p) u[k] = p; } } catch(e) {}
+  return u; };
+const newUi = N.newUi = role => ({...nlUi(), ...deskUi(), tab:'chat', ch:'table', sheet:null, sheetArg:null, pop:null, toast:null, mode:'ooc', voice:'Narrator', draft:'', sceneMin:false, folded:new Map(), fresh:null,
   fightPane:'fight', fightOpen:true, watching:false, cbTool:'move', tokSel:null, targeting:null, placing:null, zoneSel:null,
   mapId:null, mapType:'all', mapQ:'', pinSel:null, mapEdit:false, addPin:false, mapT:null,
   wikiQ:'', wikiCat:null, wikiSel:null, paper:null, newsEdit:null, newsSel:null, charSel:null, castSeg:'players', castSel:null, npcQ:'', npcDir:null,
@@ -188,9 +197,6 @@ N.mount = function(root, o){
     if (localStorage.getItem('norne-nl') === '1') { v.style = 'plain'; v.lay = 'new'; localStorage.setItem('norne-style', 'plain'); localStorage.setItem('norne-lay', 'new');
       const p = localStorage.getItem('norne-nlp'); if (p) { v.pal = p; localStorage.setItem('norne-pal', p); } }
     localStorage.removeItem('norne-nl'); localStorage.removeItem('norne-nlp'); } catch(e) { v.lay = v.lay || 'classic'; }
-  try { const r = localStorage.getItem('norne-rail'); if (r) v.ui.rail = r === '1'; } catch(e) {}
-  try { for (const k of ['railW','railWc','rcH','rcHc','shelfW','sceneH','navW','nlH']) { const n = +localStorage.getItem('norne-' + k.toLowerCase()); if (n) v.ui[k] = n; } v.ui.recentOff = localStorage.getItem('norne-recent') === '0'; for (const k of ['railOff','railOffc','shelfOff']) v.ui[k] = localStorage.getItem('norne-' + k.toLowerCase()) === '1';
-    for (const k of ['paneA','paneB','paneAc','paneBc']) { const p = localStorage.getItem('norne-' + k.toLowerCase()); if (p) v.ui[k] = p; } } catch(e) {}
   views.push(v); bind(v); render(v);
   return v;
 };
