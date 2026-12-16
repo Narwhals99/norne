@@ -35,21 +35,50 @@ The rules agents follow are in `AGENTS.md`; this file is the plan, the levers an
 
 ## Placing a feature
 
-Measure the change against the version before it: triangles, draw calls, time per picture, memory and download. For the 3D
-map, `map3d/tools/bench.cjs` in the private repo gives all but memory for two builds side by side. Software graphics in the
-cloud only compare one version with another; say so, and say when a real phone was not tried.
+A new effect, model or animation is placed in the change that adds it. In order:
 
-| Cost | What it adds | Lowest level |
-| --- | --- | --- |
-| Free | Nothing measurable: under 2% time, no draw call, under 5k triangles | Low |
-| Light | Under 5% time, under 5 draw calls, under 50k triangles, under 2 MB | Medium (Low too if it carries information) |
-| Medium | Under 15% time, under 20 draw calls, under 200k triangles, under 10 MB | High, with a lighter version on Medium when the look depends on it |
-| Heavy | More than that | Extra or Max |
+1. **Measure** the change against the version before it: triangles, draw calls, time per picture, memory and download.
+   For the 3D map, `map3d/tools/bench.cjs` in the private repo gives all but memory for two builds side by side; the
+   tools in each part's README do the rest. Software graphics in the cloud only compare one version with another; say
+   so, and say when a real phone was not tried. Then give it a cost:
 
-Every feature above Low says what the levels below it show: a cheaper version (fewer, smaller, flat colour, still) or
-nothing. Add it to the levers in `js/gfx.js` (or under an existing lever) and to the register below in the same change.
-The effects that were already on before levels keep their place on Medium and High even where they measure heavy, so Auto
-looks as it did; Low is the way out for a device that struggles.
+   | Cost | What it adds |
+   | --- | --- |
+   | Free | Nothing measurable: under 2% time, no draw call, under 5k triangles |
+   | Light | Under 5% time, under 5 draw calls, under 50k triangles, under 2 MB |
+   | Medium | Under 15% time, under 20 draw calls, under 200k triangles, under 10 MB |
+   | Heavy | More than that |
+
+2. **Pick its lever** from the table below.
+   - Under an existing lever when it is the same kind of thing that lever already turns down: a new kind of grass goes
+     under Trees and plants, a new glow on chat bubbles under Frosted glass or Raised shadows, a new crowd member under
+     People in fight areas.
+   - A lever of its own when no lever fits, when it is medium or heavy and a player could want it off without losing
+     anything else, or when it has its own steps of detail (Hair detail: Coarse, Medium, Fine, Full).
+   - Free and light extras go under an existing lever, so the list in Settings stays short.
+   - Its group is what it changes: **The app** (the app's own effects: blur, shadows, animation, dice, GIFs), **3D
+     picture** (how every 3D picture is drawn: sharpness, edges, frame rate, shadows), **3D places** (what fills the map
+     and the fight areas: scenery, trees, buildings, smoke, people) or **Figures and fights** (character models, hair,
+     the fight board, the 3D fight areas).
+   - A new lever is one line in `LEVERS` in `js/gfx.js`: id, group, name, options, its value at Low, Medium, High,
+     Extra and Max, cost, and looks (1 a little, 2 clearly, 3 a lot). Settings shows it from there. Add a row to the
+     levers table below. When a page of its own reads it (the fight areas, the maker), add its id to `N.GFX_FIGHT` or
+     `N.GFX_MAKER` and read it there (`fight/js/levels.js`, `tools/gfx/build_app.py`); the 3D map reads it in
+     `map3d/js/levels.js` `tuned()`.
+
+3. **Pick its level.** First versions go low; the more demanding versions Jack asks for later go up.
+
+   | | Where it goes |
+   | --- | --- |
+   | A first version | Build it light. On from Low when it is free or a player needs it, otherwise from Medium. If it cannot be made that light, say so with the numbers before placing it higher. |
+   | An upgrade Jack asks for (more detail, more of something, a richer effect) | A higher step of the feature's lever, on from at least one level above the version it builds on and no lower than its cost allows: medium from High, heavy from Extra or Max. The earlier version stays as what the levels below show. |
+
+   Do not move an existing feature to another level on your own. The effects that were already on before levels keep
+   their place on Medium and High even where they measure heavy, so Auto looks as it did; Low is the way out for a device
+   that struggles.
+
+4. **Register it** below, in the same change: its lever, its cost at each level it touches, and what the levels below
+   show (the earlier, cheaper version, or nothing).
 
 ## The levers
 
