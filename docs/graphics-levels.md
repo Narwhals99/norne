@@ -52,6 +52,7 @@ nothing. Add its row to the register below in the same change.
 | Painted building detail (timber framing, lit windows, stone footings, roof courses) | Light | flat colours | on | on | on | on |
 | City streets | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
 | Chimney smoke | Light | off | on | on | on | on |
+| Flags at the city gates (2 draw calls, about 17k triangles, only close in) | Free | still cloth, ragged edge | in the wind | in the wind, holes and a weave up close | same | same |
 | Buildings drawn only near and on screen (three tiers) | saves | on | on | on | on | on |
 | Water and cloud movement | Light | on | on | on | on | on |
 

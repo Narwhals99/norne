@@ -34,6 +34,9 @@ export async function loadWorld(src, onStep) {
   const [light] = await tex('light.jpg'); step(6);
   const rb = await loadBitmap(await blobOf('regions.png')); const rp = pixels(rb);
   W.tex = { h: ht, ground, m1, m2, canopy, light };
+  if (data.flagSheet) {                                                // flags at the city gates (flags.js); an older bake has none
+    try { [W.tex.flags] = await tex('flags.jpg'); } catch (e) { delete data.flagSheet; }
+  }
   W.m1 = m1px; W.reg = rp; step(7);
 
   // bilinear height, the same way the graphics card reads the texture

@@ -11,12 +11,13 @@ export const LEVELS = ['low', 'medium', 'high', 'extra', 'max'];
 //   detail   painted detail on buildings: timber framing, lamp-lit windows, stone footings, roof courses (0 off, 1 on)
 //   cobbles  city streets: 0 a plain band, 1 laid stones, 2 laid stones with their rounded tops lit
 //   smoke    chimney smoke
+//   flags    flags at the city gates: 0 still cloth, 1 in the wind, 2 in the wind with holes and a weave up close
 export const MAP = {
-  low: { ratio: 1, aa: false, fps: 30, trees: 12000, minPx: 9, land: 11, detail: 0, cobbles: 0, smoke: false },
-  medium: { ratio: 1.75, aa: true, fps: 60, trees: 24000, minPx: 8, land: 9, detail: 1, cobbles: 1, smoke: true },
-  high: { ratio: 2, aa: true, fps: 60, trees: 48000, minPx: 7, land: 7, detail: 1, cobbles: 2, smoke: true },
-  extra: { ratio: 2, aa: true, fps: 60, trees: 64000, minPx: 6, land: 6, detail: 1, cobbles: 2, smoke: true },
-  max: { ratio: 3, aa: true, fps: 60, trees: 80000, minPx: 5, land: 5, detail: 1, cobbles: 2, smoke: true },
+  low: { ratio: 1, aa: false, fps: 30, trees: 12000, minPx: 9, land: 11, detail: 0, cobbles: 0, smoke: false, flags: 0 },
+  medium: { ratio: 1.75, aa: true, fps: 60, trees: 24000, minPx: 8, land: 9, detail: 1, cobbles: 1, smoke: true, flags: 1 },
+  high: { ratio: 2, aa: true, fps: 60, trees: 48000, minPx: 7, land: 7, detail: 1, cobbles: 2, smoke: true, flags: 2 },
+  extra: { ratio: 2, aa: true, fps: 60, trees: 64000, minPx: 6, land: 6, detail: 1, cobbles: 2, smoke: true, flags: 2 },
+  max: { ratio: 3, aa: true, fps: 60, trees: 80000, minPx: 5, land: 5, detail: 1, cobbles: 2, smoke: true, flags: 2 },
 };
 // where a device starts when the person has not chosen: a phone on medium, a computer on high
 export const autoLevel = (phone) => (phone ? 'medium' : 'high');

@@ -9,6 +9,7 @@ import { prepCities, makeSmoke, LOOKS } from './kit.js';
 import { MAP, pickLevel } from './levels.js';
 import { makeZones } from './cities.js';
 import { makeLabels } from './labels.js';
+import { makeFlags } from './flags.js';
 import { makeRig } from './controls.js';
 
 // how close a tap on a name flies in, by the kind of thing named
@@ -49,8 +50,10 @@ export async function createMap(opts) {
   trees.setBudget(budget);
   lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street, G.cobbles);
   const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke : []);
+  const fs = D.flagSheet, flags = makeFlags(W, fs ? towns.flags : [], W.tex.flags, fs ? [fs.cols, fs.rows] : [1, 1], { minPx: G.minPx, wave: G.flags > 0, wear: Math.max(1, G.flags) });
   zones.group.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
-  scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group, smoke.group);
+  flags.group.renderOrder = 2;
+  scene.add(water.group, land.group, lines.group, zones.group, trees.group, towns.group, flags.group, smoke.group);
   // sky, only seen when the view is tilted right down
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
@@ -84,7 +87,7 @@ export async function createMap(opts) {
     rig.resize(vw, vh); dirty = true; return true;
   }
   resize.first = true; ratio = maxRatio; resize();
-  towns.setMinPx(G.minPx);
+  towns.setMinPx(G.minPx); flags.setMinPx(G.minPx);
 
   const nv = new THREE.Vector3(), tv = new THREE.Vector3(), pv = new THREE.Vector3();
   const calm = !!opts.calm, still = !!opts.still, top = budget;
@@ -107,7 +110,7 @@ export async function createMap(opts) {
     const u = W.u; u.uTime.value = time; u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
     const z = u.uZ.value;
     land.update(camera, vh, G.land);
-    lines.update(z); zones.update(z); towns.update(z); smoke.update(z);
+    lines.update(z); zones.update(z); towns.update(z); flags.update(z); smoke.update(z);
     const growing = trees.update(camera, z, rig.cur, phone);
     renderer.render(scene, camera);
     if (moved || growing || labelZ < 0) {
@@ -153,7 +156,7 @@ export async function createMap(opts) {
   await labels.fonts();
 
   const api = {
-    W, rig, camera, renderer, land, trees, towns, labels, zones,
+    W, rig, camera, renderer, land, trees, towns, flags, labels, zones,
     resize,
     /* the draw loop: start() when the map is on screen, stop() when it is not */
     start() { if (running || gone || still) return; running = true; last = stir = performance.now(); dirty = true; due = 0; paced = false; raf = requestAnimationFrame(tick); },

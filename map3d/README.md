@@ -32,6 +32,7 @@ next to the tools that bake it.
 | `js/towns.js` | Settlements as clusters of buildings, city walls, harbours, bridges, ferries |
 | `js/cities.js` | Cities that have a plan: laid out borough by borough, and the borough borders and ground that fade in close up |
 | `js/levels.js` | The graphics levels (low, medium, high, extra, max): what each turns on, and the level a device starts on. Plan and register: `docs/graphics-levels.md` |
+| `js/flags.js` | Flags on poles at the main way into a city: where the road meets the wall or the city's edge, weathered cloth in the wind |
 | `js/kit.js` | Cities that also have a look (`look` in their data): a building kit and a street plan made on the device from the boroughs, the land and a few feature tags; chimney smoke |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
@@ -54,6 +55,13 @@ short staggered lanes), quays with cranes and boats, and houses gable to the str
 stop at the city's edge and its own cobbled streets take over. Timber framing, windows with lamps, stone footings,
 ashlar and roof courses are painted by the fragment shader and fade out with distance, so close-up detail costs no
 triangles (a house is 16 to 42).
+
+Flags: a place the bake gives `fl` (cells on `flags.jpg`, laid out as `flagSheet` says) and `way` (its main road in, outside
+to in) flies those flags on poles beside that road. An ordinary city turns its wall's gate to face the road and keeps a lane
+of the road clear of houses; the poles stand either side of the gate. A city with a plan gets them where the road reaches
+its first borough (with a look: the edge where the world's road stops), a town where the road reaches its houses. One
+flag flies on both sides of the way. The cloth is faded, stained and worn ragged in the shader (`js/flags.js`); which flags
+and which road are the bake's business, so the code holds no names. A bake without `flagSheet` simply has no flags.
 
 Buildings are drawn in three tiers (`towns.js`): those seen from across the world share one mesh per model; the rest
 sit in tiles of the world (64 units for what is seen a region away, 32 for close-up detail), and a tile is drawn only
