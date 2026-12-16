@@ -57,6 +57,44 @@ export const LOOKS = {
       kenku: { key: 'kenku', timber: true, stone: [[0.52, 0.30, 0.20], [0.46, 0.26, 0.18], [0.58, 0.36, 0.24]], tile: [[0.28, 0.20, 0.15], [0.34, 0.24, 0.17], [0.24, 0.26, 0.18]] },
     },
   },
+  // a frontier garrison on the desert's edge (laid out by kitstone.js, its fort and camp by kitfort.js): honey sandstone under
+  // slate, the land's blue-and-gold banners, soldiers in blue. `sub`: the bug folk's clay town beside it (hive), its casino strip
+  // (strip), and the army's brick workshops (brick)
+  garrison: {
+    layout: 'stone',
+    stone: [[0.82, 0.70, 0.51], [0.76, 0.64, 0.46], [0.85, 0.75, 0.57], [0.72, 0.61, 0.46], [0.79, 0.67, 0.49], [0.87, 0.78, 0.62]],
+    tile: [[0.34, 0.37, 0.44], [0.30, 0.33, 0.40], [0.38, 0.40, 0.46], [0.62, 0.36, 0.24], [0.58, 0.33, 0.22]],
+    flat: [[0.70, 0.64, 0.54], [0.64, 0.58, 0.48]],
+    slateBlue: [0.30, 0.35, 0.45], dome: [0.55, 0.60, 0.64], copper: [0.40, 0.58, 0.52], white: [0.88, 0.84, 0.74], mill: [0.90, 0.88, 0.82],
+    bronze: [0.50, 0.38, 0.22], gold: [0.86, 0.68, 0.30], bridge: [0.78, 0.72, 0.60], quay: [0.70, 0.66, 0.58], fort: [0.72, 0.66, 0.54],
+    water: [0.24, 0.48, 0.55], lawn: [0.46, 0.50, 0.30], field: [0.40, 0.54, 0.28], seats: [0.66, 0.58, 0.46], grass: [0.47, 0.50, 0.30],
+    leaf: [0.30, 0.42, 0.20], cypress: [0.14, 0.24, 0.14], wood: [0.38, 0.28, 0.19], cargo: [0.50, 0.42, 0.30], sail: [0.90, 0.86, 0.74],
+    canvas: [0.84, 0.80, 0.68], sand: [0.82, 0.72, 0.53], coat: [0.16, 0.22, 0.46],
+    awning: [[0.14, 0.24, 0.52], [0.86, 0.70, 0.36], [0.56, 0.12, 0.18], [0.90, 0.86, 0.74], [0.10, 0.44, 0.44]],
+    flag: [[0.12, 0.21, 0.50], [0.88, 0.68, 0.26]],              // the land's blue, the gold sun
+    lit: 0.3,
+    street: [[0.64, 0.58, 0.47], [0.47, 0.42, 0.35]],
+    paving: [0.71, 0.63, 0.49],                                // the sandy ground of the drill fields and the busy streets
+    // from a nation away these go before the thinning would take them: each model is a draw of its own (see docs/graphics-levels.md)
+    farCap: { mound: 2, onion: 2, portico: 2, shed: 2, pond: 2, pavilion: 2, stack: 2, pool: 2, church: 2, oval: 2, windmill: 2, palazzo: 2 },
+    // the casinos: warm stone, domes of gold, rose, violet and teal, signs of glowing bulbs on dark boards, gamblers in robes
+    casino: {
+      stone: [[0.88, 0.75, 0.55], [0.84, 0.69, 0.49], [0.92, 0.82, 0.63], [0.93, 0.86, 0.72], [0.86, 0.64, 0.54]],
+      dome: [[0.93, 0.73, 0.30], [0.90, 0.44, 0.60], [0.58, 0.38, 0.82], [0.18, 0.62, 0.60], [0.96, 0.86, 0.60]],
+      board: [[0.30, 0.05, 0.12], [0.20, 0.07, 0.28], [0.07, 0.09, 0.20], [0.06, 0.05, 0.07], [0.05, 0.22, 0.22]],
+      neon: [[1.0, 0.78, 0.30], [1.0, 0.36, 0.70], [0.78, 0.46, 1.0], [0.30, 0.98, 0.88], [1.0, 0.55, 0.25]],
+      robes: [[0.46, 0.10, 0.17], [0.30, 0.14, 0.34], [0.62, 0.48, 0.30], [0.12, 0.42, 0.40], [0.52, 0.30, 0.16], [0.20, 0.18, 0.16]],
+    },
+    sub: {
+      brick: { key: 'brick', style: 5, stone: [[0.56, 0.29, 0.21], [0.50, 0.26, 0.19], [0.60, 0.34, 0.24], [0.47, 0.30, 0.24]], tile: [[0.27, 0.28, 0.31], [0.33, 0.32, 0.34]], flag: [[0.12, 0.21, 0.50], [0.88, 0.68, 0.26]], lit: 0.5 },
+      // the bug folk build in clay: ochre and sand daub, flat roofs, hive towers; their club's teal and black, a beetle in a laurel
+      hive: { key: 'hive', style: 12, stone: [[0.89, 0.72, 0.49], [0.83, 0.65, 0.44], [0.91, 0.79, 0.59], [0.79, 0.61, 0.41], [0.86, 0.68, 0.46]], tile: [[0.78, 0.64, 0.45], [0.82, 0.69, 0.50]],
+        flag: [[0.06, 0.34, 0.33], [0.93, 0.91, 0.84], 2], lit: 0.35, palms: true, hives: 0.12, mounds: 0.22, flMax: 3, flLess: 1, flagRate: 0.4, poles: true },
+      // the strip: every house a little casino, glowing (style 15)
+      strip: { key: 'strip', style: 15, stone: [[0.88, 0.75, 0.55], [0.84, 0.69, 0.49], [0.92, 0.82, 0.63], [0.86, 0.64, 0.54]], tile: [[0.62, 0.53, 0.42], [0.56, 0.48, 0.39], [0.66, 0.57, 0.45]],
+        flag: [[0.48, 0.09, 0.16], [0.95, 0.76, 0.32], 2], lit: 0.9, palms: true, flMax: 5, flagRate: 0.35 },
+    },
+  },
 };
 
 // ---- models: parts 0 wall, 1 roof, 2 dark (timber, doors), 3 stone. Front is +z, width x, up y (the ridge at 1) ----------------

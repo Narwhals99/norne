@@ -217,6 +217,13 @@ with a 4096 shadow map.
 | Buildings drawn only near and on screen (three tiers) | | saves | on | on | on | on | on |
 | Stone city facades: arcades, shop fronts, doors, arched windows, tile friezes, dome ribs, the stadium's crowd (Prince City) | Buildings | Medium | flat colours | on | on | on | on |
 | Stone city ornaments up close: window frames, blue shutters, iron balconies, flowers | Buildings | Light | off | off | on | on | on |
+| Garrison and bug folk facades: clay walls with round and six-sided windows, teal doors, honeycomb friezes; casino arcades and arched windows glowing in the dome's colour, gilt frames, strings of bulbs, bulb-ringed domes; the fort's turf; windmill sails of canvas on laths (Fort Storm & Intznof) | Buildings | Medium (part of the facades above) | flat colours | on | on | on | on |
+| Glowing casino signs: an emblem (dice, a spade, a beetle in a laurel, cards, a star) in light on a dark board, a border of bulbs (2 draw calls with their posts, close in only) | Buildings | Light | a plain glow in the sign's colour | on | on | on | on |
+| The star fort, its camp and wagons, soldiers, crowds of gamblers, casinos, hive towers, windmills (the city's layout, the same at every level) | | Light | on | on | on | on | on |
+| Windmill sails turning | Buildings (with the banners' wind) | Free | still | still | turning | same | same |
+| Palms along the casino strip and the bug folk's avenues | Buildings (avenue trees) | Light | none | on | on | on | on |
+| The bug folk's banners on poles along their streets | Buildings (banners) | Light | none | still | in the wind | same | same |
+| Small pieces of a look city leave sooner from afar (`farCap` in kit.js LOOKS: domed huts, onion crowns, porticos, sheds, ponds, mill chimneys, windmills; signs, posts, sentry boxes, the gatehouse) | | saves | on | on | on | on | on |
 | Paved city ground (squares, quaysides, the ground between houses), only where paved | Buildings | Light | plain stone colour | laid flagstones up close | same | same | same |
 | Banners on poles, facades and the stadium | Buildings | Light | none | still | still | same | same |
 | Banners stirring in the wind | Buildings | Free | still | still | in the wind | same | same |
@@ -250,6 +257,24 @@ draw calls; a nation or the whole map about the same time; Drinkhold's view 10 f
 | Close over the Capitol | 343 ms, 359k, 70 | 463 ms, 415k, 73 | 448 ms, 420k, 74 | 481 ms, 425k, 72 | 461 ms, 436k, 73 |
 | A nation | 308 ms, 443k, 95 | 537 ms, 580k, 98 | 741 ms, 767k, 99 | 652 ms, 807k, 102 | 700 ms, 869k, 102 |
 | Whole map | 460 ms, 617k, 46 | 618 ms, 651k, 47 | 665 ms, 683k, 51 | 777 ms, 784k, 57 | 860 ms, 845k, 56 |
+
+Measured on Fort Storm & Intznof's redesign (2026-12-16), same setup, the version before (main, with Prince City and Max
+lighting) and after in the same run (time per picture, triangles, draw calls). The city's layout is the same at every
+level. Over the city about +25% time on Low and +35 to 70% from Medium up, building triangles 45k to 130k on Low and 175k
+on Max, about 28 more draw calls; a nation on Low about the same time at 100 draw calls (its budget, from 94; the far
+caps in the look's `farCap` hold it there), on High +6%, on Max +19%. Loading takes about 0.2 to 0.4 s longer. Other
+cities' layouts are byte for byte the same.
+
+| View | Before | After |
+| --- | --- | --- |
+| Fort Storm & Intznof, Low | 383 ms, 297k, 37 | 477 ms, 397k, 64 |
+| Fort Storm & Intznof, Medium | 371 ms, 299k, 38 | 627 ms, 432k, 66 |
+| Fort Storm & Intznof, High | 447 ms, 301k, 37 | 607 ms, 434k, 66 |
+| Fort Storm & Intznof, Max | 649 ms, 310k, 36 | 1105 ms, 443k, 67 |
+| Phone over the Strip, Medium | 365 ms, 324k, 38 | 523 ms, 452k, 53 |
+| A nation, Low | 398 ms, 94 calls | 399 ms, 500k, 100 |
+| A nation, High | 791 ms, 94 calls | 841 ms, 845k, 120 |
+| A nation, Max | 1154 ms, 97 calls | 1371 ms, 129 calls |
 
 Max lighting (2026-12-16, `map3d/js/sun.js`: the sun's shadows, sun rays, stronger light, glints), same setup, Max with and
 without it. Below Max the pictures and the times are the same as before (pixel compare within the renderer's own
@@ -298,3 +323,7 @@ Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, 
 - Lighter versions still to make: Raised shadows as plain box shadows for rounded things (cheaper than drop-shadow
   filters, `css/depth.css`), and a lighter crowd for Medium.
 - GIFs and emoji on Still need the GIF's site to allow it (GIPHY does); a GIF from a site that doesn't keeps moving.
+- Every city redesigned with a look adds a draw call a model from afar (one mesh a model a city). After Fort Storm &
+  Intznof the nation view on Low is at its budget (100). Before the next city: from a region away, draw each look city
+  as one merged mesh (its far buildings' vertices with their instance values copied in, same shader), so a city costs one
+  draw from afar whatever its models.

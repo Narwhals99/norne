@@ -36,6 +36,7 @@ next to the tools that bake it.
 | `js/kit.js` | Cities that also have a look (`look` in their data): a building kit and a street plan made on the device from the boroughs, the land and a few feature tags; chimney smoke |
 | `js/sun.js` | Max lighting: the sun's own shadows (a depth picture drawn from the sun each frame, looked up by every surface in `util.js` LIGHT), sun rays (beams on a world grid sized to the view), and the switches for stronger light and glints on water. Off below Max; the levers are Shadows (Fine) and Smoke and sunbeams (Sun rays) |
 | `js/kitstone.js` | The stone look (`layout: 'stone'` in kit.js's LOOKS): a grand stone city's buildings, layout, facade painting and paved ground |
+| `js/kitfort.js` | A frontier garrison's own pieces for the stone look: a bastioned star fort and its camp, wagons, windmills, soldiers, the bug folk's clay houses and hive towers, a casino strip with glowing signs, an oasis, kilns |
 | `js/labels.js` | Names on a 2D canvas over the picture; tap a name to fly there |
 | `js/controls.js` | Drag to pan, wheel or pinch to zoom, two fingers or right-drag to turn and tilt |
 | `js/util.js` | Shared noise, light and haze for every shader |
@@ -69,6 +70,19 @@ mills, skybridges and banners. The ground between is paved from a mask (`pave` i
 balconies, flowers, tile friezes, ribbed domes, the stadium's tiers and crowd, banners and flagstones are all painted
 (`STONE_FS`, painting codes in `x4`) and drop out with distance. The layout is the same at every graphics level: a level
 only drops whole extras (`lv` on an object: banners, avenue trees, skybridges) and painting.
+
+The garrison look (kit.js `garrison`, also `layout: 'stone'`) adds the features of `js/kitfort.js`: `starfort` (a five-bastion
+fort with ditch, ravelins and glacis, barracks round a drill yard, a watchtower, sentry boxes and flags; it is the city's kept
+landmark), `camp` (the rest of a `base` borough in blocks of tents, wagons drawn up, a supply train on the road in),
+`windmills` (in the open beyond a borough's far edge; the sails turn with the banners' sway), `hives` (clusters of clay
+towers), `strip` (a boulevard down the borough with casino palaces, towers and drums along both sides, glowing signs on
+posts and facades, palms, crowds), `oasis` (a pool among palms, an inn) and `kilns`. Its neighbourhood looks: `hive` (clay
+houses under a rounded parapet, some domed, a floor lower than their neighbours, palms, hive towers, the club's banners on
+poles), `strip` (every house a little casino) and `brick`. Painting codes added: 12 clay (12.5 round), 13 a windmill
+(sails as canvas on laths), 14 the fort's earthworks (turf, a sandy ditch), 15 a casino (arcades of light, arched windows
+glowing in the dome's colour, gilt frames, strings of bulbs, bulb-ringed domes), 16 a glowing sign (its emblem in `x4[2]`:
+0 dice, 1 a spade, 2 a beetle in a laurel, 3 cards, 4 a star). A banner's emblem 2 is the beetle in a gold laurel; a
+stadium's `x4[2]` over 1.5 fills its stands in teal and black.
 
 Flags: a place the bake gives `fl` (cells on `flags.jpg`, laid out as `flagSheet` says) and `way` (its main road in, outside
 to in) flies those flags on poles beside that road. An ordinary city turns its wall's gate to face the road and keeps a lane
