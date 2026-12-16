@@ -258,6 +258,24 @@ draw calls; a nation or the whole map about the same time; Drinkhold's view 10 f
 | A nation | 308 ms, 443k, 95 | 537 ms, 580k, 98 | 741 ms, 767k, 99 | 652 ms, 807k, 102 | 700 ms, 869k, 102 |
 | Whole map | 460 ms, 617k, 46 | 618 ms, 651k, 47 | 665 ms, 683k, 51 | 777 ms, 784k, 57 | 860 ms, 845k, 56 |
 
+Measured on Fort Storm & Intznof's redesign (2026-12-16), same setup, the version before (main, with Prince City and Max
+lighting) and after in the same run (time per picture, triangles, draw calls). The city's layout is the same at every
+level. Over the city about +25% time on Low and +35 to 70% from Medium up, building triangles 45k to 130k on Low and 175k
+on Max, about 28 more draw calls; a nation on Low about the same time at 100 draw calls (its budget, from 94; the far
+caps in the look's `farCap` hold it there), on High +6%, on Max +19%. Loading takes about 0.2 to 0.4 s longer. Other
+cities' layouts are byte for byte the same.
+
+| View | Before | After |
+| --- | --- | --- |
+| Fort Storm & Intznof, Low | 383 ms, 297k, 37 | 477 ms, 397k, 64 |
+| Fort Storm & Intznof, Medium | 371 ms, 299k, 38 | 627 ms, 432k, 66 |
+| Fort Storm & Intznof, High | 447 ms, 301k, 37 | 607 ms, 434k, 66 |
+| Fort Storm & Intznof, Max | 649 ms, 310k, 36 | 1105 ms, 443k, 67 |
+| Phone over the Strip, Medium | 365 ms, 324k, 38 | 523 ms, 452k, 53 |
+| A nation, Low | 398 ms, 94 calls | 399 ms, 500k, 100 |
+| A nation, High | 791 ms, 94 calls | 841 ms, 845k, 120 |
+| A nation, Max | 1154 ms, 97 calls | 1371 ms, 129 calls |
+
 Max lighting (2026-12-16, `map3d/js/sun.js`: the sun's shadows, sun rays, stronger light, glints), same setup, Max with and
 without it. Below Max the pictures and the times are the same as before (pixel compare within the renderer's own
 run-to-run noise; times within the noise, same triangles and draw calls). The shadow picture is drawn again every picture
