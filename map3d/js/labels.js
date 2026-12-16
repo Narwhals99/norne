@@ -69,11 +69,17 @@ export function makeLabels(canvas, W, camera, towns, live) {
     pin: { font: F_TEXT, size: 12.5, color: INK, halo: HALO, mark: 'pin' },
   };
   const fontOf = (s, size) => `${s.italic ? 'italic ' : ''}${s.weight || 400} ${size}px ${s.font}`;
-  const wcache = new Map();
+  /* Text widths, measured once at one size and scaled: nation and sea names grow and shrink smoothly as the view zooms, and a
+     list kept by every size a name passed through grew for as long as anyone zoomed (and measured text all the while) */
+  const wcache = new Map(), REF = 100, SIZE = /([\d.]+)px/;
   function width(text, font, space = 0) {
-    const k = font + '|' + text; let w = wcache.get(k);
-    if (w === undefined) { ctx.font = font; w = ctx.measureText(text).width; wcache.set(k, w); }
-    return w + space * (text.length - 1);
+    const m = SIZE.exec(font), size = m ? +m[1] : REF, base = m ? font.replace(m[0], REF + 'px') : font;
+    const k = base + '|' + text; let w = wcache.get(k);
+    if (w === undefined) {
+      if (wcache.size > 6000) wcache.clear();                       // never more than this, whatever comes
+      const was = ctx.font; ctx.font = base; w = ctx.measureText(text).width; ctx.font = was; wcache.set(k, w);
+    }
+    return w * size / REF + space * (text.length - 1);
   }
   function spaced(text, x, y, font, space, color, halo, hw) {       // centred text with wider letter gaps
     ctx.font = font;
