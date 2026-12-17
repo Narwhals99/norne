@@ -231,10 +231,10 @@ export function layoutCity(city, capital, ctx) {
 
 // ---- borough borders, a faint wash of each borough's plan colour, drawn on the ground once the view is close enough ---------------
 const ZVS = /* glsl */`
-in vec3 aCol; in vec2 aEU;
-out vec3 vW, vCol; out vec2 vEU;
+in vec3 aCol; in vec2 aEU; in float aSeen;
+out vec3 vW, vCol; out vec2 vEU; out float vSeen;
 void main(){
-  vW = position; vCol = aCol; vEU = aEU;
+  vW = position; vCol = aCol; vEU = aEU; vSeen = aSeen;
   // drawn a touch nearer the eye along the line of sight: the same spot on screen, but clear of every bump the land has under this coarse sheet
   vec3 e = cameraPosition - position; float d = length(e);
   gl_Position = projectionMatrix * viewMatrix * vec4(position + e / d * min(d * 0.5, max(0.2, d * 0.015)), 1.0);
@@ -242,9 +242,10 @@ void main(){
 const ZFS = /* glsl */`
 precision highp float;
 uniform float uShow; uniform highp sampler2D uH; uniform vec2 uWorld;
-in vec3 vW, vCol; in vec2 vEU;
+in vec3 vW, vCol; in vec2 vEU; in float vSeen;
 ${NOISE}${LIGHT}
 void main(){
+  if (vSeen < 0.5) discard;                                            // a borough this viewer has not been shown
   if (texture(uH, vW.xz / uWorld).r < 0.004) discard;                 // never out over the water
   float px = max(fwidth(vEU.x), 1e-5), bw = max(0.013, 1.25 * px);
   float line = 1.0 - smoothstep(bw - px, bw + px, vEU.x);
@@ -259,8 +260,9 @@ void main(){
   gl_FragColor = vec4(haze(col, vW), a);
 }`;
 export function makeZones(W, cities) {
-  const pos = [], col = [], eu = [], idx = [], per = 7, ring = 4 * (per + 1);
+  const pos = [], col = [], eu = [], idx = [], per = 7, ring = 4 * (per + 1), spans = [];
   for (const city of cities) for (const z of city.zones) {
+    spans.push({ key: z.key, from: pos.length / 3 });
     const insets = [0, 0.035]; while (insets[insets.length - 1] < z.b - 0.17) insets.push(insets[insets.length - 1] + 0.14); insets.push(z.b - 0.012);
     const c = z.c.map((v) => v / 255), base = pos.length / 3, outer = outline(z, 0, per);
     let total = 0; const along = [0];
@@ -275,11 +277,14 @@ export function makeZones(W, cities) {
     const mid = pos.length / 3, last = base + (insets.length - 1) * (ring + 1);
     pos.push(z.x, Math.max(W.heightAt(z.x, z.z), 0) + 0.012, z.z); col.push(...c); eu.push(z.b, 0);
     for (let i = 0; i < ring; i++) idx.push(last + i, last + i + 1, mid);
+    spans[spans.length - 1].to = pos.length / 3;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aCol', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('aEU', new THREE.Float32BufferAttribute(eu, 2));
+  const seen = new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(1), 1);
+  g.setAttribute('aSeen', seen);
   g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   const mat = new THREE.ShaderMaterial({
     // painted onto the land before the trees and buildings are drawn, so they stand on it: blended, but in the solid pass
@@ -289,5 +294,18 @@ export function makeZones(W, cities) {
   const group = new THREE.Group(); group.add(mesh);
   // borders come in as the view closes on a city
   function update(z) { const t = Math.min(1, Math.max(0, (0.052 - z) / 0.02)); mat.uniforms.uShow.value = t * t * (3 - 2 * t); mesh.visible = t > 0; }
-  return { group, update, shown: () => mat.uniforms.uShow.value };
+  /* which boroughs the viewer has been shown (key -> bool); the others draw no border or ground. true when that changed */
+  const hid = new Set();
+  function see(fn) {
+    let changed = false;
+    for (const s of spans) {
+      const off = !!s.key && !fn(s.key);
+      if (off === hid.has(s.key)) continue;
+      changed = true; if (off) hid.add(s.key); else hid.delete(s.key);
+      seen.array.fill(off ? 0 : 1, s.from, s.to);
+    }
+    if (changed) seen.needsUpdate = true;
+    return changed;
+  }
+  return { group, update, see, hidden: (key) => hid.has(key), shown: () => mat.uniforms.uShow.value };
 }

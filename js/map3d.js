@@ -159,7 +159,7 @@
     })).then(eng => {
       S.engP = null;
       if (!N.map3dOn() || S.fail) { eng.dispose(); stage.remove(); return; }
-      S.eng = eng; S.stage = stage; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = ''; S.fresh = true;
+      S.eng = eng; S.stage = stage; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = S.hoodSig = ''; S.fresh = true;
       stage.querySelector('.m3d-rose').addEventListener('click', () => eng.rig.north());
       /* the wheel over a marker or the compass still zooms the map under it */
       stage.addEventListener('wheel', ev => { if (ev.target.tagName === 'CANVAS') return; ev.preventDefault(); stage.querySelector('.m3d-gl').dispatchEvent(new WheelEvent('wheel', ev)); }, {passive:false});
@@ -218,6 +218,9 @@
       const mm = l.t === 'nation' && /^(.*?)\s*\((.*)\)\s*$/.exec(o.p.label);
       S.names.set(l.key, mm ? {text:mm[1], sub:mm[2]} : {text:o.p.label, sub:o.p.sub || undefined});
     }
+    /* a borough Jake has not shown this viewer keeps its streets but has no name or border, and gets them the moment he does */
+    const hoods = S.baked.filter(l => l.t === 'hood' && !S.vis.has(l.key)).map(l => l.key).join(',');
+    if (hoods !== S.hoodSig) { S.hoodSig = hoods; e.seeBoroughs(key => S.vis.has(key)); }
     const known = new Set(S.baked.map(l => l.key)), extra = list.filter(o => !known.has(o.key));
     const sig = extra.map(o => [o.key, o.p.label, o.p.sub || '', o.p.type, o.p.rx, o.p.ry, o.p.vis ? 1 : 0].join('~')).join('|');
     if (sig !== S.pinSig) { S.pinSig = sig;

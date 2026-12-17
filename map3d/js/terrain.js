@@ -64,6 +64,8 @@ export async function loadWorld(src, onStep) {
     // Max only (sun.js): stronger light, sun rays, glints; the sun's shadows. All off below Max
     uMax: { value: new THREE.Vector4() }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() },
     uShadowP: { value: new THREE.Vector4() },
+    // fog of war (fow.js, a draft): the mask, x on, yz the world's size; the heights again under a name of its own
+    uFow: { value: null }, uFowP: { value: new THREE.Vector4() }, uFowH: { value: ht },
   };
   return W;
 }

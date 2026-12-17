@@ -10,6 +10,7 @@ import { prepCities, makeSmoke, LOOKS } from './kit.js';
 import { tuned, pickLevel } from './levels.js';
 import { makeZones } from './cities.js';
 import { makeLabels } from './labels.js';
+import { makeFow } from './fow.js';
 import { makeFlags } from './flags.js';
 import { makeRig } from './controls.js';
 
@@ -20,7 +21,8 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
      gl, lab     the two canvases: the picture, and the clear sheet of names over it
      data        where the baked files are: a folder address ('data/'), or a function name -> address or Blob
      onStep(n)   called 8 times while loading
-     see(key)    optional. The host may hide what a viewer has not been shown: false leaves a place, borough or nation out
+     see(key)    optional. The host may hide what a viewer has not been shown: false leaves a place or nation out, and keeps a
+                 borough's name and border off its streets (seeBoroughs() changes that later, without making the map again)
      live(key)   optional. The host's own name for a place: { text, sub }, or null to hide its name
      onPick(l)   a tap on a name (l.key is set when the host knows the place), or null for a tap on open map.
                  Return true and the map stays where it is; otherwise it flies to the name
@@ -28,6 +30,7 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
      phone, calm, still  small screen, no water movement, no draw loop (the host calls frame())
      level       graphics level: low, medium, high, extra or max (levels.js). Anything else: the device's own (a phone medium,
                  a computer high). To change it, dispose the map and make a new one
+     fow         optional, a draft: { seen, known } shapes for a fog of war (fow.js). Names in the fog are left out
      levers      optional. The app's graphics levers laid over the level (levels.js tuned): sharp, aa, fps, shadow, scenery,
                  trees, build, smoke */
 export async function createMap(opts) {
@@ -37,8 +40,8 @@ export async function createMap(opts) {
   if (see) {                                                           // the viewer's own share of the world, settled before anything is built
     D.nations = D.nations.filter((n) => !n.key || see(n.key));
     D.places = D.places.filter((p) => !p.key || see(p.key));
-    D.cities = (D.cities || []).filter((c) => (!c.key || see(c.key)) && (!c.map || see(c.map)))
-      .map((c) => ({ ...c, zones: c.zones.filter((z) => !z.key || see(z.key)) })).filter((c) => c.zones.length);
+    // a borough stays standing when the viewer has not been shown it: only its name and its border wait for the reveal
+    D.cities = (D.cities || []).filter((c) => (!c.key || see(c.key)) && (!c.map || see(c.map)));
   }
   const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
   const level = pickLevel(opts.level, phone), G = tuned(level, opts.levers);
@@ -52,8 +55,10 @@ export async function createMap(opts) {
   const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail, G }), trees = makeTrees(W, G.trees, towns.clear);
   trees.setBudget(budget);
   lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street, G.cobbles);
-  const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke : []);
+  const fow = opts.fow ? makeFow(W, opts.fow) : null;
+  const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke.filter((s) => !fow || fow.at(s[0], s[2])) : []);
   const fs = D.flagSheet, flags = makeFlags(W, fs ? towns.flags : [], W.tex.flags, fs ? [fs.cols, fs.rows] : [1, 1], { minPx: G.minPx, wave: G.flags > 0, wear: Math.max(1, G.flags) });
+  if (see) zones.see(see);
   zones.group.renderOrder = towns.pave.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
   flags.group.renderOrder = 2;
   scene.add(water.group, land.group, lines.group, zones.group, towns.pave, trees.group, towns.group, flags.group, smoke.group);
@@ -74,7 +79,8 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     casters: [towns.group, trees.group, flags.group], hide: [water.group, land.group, lines.group, zones.group, towns.pave, smoke.group, sky],
   });
 
-  const labels = makeLabels(labc, W, camera, towns.towns, opts.live);
+  // a borough the viewer has not been shown has no name, whatever the host calls it
+  const labels = makeLabels(labc, W, camera, towns.towns, (key) => (zones.hidden(key) ? null : opts.live ? opts.live(key) : undefined), fow && fow.at);
   function flyToLabel(l) {
     const d = l.t === 'nation' ? l.span * 1.5 : l.d || FLY[l.t] || 12;
     if (l.fly && rig.goal.dist > l.fly.d * 1.05) { rig.flyTo(l.fly.x, l.fly.z, l.fly.d); return; }
@@ -201,6 +207,8 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     /* what the view is over: the spot in the middle and how much ground the screen holds, in world units */
     view: () => ({ x: rig.cur.x, z: rig.cur.z, w: W.u.uZ.value * vw, h: W.u.uZ.value * vh }),
     flyTo(x, z, d) { rig.flyTo(x, z, d); },
+    /* which boroughs this viewer has been shown (key -> bool): the rest keep their streets but lose their names and borders */
+    seeBoroughs(fn) { if (zones.see(fn)) { dirty = true; labelZ = -1; } },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
     level, stats: () => ({ level, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, shadow: { ...sun.stats }, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
     /* gives the graphics memory back. The canvases are finished with after this */
@@ -208,7 +216,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
       if (gone) return; gone = true; api.stop();
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose()); });
       for (const t of Object.values(W.tex)) t.dispose();
-      sun.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
+      if (fow) fow.dispose(); sun.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
     },
   };
   return api;
