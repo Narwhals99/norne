@@ -83,7 +83,29 @@ vec3 glint(vec3 w, float shade){
 }
 // bright paint rolls off softly instead of burning out to flat white
 vec3 knee(vec3 c){ return min(c, vec3(0.7)) + 0.3 * tanh(max(c - 0.7, 0.0) / 0.3); }
+// fog of war (fow.js): R where the player has been, G what a map they hold shows. The fog itself depends only on where on the
+// ground a pixel lies, never on its height or light, so a house or a tree under it is the same paper as the land round it
+uniform sampler2D uFow; uniform highp sampler2D uFowH; uniform vec4 uFowP;
+vec3 fogOfWar(vec3 col, vec3 w){
+  vec2 uv = w.xz / uFowP.yz, m = texture(uFow, uv).rg;
+  if (m.r > 0.82) return col;                                          // where they have been: as it is (most of what they look at)
+  // ragged, cloudy edges: only near one, where the noise can tip the balance
+  if (any(greaterThan(m, vec2(0.18))) && any(lessThan(m, vec2(0.82)))) m += (vnoise(w.xz * 0.7) * 0.65 + vnoise(w.xz * 1.9) * 0.35 - 0.5) * 0.42;
+  float seen = smoothstep(0.40, 0.60, m.r), known = max(seen, smoothstep(0.40, 0.60, m.g));
+  float l = dot(col, vec3(0.30, 0.59, 0.11));
+  vec3 chart = mix(vec3(0.40, 0.31, 0.21), vec3(0.94, 0.87, 0.71), smoothstep(0.08, 0.85, l));  // as if inked on an old chart
+  vec3 c = mix(chart, col, seen);
+  if (known > 0.999) return c;
+  vec2 p = w.xz * 0.12 + vec2(uTime * 0.006, uTime * 0.0025);
+  float n = vnoise(p) * 0.6 + vnoise(p * 2.3 + 5.1) * 0.4;
+  vec2 e = 1.5 / uFowP.yz;                                              // the lie of the land, faintly, through the paper
+  float h0 = texture(uFowH, uv).r, hx = texture(uFowH, uv + vec2(e.x, 0.0)).r - h0, hz = texture(uFowH, uv + vec2(0.0, e.y)).r - h0;
+  vec3 fog = mix(vec3(0.71, 0.66, 0.55), vec3(0.89, 0.85, 0.75), n) * (1.0 + clamp(-hx * 0.7 - hz * 0.35, -0.08, 0.08));
+  float rim = smoothstep(0.0, 0.5, known) * (1.0 - smoothstep(0.5, 1.0, known));   // a darker line where the fog ends
+  return mix(fog, c, known) * (1.0 - 0.28 * rim);
+}
 vec3 haze(vec3 col, vec3 w){
+  if (uFowP.x > 0.0) col = fogOfWar(col, w);
   float d = length(w - uCam), f = smoothstep(uFog.x, uFog.y, d);
   vec3 h = uHaze;
   if (uMax.y > 0.0) {
