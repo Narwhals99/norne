@@ -5,6 +5,7 @@
 //   { box: [x0, z0, x1, z1] }  a rectangle (a map they hold)
 //   { zone: key }        one borough of a city plan, by its pin's key
 //   { city: key }        every borough of the city whose pin has that key
+//   { line: [x, z, ...], w }  a strip w units wide along a way they travelled (a road between two places)
 // seen: where they have been, drawn true. known: what a map they hold shows, drawn as if inked on an old chart.
 // Anything else is fog. The fog is one small two-channel picture over the whole world (R seen, G known) that every surface
 // looks up in haze() (util.js), so it costs the same at every zoom: one texture read and a little noise per pixel.
@@ -26,6 +27,11 @@ export function makeFow(W, fow) {
     for (const s of shapes || []) {
       if (s.zone) { const z = zones.get(s.zone); if (z) zone(z, 0.12); }
       else if (s.city) for (const z of cities.get(s.city) || []) zone(z, 0.25);
+      else if (s.line) {
+        x.strokeStyle = '#fff'; x.lineWidth = (s.w || 0.8) * PX; x.lineCap = x.lineJoin = 'round'; x.beginPath();
+        for (let i = 0; i + 1 < s.line.length; i += 2) (i ? x.lineTo : x.moveTo).call(x, s.line[i] * PX, s.line[i + 1] * PX);
+        x.stroke();
+      }
       else if (s.box) x.fillRect(s.box[0] * PX, s.box[1] * PX, (s.box[2] - s.box[0]) * PX, (s.box[3] - s.box[1]) * PX);
       else if (s.r) {                                                 // a circle fades out over its last third
         const g = x.createRadialGradient(s.x * PX, s.z * PX, 0, s.x * PX, s.z * PX, s.r * PX);
