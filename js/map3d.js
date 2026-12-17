@@ -59,6 +59,60 @@
   };
   N.map3dPins = v => pinsOf(v).map(o => o.p);
 
+  /* ---- the fog of war: what one player has come to know (map3d/js/fow.js draws it) ----
+     Where they have been: every shared scene location in their chats (the neighbourhood, else the city or town, else the spot
+     off the road), in time order, and between two stops the way the GM says they came (loc.by: road, the default, takes the
+     shortest way by road or ferry; sea by ferry; overland and teleport clear only where they arrive). The places the party
+     banner stood while they were in the party (pin.tr). What the GM painted away or back for them (g.fow, theirs in
+     only/<seat> fw). Known as if from a chart: city maps the GM shared with them by name. Everything else lies in fog.
+     Nations, seas and the land's shape show through it, so the fog changes looks, never what a map tells them */
+  const msgSees = (m, st) => m.ch === 'table' || m.ch === 'dm-' + st || (N.grpOf(m.ch)?.seats || []).includes(st);
+  const SEEN_R = {n:1, t:2.2, s:1.4};
+  const stopsOf = st => {
+    const out = [];
+    for (const m of N.G.msgs.filter(m => m.kind === 'scene' && m.scene && m.scene.loc && !m.tf && !m.test && msgSees(m, st)).sort((a, b) => a.t - b.t)) {
+      const l = m.scene.loc, k = l.s ? 's' : l.n ? 'n' : l.t ? 't' : null; if (!k) continue;
+      const o = l[k], at = {key:k === 's' ? '' : N.locKey(o), m:o.m, rx:o.rx, ry:o.ry};
+      const town = l.s ? at : l.t ? {key:N.locKey(l.t), m:l.t.m, rx:l.t.rx, ry:l.t.ry} : at;
+      out.push({k, at, town, id:l.s ? 's' + o.m + o.rx + o.ry : town.key, by:l.by || 'road', t:l.t ? N.locKey(l.t) : '', n:l.n ? N.locKey(l.n) : ''});
+    }
+    return out;
+  };
+  const strokesOf = (v, st) => (v.role === 'gm' ? (N.G.fow || {})[st] : N.G.fwMine) || [];
+  N.map3dFowOf = (v, st) => {
+    const g = N.G, seen = [], known = [], F = frames(), stops = stopsOf(st);
+    let prev = null;
+    for (const s of stops) {
+      if (s.k === 'n') seen.push({zone:s.n});
+      seen.push({at:s.at, r:SEEN_R[s.k]});
+      if (s.k === 'n' && s.t) seen.push({at:s.town, r:1.2});
+      if (prev && prev.id !== s.id && (s.by === 'road' || s.by === 'sea')) seen.push({trip:[prev.town, s.town], by:s.by});
+      prev = s;
+    }
+    const pp = g.party.pin, inPt = !!N.partyOf(st);
+    for (const e of (pp && pp.tr) || []) if ((e.s || []).includes(st)) seen.push({at:{m:e.m, rx:e.x, ry:e.y}, r:1.4});
+    if (pp && inPt) seen.push({at:{m:g.party.map, rx:pp.rx, ry:pp.ry}, r:1.4});
+    for (const m of g.maps) { const f = F[m.id], a = N.audOf(m, 'map'); if (f && Array.isArray(a) && a.includes(st) && f[2] <= 12) known.push({box:[f[0], f[1], f[0] + f[2], f[1] + f[3]]}); }
+    for (const k of strokesOf(v, st)) { const sh = {line:k.l, w:k.w, erase:!!k.e}; seen.push(sh); if (k.e) known.push(sh); }
+    return {seen, known, stops};
+  };
+  /* the designed cities (D.cities) this player has been to: a stop in the city or one of its boroughs, a stop off the road,
+     a banner or a stroke of the GM's brush within its walls. The rest draw as ordinary towns (map3d/README.md, V1) */
+  const at3 = a => { const f = frames()[a.m]; return f && a.rx != null ? {x:f[0] + a.rx * f[2], z:f[1] + a.ry * f[3]} : null; };
+  N.map3dBeen = (v, st) => {
+    const W = S.data && S.data.world, out = new Set(); if (!W) return out;
+    const fw = N.map3dFowOf(v, st), keys = new Set(), pts = [];
+    for (const s of fw.stops) { if (s.t) keys.add(s.t); if (s.n) keys.add(s.n); if (s.k === 's') { const p = at3(s.at); if (p) pts.push([p.x, p.z]); } }
+    for (const sh of fw.seen) { if (sh.at && !sh.at.key) { const p = at3(sh.at); if (p) pts.push([p.x, p.z]); } if (sh.line && !sh.erase) for (let i = 0; i + 1 < sh.line.length; i += 2) pts.push([sh.line[i], sh.line[i + 1]]); }
+    for (const c of W.cities || []) { if (!c.key) continue;
+      if (keys.has(c.key) || c.zones.some(z => keys.has(z.key))) { out.add(c.key); continue; }
+      const cx = c.zones.reduce((a, z) => a + z.x, 0) / c.zones.length, cz = c.zones.reduce((a, z) => a + z.z, 0) / c.zones.length;
+      if (pts.some(([x, z]) => Math.hypot(x - cx, z - cz) < 1.2)) out.add(c.key); }
+    return out;
+  };
+  /* whose fog this view shows: a player their own; the GM none, or the player picked in the fog tool */
+  const fowSeat = v => v.role === 'gm' ? (v.ui.fow && v.ui.fow.as) || null : v.role;
+
   /* ---- the maps as a tree: the map above a map is the one with a pin that opens it ---- */
   let upSig = '', upOf = new Map();
   const ups = (v, id) => {
@@ -142,11 +196,15 @@
      Idle movement off keeps the water and clouds still. A change makes the map again */
   const MAP_LEVERS = ['sharp', 'aa', 'fps', 'shadow', 'scenery', 'trees', 'build', 'smoke'];
   const gsig = () => { const gx = N.gfx(); return [gx.level, gx.idle, ...MAP_LEVERS.map(k => gx[k])].join(','); };
+  /* the designed cities a player has been to: a new one makes the map again (the GM sees them all) */
+  const psig = v => v.role === 'gm' || !S.data ? '' : [...N.map3dBeen(v, v.role)].sort().join(',');
+  const fowNow = v => { const st = fowSeat(v); if (!st) return null; const f = N.map3dFowOf(v, st); return {seen:f.seen, known:f.known}; };
   async function build(v){
     if (S.engP) return;
-    const gx = N.gfx(); S.gsig = gsig();
+    const gx = N.gfx(); S.gsig = gsig(); S.psig = psig(v);
+    const been = v.role === 'gm' ? null : new Set(S.psig.split(',')), fow = fowNow(v); S.fowSig = JSON.stringify(fow);
     const stage = document.createElement('div'); stage.className = 'm3d-stage'; stage.id = 'm3d-stage'; stage.setAttribute('data-keep', '');
-    stage.innerHTML = `<canvas class="m3d-gl" tabindex="0" role="img" aria-label="3D map. Drag to move, scroll or pinch to zoom."></canvas><canvas class="m3d-lab" aria-hidden="true"></canvas><div class="m3d-marks"></div>
+    stage.innerHTML = `<canvas class="m3d-gl" tabindex="0" role="img" aria-label="3D map. Drag to move, scroll or pinch to zoom."></canvas><canvas class="m3d-lab" aria-hidden="true"></canvas><div class="m3d-marks"></div><div class="m3d-paint" hidden><i></i></div>
       <button type="button" class="m3d-rose glass" aria-label="Turn the map north up" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 16.5 13H7.500z" fill="currentColor"/><path d="M12 21.500 7.500 13H16.500z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg></button>`;
     const host = v.root.querySelector('[data-m3d]'); if (!host) return;
     host.appendChild(stage);
@@ -155,7 +213,7 @@
     S.engP = import(new URL('map3d/js/engine.js', document.baseURI).href).then(E => E.createMap({
       gl:stage.querySelector('.m3d-gl'), lab:stage.querySelector('.m3d-lab'), data:S.data.file, phone:v.dev === 'phone', calm:!gx.idle,
       level:gx.level, levers:Object.fromEntries(MAP_LEVERS.map(k => [k, gx[k]])),
-      see, live:liveName, onPick:pick, onDraw:drawn,
+      see, live:liveName, onPick:pick, onDraw:drawn, fow, plain:been ? key => !been.has(key) : null,
     })).then(eng => {
       S.engP = null;
       if (!N.map3dOn() || S.fail) { eng.dispose(); stage.remove(); return; }
@@ -164,8 +222,39 @@
       /* the wheel over a marker or the compass still zooms the map under it */
       stage.addEventListener('wheel', ev => { if (ev.target.tagName === 'CANVAS') return; ev.preventDefault(); stage.querySelector('.m3d-gl').dispatchEvent(new WheelEvent('wheel', ev)); }, {passive:false});
       if (window.ResizeObserver) { S.ro = new ResizeObserver(() => { if (S.eng && S.eng.resize()) place(); }); S.ro.observe(stage); }
+      brush(stage.querySelector('.m3d-paint'));
       N.renderAll();
     }, e => { S.engP = null; stage.remove(); fail(e); });
+  }
+  /* the GM's fog brush: a drag over the map paints the fog away (Reveal) or back (Hide) for the player picked in the fog bar
+     (v.ui.fow = {as, tool, w}). Each stroke is kept in g.fow[seat] as {l:[x, z, ...], w, e} in world units */
+  const BRUSH = {s:.8, m:2, l:5};
+  N.map3dBrush = BRUSH;
+  function brush(el){
+    const ring = el.firstElementChild; let pts = null, id = null, due = 0;
+    const live = () => { const v = S.view, e = S.eng; if (!v || !e || !pts) return; const f = fowNow(v), sh = {line:pts, w:BRUSH[v.ui.fow.w] || 2, erase:v.ui.fow.tool === 'hide'};
+      f.seen.push(sh); if (sh.erase) f.known.push(sh); e.setFow(f); S.fowSig = ''; };
+    const ringAt = ev => { const v = S.view, e = S.eng; if (!v || !e || !v.ui.fow) return;
+      const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, gp = e.ground(x, y);
+      if (!gp) { ring.style.display = 'none'; return null; }
+      /* the ring shows the brush at its size on the ground under the pointer */
+      const a = e.project(gp.x - (BRUSH[v.ui.fow.w] || 2) / 2, gp.z), b = e.project(gp.x + (BRUSH[v.ui.fow.w] || 2) / 2, gp.z), d = a && b ? Math.max(6, Math.hypot(b.x - a.x, b.y - a.y)) : 20;
+      ring.style.display = 'block'; ring.style.width = ring.style.height = d.toFixed(1) + 'px'; ring.style.transform = `translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px)`;
+      return gp; };
+    el.addEventListener('pointerdown', ev => { if (id !== null || !ev.isPrimary) { pts = null; id = null; return; }
+      const gp = ringAt(ev); if (!gp) return; id = ev.pointerId; el.setPointerCapture(id); pts = [+gp.x.toFixed(2), +gp.z.toFixed(2)]; live(); ev.preventDefault(); });
+    el.addEventListener('pointermove', ev => { const gp = ringAt(ev); if (ev.pointerId !== id || !pts || !gp) return;
+      const v = S.view, w = BRUSH[v.ui.fow.w] || 2, n = pts.length;
+      if (Math.hypot(gp.x - pts[n - 2], gp.z - pts[n - 1]) < w * .25) return;
+      pts.push(+gp.x.toFixed(2), +gp.z.toFixed(2));
+      const now = performance.now(); if (now > due) { due = now + 90; live(); } });
+    const end = ev => { if (ev.pointerId !== id) return; id = null; const v = S.view, st = v && v.ui.fow && v.ui.fow.as;
+      if (pts && st) { const g = N.G; g.fow = g.fow || {}; (g.fow[st] = g.fow[st] || []).push({l:pts, w:BRUSH[v.ui.fow.w] || 2, ...(v.ui.fow.tool === 'hide' ? {e:1} : {})});
+        if (g.fow[st].length > 400) g.fow[st].splice(0, g.fow[st].length - 400);
+        if (N.queueSync) N.queueSync(); }
+      pts = null; N.renderAll(); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('pointerleave', () => { if (id === null) ring.style.display = 'none'; });
   }
   /* the map leaves the page: the drawing stops at once, and a minute later the graphics memory is given back */
   function away(){ if (!S.eng) return; S.eng.stop(); mark(false); clearTimeout(S.bye); S.bye = setTimeout(drop, 60000); }
@@ -221,6 +310,8 @@
     /* a borough Jake has not shown this viewer keeps its streets but has no name or border, and gets them the moment he does */
     const hoods = S.baked.filter(l => l.t === 'hood' && !S.vis.has(l.key)).map(l => l.key).join(',');
     if (hoods !== S.hoodSig) { S.hoodSig = hoods; e.seeBoroughs(key => S.vis.has(key)); }
+    /* the fog: redrawn in place when a scene moves, the banner moves, the GM paints or picks another player */
+    const fow = fowNow(v), fs = JSON.stringify(fow); if (fs !== S.fowSig) { S.fowSig = fs; e.setFow(fow); }
     const known = new Set(S.baked.map(l => l.key)), extra = list.filter(o => !known.has(o.key));
     const sig = extra.map(o => [o.key, o.p.label, o.p.sub || '', o.p.type, o.p.rx, o.p.ry, o.p.vis ? 1 : 0].join('~')).join('|');
     if (sig !== S.pinSig) { S.pinSig = sig;
@@ -232,7 +323,7 @@
     L.setSel(cur && ui.pinSel && ui.pinSel !== '__party' ? cur.id + '|' + ui.pinSel : null);
     /* the markers: the app's own beacon and party pin (css/app.css), set over the 3D picture */
     const F = frames(), marks = [];
-    const loc = N.myLoc(gm ? 'gm' : v.role, ui.ch), bk = loc && ['n', 't', 'r', 'c'].find(k => loc[k] && F[loc[k].m] && g.maps.some(m => m.id === loc[k].m && sees(v, m)));
+    const loc = N.myLoc(gm ? 'gm' : v.role, ui.ch), bk = loc && ['s', 'n', 't', 'r', 'c'].find(k => loc[k] && F[loc[k].m] && g.maps.some(m => m.id === loc[k].m && sees(v, m)));
     if (bk) { const o = loc[bk], f = F[o.m], at = spot({key:N.locKey(o), f, p:o}), next = o.to && g.maps.find(x => x.id === o.to && sees(v, x));
       marks.push({k:'b', x:at.x, z:at.z, html:`<button type="button" class="beacon" data-a="locGo" data-v="${bk}" aria-label="${gm ? 'The scene is' : 'You are'} in ${esc(o.l)}${next ? `. Open ${esc(next.name)}` : ''}"><span class="bd"></span><span class="bl">${gm ? 'Scene' : 'You'} · ${esc(o.l)}${next ? IC('right') : ''}</span></button>`}); }
     const pf = g.party.map && F[g.party.map];
@@ -270,8 +361,9 @@
     S.view = v; clearTimeout(S.bye);
     if (!S.data) { load(); return; }
     if (!S.eng) { build(v); return; }
-    if (S.gsig !== gsig()) { drop(); v.ui.mapT = null; build(v); return; }
+    if (S.gsig !== gsig() || S.psig !== psig(v)) { drop(); v.ui.mapT = null; build(v); return; }
     if (S.stage.parentNode !== host) host.appendChild(S.stage);
+    const pe = S.stage.querySelector('.m3d-paint'), paint = v.role === 'gm' && !!(v.ui.fow && v.ui.fow.as && v.ui.fow.tool !== 'move'); if (pe.hidden === paint) pe.hidden = !paint;
     const night = v.theme === 'night'; if (S.stage.classList.contains('night') !== night) S.stage.classList.toggle('night', night);
     S.eng.resize(); if (!document.hidden) { S.eng.start(); mark(true); }
     refresh(v);

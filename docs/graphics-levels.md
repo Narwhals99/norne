@@ -213,6 +213,7 @@ with a 4096 shadow map.
 | Land detail (coarsest on screen, px) | Scenery detail | Medium | 11 | 9 | 7 | 6 | 5 |
 | Painted building detail (timber framing, lit windows, stone footings, roof courses) | Buildings | Light | flat colours | on | on | on | on |
 | City streets | Buildings | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
+| Fog of war over what a player has not come to know (game information, no lever) | none | Light: picture time +13 to 15% on a computer, about 0 on a Low phone, 1.5 MB, 0 draw calls; redrawing it after a change 40 to 60 ms once | on | on | on | on | on |
 | Chimney smoke | Smoke and sunbeams | Light | off | on | on | on | on |
 | Flags at the city gates (2 draw calls, about 17k triangles, only close in) | Buildings | Free | still cloth, ragged edge | in the wind | in the wind, holes and a weave up close | same | same |
 | Buildings drawn only near and on screen (three tiers) | | saves | on | on | on | on | on |

@@ -30,7 +30,10 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
      phone, calm, still  small screen, no water movement, no draw loop (the host calls frame())
      level       graphics level: low, medium, high, extra or max (levels.js). Anything else: the device's own (a phone medium,
                  a computer high). To change it, dispose the map and make a new one
-     fow         optional, a draft: { seen, known } shapes for a fog of war (fow.js). Names in the fog are left out
+     plain(key)  optional. true draws that designed city (D.cities, by its pin's key) as an ordinary town: the viewer has not
+                 been there yet
+     fow         optional: { seen, known, erase } shapes for a fog of war (fow.js). Names in the fog are left out. setFow()
+                 changes it later without making the map again
      levers      optional. The app's graphics levers laid over the level (levels.js tuned): sharp, aa, fps, shadow, scenery,
                  trees, build, smoke */
 export async function createMap(opts) {
@@ -43,6 +46,7 @@ export async function createMap(opts) {
     // a borough stays standing when the viewer has not been shown it: only its name and its border wait for the reveal
     D.cities = (D.cities || []).filter((c) => (!c.key || see(c.key)) && (!c.map || see(c.map)));
   }
+  if (opts.plain) D.cities = (D.cities || []).filter((c) => !c.key || !opts.plain(c.key));
   const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
   const level = pickLevel(opts.level, phone), G = tuned(level, opts.levers);
   const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: G.aa, powerPreference: 'high-performance' });
@@ -55,7 +59,7 @@ export async function createMap(opts) {
   const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail, G }), trees = makeTrees(W, G.trees, towns.clear);
   trees.setBudget(budget);
   lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street, G.cobbles);
-  const fow = opts.fow ? makeFow(W, opts.fow) : null;
+  let fow = opts.fow ? makeFow(W, opts.fow) : null;
   const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke.filter((s) => !fow || fow.at(s[0], s[2])) : []);
   const fs = D.flagSheet, flags = makeFlags(W, fs ? towns.flags : [], W.tex.flags, fs ? [fs.cols, fs.rows] : [1, 1], { minPx: G.minPx, wave: G.flags > 0, wear: Math.max(1, G.flags) });
   if (see) zones.see(see);
@@ -80,7 +84,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   });
 
   // a borough the viewer has not been shown has no name, whatever the host calls it
-  const labels = makeLabels(labc, W, camera, towns.towns, (key) => (zones.hidden(key) ? null : opts.live ? opts.live(key) : undefined), fow && fow.at);
+  const labels = makeLabels(labc, W, camera, towns.towns, (key) => (zones.hidden(key) ? null : opts.live ? opts.live(key) : undefined), (x, z) => (fow ? fow.at(x, z) : 2));
   function flyToLabel(l) {
     const d = l.t === 'nation' ? l.span * 1.5 : l.d || FLY[l.t] || 12;
     if (l.fly && rig.goal.dist > l.fly.d * 1.05) { rig.flyTo(l.fly.x, l.fly.z, l.fly.d); return; }
@@ -107,7 +111,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   resize.first = true; ratio = maxRatio; resize();
   towns.setMinPx(G.minPx); flags.setMinPx(G.minPx);
 
-  const nv = new THREE.Vector3(), tv = new THREE.Vector3(), pv = new THREE.Vector3();
+  const nv = new THREE.Vector3(), tv = new THREE.Vector3(), pv = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const calm = !!opts.calm, still = !!opts.still, top = budget;
   /* Pacing. The screen asks for a picture at its own rate (a gaming laptop: 144 or more a second), but the map never draws
      more than its level allows (60 a second, 30 on low), and once the view has stood still for WAKE ms only REST a second: just the water and the clouds
@@ -209,6 +213,25 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     flyTo(x, z, d) { rig.flyTo(x, z, d); },
     /* which boroughs this viewer has been shown (key -> bool): the rest keep their streets but lose their names and borders */
     seeBoroughs(fn) { if (zones.see(fn)) { dirty = true; labelZ = -1; } },
+    /* the fog of war: new shapes (fow.js), or null for none */
+    setFow(f) {
+      if (gone) return;
+      if (!f) { if (fow) { fow.dispose(); fow = null; } }
+      else if (fow) fow.set(f); else fow = makeFow(W, f);
+      dirty = true; labelZ = -1;
+    },
+    /* how well a spot is known under the fog: 0 fog, 1 charted, 2 seen (2 everywhere with no fog) */
+    fogAt: (x, z) => (fow ? fow.at(x, z) : 2),
+    /* the spot on the ground under a point of the screen (CSS px), or null when it is sky */
+    ground(sx, sy) {
+      ray.setFromCamera(ndc.set((sx / vw) * 2 - 1, -(sy / vh) * 2 + 1), camera);
+      const o = ray.ray.origin, d = ray.ray.direction;
+      if (d.y > -1e-4) return null;
+      let y = 0, t = 0;
+      for (let k = 0; k < 4; k++) { t = (y - o.y) / d.y; y = Math.max(0, W.heightAt(o.x + d.x * t, o.z + d.z * t)); }
+      const x = o.x + d.x * t, z = o.z + d.z * t;
+      return x < 0 || z < 0 || x > W.w || z > W.h ? null : { x, z };
+    },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
     level, stats: () => ({ level, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, shadow: { ...sun.stats }, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
     /* gives the graphics memory back. The canvases are finished with after this */

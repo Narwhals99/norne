@@ -50,11 +50,25 @@ width, turn, corner radius, the plan's colour, a kind such as homes, port, keep 
 cities are built from their boroughs instead of as a cluster, stay in place at every zoom and thin out with
 distance. Their borders and names show only when the view is close.
 
-Who sees a designed city (the rule for V1, not built yet): a player sees a city's own look and its boroughs only once
+Who sees a designed city (V1): a player sees a city's own look and its boroughs only once
 their character has been there, that is, a scene in their chats has a shared location in that city or one of its
 boroughs (the same record the Stats page counts). Until then the city is drawn as an ordinary cluster of houses, with its
 name, place and roads unchanged; the GM always sees the designed city. Borough names and borders still follow Jake's
 reveal of each borough pin.
+A scene off the road, a place where the party banner stood, or a stroke of the GM's fog brush inside the city's walls
+also counts (js/map3d.js `N.map3dBeen`, engine option `plain`).
+
+Fog of war (map3d/js/fow.js, js/map3d.js): a player sees only what their character has come to know. Clear: every
+shared scene location in their chats (the borough, else the city or town, else the spot off the road), the way between
+two stops (the scene's "Came by": Road, the default, takes the shortest way by road or ferry; Sea by ferry routes;
+Overland and Teleport clear only where they arrive), each place the party banner stood while they were in the party
+(the banner pin's `tr`, kept by moveParty), and what the GM painted for them. Charted (sepia, as if inked): city maps
+the GM shared with them by name. The rest lies under the fog; nations, seas and the land's shape show through, so the
+fog changes looks, never what the flat maps tell them. The GM sees no fog. Map > Fog of war opens a bar to pick a
+player, see their fog, and paint it away (Reveal) or back (Hide) with a small, medium or large brush; strokes are kept
+in `g.fow[seat]` (gm/misc `fow`) and each player gets their own in only/<seat> (`fw`). The fog is redrawn in place when
+any of this changes (`setFow`), with no new map; a city they reach for the first time makes the map again so it
+appears designed.
 
 A city that also carries a `look` (`timber`, `ondari`, `garrison`, `daro` or `golden`) is built by `js/kit.js` or `js/kitstone.js` instead. Each borough carries a kit
 kind (`g`: dense, hill, slum, homes) and features (`f`: castle, market, arena, graves, quay, watch); `k` stays an old

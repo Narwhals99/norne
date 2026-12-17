@@ -622,7 +622,7 @@ const SEATCOL = 8;
 N.G = {
   me:null, role:'gm',
   P:{gm:{id:'gm', name:'GM', color:'var(--c-gm)'}},
-  chars:{}, npcs:[], quick:[], casts:{}, extras:{}, foes:[], recent:[], pics:[], picDirs:[], msgs:[], combat:null, maps:[], wiki:[], cats:null, news:{issues:[], seen:{}}, seen:{}, emoji:[], groups:[], gifKey:'', gmPic:null, mapDirs:[], npcDirs:[], items:[], states:[], rev:{}, known:{}, wlinks:{}, hlocs:{}, rnotes:{}, rnMine:{}, shops:{}, crafts:{}, calDates:{}, calEv:[], cpics:{}, sdrafts:[], dndrafts:[], calPub:[], calMine:[], calYear:'', calLabels:{},
+  chars:{}, npcs:[], quick:[], casts:{}, extras:{}, foes:[], recent:[], pics:[], picDirs:[], msgs:[], combat:null, maps:[], wiki:[], cats:null, news:{issues:[], seen:{}}, seen:{}, emoji:[], groups:[], gifKey:'', gmPic:null, mapDirs:[], npcDirs:[], items:[], states:[], rev:{}, known:{}, wlinks:{}, hlocs:{}, rnotes:{}, rnMine:{}, shops:{}, crafts:{}, calDates:{}, calEv:[], cpics:{}, sdrafts:[], dndrafts:[], calPub:[], calMine:[], calYear:'', calLabels:{}, fow:{}, fwMine:[],
 };
 /* ---------- emoji: reactions on messages, and the GM's own pictures (custom emoji, written :name:) ---------- */
 N.EMO_QUICK = ['👍','❤️','😂','😮','😢','🔥'];
@@ -726,7 +726,11 @@ N.locKey = o => o ? o.m + '|' + o.p : '';
 N.locBuild = sel => {
   const out = {};
   for (const k of N.LOCK) { const o = N.locOpts(k, sel).find(x => N.locKey(x) === sel[k]); if (!o) break; out[k] = o; }
-  return out.c ? N.locFull(out) : null;
+  /* the 3D map's fog of war (js/map3d.js): s, a spot off the road where the party banner stood; by, how they came here
+     from the last place (road, the default, sea, land or tp) */
+  if (sel.s && sel.s.m) out.s = {m:sel.s.m, rx:sel.s.rx, ry:sel.s.ry, l:sel.s.l || 'Off the road'};
+  if (sel.by && sel.by !== 'road') out.by = sel.by;
+  return out.c ? N.locFull(out) : out.s ? out : null;
 };
 /* Jake: regions are an optional step. When the city sits on a Region's map (Port Naris on the Commonhold), the country's map
    also gets a beacon, on the Region pin, so the way down never skips a map. Kept as loc.r (players may not have the pins);
@@ -773,8 +777,9 @@ N.msgCard = (m, role) => {
   if (m.by === role || N.charOf(role)?.id === c.id) return c.built ? c.id : null;
   return g.known?.[c.id]?.name ? c.id : null;
 };
-N.locKeys = loc => ({c:N.locKey(loc?.c), t:N.locKey(loc?.t), n:N.locKey(loc?.n)});
-N.locText = loc => loc ? N.LOCK.map(k => loc[k]?.l).filter(Boolean).reverse().join(', ') : '';
+N.locKeys = loc => ({c:N.locKey(loc?.c), t:N.locKey(loc?.t), n:N.locKey(loc?.n), ...(loc?.s ? {s:{...loc.s}} : {}), ...(loc?.by ? {by:loc.by} : {})});
+N.LOCBY = [['road', 'Road'], ['sea', 'Sea'], ['land', 'Overland'], ['tp', 'Teleport']];
+N.locText = loc => loc ? [loc.s?.l, ...N.LOCK.map(k => loc[k]?.l).reverse()].filter(Boolean).join(', ') : '';
 /* where you are: a player sees the newest shared location of a scene in their chats; the GM sees the open chat's (shared or not) */
 N.myLoc = (role, ch) => N.locFull(myLoc0(role, ch));
 const myLoc0 = (role, ch) => {

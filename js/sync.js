@@ -744,12 +744,16 @@ function syncNow(){
     writeUnits('gm/states', asUnits(g.states || []));
     /* test fights: each card as it was before the test, put back when it ends (GM only) */
     writeUnits('gm/tests', g.tsnap || {});
-    writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], dndrafts:g.dndrafts || [], pcx:g.pcx || {}, wheels:g.wheels || [], cardpics:g.cardPics || {}});
+    writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], dndrafts:g.dndrafts || [], pcx:g.pcx || {}, wheels:g.wheels || [], cardpics:g.cardPics || {}, fow:g.fow || {}});
     /* Jake 2026-12-09: the picture library pictures and folders the GM showed a player (N.plFor), in their only/<seat> (pl).
        Until gm/misc has loaded, each player keeps the ones they have */
     for (const st of N.seats()) { if (!only[st]) continue;
       if (!LOADED.has('gm/misc')) { const was = KNOWN.get('only/' + st)?.units.pl; if (was) only[st].pl = JSON.parse(was); continue; }
       const pl = N.plFor(st); if (pl.p.length) only[st].pl = pl; }
+    /* the fog the GM painted away (or back) on the 3D map for each player (js/fow.js), in their only/<seat> (fw) */
+    for (const st of N.seats()) { if (!only[st]) continue;
+      if (!LOADED.has('gm/misc')) { const was = KNOWN.get('only/' + st)?.units.fw; if (was) only[st].fw = JSON.parse(was); continue; }
+      const fw = (g.fow || {})[st]; if (fw && fw.length) only[st].fw = fw; }
     /* a roll's GM note goes to the players the GM picked for it: just the words, keyed by the roll's message */
     for (const st of N.seats()) { if (!only[st]) continue; const rn = {};
       for (const [id, n] of Object.entries(g.rnotes || {})) { const x = N.rnFor(n, st); if (x) rn[id] = x; }
@@ -929,6 +933,7 @@ function setMine(u){
   try { G().pxMine = u.px ? JSON.parse(u.px) : {}; } catch(e) { G().pxMine = {}; }
   try { G().calMine = u.ce ? JSON.parse(u.ce) : []; } catch(e) { G().calMine = []; }
   try { G().plMine = u.pl ? JSON.parse(u.pl) : null; } catch(e) { G().plMine = null; }
+  try { G().fwMine = u.fw ? JSON.parse(u.fw) : []; } catch(e) { G().fwMine = []; }
   G().wlinks = {}; for (const [key, j] of Object.entries(u)) if (key.startsWith('l:')) { try { G().wlinks[key.slice(2)] = JSON.parse(j); } catch(e) {} }
   for (const [key, j] of Object.entries(u)) { const k = KIND[key[0]]; if (k && key[1] === ':') MINE[k][key.slice(2)] = j; }
   mergeView();
@@ -1120,7 +1125,7 @@ async function start(role){
     'gm/tests': u => { g.tsnap = Object.fromEntries(Object.entries(u).map(([k, j]) => [k, JSON.parse(j)]).filter(e => e[1])); },
     'gm/states': u => { g.states = vals(u).sort(byO).map(({o, ...x}) => x); },
     'gm/items': u => { g.items = vals(u).map(({o, ...x}) => N.ammoFix(x)).sort((a,b) => a.name.localeCompare(b.name)); },
-    'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.dndrafts = u.dndrafts ? JSON.parse(u.dndrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; g.cardPics = u.cardpics ? JSON.parse(u.cardpics) : {}; },
+    'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.dndrafts = u.dndrafts ? JSON.parse(u.dndrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; g.cardPics = u.cardpics ? JSON.parse(u.cardpics) : {}; g.fow = u.fow ? JSON.parse(u.fow) : {}; },
     'game/news': u => { PUB.news = u; mergeView(); },
     'gm/news': u => { for (const k of Object.keys(GMNEWS)) delete GMNEWS[k]; Object.assign(GMNEWS, u); mergeView(); },
     'game/maps': u => { PUB.maps = u; mergeView(); },

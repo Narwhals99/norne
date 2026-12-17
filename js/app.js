@@ -2215,8 +2215,13 @@ const curMap = v => { const ms = G().maps.filter(m => seeMap(v, m)), m = ms.find
   let c = FLV.get(f); if (!c || c.m !== m) { c = {m, p:new Proxy(m, {get:(t, k) => k === '__fl' ? f : FLK.has(k) ? f[k] : t[k], set:(t, k, x) => { (FLK.has(k) ? f : t)[k] = x; return true; }})}; FLV.set(f, c); }
   return c.p; };
 function moveParty(m, rx, ry){
-  const g = G(); let p = null;
-  for (const x of g.maps) { const i = x.pins.findIndex(q => q.type === 'party'); if (i >= 0) { p = p || x.pins[i]; x.pins.splice(i, 1); } }
+  const g = G(); let p = null, was = null;
+  for (const x of g.maps) { const i = x.pins.findIndex(q => q.type === 'party'); if (i >= 0) { if (!p) { p = x.pins[i]; was = x; } x.pins.splice(i, 1); } }
+  /* where the banner stood, and who was in the party then: the 3D map's fog of war clears there for them (js/map3d.js) */
+  if (p && was && (was.id !== m.id || Math.hypot((p.rx - rx) * was.w, (p.ry - ry) * was.h) > 12)) {
+    const s = g.groups.filter(x => x.party).flatMap(x => x.seats || []);
+    if (s.length) p.tr = [...(p.tr || []), {m:was.id, x:+(+p.rx).toFixed(4), y:+(+p.ry).toFixed(4), s}].slice(-300);
+  }
   p = Object.assign(p || {id:'party', type:'party', label:'Your party', note:''}, {rx, ry, vis:true});
   m.pins.push(p);
 }
@@ -2993,7 +2998,7 @@ function act(v, a, el, e){
   case 'mapBack': { const b = ui.mapBack || [], top = b[b.length - 1]; const to = b.pop(); if (!to) break; ui.mapId = to; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break; }
   /* on the 3D map every map lies inside the ones above it, so Back leads out through them wherever the pick came from */
   case 'mapGo': ui.mapBack = N.map3dOn && N.map3dOn() ? N.map3dUps(v, val) : []; ui.mapId = val; ui.pop = null; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break;
-  case 'mapEdit': ui.mapEdit = !ui.mapEdit; ui.addPin = false; break;
+  case 'mapEdit': ui.mapEdit = !ui.mapEdit; ui.addPin = false; ui.fow = null; break;
   /* map folders: open one in the maps dropdown, make, rename, move or delete one (GM) */
   case 'mapDirGo': ui.mapDir = N.dirById(val) ? val : null; break;
   case 'mdOpen': { const dir = N.dirById(val); ui.pop = null; ui.md = dir ? {id:dir.id, name:dir.name, in:N.dirById(dir.in) ? dir.in : ''} : {id:null, name:'', in:d.in || '', map:d.map || ''}; ui.sheet = 'mapDir'; ui.sheetArg = null; break; }
@@ -3750,6 +3755,13 @@ function act(v, a, el, e){
     ui.sheet = null; renderAll(); return; }
   case 'sdShare': ui.sd.share = !ui.sd.share; break;
   case 'sdLocClear': ui.sd.loc = {c:'', t:'', n:''}; break;
+  /* the fog of war tool on the 3D map (js/views.js fowBar): pick a player to see and paint their fog */
+  case 'fowTool': ui.fow = ui.fow ? null : {as:'', tool:'show', w:'m'}; break;
+  case 'fowAs': if (ui.fow) ui.fow.as = ui.fow.as === val ? '' : val; break;
+  case 'fowT': if (ui.fow) ui.fow.tool = val; break;
+  case 'fowW': if (ui.fow) { ui.fow.w = val; if (ui.fow.tool === 'move') ui.fow.tool = 'show'; } break;
+  case 'fowUndo': { const L = ui.fow && (g.fow || {})[ui.fow.as]; if (L && L.length) { L.pop(); if (N.queueSync) N.queueSync(); } break; }
+  case 'sdLocSpot': { const L = ui.sd.loc || (ui.sd.loc = {c:'', t:'', n:''}), pt = g.party; if (L.s) delete L.s; else if (pt.map) L.s = {m:pt.map, rx:pt.rx, ry:pt.ry, l:'Off the road'}; ui.sd.touched = true; break; }
   /* Jake: scene drafts. The GM builds a scene ahead of time, keeps it as a draft (GM-only, not tied to a chat),
      and later loads it here and starts it in whichever chat, party or group they pick. A draft stays until deleted, so it can be used again */
   case 'sdDraftSave': { const s = ui.sd, title = (s.title || '').trim(); if (!title) { toast(v, 'Give the scene a name first.'); break; }
@@ -3775,7 +3787,7 @@ function act(v, a, el, e){
   case 'locGo': { const loc = N.myLoc(v.role, ui.ch), o = loc && loc[val]; if (!o) break;
     const to = o.to && g.maps.find(m => m.id === o.to && seeMap(v, m));
     if (to) { openMapFrom(v, to.id); ui.pop = null; ui.pinSel = null; ui.mapT = null; ui.mapType = 'all'; break; }
-    toast(v, o.to ? `You’re in ${o.l}. ${N.gmName()} hasn’t shared that map yet.` : `You’re in ${o.l}.`); return; }
+    toast(v, val === 's' ? `${o.l}.` : o.to ? `You’re in ${o.l}. ${N.gmName()} hasn’t shared that map yet.` : `You’re in ${o.l}.`); return; }
   case 'locHere': { const loc = N.myLoc(v.role, ui.ch); if (!loc) break;
     if (N.map3dHere && N.map3dHere(v)) { ui.pop = null; if (ui.pinSel) { ui.pinSel = null; render(v); } return; }
     const k = N.LOCK.find(k => loc[k] && g.maps.some(m => m.id === loc[k].m && seeMap(v, m))); if (!k) { toast(v, `You’re in ${N.locText(loc)}.`); return; }
