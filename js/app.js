@@ -550,6 +550,7 @@ function toast(v, text, undo){
   v._tt = setTimeout(() => { v.ui.toast = null; render(v); }, undo ? 5000 : 3200);
 }
 N.toast = toast;
+N.newFog = v => { if (!isGM(v) || !N.map3dOk || !N.map3dOk()) return false; try { return !localStorage.getItem('norne-new-fog'); } catch(e) { return false; } };
 
 const local = (v, cx, cy) => { const r = v.root.getBoundingClientRect(); return {x:cx - r.left, y:cy - r.top, s:1}; };
 
@@ -2614,6 +2615,8 @@ function act(v, a, el, e){
   case 'appReload': location.reload(); return;
   case 'appWipe': N.wipeDevice(); return;
   case 'appLater': N.updReady = false; N.updSeen = N.updNew; renderAll(); return;
+  /* a one-time note for the GM about the fog of war (Jack 2026-12-17), once per device */
+  case 'newFog': try { localStorage.setItem('norne-new-fog', '1'); } catch(e) {} if (val === 'go') { ui.tab = 'map'; ui.pop = null; ui.sheet = null; } renderAll(); return;
   case 'undo': if (ui.toast && ui.toast.undo) { ui.toast.undo(); ui.toast = null; renderAll(); return; } break;
   case 'notify': N.toggleNotify(v); return;
   case 'theme': v.theme = val; try { localStorage.setItem('norne-theme', val); } catch(e) {} if (N.onTheme) N.onTheme(v); break;

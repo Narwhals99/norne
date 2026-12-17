@@ -104,6 +104,7 @@ N.appHtml = function(v){
     ${v.ui.pop ? `<div class="scrim" style="background:transparent;backdrop-filter:none" data-a="closePop"></div>${popHtml(v)}` : ''}
     ${v.ui.alertBox ? `<div class="scrim alert-scrim"></div><div class="alertbox" role="alertdialog" aria-modal="true" aria-label="${esc(v.ui.alertBox.title)}"><span class="ic">${IC('warn')}</span><h3>${esc(v.ui.alertBox.title)}</h3><p>${esc(v.ui.alertBox.body)}</p><div class="btns">${v.ui.alertBox.btns.map(([l, a, cls]) => `<button type="button" class="btn ${cls}" data-a="${a}">${esc(l)}</button>`).join('')}</div></div>` : ''}
     ${N.updReady && !v.ui.toast ? `<div class="toast upd" role="status"><span class="star4"></span><span>Norne was updated.</span><button type="button" data-a="appReload">Reload</button><button type="button" data-a="appLater" aria-label="Not now">${IC('x')}</button></div>` : ''}
+    ${N.newFog && N.newFog(v) && !v.ui.toast && !N.updReady ? `<div class="toast upd" role="status"><span class="star4"></span><span>New on the map: fog of war</span><button type="button" data-a="newFog" data-v="go">Open map</button><button type="button" data-a="newFog" aria-label="Got it">${IC('x')}</button></div>` : ''}
     ${v.ui.toast ? `<div class="toast" role="status"><span class="star4"></span><span>${esc(v.ui.toast.text)}</span>${v.ui.toast.undo?'<button type="button" data-a="undo">Undo</button>':''}</div>` : ''}`;
 };
 
