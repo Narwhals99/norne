@@ -257,9 +257,10 @@
     el.addEventListener('pointerleave', () => { if (id === null) ring.style.display = 'none'; });
   }
   /* the map leaves the page: the drawing stops at once, and a minute later the graphics memory is given back */
-  function away(){ if (!S.eng) return; S.eng.stop(); mark(false); clearTimeout(S.bye); S.bye = setTimeout(drop, 60000); }
+  /* the minute counts from leaving: later redraws while away (any chat line, any tap) don't start it again */
+  function away(){ if (!S.eng) return; S.eng.stop(); mark(false); if (!S.bye) S.bye = setTimeout(drop, 60000); }
   function drop(){
-    clearTimeout(S.bye); clearTimeout(S.rest); mark(false);
+    clearTimeout(S.bye); S.bye = 0; clearTimeout(S.rest); mark(false);
     if (S.ro) { S.ro.disconnect(); S.ro = null; }
     if (S.eng) S.eng.dispose(); if (S.stage) S.stage.remove();
     S.eng = S.stage = S.view = null; S.marks = [];
@@ -358,7 +359,7 @@
     if (S.view && S.view !== v && S.view.root.isConnected) return;
     const host = N.map3dOn() && !S.fail ? v.root.querySelector('[data-m3d]') : null;
     if (!host) { if (S.view === v) away(); return; }
-    S.view = v; clearTimeout(S.bye);
+    S.view = v; clearTimeout(S.bye); S.bye = 0;
     if (!S.data) { load(); return; }
     if (!S.eng) { build(v); return; }
     if (S.gsig !== gsig() || S.psig !== psig(v)) { drop(); v.ui.mapT = null; build(v); return; }

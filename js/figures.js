@@ -203,9 +203,16 @@ N.figPic = (spec, big, who) => {
   if (PICS.has(key)) return PICS.get(key);
   if (!PEND.has(key)) { PEND.add(key);
     shotQ = shotQ.then(() => shoot(spec, big, names)).then(src => { PICS.set(key, src); if (PICS.size > 80) PICS.delete(PICS.keys().next().value); })
-      .catch(() => { PICS.set(key, null); }).then(() => { PEND.delete(key); if (N.renderAll) N.renderAll(); }); }
+      .catch(() => { PICS.set(key, null); }).then(() => { PEND.delete(key); picsDrawn(); }); }
   return null;
 };
+/* the screen shows new pictures once the last one asked for is made, and every 400 ms while a batch is still being made
+   (28 animal buttons were 28 redraws of the whole app) */
+let picsT = 0, picsAt = 0;
+function picsDrawn(){
+  if (picsT) { if (PEND.size) return; clearTimeout(picsT); }
+  picsT = setTimeout(() => { picsT = 0; picsAt = performance.now(); if (N.renderAll) N.renderAll(); }, PEND.size ? Math.max(0, 400 - (performance.now() - picsAt)) : 0);
+}
 function shoot(spec, big, names){
   return kitLoad().then(({THREE, K}) => { const own = K.modelFor(...(names || []));
     if (own && spec.model == null && !spec.beast) spec = Object.assign({}, spec, {model:own});

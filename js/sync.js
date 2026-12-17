@@ -144,16 +144,27 @@ const asUnits = (arr, pub) => Object.fromEntries(arr.map((x,i) => [x.id, pub ? p
 
 /* ---------- messages: one document each, tagged with who may read them ---------- */
 const MKNOWN = new Map(), MDOCS = new Map();
+/* what each message looked like when last saved or loaded, to see which ones changed. A picture sent in a message, or the
+   face on a line (pic.u, pt), can be a few hundred KB of text: those are kept aside and compared as they are (the same
+   text is found equal at once) instead of being written out again for every message on every save */
+const MBIG = new Map(), BIG = 1500;
+const bigOf = m => { const u = m.pic && typeof m.pic.u === 'string' && m.pic.u.length > BIG ? m.pic.u : null, pt = typeof m.pt === 'string' && m.pt.length > BIG ? m.pt : null;
+  return u || pt ? [u, pt] : null; };
+const mKey = (m, b) => { if (!b) return JSON.stringify(m); const c = {...m}; if (b[0]) c.pic = {...m.pic, u:'\u0001'}; if (b[1]) c.pt = '\u0001'; return JSON.stringify(c); };
+const mSame = (m, b, j) => { if (MKNOWN.get(m.id) !== j) return false; const k = MBIG.get(m.id); return !b ? !k : !!k && k[0] === b[0] && k[1] === b[1]; };
+const mSet = (id, m, b = bigOf(m), j = mKey(m, b)) => { MKNOWN.set(id, j); if (b) MBIG.set(id, b); else MBIG.delete(id); };
+const mDel = id => { MKNOWN.delete(id); MBIG.delete(id); };
 /* a group chat's messages are readable by its members (the GM reads everything) */
 const audOf = ch => ch === 'table' ? ['*'] : ch === 'gm' ? ['gm'] : ch.startsWith('grp-') ? ((N.grpOf(ch)?.seats || []).length ? [...N.grpOf(ch).seats] : ['gm']) : [ch.slice(3)];
 function syncMsgs(){
   if (!LOADED.has('msgs')) return;
   for (const m of G().msgs) {
-    const j = JSON.stringify(m); if (MKNOWN.get(m.id) === j) continue;
+    /* a player never saves the GM chat, or a line someone else wrote that is already saved (other than a roll) */
     if (!isGM() && (m.ch === 'gm' || (m.by !== G().role && MKNOWN.has(m.id) && !m.roll))) continue;
+    const b = bigOf(m), j = mKey(m, b); if (mSame(m, b, j)) continue;
     const fresh = !MKNOWN.has(m.id), was = MKNOWN.get(m.id);
     /* reactions are written on their own (saveRx), so a message saved again never overwrites someone else's */
-    MKNOWN.set(m.id, j); const {roll, rx, mv, ...rest} = m;
+    mSet(m.id, m, b, j); const {roll, rx, mv, ...rest} = m;
     /* a message already saved keeps who may read it: a member added later without the chat's history never gets it
        back because someone invoked on an old roll or the GM fixed a typo */
     const aud = !fresh && MDOCS.get(m.id)?.aud || audOf(m.ch);
@@ -172,14 +183,14 @@ function syncMsgs(){
 }
 function applyMsgDocs(ids, removed){
   const local = new Map(G().msgs.map(m => [m.id, m]));
-  for (const id of removed) { local.delete(id); MKNOWN.delete(id); }
+  for (const id of removed) { local.delete(id); mDel(id); }
   for (const id of ids) {
     const d = MDOCS.get(id); if (!d) continue;
     const {aud, roll, ...m} = d; if (roll) m.roll = JSON.parse(roll);
     for (const k of Object.keys(m)) if (m[k] === null) delete m[k];
     const j = JSON.stringify(m), old = local.get(id);
-    if (old && JSON.stringify(old) === j) { MKNOWN.set(id, j); continue; }
-    local.set(id, m); MKNOWN.set(id, j);
+    if (old && JSON.stringify(old) === j) { mSet(id, old); continue; }
+    local.set(id, m); mSet(id, m);
   }
   G().msgs = [...local.values()].sort((a,b) => a.t - b.t || (a.id < b.id ? -1 : 1));
   N.invalidateScenes();
@@ -207,14 +218,14 @@ function listenMsgs(){
 /* each person's reactions on a message are their own field (rx.<seat>), so two people reacting at once both count */
 N.saveRx = (m, who) => {
   if (!F || !MKNOWN.has(m.id)) return;
-  MKNOWN.set(m.id, JSON.stringify(m));
+  mSet(m.id, m);
   const l = (m.rx || {})[who];
   track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('rx', who), l && l.length ? l : F.deleteField()));
 };
 /* Jake 2026-12-10, minigames (js/games.js): what each player does in a game is their own field (mv.<seat>), written alone */
 N.saveMv = (m, who) => {
   if (!F || !MKNOWN.has(m.id)) return;
-  MKNOWN.set(m.id, JSON.stringify(m));
+  mSet(m.id, m);
   const x = (m.mv || {})[who];
   track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('mv', who), x ? x : F.deleteField()));
 };
@@ -223,7 +234,7 @@ N.delMsg = id => {
   const g = G(), i = g.msgs.findIndex(m => m.id === id); if (i < 0) return;
   const m = g.msgs[i], own = !isGM() && m.by === g.role && (N.ownDelKinds || []).includes(m.kind);
   g.msgs.splice(i, 1); N.invalidateScenes();
-  if ((isGM() || own) && MKNOWN.has(id)) { MKNOWN.delete(id); MDOCS.delete(id); track(F.deleteDoc(dref('msgs/' + id))); }
+  if ((isGM() || own) && MKNOWN.has(id)) { mDel(id); MDOCS.delete(id); track(F.deleteDoc(dref('msgs/' + id))); }
 };
 
 /* the GM wiping a whole chat: every message in it is deleted for good, in batches */
@@ -231,7 +242,7 @@ N.wipeChat = ch => {
   const g = G(), gone = g.msgs.filter(m => m.ch === ch); if (!gone.length) return 0;
   g.msgs = g.msgs.filter(m => m.ch !== ch); N.invalidateScenes();
   if (isGM() && F) {
-    const ids = gone.map(m => m.id); ids.forEach(id => { MKNOWN.delete(id); MDOCS.delete(id); });
+    const ids = gone.map(m => m.id); ids.forEach(id => { mDel(id); MDOCS.delete(id); });
     for (let i = 0; i < ids.length; i += 400) { const b = F.writeBatch(db); ids.slice(i, i + 400).forEach(id => b.delete(dref('msgs/' + id))); track(b.commit()); }
   }
   return gone.length;
@@ -410,7 +421,7 @@ N.saveGroup = (gr, before, hist = true) => {
     const m = N.push({ch, kind:'sys', by:'gm', text:`${N.gmName()} took ${N.namesOf(out)} out of ${wasParty ? 'the party' : 'the chat'}. They keep what was said while they were here and get nothing new.`,
       left:{s:out, n:gr.name, t:gr.t || 0, ...(wasParty ? {p:1} : {}), ...(gr.pic ? {pic:gr.pic} : {})}});
     const aud = [...new Set([...gr.seats, ...out])], {roll, rx, ...rest} = m;
-    MKNOWN.set(m.id, JSON.stringify(m)); MDOCS.set(m.id, {...rest, aud, roll:null});
+    mSet(m.id, m); MDOCS.set(m.id, {...rest, aud, roll:null});
     b.set(dref('msgs/' + m.id), {...rest, aud, roll:null});
   }
   /* someone put back sees the scene the chat is in */
