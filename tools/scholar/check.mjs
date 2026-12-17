@@ -6,17 +6,19 @@ const end=harness.lastIndexOf('`)(...Object.values(sandbox));');
 if(start<0||end<start)throw Error('Check the portrait harness');
 const tests=`
 raceSkinsInit();
-state.race='lizardfolk';state.lzHead='skink';state.lzHeadFor=state.race;
+const woodland=opt.includes('briar');
+const id=woodland?'briar':'scholar',base=woodland?'manatarms':'mage';
+state.race=woodland?'kenku':'lizardfolk';state.lzHead=woodland?'crow':'skink';state.lzHeadFor=state.race;
 state.hairStyle={male:'none',female:'none'};
 const expect=(ok,label)=>{if(!ok)throw Error(label);};
 const point=new THREE.Vector3();
 for(const tag of ['male','female'])for(const lod of [false,true]){
-  state.weight=0;state.muscle=0;state.outfit='scholar';state.wear.scholar={};
+  state.weight=0;state.muscle=0;state.outfit=id;state.wear[id]={};
   await showBody(tag,lod);
-  const list=cur.outfits.scholar;
-  const parts=list.filter(m=>m.name.startsWith('Archive_'));
+  const list=cur.outfits[id];
+  const parts=list.filter(m=>m.name.startsWith(woodland?'Briar_':'Archive_'));
   expect(parts.length>0,'No scholar geometry');
-  for(const p of outfitDef('scholar').pieces[tag])
+  for(const p of outfitDef(id).pieces[tag])
     expect(list.some(m=>m.userData.piece===p.id&&m.visible),'Missing '+p.id);
   for(const m of parts){
     const g=m.geometry,A=g.attributes;
@@ -45,16 +47,28 @@ for(const tag of ['male','female'])for(const lod of [false,true]){
       }
     }
   }
-  state.wear.scholar={Belt:false};applyMaterials();
-  expect(!list.some(m=>m.visible&&['Belt','Scrolls'].includes(m.userData.piece)),'Floating case');
-  state.wear.scholar={};applyMaterials();
-  await setOutfit('mage');
-  expect(!list.some(m=>m.visible)&&cur.outfits.mage.some(m=>m.visible),'Mage switch');
-  await setOutfit('scholar');
-  expect(!cur.outfits.mage.some(m=>m.visible)&&parts.every(m=>m.visible),'Scholar switch');
+  if(woodland){
+    for(const head of ['jay','rook','raven','crow']){
+      state.lzHead=head;
+      for(let i=0;i<4;i++)tick();
+      expect(cur.lzShown===head,'Head switch '+head);
+      for(const m of parts.filter(m=>m.userData.piece==='Canopy')){
+        m.onBeforeRender();expect(m.geometry.attributes.position.array.every(Number.isFinite),'Hood shape');
+      }
+    }
+    state.wear[id]={Cowl:false};applyMaterials();
+    expect(!parts.some(m=>m.visible&&m.userData.piece==='Canopy'),'Floating hood');
+  }
+  state.wear[id]={Belt:false};applyMaterials();
+  expect(!list.some(m=>m.visible&&['Belt','Scrolls','Pouch'].includes(m.userData.piece)),'Floating case');
+  state.wear[id]={};applyMaterials();
+  await setOutfit(base);
+  expect(!list.some(m=>m.visible)&&cur.outfits[base].some(m=>m.visible),'Mage switch');
+  await setOutfit(id);
+  expect(!cur.outfits[base].some(m=>m.visible)&&parts.every(m=>m.visible),'Scholar switch');
   console.log(tag,lod?'light':'full',parts.reduce((n,m)=>n+m.geometry.index.count/3,0),'added triangles');
 }
-return 'Scholar checks passed';
+return id+' checks passed';
 `;
 const code=harness.slice(0,start)+tests+harness.slice(end);
 await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
