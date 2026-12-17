@@ -1,14 +1,9 @@
-// Design coordinates are millimetres in the unposed body frame. Project
-// panels onto garment triangles and transfer the same skin and shape data
-// to every attached detail. Rigid fittings share an anchor across a part.
-function scholarTailor(B,meshes){
+function garmentPanels(B,meshes,robe,fabric,prefix){
   const detail=scholarLevel(B),female=B.tag==='female',V=THREE.Vector3;
-  const find=part=>meshes.find(m=>m.name.endsWith('_'+part+'_1'));
-  const robe=find('Robe'),skirt=find('Skirt'),belt=find('Sash');
   const materials=new Map();
   function material(name,kind){
     const key=name+kind;
-    if(!materials.has(key))materials.set(key,scholarMaterial(name,kind,detail));
+    if(!materials.has(key))materials.set(key,fabric(name,kind,detail));
     return materials.get(key);
   }
   const vec=(...p)=>new V(...p);
@@ -68,6 +63,7 @@ function scholarTailor(B,meshes){
         const value=A.skinWeight.getComponent(bind.idx[j],b)*bind.w[j];
         if(value>0)influences.set(index,(influences.get(index)||0)+value);
       }
+      if(bind.joint!==undefined)influences.set(bind.joint,1);
       const pairs=[...influences].sort((a,b)=>b[1]-a[1]).slice(0,4);
       const sum=pairs.reduce((s,p)=>s+p[1],0);
       for(let j=0;j<4;j++){out.bones.push(pairs[j]?.[0]||0);out.weights.push((pairs[j]?.[1]||0)/sum);}
@@ -90,6 +86,28 @@ function scholarTailor(B,meshes){
       out.index.push(...(flip?[a,b,c,c,b,d]:[a,c,b,c,d,b]));
     }
   }
+  function finish(){
+    for(const out of batches.values()){
+      const g=new THREE.BufferGeometry();
+      for(const [key,a,n] of [['position',out.p,3],['uv',out.uv,2],['skinWeight',out.weights,4]])
+        g.setAttribute(key,new THREE.Float32BufferAttribute(a,n));
+      g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(out.bones,4));
+      g.setIndex(out.index);g.computeVertexNormals();g.morphTargetsRelative=true;
+      g.morphAttributes.position=out.delta.map(a=>new THREE.Float32BufferAttribute(a,3));
+      const m=skinnedClone(out.src,g,out.mt);
+      m.morphTargetInfluences=out.delta.map(()=>0);
+      m.name=prefix+out.piece;
+      meshes.push(m);
+    }
+  }
+  return {material,surface,anchor,group,panel,finish};
+}
+
+function scholarTailor(B,meshes){
+  const detail=scholarLevel(B),female=B.tag==='female';
+  const find=part=>meshes.find(m=>m.name.endsWith('_'+part+'_1'));
+  const robe=find('Robe'),skirt=find('Skirt'),belt=find('Sash');
+  const {material,surface,anchor,group,panel,finish}=garmentPanels(B,meshes,robe,scholarMaterial,'Archive_');
   // Fold the stock stand collar down under the wide shirt collar.
   for(const m of meshes.filter(m=>m.name.includes('_Robe'))){
     const {pts,inv,A}=surface(m);
@@ -141,17 +159,6 @@ function scholarTailor(B,meshes){
     m.material=material(name,cloth?'field':'');
     if(cloth)m.material.vertexColors=true;
   }
-  for(const out of batches.values()){
-    const g=new THREE.BufferGeometry();
-    for(const [key,a,n] of [['position',out.p,3],['uv',out.uv,2],['skinWeight',out.weights,4]])
-      g.setAttribute(key,new THREE.Float32BufferAttribute(a,n));
-    g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(out.bones,4));
-    g.setIndex(out.index);g.computeVertexNormals();g.morphTargetsRelative=true;
-    g.morphAttributes.position=out.delta.map(a=>new THREE.Float32BufferAttribute(a,3));
-    const m=skinnedClone(out.src,g,out.mt);
-    m.morphTargetInfluences=out.delta.map(()=>0);
-    m.name='Archive_'+out.piece;
-    meshes.push(m);
-  }
+  finish();
   belt.removeFromParent();
 }

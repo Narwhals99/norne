@@ -105,7 +105,7 @@ Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (
 | People in fight areas | The tavern and street crowd | None, Some, Busy, Packed | None | Some | Busy | Packed | Packed | Heavy | 2 |
 | Character models | Board figures: coarser heads and fewer segments round bodies and hair; maker: the light model files | Light, Full | Light | Full | Full | Full | Full | Medium | 1 |
 | Hair detail | Maker: strands in River Waves and Shield Braid (below) | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
-| Outfit detail | Archive Scholar panels, fittings and embroidery | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
+| Outfit detail | Archive Scholar and Briar Mantle panels, fittings and embroidery | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
 | Figures on the fight board | 3D figures or the round tokens | Tokens, Figures | Figures | Figures | Figures | Figures | Figures | Heavy | 3 |
 | 3D fight areas | Test mode fights in the 3D fight areas, or on the flat board | Off, On | On | On | On | On | On | Heavy | 3 |
 
@@ -367,6 +367,26 @@ Chrome software rendering at 480 × 480, elf Rose in Traveller, full body mesh, 
 | Shield Braid, ms | 26.3 | 29.2 | 44.3 | 63.7 | 63.9 |
 | River Waves, MiB | 1.24 | 2.15 | 6.46 | 14.36 | 14.36 |
 | Shield Braid, MiB | 0.61 | 1.06 | 3.05 | 5.82 | 5.82 |
+
+### Briar Mantle (`tools/scholar/mantle.js`)
+
+Heavy in software rendering at every setting. Outfit detail controls cloth subdivisions, embroidery and curved
+fittings. All pieces remain available at Low. The light body caps detail at Medium. The hood adjusts to the Rook
+crest at every setting.
+
+| Measurement | Low | Medium | High | Extra | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hood segments across | 24 | 36 | 48 | 66 | 66 |
+| Textile tile width, px | 128 | 128 | 256 | 256 | 256 |
+| Outfit triangles | 17,304 | 25,832 | 38,008 | 60,980 | 60,980 |
+| Outfit geometry, MiB | 1.11 | 1.64 | 2.37 | 3.73 | 3.73 |
+| Man-at-arms frame, ms | 15.1 | 14.8 | 12.6 | 12.5 | 13.0 |
+| Briar Mantle frame, ms | 32.2 | 33.8 | 37.0 | 45.6 | 42.7 |
+
+Same 480 × 480 SwiftShader test as Archive Scholar below, varying only Outfit detail on the full body to isolate
+its cost. Man-at-arms has 15,228 outfit triangles and 0.68 MiB of geometry. Briar adds 18 draws (40 total vs 22)
+and about 5.2 KiB gzipped to the maker. Geometry counts exclude the spare hood positions, textures and driver
+storage. The outfit uses existing GLBs. No physical phone timing.
 
 ### Archive Scholar (`tools/scholar`)
 
