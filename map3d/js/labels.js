@@ -8,8 +8,8 @@ const F_TEXT = '"IM Fell English", Georgia, serif';
 const INK = '#2a1b10', HALO = 'rgba(238,225,190,0.92)', RED = '#5c1a10', BLUE = '#1c3c58', HALO_SEA = 'rgba(226,238,232,0.55)', GREEN = '#33401c';
 
 // live(key): the host's own name for a place it knows ({ text, sub }), null to hide the name, undefined to use the baked one.
-// fogAt(x, z): optional (fow.js), 0 where the fog of war lies; nation and sea names show through it, nothing else does.
-export function makeLabels(canvas, W, camera, towns, live, fogAt) {
+// Every name shows over the fog of war (fow.js), so a player still sees where things are.
+export function makeLabels(canvas, W, camera, towns, live) {
   const ctx = canvas.getContext('2d'), D = W.data;
   let vw = 1, vh = 1, dpr = 1;
   let L = [];
@@ -166,7 +166,6 @@ export function makeLabels(canvas, W, camera, towns, live, fogAt) {
     px = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
     for (const l0 of L) {
       let l = l0;
-      if (fogAt && l.t !== 'nation' && l.t !== 'sea' && !fogAt(l.x, l.z)) continue;
       if (l.key) {
         if (keep && !keep(l.key)) continue;
         const lv = live ? live(l.key) : undefined;

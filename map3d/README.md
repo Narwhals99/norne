@@ -63,8 +63,10 @@ shared scene location in their chats (the borough, else the city or town, else t
 two stops (the scene's "Came by": Road, the default, takes the shortest way by road or ferry; Sea by ferry routes;
 Overland and Teleport clear only where they arrive), each place the party banner stood while they were in the party
 (the banner pin's `tr`, kept by moveParty), and what the GM painted for them. Charted (sepia, as if inked): city maps
-the GM shared with them by name. The rest lies under the fog; nations, seas and the land's shape show through, so the
-fog changes looks, never what the flat maps tell them. The GM sees no fog. Map > Fog of war opens a bar to pick a
+the GM shared with them by name. The rest lies under the fog, and nothing is built or grown there (towns, bridges, ships, trees, smoke and flags), so a
+player's map costs less the less they have explored. Borders and every name show over the fog, and the land's shape shows
+through it, so the fog changes looks, never what the flat maps tell them. When the fog draws back from a town that was
+never built, the map is made again from the same view. The GM sees no fog. Map > Fog of war opens a bar to pick a
 player, see their fog, and paint it away (Reveal) or back (Hide) with a small, medium or large brush; strokes are kept
 in `g.fow[seat]` (gm/misc `fow`) and each player gets their own in only/<seat> (`fw`). The fog is redrawn in place when
 any of this changes (`setFow`), with no new map; a city they reach for the first time makes the map again so it

@@ -165,6 +165,7 @@ export function makeTrees(W, maxTrees, clear = []) {
       const t = hash2(gi, gj, 1); if (t >= maxT) continue;
       const x = x0 + (i + 0.15 + 0.7 * hash2(gi, gj, 2)) * SP, z = z0 + (j + 0.15 + 0.7 * hash2(gi, gj, 3)) * SP;
       if (x >= W.w || z >= W.h) continue;
+      if (W.fogAt && !W.fogAt(x, z)) continue;                      // none grow under the fog of war
       const f = W.forestAt(x, z); if (f < 0.012 || hash2(gi, gj, 4) > Math.pow(f, 0.8) * 0.82) continue;
       const y = W.heightAt(x, z); if (y < 0.035) continue;
       const k = pick(W, x, z, hash2(gi, gj, 5)), v = hash2(gi, gj, 6), big = hash2(gi, gj, 8);
@@ -230,5 +231,5 @@ export function makeTrees(W, maxTrees, clear = []) {
     }
     return need.length > 0;
   }
-  return { group, update, setBudget(n) { budget = Math.min(n, maxTrees); lastKey = ''; }, get shown() { return shown; }, get busy() { return queue.length > 0; } };
+  return { group, update, setBudget(n) { budget = Math.min(n, maxTrees); lastKey = ''; }, regrow() { cells.fill(null); lastKey = ''; }, get shown() { return shown; }, get busy() { return queue.length > 0; } };
 }
