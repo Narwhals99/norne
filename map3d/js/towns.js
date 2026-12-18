@@ -382,7 +382,11 @@ export function makeTowns(W, bridges, opts = {}) {
       }
     }
   }
+  /* opts.hide(x, z): true where the fog of war lies (fow.js). Nothing is built there: no houses, walls, bridges or ships to
+     draw. What was left out is kept in `skipped`, so the map knows when a reveal needs it built */
+  const hide = opts.hide, skipped = [], gone = (x, z) => { if (!hide || !hide(x, z)) return false; skipped.push([x, z]); return true; };
   for (const p of D.places) {
+    if ((p.k === 'city' || p.k === 'town' || p.k === 'landmark') && gone(p.x, p.z)) continue;
     if (p.k === 'city' && planned.has(p.n)) planCity(p, planned.get(p.n));
     else if (p.k === 'city') settle(p, p.cap ? 0 : 1, p.cap ? 'capital' : 'city');
     else if (p.k === 'town') settle(p, 2, 'town');
@@ -390,10 +394,11 @@ export function makeTowns(W, bridges, opts = {}) {
       if (/Estate/.test(p.n)) settle(p, 3, 'estate'); else if (/ruins/i.test(p.n)) settle(p, 3, 'ruin'); else if (/Oasis|Isle/.test(p.n)) settle(p, 3, 'oasis');
     }
   }
-  for (const [x, z] of D.dots) settle({ x, z }, 3, 'village');
-  for (const [x, z] of D.camps) settle({ x, z }, 3, 'camp');
+  for (const [x, z] of D.dots) if (!gone(x, z)) settle({ x, z }, 3, 'village');
+  for (const [x, z] of D.camps) if (!gone(x, z)) settle({ x, z }, 3, 'camp');
   // bridges
   for (const b of bridges.concat(cityBridges)) {
+    if (gone(b.x, b.z)) continue;
     const C = [b.x, b.z, 4], yaw = yawTo(b.dx, b.dz), len = b.span + 0.14, base = W.heightAt(b.x, b.z), yoff = Math.max(0.02, b.y - base + 0.035);
     put('block', { C, o: { lx: 0, lz: 0, yaw, s: [len, 0.03, 0.085], wall: [0.62, 0.59, 0.54], roof: STONE, t: 0, yoff } });
     for (const s of [-1, 1]) put('block', { C, o: { lx: -b.dz * 0.04 * s, lz: b.dx * 0.04 * s, yaw, s: [len, 0.05, 0.012], wall: [0.54, 0.52, 0.48], roof: STONE, t: 0, yoff } });
@@ -403,7 +408,7 @@ export function makeTowns(W, bridges, opts = {}) {
   for (const line of D.routes) {
     const n = line.length / 2; if (n < 4) continue;
     const i = 1 + Math.floor(rr() * (n - 2)), x = line[i * 2], z = line[i * 2 + 1], dx = line[i * 2 + 2] - line[i * 2 - 2], dz = line[i * 2 + 3] - line[i * 2 - 1];
-    if (W.heightAt(x, z) > -0.2) continue;
+    if (W.heightAt(x, z) > -0.2 || gone(x, z)) continue;
     put('ship', { C: [x, z, 1.5], o: { lx: 0, lz: 0, yaw: yawTo(dx, dz) + (rr() < 0.5 ? Math.PI : 0), s: [0.24, 0.24, 0.24], wall: [0.40, 0.28, 0.18], roof: [0.94, 0.91, 0.82], t: 0, yoff: -0.004 } });
   }
 
@@ -515,7 +520,7 @@ export function makeTowns(W, bridges, opts = {}) {
   update = (z) => { update0(z); const t = 1 - Math.min(1, Math.max(0, (z - 0.03) / 0.03)); for (const m of paveMats) m.uniforms.uShow.value = t * t * (3 - 2 * t); pave.visible = t > 0; };
   update(1e9);
   return {
-    group, pave, towns, clear, streets, cobbles, smoke, flags, count, update,
+    group, pave, towns, clear, streets, cobbles, smoke, flags, count, update, skipped,
     setMinPx(v) { uniforms.uMinPx.value = v; },
     /* what the buildings cost in the last update's view: meshes drawn (after the camera's culling when it is given), instances and
        triangles sent, of how many meshes in all */

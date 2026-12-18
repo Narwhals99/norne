@@ -32,7 +32,8 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
                  a computer high). To change it, dispose the map and make a new one
      plain(key)  optional. true draws that designed city (D.cities, by its pin's key) as an ordinary town: the viewer has not
                  been there yet
-     fow         optional: { seen, known, erase } shapes for a fog of war (fow.js). Names in the fog are left out. setFow()
+     fow         optional: { seen, known } shapes for a fog of war (fow.js). Nothing is built under it; borders and names show
+                 over it. setFow()
                  changes it later without making the map again
      levers      optional. The app's graphics levers laid over the level (levels.js tuned): sharp, aa, fps, shadow, scenery,
                  trees, build, smoke */
@@ -56,10 +57,13 @@ export async function createMap(opts) {
   prepCities(W);                                                       // cities with a look of their own draw their own streets
   const land = makeLand(W), water = makeWater(W), lines = makeLines(W);
   let budget = G.trees;
-  const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail, G }), trees = makeTrees(W, G.trees, towns.clear);
+  /* the fog of war is made first: nothing is built or grown where it lies (towns, bridges, ships, trees, smoke, flags), so a
+     player's map draws only what they have come to know. Borders and names still show over it */
+  let fow = opts.fow ? makeFow(W, opts.fow) : null;
+  W.fogAt = (x, z) => (fow ? fow.at(x, z) : 2);
+  const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail, G, hide: fow ? (x, z) => fow.at(x, z) === 0 : null }), trees = makeTrees(W, G.trees, towns.clear);
   trees.setBudget(budget);
   lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street, G.cobbles);
-  let fow = opts.fow ? makeFow(W, opts.fow) : null;
   const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke.filter((s) => !fow || fow.at(s[0], s[2])) : []);
   const fs = D.flagSheet, flags = makeFlags(W, fs ? towns.flags : [], W.tex.flags, fs ? [fs.cols, fs.rows] : [1, 1], { minPx: G.minPx, wave: G.flags > 0, wear: Math.max(1, G.flags) });
   if (see) zones.see(see);
@@ -84,7 +88,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   });
 
   // a borough the viewer has not been shown has no name, whatever the host calls it
-  const labels = makeLabels(labc, W, camera, towns.towns, (key) => (zones.hidden(key) ? null : opts.live ? opts.live(key) : undefined), (x, z) => (fow ? fow.at(x, z) : 2));
+  const labels = makeLabels(labc, W, camera, towns.towns, (key) => (zones.hidden(key) ? null : opts.live ? opts.live(key) : undefined));
   function flyToLabel(l) {
     const d = l.t === 'nation' ? l.span * 1.5 : l.d || FLY[l.t] || 12;
     if (l.fly && rig.goal.dist > l.fly.d * 1.05) { rig.flyTo(l.fly.x, l.fly.z, l.fly.d); return; }
@@ -213,12 +217,14 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     flyTo(x, z, d) { rig.flyTo(x, z, d); },
     /* which boroughs this viewer has been shown (key -> bool): the rest keep their streets but lose their names and borders */
     seeBoroughs(fn) { if (zones.see(fn)) { dirty = true; labelZ = -1; } },
-    /* the fog of war: new shapes (fow.js), or null for none */
+    /* the fog of war: new shapes (fow.js), or null for none. Forests regrow to match at once. true: the fog drew back from a
+       place that was left unbuilt, so the host should make the map again to see its houses */
     setFow(f) {
-      if (gone) return;
+      if (gone) return false;
       if (!f) { if (fow) { fow.dispose(); fow = null; } }
       else if (fow) fow.set(f); else fow = makeFow(W, f);
-      dirty = true; labelZ = -1;
+      trees.regrow(); dirty = true; labelZ = -1;
+      return towns.skipped.some(([x, z]) => W.fogAt(x, z) > 0);
     },
     /* how well a spot is known under the fog: 0 fog, 1 charted, 2 seen (2 everywhere with no fog) */
     fogAt: (x, z) => (fow ? fow.at(x, z) : 2),

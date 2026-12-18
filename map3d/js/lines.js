@@ -64,7 +64,7 @@ void main(){
     if (uMode == 1 || uMode == 3) { col *= 0.92 + 0.16 * vnoise(p * 30.0); col *= (0.50 + 0.50 * mix(1.0, lm.r, 0.9)) * (1.0 - 0.3 * cloudShade(p)) * shadeAt(vW); a *= smoothstep(0.0, 0.25, edge); }
   }
   if (a < 0.01) discard;
-  gl_FragColor = vec4(haze(col, vW), a);
+  gl_FragColor = vec4(uMode == 2 ? hazeOnly(col, vW) : haze(col, vW), a);           // borders show over the fog of war
 }`;
 
 // lines: [{ p: [x, z, ...] or [x, z, y, ...], w0, w1 }]; y null means lie on the land

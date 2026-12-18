@@ -217,6 +217,7 @@
     })).then(eng => {
       S.engP = null;
       if (!N.map3dOn() || S.fail) { eng.dispose(); stage.remove(); return; }
+      if (S.keepCam) { eng.rig.set(S.keepCam); S.keepCam = null; }
       S.eng = eng; S.stage = stage; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = S.hoodSig = ''; S.fresh = true;
       stage.querySelector('.m3d-rose').addEventListener('click', () => eng.rig.north());
       /* the wheel over a marker or the compass still zooms the map under it */
@@ -312,7 +313,7 @@
     const hoods = S.baked.filter(l => l.t === 'hood' && !S.vis.has(l.key)).map(l => l.key).join(',');
     if (hoods !== S.hoodSig) { S.hoodSig = hoods; e.seeBoroughs(key => S.vis.has(key)); }
     /* the fog: redrawn in place when a scene moves, the banner moves, the GM paints or picks another player */
-    const fow = fowNow(v), fs = JSON.stringify(fow); if (fs !== S.fowSig) { S.fowSig = fs; e.setFow(fow); }
+    const fow = fowNow(v), fs = JSON.stringify(fow); if (fs !== S.fowSig) { S.fowSig = fs; if (e.setFow(fow) && v.role !== 'gm') S.grow = true; }
     const known = new Set(S.baked.map(l => l.key)), extra = list.filter(o => !known.has(o.key));
     const sig = extra.map(o => [o.key, o.p.label, o.p.sub || '', o.p.type, o.p.rx, o.p.ry, o.p.vis ? 1 : 0].join('~')).join('|');
     if (sig !== S.pinSig) { S.pinSig = sig;
@@ -368,6 +369,8 @@
     const night = v.theme === 'night'; if (S.stage.classList.contains('night') !== night) S.stage.classList.toggle('night', night);
     S.eng.resize(); if (!document.hidden) { S.eng.start(); mark(true); }
     refresh(v);
+    /* the fog drew back from towns that were never built (nothing is built under it): make the map again, from the same view */
+    if (S.grow) { S.grow = false; const c = S.eng.rig.cur; S.keepCam = {x:c.x, z:c.z, dist:c.dist, yaw:c.yaw, tilt:c.tilt}; drop(); build(v); return; }
     if (!v.ui.mapT) { const m = N.curMap(v); go(v, S.fresh); S.fresh = false; if (m) v.ui.mapT = {id:m.id, m3:1}; }
     place();
   };

@@ -104,8 +104,7 @@ vec3 fogOfWar(vec3 col, vec3 w){
   float rim = smoothstep(0.0, 0.5, known) * (1.0 - smoothstep(0.5, 1.0, known));   // a darker line where the fog ends
   return mix(fog, c, known) * (1.0 - 0.28 * rim);
 }
-vec3 haze(vec3 col, vec3 w){
-  if (uFowP.x > 0.0) col = fogOfWar(col, w);
+vec3 hazeOnly(vec3 col, vec3 w){                                       // the air, without the fog of war (borders over the fog)
   float d = length(w - uCam), f = smoothstep(uFog.x, uFog.y, d);
   vec3 h = uHaze;
   if (uMax.y > 0.0) {
@@ -113,6 +112,10 @@ vec3 haze(vec3 col, vec3 w){
     h += vec3(0.10, 0.05, -0.03) * uMax.y * pow(max(dot(v, normalize(uSun.xz)), 0.0), 2.0);     // the haze glows towards the sun
   }
   return mix(knee(col), h, f);
+}
+vec3 haze(vec3 col, vec3 w){
+  if (uFowP.x > 0.0) col = fogOfWar(col, w);
+  return hazeOnly(col, w);
 }
 `;
 
