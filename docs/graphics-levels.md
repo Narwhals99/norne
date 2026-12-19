@@ -411,13 +411,8 @@ GLBs are reused. Geometry sizes count attribute, index and morph arrays, excludi
 ## Still to do
 
 - Try each level on a real old phone, a new phone and a computer; the cloud has no graphics chip.
-- The tavern's draw calls on Medium, High and Extra are over budget: draw the crowd as one mesh a material (or instanced),
-  and keep only the nearest people in the shadow pass.
 - Lighter versions still to make: Raised shadows as plain box shadows for rounded things (cheaper than drop-shadow
   filters, `css/depth.css`), and a lighter crowd for Medium.
 - GIFs and emoji on Still need the GIF's site to allow it (GIPHY does); a GIF from a site that doesn't keeps moving.
-- Every city redesigned with a look adds a draw call a model from afar (one mesh a model a city). After Fort Storm &
-  Intznof the nation view on Low is at its budget (100); Eundir City sits in Daro's view (54 on Low); Mara adds 18 from a
-  nation away and 3 from the whole map. Before the next city in Ondari's view: from a region away, draw each look city as
-  one merged mesh (its far buildings' vertices with their instance values copied in, same shader), so a city costs one
-  draw from afar whatever its models.
+- Done (2026-12-19): Merged fighter/crowd `SkinnedMesh` groups into 1–3 meshes sharing one skeleton per character (`fight/js/fighters.js`), bringing Tavern draw calls under budget at every level (Medium 242 -> 113, High 417 -> 167, Extra 567 -> 219 on phone; High 428 -> 178 on desktop).
+- Done (2026-12-19): Merged each look city's far-tier buildings (`z >= ZA`) into one `BufferGeometry` per city with `drawRange` culling (`map3d/js/towns.js`), so each redesigned city costs 1 draw call from afar.

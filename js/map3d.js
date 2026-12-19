@@ -218,7 +218,7 @@
       S.engP = null;
       if (!N.map3dOn() || S.fail) { eng.dispose(); stage.remove(); return; }
       if (S.keepCam) { eng.rig.set(S.keepCam); S.keepCam = null; }
-      S.eng = eng; S.stage = stage; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = S.hoodSig = ''; S.fresh = true;
+      S.eng = eng; S.stage = stage; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = S.hoodSig = S.refSig = ''; S.fresh = true;
       stage.querySelector('.m3d-rose').addEventListener('click', () => eng.rig.north());
       /* the wheel over a marker or the compass still zooms the map under it */
       stage.addEventListener('wheel', ev => { if (ev.target.tagName === 'CANVAS') return; ev.preventDefault(); stage.querySelector('.m3d-gl').dispatchEvent(new WheelEvent('wheel', ev)); }, {passive:false});
@@ -339,7 +339,10 @@
       const t = {x0:Math.max(0, Math.min(...ks.map(r => r.left)) - sb.left - 6), x1:Math.min(sb.width, Math.max(...ks.map(r => r.right)) - sb.left + 6), y0:Math.min(...ks.map(r => r.top)) - sb.top - 6, y1:Math.max(...ks.map(r => r.bottom)) - sb.top + 4};
       taken.push(t); S.top = Math.max(S.top, t.y1); }
     L.setTaken(taken);
-    e.redraw();
+    let nSig = ''; for (const [k, o] of S.names) nSig += k + '=' + (o ? o.text + '~' + (o.sub || '') : '0') + ';';
+    const selKey = cur && ui.pinSel && ui.pinSel !== '__party' ? cur.id + '|' + ui.pinSel : '';
+    const rSig = [nSig, S.hoodSig, S.fowSig, S.pinSig, q, type, selKey, taken.map(t => `${t.x0|0},${t.y0|0},${t.x1|0},${t.y1|0}`).join(';')].join('#');
+    if (rSig !== S.refSig) { S.refSig = rSig; e.redraw(); }
   }
   /* the app asked for a map, a place or the party (v.ui.mapT is empty): the view goes there. first: no flight, it opens there */
   function go(v, first){

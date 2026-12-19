@@ -17,7 +17,8 @@ export function makeSun(renderer, W, scene, opts) {
   const stats = { calls: 0, tris: 0 };
   const rays = opts.rays ? makeRays(W) : null;
   if (rays) scene.add(rays.mesh);
-  if (!size) return { update: (camera, cur) => rays && rays.update(camera, cur), stats, dispose() { if (rays) rays.dispose(); } };
+  let firstRays = true;
+  if (!size) return { update: (camera, cur, dirty = true) => { if (rays && (dirty || firstRays)) { firstRays = false; rays.update(camera, cur); } }, stats, dispose() { if (rays) rays.dispose(); } };
 
   const rt = new THREE.WebGLRenderTarget(size, size, {
     format: THREE.RedFormat, depthBuffer: true, generateMipmaps: false,
@@ -89,7 +90,10 @@ export function makeSun(renderer, W, scene, opts) {
     u.uShadow.value = rt.depthTexture;                                // bound only once it holds a picture
   }
 
-  function update(camera, cur) {
+  let first = true;
+  function update(camera, cur, dirty = true) {
+    if (!dirty && !first) return;
+    first = false;
     if (rays) rays.update(camera, cur);
     if (fit(camera, cur) > 0) render();
     else { u.uShadowP.value.x = 0; stats.calls = stats.tris = 0; }

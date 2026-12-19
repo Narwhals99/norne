@@ -20,7 +20,7 @@ const geoCache = new Map();
 export function makeUniforms() {
   return { uTime: { value: 0 }, uWind: { value: 1 }, uGlow: { value: 0 }, uDap: { value: 0.5 }, uDapTex: { value: dappleTexture() } };
 }
-export function patchMaterial(mat, U, { sway = true } = {}) {
+export function patchMaterial(mat, U, { sway = true, pbr = false } = {}) {
   const surf = !!mat.userData.surf;      // solid parts wear a layer of the surface sheet, picked per vertex by aSurf = (u, v, layer)
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -30,7 +30,8 @@ export function patchMaterial(mat, U, { sway = true } = {}) {
 attribute float aSway; attribute float aGlow; attribute float aFade; attribute float aTex;
 uniform float uTime; uniform float uWind;
 varying float vGlow; varying float vFade; varying vec3 vWp; varying float vTex;${surf ? `
-attribute vec3 aSurf; varying vec3 vSurf;` : ''}`)
+attribute vec3 aSurf; varying vec3 vSurf;` : ''}${pbr ? `
+attribute vec2 aPbr; varying vec2 vPbr;` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${sway ? `{
   #ifdef USE_INSTANCING
@@ -42,7 +43,7 @@ ${sway ? `{
   transformed.x += sin(uTime * 1.5 + ph.x * 0.6 + transformed.y * 0.5) * sw * 0.07;
   transformed.z += cos(uTime * 1.2 + ph.y * 0.6 + transformed.y * 0.4) * sw * 0.05;
 }` : ''}
-vGlow = aGlow; vFade = aFade; vTex = aTex;${surf ? ' vSurf = aSurf;' : ''}`)
+vGlow = aGlow; vFade = aFade; vTex = aTex;${surf ? ' vSurf = aSurf;' : ''}${pbr ? ' vPbr = aPbr;' : ''}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
 {
   vec4 wp4 = vec4(transformed, 1.0);
@@ -55,7 +56,8 @@ vGlow = aGlow; vFade = aFade; vTex = aTex;${surf ? ' vSurf = aSurf;' : ''}`)
       .replace('#include <common>', `#include <common>
 uniform float uGlow; uniform float uDap; uniform sampler2D uDapTex; uniform float uTime;
 varying float vGlow; varying float vFade; varying vec3 vWp; varying float vTex;${surf ? `
-uniform mediump sampler2DArray uSurf; varying vec3 vSurf;` : ''}`)
+uniform mediump sampler2DArray uSurf; varying vec3 vSurf;` : ''}${pbr ? `
+varying vec2 vPbr;` : ''}`)
       .replace('#include <map_fragment>', (surf ? `diffuseColor.rgb *= texture( uSurf, vSurf ).rgb;
 ` : '') + (mat.userData.texMix ? `#ifdef USE_MAP
   { vec4 texel = texture2D( map, vMapUv ); diffuseColor.rgb *= mix( vec3( 1.0 ), texel.rgb, vTex ); }
@@ -73,6 +75,10 @@ if (vFade > 0.01) {
   float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));   // interleaved gradient noise: an even, grain-free dissolve
   if (vFade > 0.985 || b < vFade) discard;
 }`)
+      .replace('#include <roughnessmap_fragment>', pbr ? `#include <roughnessmap_fragment>
+roughnessFactor = vPbr.y;` : '#include <roughnessmap_fragment>')
+      .replace('#include <metalnessmap_fragment>', pbr ? `#include <metalnessmap_fragment>
+metalnessFactor = vPbr.x;` : '#include <metalnessmap_fragment>')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += diffuseColor.rgb * vGlow * uGlow * 1.6;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -83,7 +89,7 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * uGlow * 1.6;`)
   reflectedLight.directDiffuse *= dap; reflectedLight.directSpecular *= dap;
 }`);
   };
-  mat.customProgramCacheKey = () => 'norne-fight-' + (sway ? 's' : 'n') + (mat.userData.texMix ? 't' : '') + (mat.userData.leaf ? 'l' : '') + (surf ? 'u' : '');
+  mat.customProgramCacheKey = () => 'norne-fight-' + (sway ? 's' : 'n') + (mat.userData.texMix ? 't' : '') + (mat.userData.leaf ? 'l' : '') + (surf ? 'u' : '') + (pbr ? 'p' : '');
   return mat;
 }
 
@@ -365,8 +371,13 @@ export function buildScene(plan, K, { phone, U, Q }) {
     for (const [hx, hy, hz, f, ty] of ss) seats.push({ x: it.x + (hx * c + hz * sn) * it.s, y: hy * it.s, z: it.z + (-hx * sn + hz * c) * it.s, yaw: f + a, table: ty * it.s, i: it.i });
   }
   return { root, fog, sun, L, fadeIndex, stats, ground, update, wallItems, seats, lamps: room ? room.lamps : [], envScene: () => envScene(L), dispose() {
-    root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !geoIsCached(o.geometry)) o.geometry.dispose(); });
-    mat.dispose(); farMat.dispose();
+    const mats = new Set([mat, farMat]);
+    root.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
+      if (o.geometry && !geoIsCached(o.geometry)) o.geometry.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => mats.add(m));
+    });
+    for (const m of mats) m.dispose();
   } };
 }
 function geoIsCached(g) { for (const v of geoCache.values()) if (v === g) return true; return false; }

@@ -170,7 +170,9 @@ export function makeCrowd({ K, plan, built, Z, people, U, phone, boxes, shadow }
           const want = Math.abs(P.x - mid.x) < FLOOR.hx + 3 ? (onLeft ? 'walkl' : 'walkr') : 'walk';
           if (F.clip.name !== want && F.D.clips[want]) F.play(want, { fade: 0.5, at: F.t });
         }
-        F.update(dt);
+        if (!F.root.visible) { m.skipDt = (m.skipDt || 0) + dt; continue; }
+        const step = dt + (m.skipDt || 0); m.skipDt = 0;
+        F.update(step);
       }
     },
     dispose() { group.clear(); },

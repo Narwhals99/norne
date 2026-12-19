@@ -461,14 +461,20 @@ async function liveApply(m) {
   if (liveCur === null) { liveCur = cur; if (director) director.focus = cur || null; }
   else if (cur !== liveCur) { Q().push({ k: 'turn', a: cur || null }); liveCur = cur; }
 }
+const _tagP = new THREE.Vector3();
 function placeTags() {
   if (!LIVE) return;
-  const close = director && !director.idle;
+  const close = director && !director.idle, w = canvas.clientWidth, h = canvas.clientHeight;
   for (const s of slots) {
-    const p = s.F.root.position.clone(); p.y += (s.down ? 0.7 : s.F.height + 0.32); p.project(camera);
-    const show = (!close || livePick.includes(s.id)) && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;   // names on the wide shot only, the close shots have the banner
-    s.tag.style.display = show ? '' : 'none'; s.tag.classList.toggle('down', !!s.down);
-    if (show) s.tag.style.transform = `translate(${((p.x * 0.5 + 0.5) * canvas.clientWidth).toFixed(1)}px, ${((-p.y * 0.5 + 0.5) * canvas.clientHeight).toFixed(1)}px) translate(-50%, -100%)`;
+    _tagP.copy(s.F.root.position); _tagP.y += (s.down ? 0.7 : s.F.height + 0.32); _tagP.project(camera);
+    const show = (!close || livePick.includes(s.id)) && _tagP.z < 1 && Math.abs(_tagP.x) < 1.1 && Math.abs(_tagP.y) < 1.1;   // names on the wide shot only, the close shots have the banner
+    const disp = show ? '' : 'none';
+    if (s.tag._disp !== disp) { s.tag._disp = disp; s.tag.style.display = disp; }
+    if (s.tag._down !== !!s.down) { s.tag._down = !!s.down; s.tag.classList.toggle('down', !!s.down); }
+    if (show) {
+      const tr = `translate(${((_tagP.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-_tagP.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -100%)`;
+      if (s.tag._tr !== tr) { s.tag._tr = tr; s.tag.style.transform = tr; }
+    }
   }
 }
 // messages run one after another, so a fighter set is placed before the next message's moves are read
@@ -634,10 +640,16 @@ function viewOffset(dt) {
 let fadeState = new Map();
 const ray = { a: new THREE.Vector3(), b: new THREE.Vector3() };
 function segBox(a, b, box) {
-  let t0 = 0, t1 = 1; const A = [a.x, a.y, a.z], B = [b.x, b.y, b.z];
-  for (let k = 0; k < 3; k++) { const d = B[k] - A[k], lo = box[k], hi = box[k + 3];
-    if (Math.abs(d) < 1e-9) { if (A[k] < lo || A[k] > hi) return false; continue; }
-    let ta = (lo - A[k]) / d, tb = (hi - A[k]) / d; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false; }
+  let t0 = 0, t1 = 1;
+  let d = b.x - a.x;
+  if (Math.abs(d) < 1e-9) { if (a.x < box[0] || a.x > box[3]) return false; }
+  else { let ta = (box[0] - a.x) / d, tb = (box[3] - a.x) / d; if (ta > tb) { const t = ta; ta = tb; tb = t; } if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) return false; }
+  d = b.y - a.y;
+  if (Math.abs(d) < 1e-9) { if (a.y < box[1] || a.y > box[4]) return false; }
+  else { let ta = (box[1] - a.y) / d, tb = (box[4] - a.y) / d; if (ta > tb) { const t = ta; ta = tb; tb = t; } if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) return false; }
+  d = b.z - a.z;
+  if (Math.abs(d) < 1e-9) { if (a.z < box[2] || a.z > box[5]) return false; }
+  else { let ta = (box[2] - a.z) / d, tb = (box[5] - a.z) / d; if (ta > tb) { const t = ta; ta = tb; tb = t; } if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) return false; }
   return true;
 }
 // What fades, every frame:
@@ -648,9 +660,9 @@ function segBox(a, b, box) {
 //  4. room kits: whole walls the camera is outside of.
 // A piece that was hidden stays hidden for 0.6 s after its last hit, so a camera skimming an edge doesn't make it flicker,
 // and fades go out fast (about 0.15 s) and come back slowly (about 0.4 s).
-const camVel = new THREE.Vector3(), lastCam = new THREE.Vector3(), ahead = new THREE.Vector3(), lookTmp = [];
-let haveLastCam = false;
-const holdUntil = new Map();
+const camVel = new THREE.Vector3(), lastCam = new THREE.Vector3(), ahead = new THREE.Vector3(), lookPool = [];
+let haveLastCam = false, fadeMetaBuilt = null, fadeableSet = null, wallSideMap = null;
+const holdUntil = new Map(), fadeDirty = new Set();
 const NEAR = 1.2, AHEAD = 0.33, HOLD = 0.6;
 function boxArr(b, shrink) { return [b.min.x + shrink, b.min.y, b.min.z + shrink, b.max.x - shrink, b.max.y, b.max.z - shrink]; }
 // What the camera director asks before it picks an angle (js/fight.js): how much stands between a camera spot and the
@@ -693,23 +705,29 @@ function sightCost(pos, pts) {
 }
 function updateFades(dt) {
   if (!plan || !built) return;
+  if (fadeMetaBuilt !== built) {
+    fadeMetaBuilt = built;
+    fadeableSet = new Set(plan.fadeable);
+    wallSideMap = new Map(built.wallItems || []);
+    for (const fi of built.fadeIndex.values()) if (fi.box) fi._arr = boxArr(fi.box, 0.15);
+  }
   const now = performance.now() / 1000;
   if (haveLastCam && dt > 0) camVel.subVectors(camera.position, lastCam).divideScalar(Math.max(dt, 1 / 120)).clampLength(0, 40);
   lastCam.copy(camera.position); haveLastCam = true;
   ahead.copy(camera.position).addScaledVector(camVel, AHEAD);
-  const looks = lookTmp; looks.length = 0;
-  if (fighterList.length) for (const g of fighterList) { looks.push(g.position.clone().setY(1.2), g.position.clone().setY(1.7)); }
-  else looks.push(controls.target.clone());
+  let nLook = 0;
+  const pushLook = (x, y, z) => { const v = lookPool[nLook] || (lookPool[nLook] = new THREE.Vector3()); v.set(x, y, z); nLook++; };
+  if (fighterList.length) for (const g of fighterList) { const p = g.position; pushLook(p.x, 1.2, p.z); pushLook(p.x, 1.7, p.z); }
+  else pushLook(controls.target.x, controls.target.y, controls.target.z);
   const hit = (i) => holdUntil.set(i, now + HOLD);
-  const fadeable = new Set(plan.fadeable);
   for (const [i, fi] of built.fadeIndex) {
     const bx = fi.box; if (!bx) continue;
     if (bx.distanceToPoint(camera.position) < NEAR || bx.distanceToPoint(ahead) < NEAR) { hit(i); continue; }
     if (bx.max.y - bx.min.y < 1.6) continue;
-    const arr = boxArr(bx, 0.15);
+    const arr = fi._arr;
     let blocked = false;
-    for (const p of looks) if (segBox(camera.position, p, arr)) { blocked = true; break; }
-    if (!blocked && fadeable.has(i)) {   // fadeable trees in the picture, in front of the floor
+    for (let li = 0; li < nLook; li++) if (segBox(camera.position, lookPool[li], arr)) { blocked = true; break; }
+    if (!blocked && fadeableSet.has(i)) {   // fadeable trees in the picture, in front of the floor
       const c = tmpV.set((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, (bx.min.z + bx.max.z) / 2);
       const dc = camera.position.distanceTo(c), df = camera.position.distanceTo(controls.target);
       if (dc < df - 3.5) { c.project(camera); if (Math.abs(c.x) < 1.15 && Math.abs(c.y) < 1.15 && c.z < 1) blocked = true; }
@@ -717,17 +735,16 @@ function updateFades(dt) {
     if (blocked) hit(i);
   }
   const hid = built.update ? built.update(camera) : null;
-  const wallSide = new Map(built.wallItems || []);
-  const dirty = new Set();
+  fadeDirty.clear();
   for (const [i, fi] of built.fadeIndex) {
-    const goal = (holdUntil.get(i) || 0) > now || (hid && wallSide.has(i) && hid[wallSide.get(i)]) ? 1 : 0;
+    const goal = (holdUntil.get(i) || 0) > now || (hid && wallSideMap.has(i) && hid[wallSideMap.get(i)]) ? 1 : 0;
     const cur = fadeState.get(i) || 0;
     if (cur === goal) continue;
     const rate = goal > cur ? 7 : 2.5;
     const nx = cur + Math.sign(goal - cur) * Math.min(Math.abs(goal - cur), dt * rate);
-    fadeState.set(i, nx); fi.fade.setX(fi.inst, nx); dirty.add(fi.fade);
+    fadeState.set(i, nx); fi.fade.setX(fi.inst, nx); fadeDirty.add(fi.fade);
   }
-  for (const a of dirty) a.needsUpdate = true;
+  for (const a of fadeDirty) a.needsUpdate = true;
 }
 
 // ---- UI ----
@@ -818,6 +835,7 @@ let lastW = 0, lastH = 0;
 let lastDraw = -1e9;
 function tick(now) {
   requestAnimationFrame(tick);
+  if (document.hidden) { clock.getDelta(); return; }
   // Frame rate (graphics levels): never more than Q.fps pictures a second, whatever the screen's own rate
   if (typeof window.__dt !== 'number' && now - lastDraw < 1000 / Q.fps - 4) return;
   lastDraw = now;

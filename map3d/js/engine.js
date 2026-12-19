@@ -120,8 +120,8 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   /* Pacing. The screen asks for a picture at its own rate (a gaming laptop: 144 or more a second), but the map never draws
      more than its level allows (60 a second, 30 on low), and once the view has stood still for WAKE ms only REST a second: just the water and the clouds
      move then, slowly. With calm nothing moves at all, and the last picture stands until the view does. */
-  const STEP = 1000 / G.fps, REST = 1000 / 15, WAKE = 1200;
-  let last = performance.now(), time = 0, labelZ = -1, raf = 0, running = false;
+  const STEP = 1000 / G.fps, REST = 1000 / 15, WAKE = 1200, SLOW_MS = Math.max(34, STEP * 1.25);
+  let last = performance.now(), time = 0, labelZ = -1, raf = 0, running = false, wasGrowing = true;
   let due = 0, stir = 0, pend = false, prev = 0, paced = false;
   // how sharp the picture is: a step down when moving is mostly slower than 30 a second, a step back after a smooth spell
   let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000;
@@ -133,12 +133,21 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   }
   function draw(moved) {
     moved = moved || dirty; dirty = false;
-    const u = W.u; u.uTime.value = time; u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
+    const u = W.u; u.uTime.value = time;
     const z = u.uZ.value;
-    land.update(camera, vh, G.land);
-    lines.update(z); zones.update(z); towns.update(z); flags.update(z); smoke.update(z);
-    const growing = trees.update(camera, z, rig.cur, phone);
-    sun.update(camera, rig.cur);
+    let growing = false;
+    if (moved || wasGrowing) {
+      u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
+      if (moved) {
+        land.update(camera, vh, G.land);
+        lines.update(z); zones.update(z); towns.update(z); flags.update(z); smoke.update(z);
+      }
+      growing = trees.update(camera, z, rig.cur, phone);
+      wasGrowing = growing;
+      sun.update(camera, rig.cur, true);
+    } else {
+      sun.update(camera, rig.cur, false);
+    }
     renderer.render(scene, camera);
     if (moved || growing || labelZ < 0) {
       labels.draw(z); labelZ = z;
@@ -152,11 +161,11 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   function judge(now) {
     if (slow > 45) {
       if (ratio > 1) { ratio = Math.max(1, ratio - 0.25); sharp(); }
-      else if (budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); }      // then thin the forests
+      else if (budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); dirty = true; }      // then thin the forests
       hold = now + wait; wait = Math.min(wait * 2, 300000); good = 0;                              // a step that fails again waits longer
     } else if (slow < 5 && now > hold) {
       if (++good >= 3 && (budget < top || ratio < maxRatio)) {                                        // a device that has cooled down
-        if (budget < top) { budget = Math.min(top, Math.round(budget / 0.65)); trees.setBudget(budget); }
+        if (budget < top) { budget = Math.min(top, Math.round(budget / 0.65)); trees.setBudget(budget); dirty = true; }
         else { ratio = Math.min(maxRatio, ratio + 0.25); sharp(); }
         good = 0;
       }
@@ -177,7 +186,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     if (draw(pend)) stir = now;                                        // forests still filling in: keep the full pace
     pend = false;
     const span = now - prev; prev = now;
-    if (awake && paced && !still) { frames++; if (span > 34) slow++; if (frames >= 90) judge(now); }   // only moving pictures count
+    if (awake && paced && !still) { frames++; if (span > SLOW_MS) slow++; if (frames >= 90) judge(now); }   // only moving pictures count
     paced = awake;
   }
   await labels.fonts();
