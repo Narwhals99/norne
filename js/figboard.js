@@ -107,16 +107,21 @@ function attach(v){
   if (S.board !== board) { S.ro.disconnect(); S.ro.observe(board); S.board = board; }
   S.cam = cam;
   /* last in the camera layer, after the zones, so redraws still match the zones one for one (data-keep: redraws leave it) */
-  if (S.cv.parentNode !== cam) cam.appendChild(S.cv);
-  colours(S);
-  sync(S);
-  draw(S, performance.now());
+  const fresh = S.cv.parentNode !== cam;
+  if (fresh) cam.appendChild(S.cv);
+  const cChanged = colours(S);
+  const sChanged = sync(S);
+  if (fresh || cChanged || sChanged || !S.last) draw(S, performance.now());
   loop(S);
 }
 
 function colours(S){
+  const tKey = (S.v.theme || '') + '|' + (document.documentElement.dataset.theme || '');
+  if (S.tKey === tKey && S.cols && S.cols.now) return false;
+  S.tKey = tKey;
   const {THREE} = kit, cs = getComputedStyle(S.board), c = (k, d) => { const o = new THREE.Color(d); try { const s = cs.getPropertyValue(k).trim(); if (/^(#|rgb|hsl)/.test(s)) o.setStyle(s); } catch (e) {} return o; };
   S.cols = {now:c('--gold', 0xf4c46e), sel:c('--accent', 0x8f7bff), target:c('--ember', 0xff6a3d)};
+  return true;
 }
 
 /* which tokens are on the board, which figures to build or drop, and where each one stands */
@@ -124,18 +129,22 @@ function sync(S){
   const g = N.G, cb = g.combat, els = new Map();
   S.cam.querySelectorAll('.tok[data-tok]').forEach(e => els.set(e.dataset.tok, e));
   const keep = new Set();
+  let changed = false, sig = S.cam.offsetWidth + 'x' + S.cam.offsetHeight + '|' + (N.gfx().sharp || 0);
   for (const t of cb.tokens || []) {
     const el = els.get(t.id); if (!el) continue;
     keep.add(t.id);
     let F = S.figs.get(t.id);
-    if (!F) { F = {id:t.id, phase:hash(t.id) % 2400, yaw:null}; S.figs.set(t.id, F); }
+    if (!F) { F = {id:t.id, phase:hash(t.id) % 2400, yaw:null}; S.figs.set(t.id, F); changed = true; }
     F.t = t; F.el = el; F.av = el.querySelector('.av'); ELF.set(el, F);
     const w = wantOf(t);
-    if (w.key !== F.key && w.key !== F.want) { F.want = w.key; S.q.push([F, w]); }
+    if (w.key !== F.key && w.key !== F.want) { F.want = w.key; S.q.push([F, w]); changed = true; }
+    sig += ';' + t.id + ':' + t.zone + ':' + (t.out ? 1 : 0) + ':' + el.className;
   }
-  for (const [id, F] of S.figs) if (!keep.has(id)) { if (F.rig) { S.scene.remove(F.rig.root); kit.K.dispose(F.rig); } S.figs.delete(id); }
+  for (const [id, F] of S.figs) if (!keep.has(id)) { if (F.rig) { S.scene.remove(F.rig.root); kit.K.dispose(F.rig); } S.figs.delete(id); changed = true; }
+  if (sig !== S.syncSig) { S.syncSig = sig; changed = true; }
   measure(S, false);
   pump(S);
+  return changed;
 }
 function camXY(el, cam){
   let x = 0, y = 0, e = el;

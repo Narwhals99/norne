@@ -30,6 +30,79 @@ function geo(G, skinned) {
   return g;
 }
 
+function alignAndMerge(rawGroups, nb) {
+  if (!rawGroups.length) return [];
+  const inv0 = [], inv0Raw = rawGroups[0].inv, bind0 = rawGroups[0].bind;
+  for (let i = 0; i < nb; i++) inv0.push(new THREE.Matrix4().fromArray(inv0Raw, i * 16));
+  const byKey = new Map(), unmerged = [];
+  const invTmp = new THREE.Matrix4(), T = new THREE.Matrix4(), pred = new THREE.Matrix4(), nMat = new THREE.Matrix3(), v3 = new THREE.Vector3();
+  for (const g of rawGroups) {
+    const si = g.geo.attributes.skinIndex.array, sw = g.geo.attributes.skinWeight.array;
+    const used = [];
+    for (let i = 0; i < si.length; i++) if (sw[i] > 0 && !used.includes(si[i])) used.push(si[i]);
+    let aligned = false;
+    if (used.length && g.bind.every((x, i) => Math.abs(x - bind0[i]) < 1e-5)) {
+      const u0 = used[0];
+      T.copy(inv0[u0]).invert().multiply(invTmp.fromArray(g.inv, u0 * 16));
+      let err = 0;
+      for (const b of used) {
+        pred.multiplyMatrices(inv0[b], T); invTmp.fromArray(g.inv, b * 16);
+        for (let k = 0; k < 16; k++) err = Math.max(err, Math.abs(pred.elements[k] - invTmp.elements[k]));
+      }
+      if (err < 1e-3) {
+        // bake the rigid bind-space offset T into position and normal so this group shares inv0
+        const pos = g.geo.attributes.position, nrm = g.geo.attributes.normal;
+        let isId = true;
+        for (let k = 0; k < 16; k++) if (Math.abs(T.elements[k] - (k % 5 === 0 ? 1 : 0)) > 1e-6) { isId = false; break; }
+        if (!isId) {
+          nMat.getNormalMatrix(T);
+          for (let i = 0; i < pos.count; i++) {
+            v3.fromBufferAttribute(pos, i).applyMatrix4(T); pos.setXYZ(i, v3.x, v3.y, v3.z);
+            v3.fromBufferAttribute(nrm, i).applyMatrix3(nMat).normalize(); nrm.setXYZ(i, v3.x, v3.y, v3.z);
+          }
+          pos.needsUpdate = nrm.needsUpdate = true;
+        }
+        const key = (g.off || 0) + '|' + (g.dbl || 0);
+        if (!byKey.has(key)) byKey.set(key, []);
+        byKey.get(key).push(g);
+        aligned = true;
+      }
+    }
+    if (!aligned) unmerged.push(g);
+  }
+  const out = [];
+  for (const list of byKey.values()) {
+    let nv = 0, ni = 0;
+    for (const g of list) { nv += g.geo.attributes.position.count; ni += g.geo.index.count; }
+    const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 3), col = new Float32Array(nv * 3);
+    const si = new Uint16Array(nv * 4), sw = new Uint8Array(nv * 4), pbr = new Float32Array(nv * 2);
+    const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let vo = 0, io = 0;
+    for (const g of list) {
+      const a = g.geo.attributes, c = a.position.count;
+      const met = g.metal ? 0.85 : 0, rgh = g.metal ? 0.32 : Math.max(0.55, g.rough);
+      pos.set(a.position.array, vo * 3); nrm.set(a.normal.array, vo * 3); col.set(a.color.array, vo * 3);
+      si.set(a.skinIndex.array, vo * 4); sw.set(a.skinWeight.array, vo * 4);
+      for (let i = 0; i < c; i++) { pbr[(vo + i) * 2] = met; pbr[(vo + i) * 2 + 1] = rgh; }
+      const gi = g.geo.index.array;
+      for (let i = 0; i < gi.length; i++) idx[io + i] = gi[i] + vo;
+      vo += c; io += gi.length;
+      g.geo.dispose();
+    }
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    mg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3, true));
+    mg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    mg.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+    mg.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
+    mg.setAttribute('aPbr', new THREE.BufferAttribute(pbr, 2));
+    mg.setIndex(new THREE.BufferAttribute(idx, 1));
+    mg.computeBoundingSphere();
+    out.push({ geo: mg, pbr: true, off: list[0].off || 0, dbl: list[0].dbl || 0, shared: true, inv: inv0Raw, bind: bind0 });
+  }
+  return out.concat(unmerged);
+}
+
 // also for figures made on this device (js/figcache.js), which arrive as data, not a file
 export function decodeFighter(J) { return decode(J); }
 function decode(J) {
@@ -49,7 +122,8 @@ function decode(J) {
       for (let i = 0; i < r.length; i++) { const j = i % 8; d[i] = j < 4 ? r[i] / 32767 : j < 7 ? r[i] / J.ps : r[i] / 4000; } objs[k] = d; }
     clips[name] = { name, fps: C.fps, frames: C.frames, dur: C.dur / 1000, loop: C.loop, attack: C.attack, data, off, still, scale: C.scale, objs };
   }
-  const groups = J.groups.map((G) => ({ geo: geo(G, true), metal: G.metal, rough: G.rough, off: G.off || 0, dbl: G.dbl || 0, inv: new Float32Array(b64(G.inv)), bind: G.bind }));
+  const rawGroups = J.groups.map((G) => ({ geo: geo(G, true), metal: G.metal, rough: G.rough, off: G.off || 0, dbl: G.dbl || 0, inv: new Float32Array(b64(G.inv)), bind: G.bind }));
+  const groups = alignAndMerge(rawGroups, nb);
   const objs = {};
   for (const [k, list] of Object.entries(J.objs)) objs[k] = list.map((G) => ({ geo: geo(G, false), metal: G.metal, rough: G.rough, dbl: G.dbl || 0 }));
   return { id: J.id, title: J.title, weapon: J.weapon, cat: J.cat, hand: J.hand, bones: J.bones, order, clips, groups, objs, tris: J.tris,
@@ -57,13 +131,15 @@ function decode(J) {
 }
 
 const MATS = new Map();
-function material(metal, rough, U, off = 0, dbl = 0) {
-  const key = metal + '|' + rough + '|' + off + '|' + dbl;
+function material(metal, rough, U, off = 0, dbl = 0, pbr = false) {
+  const key = (pbr ? 'pbr' : metal + '|' + rough) + '|' + off + '|' + dbl;
   if (!MATS.has(key)) {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: metal ? 0.32 : Math.max(0.55, rough), metalness: metal ? 0.85 : 0, envMapIntensity: metal ? 1.4 : 0.7 });
+    const m = pbr
+      ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 0.95 })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: metal ? 0.32 : Math.max(0.55, rough), metalness: metal ? 0.85 : 0, envMapIntensity: metal ? 1.4 : 0.7 });
     if (dbl) m.side = THREE.DoubleSide;   // thin pieces (hair caps, cloth) are seen from both sides, as in the maker
     if (off) { m.polygonOffset = true; m.polygonOffsetFactor = off; m.polygonOffsetUnits = 1; }   // skin behind hair caps and brows
-    patchMaterial(m, U, { sway: false });
+    patchMaterial(m, U, { sway: false, pbr });
     MATS.set(key, m);
   }
   return MATS.get(key);
@@ -76,10 +152,22 @@ export function makeFighter(D, U) {
   const root = new THREE.Group(); root.name = 'fighter-' + D.id;
   const bones = D.bones.map((b) => { const o = new THREE.Bone(); o.name = b.n; o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; return o; });
   const meshes = [];
+  let sharedSkel = null, sharedBind = null;
   for (const G of D.groups) {
-    const inv = []; for (let i = 0; i < bones.length; i++) inv.push(new THREE.Matrix4().fromArray(G.inv, i * 16));
-    const m = new THREE.SkinnedMesh(G.geo, material(G.metal, G.rough, U, G.off, G.dbl));
-    m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4().fromArray(G.bind));
+    let skel, bind;
+    if (G.shared) {
+      if (!sharedSkel) {
+        const inv = []; for (let i = 0; i < bones.length; i++) inv.push(new THREE.Matrix4().fromArray(G.inv, i * 16));
+        sharedSkel = new THREE.Skeleton(bones, inv);
+        sharedBind = new THREE.Matrix4().fromArray(G.bind);
+      }
+      skel = sharedSkel; bind = sharedBind;
+    } else {
+      const inv = []; for (let i = 0; i < bones.length; i++) inv.push(new THREE.Matrix4().fromArray(G.inv, i * 16));
+      skel = new THREE.Skeleton(bones, inv); bind = new THREE.Matrix4().fromArray(G.bind);
+    }
+    const m = new THREE.SkinnedMesh(G.geo, material(G.metal, G.rough, U, G.off, G.dbl, !!G.pbr));
+    m.bind(skel, bind);
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
     root.add(m); meshes.push(m);
   }
@@ -114,15 +202,27 @@ export function makeFighter(D, U) {
       const f0 = Math.floor(fx), f1 = C.loop ? (f0 + 1) % C.frames : Math.min(f0 + 1, C.frames - 1), u = fx - f0;
       const w = this.fadeDur > 0 ? Math.min(1, this.fade / this.fadeDur) : 1, ws = w * w * (3 - 2 * w), d = C.data;
       for (let i = 0; i < nb; i++) {
-        const o = C.off[i], a = C.still[i] ? o : o + f0 * 7, b = C.still[i] ? o : o + f1 * 7;
-        _q.set(d[a], d[a + 1], d[a + 2], d[a + 3]); _q2.set(d[b], d[b + 1], d[b + 2], d[b + 3]); _q.slerp(_q2, u);
-        let px = d[a + 4] + (d[b + 4] - d[a + 4]) * u, py = d[a + 5] + (d[b + 5] - d[a + 5]) * u, pz = d[a + 6] + (d[b + 6] - d[a + 6]) * u;
+        const o = C.off[i], still = C.still[i];
+        const s = C.scale[i]; Ls[i * 3] = s[0]; Ls[i * 3 + 1] = s[1]; Ls[i * 3 + 2] = s[2];
+        if (still && ws >= 1) {
+          Lq[i * 4] = d[o]; Lq[i * 4 + 1] = d[o + 1]; Lq[i * 4 + 2] = d[o + 2]; Lq[i * 4 + 3] = d[o + 3];
+          Lp[i * 3] = d[o + 4]; Lp[i * 3 + 1] = d[o + 5]; Lp[i * 3 + 2] = d[o + 6];
+          continue;
+        }
+        const a = still ? o : o + f0 * 7, b = still ? o : o + f1 * 7;
+        if (still) {
+          _q.set(d[o], d[o + 1], d[o + 2], d[o + 3]);
+        } else {
+          _q.set(d[a], d[a + 1], d[a + 2], d[a + 3]); _q2.set(d[b], d[b + 1], d[b + 2], d[b + 3]); _q.slerp(_q2, u);
+        }
+        let px = still ? d[o + 4] : d[a + 4] + (d[b + 4] - d[a + 4]) * u;
+        let py = still ? d[o + 5] : d[a + 5] + (d[b + 5] - d[a + 5]) * u;
+        let pz = still ? d[o + 6] : d[a + 6] + (d[b + 6] - d[a + 6]) * u;
         if (ws < 1) {
           _q2.set(Fq[i * 4], Fq[i * 4 + 1], Fq[i * 4 + 2], Fq[i * 4 + 3]); _q2.slerp(_q, ws); _q.copy(_q2);
           px = Fp[i * 3] + (px - Fp[i * 3]) * ws; py = Fp[i * 3 + 1] + (py - Fp[i * 3 + 1]) * ws; pz = Fp[i * 3 + 2] + (pz - Fp[i * 3 + 2]) * ws;
         }
         Lq[i * 4] = _q.x; Lq[i * 4 + 1] = _q.y; Lq[i * 4 + 2] = _q.z; Lq[i * 4 + 3] = _q.w; Lp[i * 3] = px; Lp[i * 3 + 1] = py; Lp[i * 3 + 2] = pz;
-        const s = C.scale[i]; Ls[i * 3] = s[0]; Ls[i * 3 + 1] = s[1]; Ls[i * 3 + 2] = s[2];
       }
       for (const [k, g] of Object.entries(objs)) {
         const od = C.objs[k];

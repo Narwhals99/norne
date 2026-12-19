@@ -115,11 +115,13 @@ void main(){
   vec3 m1 = texture(uM1, uv).rgb, m2 = texture(uM2, uv).rgb, lm = texture(uLight, uv).rgb;
   vec3 col = texture(uGround, uv).rgb;
   float near1 = smoothstep(0.30, 0.05, uZ), near2 = smoothstep(0.05, 0.010, uZ), far = smoothstep(0.07, 0.30, uZ);
-  float d1 = fbm(p * 1.3), d2 = fbm(p * 7.0), d3 = vnoise(p * 38.0);
+  float d1 = fbm(p * 1.3), d2 = fbm(p * 7.0);
   col *= 0.90 + 0.20 * d1;
   col *= mix(1.0, 0.86 + 0.28 * d2, near1);
-  col *= mix(1.0, 0.91 + 0.18 * d3, near2);
-  col *= mix(1.0, 0.90 + 0.20 * vnoise(p * 130.0), near2 * 0.7);
+  if (near2 > 0.001) {
+    col *= mix(1.0, 0.91 + 0.18 * vnoise(p * 38.0), near2);
+    col *= mix(1.0, 0.90 + 0.20 * vnoise(p * 130.0), near2 * 0.7);
+  }
 
   // ploughed land round the towns: a patchwork of crops with hedges between
   float farm = m1.g;
@@ -140,9 +142,11 @@ void main(){
   col *= 1.0 + m2.g * 0.10 * sin(vW.y * 13.0 + d1 * 6.0) * smoothstep(0.08, 0.3, slope) * near1;
   // marsh pools
   float wet = m1.b;
-  float pool = smoothstep(0.60, 0.67, vnoise(p * 2.6) * 0.7 + d2 * 0.3 + (wet - 0.6) * 0.25) * wet * near1;
-  col = mix(col, vec3(0.20, 0.31, 0.31), pool * 0.85);
-  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pool));
+  if (wet > 0.01 && near1 > 0.001) {
+    float pool = smoothstep(0.60, 0.67, vnoise(p * 2.6) * 0.7 + d2 * 0.3 + (wet - 0.6) * 0.25) * wet * near1;
+    col = mix(col, vec3(0.20, 0.31, 0.31), pool * 0.85);
+    n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pool));
+  }
   // forests: from far off a clumpy roof of leaves, close up the darker floor the trees stand on
   float fm = smoothstep(0.30, 0.55, m1.r + (d2 - 0.5) * 0.45 * near1);
   if (fm > 0.01) {
@@ -155,7 +159,7 @@ void main(){
     n = normalize(n + vec3(c0 - cx, 0.0, c0 - cz) * 1.7 * fm * (1.0 - 0.85 * uTrees));
   }
   // dune ripples, wet sand at the water's edge
-  n = normalize(n + vec3(sin(p.x * 31.0 + d1 * 19.0), 0.0, cos(p.y * 9.0 + d1 * 13.0)) * 0.07 * m2.r * near2);
+  if (m2.r > 0.01 && near2 > 0.001) n = normalize(n + vec3(sin(p.x * 31.0 + d1 * 19.0), 0.0, cos(p.y * 9.0 + d1 * 13.0)) * 0.07 * m2.r * near2);
   col = mix(col, col * vec3(0.80, 0.78, 0.72), smoothstep(0.07, 0.0, vW.y) * 0.7);
   col = lit(col, n, mix(1.0, lm.r, 0.9), lm.g, vW);
   // seen from far off it is still a painted map: an inked coast and calmer colours
@@ -218,8 +222,10 @@ vec3 seaColour(vec2 p, float sead, float depth, float near1){
   col = mix(col, vec3(0.09, 0.23, 0.36), smoothstep(0.12, 0.95, sead));
   col *= 0.90 + 0.20 * fbm(p * 0.07);
   // small waves close up
-  float w = 1.0 - abs(2.0 * vnoise(p * vec2(4.0, 9.0) + vec2(uTime * 0.16, uTime * 0.05) + 2.0 * vnoise(p * 1.3)) - 1.0);
-  col += vec3(0.12, 0.16, 0.15) * smoothstep(0.80, 0.98, w) * vnoise(p * 2.1 - vec2(uTime * 0.07, 0.0)) * near1;
+  if (near1 > 0.001) {
+    float w = 1.0 - abs(2.0 * vnoise(p * vec2(4.0, 9.0) + vec2(uTime * 0.16, uTime * 0.05) + 2.0 * vnoise(p * 1.3)) - 1.0);
+    col += vec3(0.12, 0.16, 0.15) * smoothstep(0.80, 0.98, w) * vnoise(p * 2.1 - vec2(uTime * 0.07, 0.0)) * near1;
+  }
   return col;
 }
 // the fine lines old charts draw along a coast, drifting slowly out to sea
@@ -246,28 +252,35 @@ void main(){
   col = mix(col, vec3(0.93, 0.96, 0.94), surf * 0.8);
   col *= 0.86 + 0.20 * (1.0 - 0.6 * cloudShade(p));
   vec3 sh = shadeAt(vW); col = col * mix(vec3(1.0), sh, 0.8) + glint(vW, sh.r) * (1.0 - smoothstep(-2.0, 0.0, outside));
-  // the painted sea washes out into bare parchment near the edge of the sheet
-  float wob = (fbm(p * 0.22) - 0.5) * 2.4;
-  float pm = smoothstep(-5.0, -0.8, outside + wob);
-  vec3 parch = vec3(0.87, 0.79, 0.61) * (0.90 + 0.20 * fbm(p * 0.11)) * (0.965 + 0.07 * vnoise(p * 7.0));
-  parch = mix(parch, parch * vec3(0.80, 0.70, 0.55), smoothstep(0.62, 0.9, fbm(p * 0.045 + 3.7)) * 0.55);   // old stains
   // rhumb lines from the compass, as on a sea chart; they fade once you are close
-  vec2 rc = p - vec2(118.0, 84.0); float ang = atan(rc.y, rc.x) / 0.3926991; float rl = length(rc);
-  float rh = (1.0 - smoothstep(0.0, 0.25 + uZ * 1.1, abs(fract(ang) - 0.5) * 2.0 * 0.19635 * rl)) * smoothstep(3.0, 9.0, rl);
-  col = mix(col, vec3(0.10, 0.16, 0.22), rh * 0.16 * far * (1.0 - pm));
-  parch = mix(parch, vec3(0.35, 0.24, 0.14), rh * 0.20);
-  // a ruled border
-  float w1 = 0.10 + uZ * 0.9;
-  float rule = (1.0 - smoothstep(w1, w1 * 1.6, abs(outside - 3.2))) + (1.0 - smoothstep(w1 * 0.5, w1, abs(outside - 4.3)));
-  float ticks = step(abs(outside - 3.75), 0.55) * step(0.5, fract((abs(dd.x) < abs(dd.y) ? p.y : p.x) / 10.0)) * step(outside, 4.3) * step(3.2, outside);
-  parch = mix(parch, vec3(0.24, 0.16, 0.10), clamp(rule + ticks * 0.75, 0.0, 1.0) * 0.82);
-  col = mix(col, parch, pm);
-  // the torn edge of the sheet, and the table under it
-  float edge = outside + (fbm(p * 0.55) - 0.5) * 1.4 + (vnoise(p * 3.0) - 0.5) * 0.35;
-  col *= 1.0 - 0.28 * smoothstep(uMargin - 2.2, uMargin, edge);                      // scorched rim
-  vec3 wood = vec3(0.17, 0.105, 0.07) * (0.75 + 0.5 * vnoise(vec2(p.x * 0.035 + fbm(p * 0.03) * 3.0, p.y * 1.1)));
-  wood *= 1.0 - 0.6 * smoothstep(uMargin + 5.0, uMargin, edge);                       // the sheet's shadow
-  col = mix(col, wood, smoothstep(uMargin - 0.06 - uZ, uMargin + 0.06 + uZ, edge));
+  float rh = 0.0;
+  if (far > 0.001 || outside > -6.5) {
+    vec2 rc = p - vec2(118.0, 84.0); float ang = atan(rc.y, rc.x) / 0.3926991; float rl = length(rc);
+    rh = (1.0 - smoothstep(0.0, 0.25 + uZ * 1.1, abs(fract(ang) - 0.5) * 2.0 * 0.19635 * rl)) * smoothstep(3.0, 9.0, rl);
+  }
+  if (outside <= -6.5) {
+    col = mix(col, vec3(0.10, 0.16, 0.22), rh * 0.16 * far);
+  } else {
+    // the painted sea washes out into bare parchment near the edge of the sheet
+    float wob = (fbm(p * 0.22) - 0.5) * 2.4;
+    float pm = smoothstep(-5.0, -0.8, outside + wob);
+    vec3 parch = vec3(0.87, 0.79, 0.61) * (0.90 + 0.20 * fbm(p * 0.11)) * (0.965 + 0.07 * vnoise(p * 7.0));
+    parch = mix(parch, parch * vec3(0.80, 0.70, 0.55), smoothstep(0.62, 0.9, fbm(p * 0.045 + 3.7)) * 0.55);   // old stains
+    col = mix(col, vec3(0.10, 0.16, 0.22), rh * 0.16 * far * (1.0 - pm));
+    parch = mix(parch, vec3(0.35, 0.24, 0.14), rh * 0.20);
+    // a ruled border
+    float w1 = 0.10 + uZ * 0.9;
+    float rule = (1.0 - smoothstep(w1, w1 * 1.6, abs(outside - 3.2))) + (1.0 - smoothstep(w1 * 0.5, w1, abs(outside - 4.3)));
+    float ticks = step(abs(outside - 3.75), 0.55) * step(0.5, fract((abs(dd.x) < abs(dd.y) ? p.y : p.x) / 10.0)) * step(outside, 4.3) * step(3.2, outside);
+    parch = mix(parch, vec3(0.24, 0.16, 0.10), clamp(rule + ticks * 0.75, 0.0, 1.0) * 0.82);
+    col = mix(col, parch, pm);
+    // the torn edge of the sheet, and the table under it
+    float edge = outside + (fbm(p * 0.55) - 0.5) * 1.4 + (vnoise(p * 3.0) - 0.5) * 0.35;
+    col *= 1.0 - 0.28 * smoothstep(uMargin - 2.2, uMargin, edge);                      // scorched rim
+    vec3 wood = vec3(0.17, 0.105, 0.07) * (0.75 + 0.5 * vnoise(vec2(p.x * 0.035 + fbm(p * 0.03) * 3.0, p.y * 1.1)));
+    wood *= 1.0 - 0.6 * smoothstep(uMargin + 5.0, uMargin, edge);                       // the sheet's shadow
+    col = mix(col, wood, smoothstep(uMargin - 0.06 - uZ, uMargin + 0.06 + uZ, edge));
+  }
   gl_FragColor = vec4(haze(col, vW), 1.0);
 }`;
 const LAKE_FS = /* glsl */`

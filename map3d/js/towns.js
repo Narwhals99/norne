@@ -474,26 +474,84 @@ export function makeTowns(W, bridges, opts = {}) {
     mesh.frustumCulled = true;
     mesh.userData.fit = (z) => { const S = Math.max(1, Math.min(z, zm) * minPx / 0.12); mesh.geometry.boundingSphere.radius = r0 + spread * (Math.pow(S, 0.78) - 1) + Math.max(fixedBig, grow * S); };
   }
+  /* From a region away (z >= ZA), draw each look city's far buildings as one merged mesh (same shader, vertices sorted by zoom
+     and trimmed with drawRange) so a city costs 1 draw call from afar whatever its models (docs/graphics-levels.md). */
+  function mergedMeshOf(list) {
+    list.sort((a, b) => b.zm - a.zm);
+    let totalV = 0;
+    for (const it of list) totalV += M[it.name].p.length / 3;
+    const pos = new Float32Array(totalV * 3), nrm = new Float32Array(totalV * 3), part = new Float32Array(totalV);
+    const aC = new Float32Array(totalV * 3), aL = new Float32Array(totalV * 4), aS = new Float32Array(totalV * 3);
+    const aK = new Float32Array(totalV * 4), aR = new Float32Array(totalV * 3), aX = new Float32Array(totalV * 4);
+    const zs = new Float32Array(list.length), vEnds = new Uint32Array(list.length);
+    let vo = 0;
+    for (let idx = 0; idx < list.length; idx++) {
+      const { name, C, o, zm } = list[idx], b = M[name], nv = b.p.length / 3, x4 = o.x4 || NONE, yo = o.yoff || 0;
+      pos.set(b.p, vo * 3); nrm.set(b.n, vo * 3); part.set(b.k, vo);
+      for (let v = 0; v < nv; v++) {
+        const i = vo + v, i3 = i * 3, i4 = i * 4;
+        aC[i3] = C[0]; aC[i3 + 1] = C[1]; aC[i3 + 2] = C[2];
+        aL[i4] = o.lx; aL[i4 + 1] = o.lz; aL[i4 + 2] = o.yaw; aL[i4 + 3] = o.t;
+        aS[i3] = o.s[0]; aS[i3 + 1] = o.s[1]; aS[i3 + 2] = o.s[2];
+        aK[i4] = o.wall[0]; aK[i4 + 1] = o.wall[1]; aK[i4 + 2] = o.wall[2]; aK[i4 + 3] = yo;
+        aR[i3] = o.roof[0]; aR[i3 + 1] = o.roof[1]; aR[i3 + 2] = o.roof[2];
+        aX[i4] = x4[0]; aX[i4 + 1] = x4[1]; aX[i4 + 2] = x4[2]; aX[i4 + 3] = x4[3];
+      }
+      vo += nv; zs[idx] = zm; vEnds[idx] = vo;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    g.setAttribute('aPart', new THREE.BufferAttribute(part, 1)); g.setAttribute('aC', new THREE.BufferAttribute(aC, 3));
+    g.setAttribute('aL', new THREE.BufferAttribute(aL, 4)); g.setAttribute('aS', new THREE.BufferAttribute(aS, 3));
+    g.setAttribute('aK', new THREE.BufferAttribute(aK, 4)); g.setAttribute('aR', new THREE.BufferAttribute(aR, 3));
+    g.setAttribute('aX', new THREE.BufferAttribute(aX, 4));
+    const mesh = new THREE.Mesh(g, mat); mesh.name = 'city-far'; mesh.userData.zs = zs; mesh.userData.vEnds = vEnds; mesh.userData.merged = true;
+    globSphere(mesh, list);
+    return mesh;
+  }
   // (a tier is a plain Object3D, not a Group: a Group would set its own draw order and the borough ground would then paint over it)
-  const globals = [], tiers = [{ z: ZA, size: TB, group: new THREE.Object3D(), meshes: [], by: new Map() }, { z: ZT, size: TS, group: new THREE.Object3D(), meshes: [], by: new Map() }];
+  const globals = [], cityOwn = [], cityFars = [], tiers = [{ z: ZA, size: TB, group: new THREE.Object3D(), meshes: [], by: new Map() }, { z: ZT, size: TS, group: new THREE.Object3D(), meshes: [], by: new Map() }];
   let count = 0;
-  const far = {}, cityM = {}, bucket = (T, it, name) => { const k = Math.floor(it.C[0] / T.size) + ':' + Math.floor(it.C[1] / T.size), t = T.by.get(k) || T.by.set(k, {}).get(k); (t[name] || (t[name] = [])).push(it); };
+  const far = {}, cityM = {}, cityFarBy = {}, bucket = (T, it, name) => { const k = Math.floor(it.C[0] / T.size) + ':' + Math.floor(it.C[1] / T.size), t = T.by.get(k) || T.by.set(k, {}).get(k); (t[name] || (t[name] = [])).push(it); };
   for (const name of Object.keys(inst)) for (const it of inst[name]) {
     it.zm = zmaxOf(it.C, it.o); count++;
     // tiles go by where a settlement or city is anchored, so a city is never cut in two. A city with a look keeps each of its models
-    // in one mesh, whatever the zoom it is seen to: its many kinds of building would otherwise cost up to three draws each
-    if (it.own) { const k = it.own + '|' + name; (cityM[k] || (cityM[k] = [])).push(it); }
+    // in one mesh close up, and merges its far buildings into one mesh per city from afar (z >= ZA)
+    if (it.own) {
+      const k = it.own + '|' + name; (cityM[k] || (cityM[k] = [])).push(it);
+      if (it.zm >= ZA) (cityFarBy[it.own] || (cityFarBy[it.own] = [])).push({ name, C: it.C, o: it.o, zm: it.zm });
+    }
     else if (it.zm >= ZA) (far[name] || (far[name] = [])).push(it); else bucket(it.zm >= ZT ? tiers[0] : tiers[1], it, name);
   }
   // a handful of one model in a tile is not worth a draw of its own: they go up a tier, where they are sorted in by zoom like the rest
   for (const [T, up] of [[tiers[1], (it, name) => bucket(tiers[0], it, name)], [tiers[0], (it, name) => (far[name] || (far[name] = [])).push(it)]])
     for (const t of T.by.values()) for (const name of Object.keys(t)) if (t[name].length < FEW) { for (const it of t[name]) up(it, name); delete t[name]; }
   for (const name of Object.keys(far)) { const m = meshOf(name, far[name], null); globSphere(m, far[name]); globals.push(m); group.add(m); }
-  for (const k of Object.keys(cityM)) { const name = k.slice(k.indexOf('|') + 1), m = meshOf(name, cityM[k], null); globSphere(m, cityM[k]); globals.push(m); group.add(m); }
+  const mergedCities = new Set();
+  for (const own of Object.keys(cityFarBy)) {
+    const list = cityFarBy[own], kinds = new Set(list.map((it) => it.name));
+    if (kinds.size > 1) { const m = mergedMeshOf(list); m.name = own + ':far'; cityFars.push(m); group.add(m); mergedCities.add(own); }
+  }
+  for (const k of Object.keys(cityM)) {
+    const sep = k.indexOf('|'), own = k.slice(0, sep), name = k.slice(sep + 1), m = meshOf(name, cityM[k], null);
+    globSphere(m, cityM[k]);
+    if (mergedCities.has(own)) cityOwn.push(m); else globals.push(m);
+    group.add(m);
+  }
   for (const T of tiers) { for (const t of T.by.values()) for (const name of Object.keys(t)) { const m = meshOf(name, t[name], sphereOf(t[name])); T.meshes.push(m); T.group.add(m); } group.add(T.group); }
   const tiles = tiers.flatMap((T) => T.meshes);
   let update = function (z) {
     for (const m of globals) { const c = countAbove(m.userData.zs, z); m.geometry.instanceCount = c; m.visible = c > 0; m.userData.fit(z); }
+    const farView = z >= ZA;
+    for (const m of cityFars) {
+      if (!farView) { m.visible = false; continue; }
+      const c = countAbove(m.userData.zs, z);
+      m.userData.shown = c; m.geometry.setDrawRange(0, c ? m.userData.vEnds[c - 1] : 0); m.visible = c > 0; m.userData.fit(z);
+    }
+    for (const m of cityOwn) {
+      if (farView) { m.visible = false; continue; }
+      const c = countAbove(m.userData.zs, z); m.geometry.instanceCount = c; m.visible = c > 0; m.userData.fit(z);
+    }
     for (const T of tiers) { T.group.visible = z < T.z; if (z < T.z) for (const m of T.meshes) { const c = countAbove(m.userData.zs, z); m.geometry.instanceCount = c; m.visible = c > 0; } }
   };
   // paved ground under a city that has some (kitstone.js): a mask over the city's box, drawn on the land before the buildings
@@ -526,8 +584,13 @@ export function makeTowns(W, bridges, opts = {}) {
        triangles sent, of how many meshes in all */
     cost(camera) {
       let fr = null; if (camera) { fr = new THREE.Frustum(); fr.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
-      const on = globals.filter((m) => m.visible && (!fr || fr.intersectsSphere(m.geometry.boundingSphere))).concat(tiers.flatMap((T) => T.group.visible ? T.meshes.filter((m) => m.visible && (!fr || fr.intersectsSphere(m.geometry.boundingSphere))) : []));
-      return { meshes: globals.length + tiles.length, calls: on.length, instances: on.reduce((s, m) => s + m.geometry.instanceCount, 0), tris: on.reduce((s, m) => s + m.geometry.instanceCount * m.userData.tris, 0) };
+      const all = globals.concat(cityFars, cityOwn).filter((m) => m.visible && (!fr || fr.intersectsSphere(m.geometry.boundingSphere)))
+        .concat(tiers.flatMap((T) => T.group.visible ? T.meshes.filter((m) => m.visible && (!fr || fr.intersectsSphere(m.geometry.boundingSphere))) : []));
+      return {
+        meshes: globals.length + cityFars.length + cityOwn.length + tiles.length, calls: all.length,
+        instances: all.reduce((s, m) => s + (m.userData.merged ? (m.userData.shown || 0) : m.geometry.instanceCount), 0),
+        tris: all.reduce((s, m) => s + (m.userData.merged ? m.geometry.drawRange.count / 3 : m.geometry.instanceCount * m.userData.tris), 0),
+      };
     },
   };
 }
