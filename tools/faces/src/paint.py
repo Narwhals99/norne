@@ -124,7 +124,7 @@ def paint(id):
     ll=S(3.2,.9,dist-.0)
     mul(ll*(.25+.75*upl)*min(1,liner),(.42,.36,.36))
     if k.get('shadow'): mul(S(1.5,.7,d)*S(0,5,y-eyy)*S(45,60,z)*k['shadow'],(.70,.62,.66))
-    bag=G((ax-ex+3)/1.0,15)*G(y-eyy+13,5)*front;mul(bag*(.18+.5*age+k.get('tired',0)),(.90,.84,.88))
+    bag=G((ax-ex+3)/1.0,15)*G(y-eyy+13,5)*front;mul(bag*(.04+.4*age+k.get('tired',0)),(.92,.86,.89))
     # age spots, freckles, moles
     if fr or age>.6:
         amt=fr if fr else (age-.5)*.5;m=np.zeros((H,W),np.float32);inn=np.argwhere(B['inside']);zone=np.clip((G(ax-22,30)*G(y+28,20)+.35*G(ax,45)*G(y-42,18))*front if fr else (S(20,60,ax)*.8+G(y-50,20))*front*.6,0,1)

@@ -19,12 +19,6 @@ MOODS={
  'Cocky':{'mouthSmileRight':.55,'mouthSmileLeft':.18,'browOuterUpRight':.9,'browDownLeft':.3,'eyeBlinkLeft':.16,'eyeBlinkRight':.08,'mouthPressLeft':.2}}
 ELF={'male':{'head-invertedtriangular':.35,'chin-triangle':.35,'chin-width':-.35,'cheek-bones':.65,'cheek-volume':-.3,'eye-corner2':.6,'eye-scale':.25,'eyebrows-angle':.45,'nose-scale-horiz':-.3,'nose-width1':-.2,'head-fat':-.2},
      'female':{'head-invertedtriangular':.35,'chin-triangle':.4,'chin-width':-.3,'cheek-bones':.6,'cheek-volume':-.15,'eye-corner2':.6,'eye-scale':.3,'eyebrows-angle':.4,'nose-scale-horiz':-.25,'head-fat':-.15}}
-def lids_clear(P,ids,balls,gap=.4):
-    """No skin inside an eyeball, nor in the clear front that stands out from it (eye_mesh)."""
-    for o,r in balls:
-        d=P[ids]-o;l=np.linalg.norm(d,axis=1);R=r*(1+.03*S(.84,.95,d[:,2]/np.maximum(l,1e-9)))+gap;k=(l<R)&(l>r*.72)&(d[:,2]>-2)
-        P[ids[k]]=o+d[k]*(R[k]/l[k])[:,None]
-    return P
 def lash_strip(P,side,up):
     g=f'helper-{side}-eyelashes-{2 if up else 1}';fs=mh.faces(g);ids=np.unique([q[0] for f in fs for q in f]);m={i:k for k,i in enumerate(ids)}
     T=np.array([[m[f[a][0]] for a in t] for f in fs for t in((0,1,2),(0,2,3))])
@@ -48,7 +42,7 @@ def lash_strip(P,side,up):
     g_=np.array([at[k] for k in range(len(ids))]);ax_=int(np.ptp(g_[:,1])>np.ptp(g_[:,0]));cols=[np.where(g_[:,ax_]==c)[0].tolist() for c in range(g_[:,ax_].min(),g_[:,ax_].max()+1)]
     cols.sort(key=lambda c:abs(P[ids[c],0]).mean())
     return ids,T,vt,cols
-def eye_mesh(o,r,rings,seg,side):
+def eye_mesh(o,r,rings,seg,side,down=0,out=0,iris=7.):
     th=np.r_[0,np.linspace(.10,1.0,rings)]*np.radians(71);p=[o*0+[0,0,1]];
     for t in th[1:]:
         a=np.linspace(0,2*np.pi,seg,endpoint=False);p+=[np.array([np.sin(t)*np.cos(x),np.sin(t)*np.sin(x),np.cos(t)]) for x in a]
@@ -56,19 +50,21 @@ def eye_mesh(o,r,rings,seg,side):
     for i in range(rings-1):
         for k in range(seg):
             a,b=1+i*seg+k,1+i*seg+(k+1)%seg;c,d=a+seg,b+seg;T+=[(a,c,d),(a,d,b)]
-    uv=.5+.5*p[:,:2]
+    uv=.5+.5*p[:,:2]*(.465*r/iris)      # the picture's iris is .465 across
     bulge=1+.03*S(.90,.97,p[:,2])-.09*S(.60,.32,p[:,2])-.13*S(.46,.72,abs(p[:,1]))   # the clear front stands out a little; the sides sink away under the lids
-    toe=np.radians(1.2)*(-side);tilt=np.radians(1.0)
+    toe=np.arcsin(np.clip(out/r,-.3,.3));tilt=np.arcsin(np.clip(-down/r,-.4,.4))
     R=np.array([[np.cos(toe),0,np.sin(toe)],[0,1,0],[-np.sin(toe),0,np.cos(toe)]])@np.array([[1,0,0],[0,np.cos(tilt),-np.sin(tilt)],[0,np.sin(tilt),np.cos(tilt)]])
     q=p@R.T
     return o+q*(r*bulge)[:,None],q,np.array(T),uv
-def skin_front(X,T,q):
-    """Height of the front of the skin over each point (x, y); inf where the face is open."""
-    t=X[T];k=(t[...,0].min(1)<q[:,0].max())&(t[...,0].max(1)>q[:,0].min())&(t[...,1].min(1)<q[:,1].max())&(t[...,1].max(1)>q[:,1].min())&(t[...,2].min(1)>0)
-    A,B,D=np.moveaxis(t[k],1,0);ar=(B[:,0]-A[:,0])*(D[:,1]-A[:,1])-(B[:,1]-A[:,1])*(D[:,0]-A[:,0]);k=ar>1e-6;A,B,D,ar=A[k],B[k],D[k],ar[k]
-    a,b=q[:,:1],q[:,1:2];u=((B[:,0]-a)*(D[:,1]-b)-(B[:,1]-b)*(D[:,0]-a))/ar;v=((D[:,0]-a)*(A[:,1]-b)-(D[:,1]-b)*(A[:,0]-a))/ar;w=1-u-v
-    z=np.where((u>=0)&(v>=0)&(w>=0),u*A[:,2]+v*B[:,2]+w*D[:,2],-np.inf).max(1) if len(ar) else np.full(len(q),-np.inf)
-    return np.where(np.isfinite(z),z,np.inf)
+def gaze(o,r,X,T,iris):
+    """Where the iris sits on the eyeball (up, across) so that it rests between the lids: the upper lid covers its
+    top, the lower lid just meets it, no white shows underneath, and it looks straight ahead."""
+    y=np.arange(-16,14,.25);op=[]
+    for dx in(-2,0,2):
+        q=np.c_[np.full(len(y),o[0]+dx),o[1]+y,np.zeros(len(y))];z=skin_front(X,T,q);ball=o[2]+np.sqrt(np.maximum(r*r-dx*dx-y*y,0));k=y[~np.isfinite(z)|(z<ball)];op.append((k.min(),k.max()))
+    lo,hi=np.mean(op,0);down=lo+iris*.93
+    x=np.arange(-20,20,.25);q=np.c_[o[0]+x,np.full(len(x),o[1]+down),np.zeros(len(x))];z=skin_front(X,T,q);ball=o[2]+np.sqrt(np.maximum(r*r-x*x-down*down,0));k=x[(~np.isfinite(z)|(z<ball))&(abs(x)<r*1.2)]
+    return down,.6*(k.min()+k.max())/2
 def socket(ev,o,r,X,T,seg):
     """Two rings from the edge of the eyeball out behind the lids, so no corner of the eye is see-through."""
     q,n,F,uv=ev;last=np.arange(len(q)-seg,len(q));d=q[last,:2]-o[:2];d/=np.linalg.norm(d,axis=1)[:,None];Q=[q];prev=q[last,2]
@@ -83,7 +79,7 @@ def eye_shade(a,rings,seg):
     """Ambient light on one eyeball, evened out along and across its rings; the socket behind it is dark flesh."""
     a=a.copy();g=a[1:1+rings*seg].reshape(rings,seg)
     for _ in range(3): g=.5*g+.25*(np.roll(g,1,1)+np.roll(g,-1,1));e=np.vstack([g[:1],g,g[-1:]]);g=.5*g+.25*(e[:-2]+e[2:])
-    a[1:1+rings*seg]=g.ravel();c=np.repeat(a[:,None],3,1);c[1+rings*seg:]=[.34,.15,.12];return c
+    a[1:1+rings*seg]=g.ravel();c=np.repeat(a[:,None],3,1);c[1+rings*seg:]=[.42,.27,.24];return c
 @functools.lru_cache(None)
 def mouth_cap(tag):
     """The open edge inside the mouth, closed with a dark strip from the upper to the lower side."""
@@ -136,7 +132,8 @@ def build(id,save=True):
         # eyes stay clear
         Q=lids_clear(P+Pd,hid,balls,.3);D[ok]=Q[hid]-P[hid];d2=d.copy();d2[hid]=D[ok];mo[name]=(D,d2)
     # ambient light: skin and eyeballs shade each other
-    ev=[socket(eye_mesh(o,r,12,28,1 if o[0]>0 else -1),o,r,X,T,28) for o,r in balls]
+    ir=sp.get('iris',6.9 if tag=='male' else 7.3)
+    ev=[socket(eye_mesh(o,r,12,28,1 if o[0]>0 else -1,*gaze(o,r,X,T,ir),ir),o,r,X,T,28) for o,r in balls]
     VA=np.vstack([X]+[a[0] for a in ev]);TA=np.vstack([T]+[a[2]+len(X)+i*len(ev[0][0]) for i,a in enumerate(ev)]);NA=np.vstack([N]+[a[1] for a in ev])
     ao=1-np.asarray(emb.ambient_occlusion(VA.astype(np.float64),TA.astype(np.int64),(VA+NA*.25).astype(np.float64),NA.astype(np.float64),900)).ravel()
     aoS=ao[:len(X)];A=None
@@ -144,6 +141,7 @@ def build(id,save=True):
     import scipy.sparse as ss
     A=ss.coo_matrix((np.ones(len(I)),(I,J)),shape=(len(X),)*2).tocsr();A=((A+A.T)>0).astype(float);A=ss.diags(1/np.asarray(A.sum(1)).ravel())@A
     aoS=.5*aoS+.5*(A@aoS)
+    for o,_ in balls: aoS=1-(1-aoS)*(1-.5*S(34,16,np.hypot(X[:,0]-o[0],X[:,1]-o[1]-6))*S(30,50,X[:,2]))     # sockets stay open and awake
     aoS=np.clip(aoS,0,1);aoS[t['seam']]=1;fade=np.ones(len(X));fade[k]=S(2,40,dn);fade[t['seam']]=0;aoS=1-(1-aoS)*fade
     mr=mouthring(tag);aoS=aoS*(.22+.78*S(1.,6.,mr))
     src=t['src'];uv=t['flat'];lo=uv.min(0);hi=uv.max(0);W,H=246.,184.5;uvn=(uv-(lo+hi)/2)/[W,H]+.5;uvn[:,1]=1-uvn[:,1]

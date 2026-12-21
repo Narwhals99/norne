@@ -390,11 +390,11 @@ Against the faces they replace, software rendering at 390 x 700, Hero in Travell
 
 | Measurement | Low before | Low now | Max before | Max now |
 | --- | ---: | ---: | ---: | ---: |
-| Time per picture | 20 ms | 25 to 29 ms | 77 ms | 77 ms |
+| Time per picture | 19 ms | 20 ms | 69 ms | 73 ms |
 | Draw calls | 17 | 16 | 30 | 29 |
 | Triangles | 8.8k | 10.5k | 49.6k | 48.9k |
 | The head in memory | 236 KB | 213 KB | 1,053 KB | 528 KB |
-| Download for one face | 123 KB | 108 KB | 140 KB | 236 KB |
+| Download for one face | 123 KB | 108 KB | 140 KB | 235 KB |
 
 ### Character maker hair (`tools/hair/women.js`, Hair detail lever)
 

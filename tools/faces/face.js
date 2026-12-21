@@ -23,7 +23,7 @@ function portraitIris(swatch) {
     const lit = (.92 - .55 * y) * limb * fib;           // light gathers low in the iris, opposite the key light
     const vein = G(sin(9 * a + 4 * r), .05) * S(1.3, 2.1, r) * .10;
     for (let c = 0; c < 3; c++) {
-      const white = [.62, .585, .56][c] * (1 - (vein + .16 * S(1.25, 2.1, r)) * [.25, .9, .9][c]);
+      const white = [.52, .485, .46][c] * (1 - (vein + .16 * S(1.25, 2.1, r)) * [.25, .9, .9][c]);
       const base = (col[c] * 1.25 + .014) * lit + collar * [.075, .045, .012][c];
       px[k + c] = enc(white * (1 - iris) + max(.002, base) * iris * pupil + .0025 * iris);
     }

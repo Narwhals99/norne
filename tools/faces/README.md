@@ -13,14 +13,17 @@ The ids and names are the ones characters are saved with. Keep them.
 ## Change a face
 
 1. Edit its entry in `src/characters.py`: age, build and mixture (`macro`), named features from -1 to 1 (`t`), a trace of
-   expression at rest (`fu`), and its brows and skin.
+   expression at rest (`fu`), its brows and skin, and where it differs from the usual proportions (`prop`, in mm).
 2. Run `tools/faces/src/build.sh <id>` (all 18 take under a minute without an id). It needs Python with
    `src/requirements.txt`, and `npm install` once in `src/`.
 3. Run `node tools/faces/check.mjs` and `python tools/faces/src/check_eyes.py`, then look at the face from the front, three quarters and the side, in all four moods,
    as an Elf and a Dwarf, with a beard, and with `?lod`.
 
 Faces read as different people when their structure differs (length and width of the head, jaw, nose, eye depth, mouth), not
-when the same head is nudged. Good proportions keep them handsome: eyes one eye width apart, lids resting on the iris.
+when the same head is nudged. Good proportions keep them handsome, so `src/identity.py` measures every head and brings it to
+the `IDEAL` table there: how far the chin and mouth sit below the eyes, face width, distance between the eyes, eye width and
+how open they are. `prop` moves one face off that table; a few mm is plenty, and a long narrow face turns ugly first. The iris
+is then set between the lids, looking straight ahead, with no white under it.
 
 ## Files
 
