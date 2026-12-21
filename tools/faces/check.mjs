@@ -78,6 +78,12 @@ for(const tag of ['male','female'])for(const lod of [false,true]){
         vector.fromArray(O.p,i*3).applyMatrix4(O.M);
         if(vector.y<FACE_FRAME[tag].o[1]-.1)assert(vector.fromArray(d,i*3).applyMatrix3(delta).length()<1e-6,id+' collar moved');
       }
+      const tip=[0,0];   // both ears rise to a point, and by the same amount
+      for(let i=0;i<d.length;i+=3){
+        const side=vector.fromArray(O.p,i).applyMatrix4(O.M).x>0?1:0;
+        tip[side]=Math.max(tip[side],vector.fromArray(d,i).applyMatrix3(delta).y);
+      }
+      assert(tip[0]>.009&&tip[1]>.009&&Math.abs(tip[0]-tip[1])<.003,id+' pointed ears as '+family+' '+tip);
       portraits++;
     }
     // the neck edge is the body's own, so no gap can open under a collar
