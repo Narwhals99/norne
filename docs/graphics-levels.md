@@ -380,6 +380,22 @@ two steps, then lowers the sharpness, then the trees (after 90 moving pictures, 
 back after a smooth spell. Not tried on a real graphics
 card yet.
 
+### Character maker human faces (`tools/faces/`, Character models lever)
+
+| Feature | Cost | Light (Low) | Full (Medium and up) |
+| --- | --- | --- | --- |
+| The 18 human faces: a head of their own with painted skin, eyes and lashes | Light | 3,900 triangles, no crease picture | 8,300 triangles, with creases and pores |
+
+Against the faces they replace, software rendering at 390 x 700, Hero in Traveller, the whole portrait:
+
+| Measurement | Low before | Low now | Max before | Max now |
+| --- | ---: | ---: | ---: | ---: |
+| Time per picture | 19 ms | 20 ms | 69 ms | 73 ms |
+| Draw calls | 17 | 16 | 30 | 29 |
+| Triangles | 8.8k | 10.5k | 49.6k | 48.9k |
+| The head in memory | 236 KB | 213 KB | 1,053 KB | 528 KB |
+| Download for one face | 123 KB | 108 KB | 140 KB | 235 KB |
+
 ### Character maker hair (`tools/hair/women.js`, Hair detail lever)
 
 | Feature | Cost at full detail | Coarse (Low) | Medium (Medium) | Fine (High) | Full (Extra) | Full (Max) |

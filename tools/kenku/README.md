@@ -13,7 +13,7 @@ python tools/kenku/build_app.py . --check
 
 The first command rebuilds the six sculpts in a temporary directory and writes `maker/index.html`. The second rebuilds and compares without writing. For a change confined to the body or feathers, reuse the existing heads with `--heads-from maker/index.html`.
 
-For a complete rebuild, generate the [maker](../../maker/README.md), then run the [Bugfolk](../bugfolk/README.md), [portrait](../portraits/README.md) and Kenku build steps in order. The Kenku step extends the Bugfolk surface and clothing code. The Bugfolk builder temporarily detaches these extensions when rebuilding an existing combined page.
+For a complete rebuild, generate the [maker](../../maker/README.md), then run the [Bugfolk](../bugfolk/README.md), [faces](../faces/README.md) and Kenku build steps in order. The Kenku step extends the Bugfolk surface and clothing code. The Bugfolk builder temporarily detaches these extensions when rebuilding an existing combined page.
 
 ## Edit
 

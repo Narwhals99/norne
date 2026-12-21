@@ -19,7 +19,9 @@ and Back only close the frame and Norne keeps running; Norne then puts it on the
 
 Equipment picture (2026-12-14): Save also takes a full-body picture of the character for the Equipment panel on the
 Inventory screen (`figShot()`, saved with the look as `shot`; the app keeps it on the card as `figShot`). It is added by
-`tools/figshot/build_app.py .`, run after the generator and the Bugfolk, portrait and Kenku steps.
+`tools/figshot/build_app.py .`, run after the generator and the Bugfolk, faces and Kenku steps.
+
+Human faces (2026-12-21): the 18 faces (`assets/face-*`) are made and put in by `tools/faces/` (see its README).
 
 Fighters' figures (2026-12-15): the 3D fight page opens this maker hidden, as `index.html?bake=1&lod#{id, look, weapon}`,
 to record a fighter's figure (body, outfit and the combat moves) the way the ready-made fighters were baked, and posts it

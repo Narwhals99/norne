@@ -1,6 +1,6 @@
 // Use the same local, GPU-free Three.js loader as the face checks.
 import {readFileSync} from 'node:fs';
-const template=readFileSync('tools/portraits/check.mjs','utf8');
+const template=readFileSync('tools/faces/check.mjs','utf8');
 const start=template.indexOf('// Use the maker');
 const end=template.lastIndexOf('`)(...Object.values(sandbox));');
 if(start<0||end<start)throw Error('Check the portrait test harness');

@@ -129,14 +129,14 @@ async function bakeFighter(B, weapon, breathe) {
     const idx = g.index ? (q) => g.index.getX(q) : (q) => q;
     const s = sig(o);
     for (const r of ranges) {
-      const mat = mats[r.materialIndex || 0]; if (!mat || !mat.visible || mat.type === 'ShadowMaterial' || (mat.colorWrite === false)) continue;
+      const mat = mats[r.materialIndex || 0]; if (!mat || !mat.visible || mat.type === 'ShadowMaterial' || (mat.colorWrite === false) || mat.name === 'Lash') continue;
       const metal = (mat.metalness || 0) > 0.4, off = mat.polygonOffset ? mat.polygonOffsetFactor || 1 : 0, dbl = mat.side === 2 ? 1 : 0, key = s + '|' + metal + '|' + off + '|' + dbl;
       if (!groups.has(key)) {
         const inv = new Array(bones.length).fill(null);
         o.skeleton.bones.forEach((bn, i) => { inv[boneIx.get(bn)] = Array.from(o.skeleton.boneInverses[i].elements); });
         groups.set(key, { metal, off, dbl, inv, bind: Array.from(o.bindMatrix.elements), p: [], n: [], c: [], si: [], sw: [], i: [], rough: [] });
       }
-      const G = groups.get(key), col = colOf(mat), map = new Map();
+      const G = groups.get(key), at = mat.userData.bakeColour && mat.userData.bakeColour(g), col = at ? null : colOf(mat), map = new Map();   // a face keeps its brows, lips and irises, point by point
       for (let q = r.start; q < r.start + Math.min(r.count, (g.index ? g.index.count : P.count) - r.start); q++) {
         const k = idx(q); let to = map.get(k);
         if (to === undefined) {
@@ -147,7 +147,7 @@ async function bakeFighter(B, weapon, breathe) {
             if (mN) { nx += mN[t].getX(k) * w; ny += mN[t].getY(k) * w; nz += mN[t].getZ(k) * w; } }
             if (!rel && sum) { x -= P.getX(k) * sum; y -= P.getY(k) * sum; z -= P.getZ(k) * sum; } }
           const nl = Math.hypot(nx, ny, nz) || 1;
-          G.p.push(x, y, z); G.n.push(nx / nl, ny / nl, nz / nl); G.c.push(...col); G.rough.push(mat.roughness ?? 0.8);
+          G.p.push(x, y, z); G.n.push(nx / nl, ny / nl, nz / nl); G.c.push(...(at ? at(k) : col)); G.rough.push(mat.roughness ?? 0.8);
           for (let j = 0; j < 4; j++) { const w = SW.getComponent(k, j); G.si.push(w ? boneIx.get(o.skeleton.bones[SI.getComponent(k, j)]) : 0); G.sw.push(w); }
         }
         G.i.push(to);

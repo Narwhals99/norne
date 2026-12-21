@@ -1,0 +1,93 @@
+[
+ {
+  "id": "hero",
+  "title": "Hero",
+  "body": "male"
+ },
+ {
+  "id": "lad",
+  "title": "Lad",
+  "body": "male"
+ },
+ {
+  "id": "sunny",
+  "title": "Sunny",
+  "body": "male"
+ },
+ {
+  "id": "noble",
+  "title": "Noble",
+  "body": "male"
+ },
+ {
+  "id": "stern-veteran",
+  "title": "Stern Veteran",
+  "body": "male"
+ },
+ {
+  "id": "grizzled-elder",
+  "title": "Grizzled Elder",
+  "body": "male"
+ },
+ {
+  "id": "brawler",
+  "title": "Scarred Brawler",
+  "body": "male"
+ },
+ {
+  "id": "hawk-noble",
+  "title": "Hawk-faced Lord",
+  "body": "male"
+ },
+ {
+  "id": "md-scoundrel",
+  "title": "Scoundrel",
+  "body": "male",
+  "raceNarrow": 0.6
+ },
+ {
+  "id": "fc-rose",
+  "title": "Rose",
+  "body": "female"
+ },
+ {
+  "id": "fc-bright",
+  "title": "Bright",
+  "body": "female"
+ },
+ {
+  "id": "fc-heroine",
+  "title": "Heroine",
+  "body": "female"
+ },
+ {
+  "id": "fc-gentle",
+  "title": "Gentle",
+  "body": "female"
+ },
+ {
+  "id": "fc-spark",
+  "title": "Spark",
+  "body": "female"
+ },
+ {
+  "id": "fc-warden",
+  "title": "Young Warden",
+  "body": "female"
+ },
+ {
+  "id": "fc-matron",
+  "title": "Iron Matron",
+  "body": "female"
+ },
+ {
+  "id": "fc-veteran",
+  "title": "Scarred Veteran",
+  "body": "female"
+ },
+ {
+  "id": "fc-inquisitor",
+  "title": "Hawk Inquisitor",
+  "body": "female"
+ }
+]

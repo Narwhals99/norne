@@ -633,7 +633,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // ---- every model file the maker uses. build.py swaps each path for a GLB embedded in the page.
 // Bodies: base-body/quaternius (frozen, BODY_SPEC.md). Faces: one entry per finished face preset.
-const ASSETS = /*ASSETS*/{"beard": {"male": [{"id": "stubble", "title": "Stubble", "files": ["assets/stubble-male.beard.json", "assets/stubble-male-lod.beard.json"], "map": "assets/hair-stubble-color.webp", "lift": 1.0, "fade": true}, {"id": "short", "title": "Short", "files": ["assets/short-male.beard.json", "assets/short-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "goatee", "title": "Goatee", "files": ["assets/goatee-male.beard.json", "assets/goatee-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "trimmed", "title": "Trimmed", "files": ["assets/trimmed-male.beard.json", "assets/trimmed-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "full", "title": "Full", "files": ["assets/full-male.beard.json", "assets/full-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "van-dyke", "title": "Van Dyke", "files": ["assets/van-dyke-male.beard.json", "assets/van-dyke-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "braided", "title": "Braided", "files": ["assets/braided-male.beard.json", "assets/braided-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2, "materials": {"BeardRing": {"color": "#b08a4a", "metal": 0.85, "rough": 0.38}}}]}, "hair": {"male": [{"id": "short-crop", "title": "Short Crop", "files": ["assets/short-crop-male.meshopt.glb", "assets/short-crop-male-lod.meshopt.glb"], "map": "assets/hair-strands-color.webp", "normal": "assets/hair-strands-normal.webp", "fadeMap": "assets/hair-stubble-color.webp", "lift": 1.25, "normalScale": 0.9}, {"id": "buzz-cut", "title": "Buzz Cut", "files": ["assets/buzz-cut-male.meshopt.glb", "assets/buzz-cut-male-lod.meshopt.glb"], "fadeMap": "assets/hair-stubble-color.webp"}, {"id": "undercut", "title": "Undercut", "files": ["assets/undercut-male.meshopt.glb", "assets/undercut-male-lod.meshopt.glb"], "map": "assets/hair-strands-color.webp", "normal": "assets/hair-strands-normal.webp", "fadeMap": "assets/hair-stubble-color.webp", "lift": 1.25, "normalScale": 0.9}, {"id": "warrior-tail", "title": "Warrior Tail", "files": ["assets/warrior-tail-male.meshopt.glb", "assets/warrior-tail-male-lod.meshopt.glb"]}, {"id": "tousled-curls", "title": "Tousled Curls", "files": ["assets/tousled-curls-male.meshopt.glb", "assets/tousled-curls-male-lod.meshopt.glb"], "soft": true, "roughness": 0.8}, {"id": "side-swept", "title": "Side Swept", "side": "double", "lift": 1.12, "files": ["assets/side-swept-male.meshopt.glb", "assets/side-swept-male-lod.meshopt.glb"]}, {"id": "shaggy", "title": "Shaggy", "side": "double", "lift": 1.12, "files": ["assets/shaggy-male.meshopt.glb", "assets/shaggy-male-lod.meshopt.glb"]}, {"id": "short-curly", "title": "Short Curly", "files": ["assets/short-curly-male.meshopt.glb", "assets/short-curly-male-lod.meshopt.glb"], "fadeMap": "assets/hair-stubble-color.webp", "lift": 1.15, "roughness": 0.62}], "female": [{"id": "wavy-shoulder", "title": "Wavy Shoulder", "side": "double", "files": ["assets/wavy-shoulder-female.meshopt.glb", "assets/wavy-shoulder-female-lod.meshopt.glb"]}, {"id": "pixie-crop", "title": "Pixie Crop", "side": "double", "files": ["assets/pixie-crop-female.meshopt.glb", "assets/pixie-crop-female-lod.meshopt.glb"]}, {"id": "long-straight", "title": "Long Straight", "files": ["assets/long-straight-female.meshopt.glb", "assets/long-straight-female-lod.meshopt.glb"], "soft": true, "roughness": 0.7, "liftTable": {"traveller/Shirt": ["Lift", 1.0], "rogue/Shirt": ["Lift", 1.0], "rogue/Jerkin": ["Lift", 1.0], "fancy/Gown": ["Lift", 1.0], "fancy/Jewels": ["Lift", 0.33], "steel-armor/cuirass": ["Lift", 1.0], "steel-armor/pauldrons": ["Lift", 1.0], "rogue/Hood": ["LiftHood", 1.0]}, "liftForce": {"LiftHood": "Lift"}}, {"id": "ponytail-high", "title": "High Ponytail", "files": ["assets/ponytail-high-female.meshopt.glb", "assets/ponytail-high-female-lod.meshopt.glb"], "soft": true, "roughness": 0.7, "liftTable": {"rogue/Hood": ["LiftHood", 1.0]}, "liftForce": {"LiftHood": "Lift"}}, {"id": "braid-long", "title": "Long Braid", "side": "double", "files": ["assets/braid-long-female.meshopt.glb", "assets/braid-long-female-lod.meshopt.glb"], "outfitLift": {"traveller": {"Shirt": ["Lift", 0.28]}, "rogue": {"Shirt": ["Lift", 0.2], "Jerkin": ["Lift", 0.76], "Hood": ["Lift", 1.28]}, "fancy": {"Gown": ["Lift", 0.12], "Jewels": ["Lift", 0.06]}, "steel-armor": {"cuirass": ["Lift", 1.2]}}}, {"id": "bun-updo", "title": "Updo Bun", "side": "double", "files": ["assets/bun-updo-female.meshopt.glb", "assets/bun-updo-female-lod.meshopt.glb"]}]}, "body": {"male": ["assets/male.meshopt.glb", "assets/male-lod.meshopt.glb"], "female": ["assets/female.meshopt.glb", "assets/female-lod.meshopt.glb"]}, "faces": {"male": [{"id": "hero", "title": "Hero", "set": "male-a", "pitch": {"Sly": 4}, "files": ["assets/hero-male.meshopt.glb", "assets/hero-male-lod.meshopt.glb"]}, {"id": "lad", "title": "Lad", "set": "male-a", "pitch": {"Sly": 4}, "files": ["assets/lad-male.meshopt.glb", "assets/lad-male-lod.meshopt.glb"]}, {"id": "sunny", "title": "Sunny", "set": "male-a", "pitch": {"Sly": 4}, "files": ["assets/sunny-male.meshopt.glb", "assets/sunny-male-lod.meshopt.glb"]}, {"id": "noble", "title": "Noble", "set": "male-a", "pitch": {"Sly": 4}, "files": ["assets/noble-male.meshopt.glb", "assets/noble-male-lod.meshopt.glb"]}, {"id": "stern-veteran", "title": "Stern Veteran", "set": "male-b", "files": ["assets/stern-veteran-male.meshopt.glb", "assets/stern-veteran-male-lod.meshopt.glb"]}, {"id": "grizzled-elder", "title": "Grizzled Elder", "set": "male-b", "files": ["assets/grizzled-elder-male.meshopt.glb", "assets/grizzled-elder-male-lod.meshopt.glb"]}, {"id": "brawler", "title": "Scarred Brawler", "set": "male-b", "files": ["assets/brawler-male.meshopt.glb", "assets/brawler-male-lod.meshopt.glb"]}, {"id": "hawk-noble", "title": "Hawk-faced Lord", "set": "male-b", "files": ["assets/hawk-noble-male.meshopt.glb", "assets/hawk-noble-male-lod.meshopt.glb"]}, {"id": "md-scoundrel", "title": "Scoundrel", "set": "male-d", "pitch": {"Sly": 4}, "raceNarrow": 0.3, "files": ["assets/md-scoundrel-male.meshopt.glb", "assets/md-scoundrel-male-lod.meshopt.glb"]}], "female": [{"id": "fc-rose", "title": "Rose", "set": "female-c", "files": ["assets/fc-rose-female.meshopt.glb", "assets/fc-rose-female-lod.meshopt.glb"]}, {"id": "fc-bright", "title": "Bright", "set": "female-c", "files": ["assets/fc-bright-female.meshopt.glb", "assets/fc-bright-female-lod.meshopt.glb"]}, {"id": "fc-heroine", "title": "Heroine", "set": "female-c", "files": ["assets/fc-heroine-female.meshopt.glb", "assets/fc-heroine-female-lod.meshopt.glb"]}, {"id": "fc-gentle", "title": "Gentle", "set": "female-c", "files": ["assets/fc-gentle-female.meshopt.glb", "assets/fc-gentle-female-lod.meshopt.glb"]}, {"id": "fc-spark", "title": "Spark", "set": "female-c", "files": ["assets/fc-spark-female.meshopt.glb", "assets/fc-spark-female-lod.meshopt.glb"]}, {"id": "fc-warden", "title": "Young Warden", "set": "female-c", "files": ["assets/fc-warden-female.meshopt.glb", "assets/fc-warden-female-lod.meshopt.glb"]}, {"id": "fc-matron", "title": "Iron Matron", "set": "female-c", "files": ["assets/fc-matron-female.meshopt.glb", "assets/fc-matron-female-lod.meshopt.glb"]}, {"id": "fc-veteran", "title": "Scarred Veteran", "set": "female-c", "files": ["assets/fc-veteran-female.meshopt.glb", "assets/fc-veteran-female-lod.meshopt.glb"]}, {"id": "fc-inquisitor", "title": "Hawk Inquisitor", "set": "female-c", "files": ["assets/fc-inquisitor-female.meshopt.glb", "assets/fc-inquisitor-female-lod.meshopt.glb"]}]}, "outfits": [{"id": "traveller", "title": "Traveller's clothes", "files": {"male": [["assets/traveller-male.meshopt.glb", "assets/traveller-male-lod.meshopt.glb"]], "female": [["assets/traveller-female.meshopt.glb", "assets/traveller-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_traveller_Shirt"], "hides": []}, {"id": "Sleeves", "title": "Sleeves", "meshes": ["Outfit_traveller_Sleeves"], "hides": [], "needs": ["Shirt"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_traveller_Trousers"], "hides": []}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_traveller_Boots"], "hides": []}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_traveller_Shirt"], "hides": []}, {"id": "Sleeves", "title": "Sleeves", "meshes": ["Outfit_traveller_Sleeves"], "hides": [], "needs": ["Shirt"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_traveller_Trousers"], "hides": []}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_traveller_Boots"], "hides": []}]}, "styles": {"male": [{"title": "Wayfarer", "atlas": "assets/traveller-wayfarer-1024.webp"}, {"title": "Moss", "atlas": "assets/traveller-moss-1024.webp"}, {"title": "Road blue", "atlas": "assets/traveller-roadblue-1024.webp"}, {"title": "Ash", "atlas": "assets/traveller-ash-1024.webp"}, {"title": "Ember", "atlas": "assets/traveller-ember-1024.webp"}], "female": [{"title": "Wayfarer", "atlas": "assets/traveller-wayfarer-1024.webp"}, {"title": "Moss", "atlas": "assets/traveller-moss-1024.webp"}, {"title": "Road blue", "atlas": "assets/traveller-roadblue-1024.webp"}, {"title": "Ash", "atlas": "assets/traveller-ash-1024.webp"}, {"title": "Ember", "atlas": "assets/traveller-ember-1024.webp"}]}, "atlasMaterial": "Traveller_Cloth", "normal": "assets/traveller-normal-1024.webp", "lift": 1.35, "fixed": {"Underlayer": "#1c1612"}, "zones": {"male": {"Torso": [["Shirt"], ["Sleeves"], ["Trousers"]], "Pelvis": [["Trousers"]], "UpperArm_L": [["Shirt"]], "UpperArm_R": [["Shirt"]], "Thigh_L": [["Trousers"]], "Thigh_R": [["Trousers"]], "Shin_L": [["Trousers"], ["Boots"]], "Shin_R": [["Trousers"], ["Boots"]], "Foot_L": [["Boots"]], "Foot_R": [["Boots"]]}, "female": {"Torso": [["Shirt"], ["Sleeves"], ["Trousers"]], "Pelvis": [["Trousers"]], "UpperArm_L": [["Sleeves"]], "UpperArm_R": [["Sleeves"]], "Thigh_L": [["Trousers"]], "Thigh_R": [["Trousers"]], "Shin_L": [["Trousers"], ["Boots"]], "Shin_R": [["Trousers"], ["Boots"]], "Foot_L": [["Boots"]], "Foot_R": [["Boots"]]}}, "patch": "Outfit_traveller_Skin", "under": {"Top": ["Shirt"], "Bottom": ["Trousers"]}}, {"id": "rogue", "title": "Rogue", "files": {"male": [["assets/rogue-male.meshopt.glb", "assets/rogue-male-lod.meshopt.glb"], ["assets/rogue-hood-male.meshopt.glb", "assets/rogue-hood-male-lod.meshopt.glb"]], "female": [["assets/rogue-female.meshopt.glb", "assets/rogue-female-lod.meshopt.glb"], ["assets/rogue-hood-female.meshopt.glb", "assets/rogue-hood-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_rogue_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_rogue_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_rogue_Boots", "Outfit_rogue_BootCuffs"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}, {"id": "Gloves", "title": "Gloves", "meshes": ["Outfit_rogue_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Jerkin", "title": "Jerkin", "meshes": ["Outfit_rogue_Jerkin"], "hides": []}, {"id": "Bracers", "title": "Bracers", "meshes": ["Outfit_rogue_Bracers"], "hides": []}, {"id": "Hood", "title": "Hood (down)", "meshes": ["Outfit_rogue_Hood"], "hides": []}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_rogue_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_rogue_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_rogue_Boots", "Outfit_rogue_BootCuffs"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}, {"id": "Gloves", "title": "Gloves", "meshes": ["Outfit_rogue_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Jerkin", "title": "Jerkin", "meshes": ["Outfit_rogue_Jerkin"], "hides": []}, {"id": "Bracers", "title": "Bracers", "meshes": ["Outfit_rogue_Bracers"], "hides": []}, {"id": "Hood", "title": "Hood (down)", "meshes": ["Outfit_rogue_Hood"], "hides": []}]}, "styles": {"male": [{"title": "Shadow", "colors": {"Shirt": "#5a5e66", "Trousers": "#3b3e45", "Leather": "#4d3d32", "Belt": "#2b221d", "Strap": "#5c4433", "Pouch": "#5e4834", "Metal": "#9aa0a8", "Bracer": "#4b3a2f", "Gloves": "#2e2824", "Boots": "#3f322a", "Sole": "#1b1715", "Cuff": "#514033", "Hood": "#33363d"}}, {"title": "Forest", "colors": {"Shirt": "#c9bfa5", "Trousers": "#4a4336", "Leather": "#5e4129", "Belt": "#3b2818", "Strap": "#4d3320", "Pouch": "#6b4c30", "Metal": "#b08d57", "Bracer": "#5a3d26", "Gloves": "#3e2b1c", "Boots": "#4b3422", "Sole": "#1e1711", "Cuff": "#5f4329", "Hood": "#2f4a2c"}}, {"title": "Crimson", "colors": {"Shirt": "#2f2f33", "Trousers": "#1f1f23", "Leather": "#3a2420", "Belt": "#1b1514", "Strap": "#3a2622", "Pouch": "#40302a", "Metal": "#b9bcc2", "Bracer": "#3a2622", "Gloves": "#1a1615", "Boots": "#231c1a", "Sole": "#121010", "Cuff": "#5a1e22", "Hood": "#6b1c22"}}, {"title": "Dusk", "colors": {"Shirt": "#8b8f98", "Trousers": "#34333f", "Leather": "#3c3447", "Belt": "#1f1b24", "Strap": "#2e2836", "Pouch": "#4a4152", "Metal": "#a7a9b4", "Bracer": "#3a3242", "Gloves": "#211d26", "Boots": "#2c2733", "Sole": "#141217", "Cuff": "#463d52", "Hood": "#3b2f4f"}}], "female": [{"title": "Shadow", "colors": {"Shirt": "#5a5e66", "Trousers": "#3b3e45", "Leather": "#4d3d32", "Belt": "#2b221d", "Strap": "#5c4433", "Pouch": "#5e4834", "Metal": "#9aa0a8", "Bracer": "#4b3a2f", "Gloves": "#2e2824", "Boots": "#3f322a", "Sole": "#1b1715", "Cuff": "#514033", "Hood": "#33363d"}}, {"title": "Forest", "colors": {"Shirt": "#c9bfa5", "Trousers": "#4a4336", "Leather": "#5e4129", "Belt": "#3b2818", "Strap": "#4d3320", "Pouch": "#6b4c30", "Metal": "#b08d57", "Bracer": "#5a3d26", "Gloves": "#3e2b1c", "Boots": "#4b3422", "Sole": "#1e1711", "Cuff": "#5f4329", "Hood": "#2f4a2c"}}, {"title": "Crimson", "colors": {"Shirt": "#2f2f33", "Trousers": "#1f1f23", "Leather": "#3a2420", "Belt": "#1b1514", "Strap": "#3a2622", "Pouch": "#40302a", "Metal": "#b9bcc2", "Bracer": "#3a2622", "Gloves": "#1a1615", "Boots": "#231c1a", "Sole": "#121010", "Cuff": "#5a1e22", "Hood": "#6b1c22"}}, {"title": "Dusk", "colors": {"Shirt": "#8b8f98", "Trousers": "#34333f", "Leather": "#3c3447", "Belt": "#1f1b24", "Strap": "#2e2836", "Pouch": "#4a4152", "Metal": "#a7a9b4", "Bracer": "#3a3242", "Gloves": "#211d26", "Boots": "#2c2733", "Sole": "#141217", "Cuff": "#463d52", "Hood": "#3b2f4f"}}]}}, {"id": "fancy", "title": "Fancy", "files": {"male": [["assets/fancy-male.meshopt.glb", "assets/fancy-male-lod.meshopt.glb"]], "female": [["assets/fancy-female.meshopt.glb", "assets/fancy-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Doublet", "title": "Doublet", "meshes": ["Outfit_fancy_Doublet"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Peplum", "title": "Peplum and belt", "meshes": ["Outfit_fancy_Peplum"], "hides": []}, {"id": "Breeches", "title": "Breeches", "meshes": ["Outfit_fancy_Breeches"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Riding boots", "meshes": ["Outfit_fancy_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Gown", "title": "Bodice and sleeves", "meshes": ["Outfit_fancy_Gown"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Skirt", "title": "Skirt", "meshes": ["Outfit_fancy_Skirt"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Slippers", "title": "Slippers", "meshes": ["Outfit_fancy_Slippers"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Jewels", "title": "Girdle and necklace", "meshes": ["Outfit_fancy_Jewels"], "hides": []}]}, "styles": {"male": [{"title": "Royal", "colors": {"Cloth": "#22386e", "Accent": "#8e1d2e", "Breeches": "#1c2033", "Lining": "#8e1d2e", "Trim": "#cfa64a", "Metal": "#e2c26a", "Leather": "#3b2518", "Sole": "#1b120c", "Linen": "#f2ede1"}}, {"title": "Crimson", "colors": {"Cloth": "#7e1727", "Accent": "#caa04a", "Breeches": "#2b1518", "Lining": "#caa04a", "Trim": "#d9b257", "Metal": "#e5c56d", "Leather": "#25170f", "Sole": "#140c08", "Linen": "#f4efe3"}}, {"title": "Forest", "colors": {"Cloth": "#27493a", "Accent": "#7a2e1c", "Breeches": "#3a3328", "Lining": "#7a2e1c", "Trim": "#b9bec5", "Metal": "#cdd2d8", "Leather": "#4b2f1c", "Sole": "#1f150e", "Linen": "#ece6d6"}}, {"title": "Raven", "colors": {"Cloth": "#1c1c22", "Accent": "#5b2a6e", "Breeches": "#121216", "Lining": "#5b2a6e", "Trim": "#c3c8cf", "Metal": "#d5d9de", "Leather": "#17120f", "Sole": "#0c0908", "Linen": "#e9e9ec"}}], "female": [{"title": "Royal", "colors": {"Cloth": "#22386e", "Accent": "#8e1d2e", "Lining": "#8e1d2e", "Trim": "#cfa64a", "Metal": "#e2c26a", "Gem": "#b3132f", "Sole": "#1b120c"}}, {"title": "Rose", "colors": {"Cloth": "#9a3a55", "Accent": "#efe3cc", "Lining": "#efe3cc", "Trim": "#d6b25c", "Metal": "#e5c56d", "Gem": "#2f8a62", "Sole": "#2a1a12"}}, {"title": "Emerald", "colors": {"Cloth": "#1f5a42", "Accent": "#d8c08a", "Lining": "#d8c08a", "Trim": "#d3ad55", "Metal": "#e2c26a", "Gem": "#c8203c", "Sole": "#1b120c"}}, {"title": "Midnight", "colors": {"Cloth": "#1b1b26", "Accent": "#8b93a3", "Lining": "#8b93a3", "Trim": "#c3c8cf", "Metal": "#d5d9de", "Gem": "#3f6fe8", "Sole": "#0c0908"}}]}}, {"id": "steel-armor", "title": "Steel armor", "env": true, "files": {"male": [["assets/steel-armor-cuirass-male.meshopt.glb", "assets/steel-armor-cuirass-male-lod.meshopt.glb"], ["assets/steel-armor-pauldrons-male.meshopt.glb", "assets/steel-armor-pauldrons-male-lod.meshopt.glb"], ["assets/steel-armor-arms-male.meshopt.glb", "assets/steel-armor-arms-male-lod.meshopt.glb"], ["assets/steel-armor-gauntlets-male.meshopt.glb", "assets/steel-armor-gauntlets-male-lod.meshopt.glb"], ["assets/steel-armor-legs-male.meshopt.glb", "assets/steel-armor-legs-male-lod.meshopt.glb"], ["assets/steel-armor-sabatons-male.meshopt.glb", "assets/steel-armor-sabatons-male-lod.meshopt.glb"]], "female": [["assets/steel-armor-cuirass-female.meshopt.glb", "assets/steel-armor-cuirass-female-lod.meshopt.glb"], ["assets/steel-armor-pauldrons-female.meshopt.glb", "assets/steel-armor-pauldrons-female-lod.meshopt.glb"], ["assets/steel-armor-arms-female.meshopt.glb", "assets/steel-armor-arms-female-lod.meshopt.glb"], ["assets/steel-armor-gauntlets-female.meshopt.glb", "assets/steel-armor-gauntlets-female-lod.meshopt.glb"], ["assets/steel-armor-legs-female.meshopt.glb", "assets/steel-armor-legs-female-lod.meshopt.glb"], ["assets/steel-armor-sabatons-female.meshopt.glb", "assets/steel-armor-sabatons-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "cuirass", "title": "Cuirass", "meshes": ["Outfit_steel-armor_Cuirass"], "hides": ["Torso", "Pelvis"]}, {"id": "pauldrons", "title": "Pauldrons", "meshes": ["Outfit_steel-armor_Pauldrons"], "hides": [], "needs": ["cuirass"]}, {"id": "arms", "title": "Arm plates", "meshes": ["Outfit_steel-armor_Arms"], "hides": ["UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "gauntlets", "title": "Gauntlets", "meshes": ["Outfit_steel-armor_Gauntlets"], "hides": ["Hand_L", "Hand_R"]}, {"id": "legs", "title": "Leg plates", "meshes": ["Outfit_steel-armor_Legs"], "hides": ["Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "sabatons", "title": "Sabatons", "meshes": ["Outfit_steel-armor_Sabatons"], "hides": ["Foot_L", "Foot_R"]}], "female": [{"id": "cuirass", "title": "Cuirass", "meshes": ["Outfit_steel-armor_Cuirass"], "hides": ["Torso", "Pelvis"]}, {"id": "pauldrons", "title": "Pauldrons", "meshes": ["Outfit_steel-armor_Pauldrons"], "hides": [], "needs": ["cuirass"]}, {"id": "arms", "title": "Arm plates", "meshes": ["Outfit_steel-armor_Arms"], "hides": ["UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "gauntlets", "title": "Gauntlets", "meshes": ["Outfit_steel-armor_Gauntlets"], "hides": ["Hand_L", "Hand_R"]}, {"id": "legs", "title": "Leg plates", "meshes": ["Outfit_steel-armor_Legs"], "hides": ["Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "sabatons", "title": "Sabatons", "meshes": ["Outfit_steel-armor_Sabatons"], "hides": ["Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Knight", "mats": {"Steel": {"color": "#b9bec6", "metal": 1.0, "rough": 0.32}, "Trim": {"color": "#c9a050", "metal": 1.0, "rough": 0.36}, "Leather": {"color": "#5a3a22", "metal": 0.0, "rough": 0.72}, "Cloth": {"color": "#2b3f6e", "metal": 0.0, "rough": 0.92}, "Glove": {"color": "#34302d", "metal": 0.0, "rough": 0.6}}}, {"title": "Blackguard", "mats": {"Steel": {"color": "#3b3e45", "metal": 1.0, "rough": 0.42}, "Trim": {"color": "#d4ad5a", "metal": 1.0, "rough": 0.3}, "Leather": {"color": "#1f1a18", "metal": 0.0, "rough": 0.65}, "Cloth": {"color": "#7a1c1f", "metal": 0.0, "rough": 0.9}, "Glove": {"color": "#151314", "metal": 0.0, "rough": 0.55}}}, {"title": "Warden", "mats": {"Steel": {"color": "#8e8a84", "metal": 0.9, "rough": 0.55}, "Trim": {"color": "#55524d", "metal": 0.9, "rough": 0.5}, "Leather": {"color": "#8a6a45", "metal": 0.0, "rough": 0.78}, "Cloth": {"color": "#2f4a2d", "metal": 0.0, "rough": 0.93}, "Glove": {"color": "#3e3329", "metal": 0.0, "rough": 0.7}}}], "female": [{"title": "Knight", "mats": {"Steel": {"color": "#b9bec6", "metal": 1.0, "rough": 0.32}, "Trim": {"color": "#c9a050", "metal": 1.0, "rough": 0.36}, "Leather": {"color": "#5a3a22", "metal": 0.0, "rough": 0.72}, "Cloth": {"color": "#2b3f6e", "metal": 0.0, "rough": 0.92}, "Glove": {"color": "#34302d", "metal": 0.0, "rough": 0.6}}}, {"title": "Blackguard", "mats": {"Steel": {"color": "#3b3e45", "metal": 1.0, "rough": 0.42}, "Trim": {"color": "#d4ad5a", "metal": 1.0, "rough": 0.3}, "Leather": {"color": "#1f1a18", "metal": 0.0, "rough": 0.65}, "Cloth": {"color": "#7a1c1f", "metal": 0.0, "rough": 0.9}, "Glove": {"color": "#151314", "metal": 0.0, "rough": 0.55}}}, {"title": "Warden", "mats": {"Steel": {"color": "#8e8a84", "metal": 0.9, "rough": 0.55}, "Trim": {"color": "#55524d", "metal": 0.9, "rough": 0.5}, "Leather": {"color": "#8a6a45", "metal": 0.0, "rough": 0.78}, "Cloth": {"color": "#2f4a2d", "metal": 0.0, "rough": 0.93}, "Glove": {"color": "#3e3329", "metal": 0.0, "rough": 0.7}}}]}, "bulk": 1}, {"id": "farmer", "title": "Farmer", "files": {"male": [["assets/farmer-male.meshopt.glb", "assets/farmer-male-lod.meshopt.glb"]], "female": [["assets/farmer-female.meshopt.glb", "assets/farmer-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_farmer_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_farmer_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_farmer_Boots"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Suspenders", "title": "Suspenders", "meshes": ["Outfit_farmer_Suspenders"], "hides": [], "needs": ["Shirt"]}, {"id": "Neckerchief", "title": "Neckerchief", "meshes": ["Outfit_farmer_Neckerchief"], "hides": [], "needs": ["Shirt"]}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_farmer_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_farmer_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_farmer_Boots"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Suspenders", "title": "Suspenders", "meshes": ["Outfit_farmer_Suspenders"], "hides": [], "needs": ["Shirt"]}, {"id": "Neckerchief", "title": "Neckerchief", "meshes": ["Outfit_farmer_Neckerchief"], "hides": [], "needs": ["Shirt"]}]}, "styles": {"male": [{"title": "Homestead", "colors": {"Shirt": "#ddd2b8", "ShirtSeam": "#b9ad92", "Button": "#6b5741", "Trousers": "#6a5440", "Patch": "#8a7457", "Suspenders": "#5a3a22", "Metal": "#a9a397", "Boots": "#4a3424", "Sole": "#1f1914", "Lace": "#2a2018", "Kerchief": "#9e3328"}}, {"title": "Field", "colors": {"Shirt": "#9fb2c4", "ShirtSeam": "#7e91a3", "Button": "#e8e1d0", "Trousers": "#5c5f45", "Patch": "#7a6a4e", "Suspenders": "#3b2a1c", "Metal": "#b0aa9c", "Boots": "#3b2b1f", "Sole": "#1b1612", "Lace": "#c9b48d", "Kerchief": "#d6b350"}}, {"title": "Harvest", "colors": {"Shirt": "#b4652f", "ShirtSeam": "#8c4b22", "Button": "#ead9b8", "Trousers": "#4b3a2c", "Patch": "#7a6248", "Suspenders": "#2c2119", "Metal": "#a39880", "Boots": "#5a3d27", "Sole": "#211913", "Lace": "#e0cfae", "Kerchief": "#ddcfae"}}, {"title": "Dusty", "colors": {"Shirt": "#e9e6de", "ShirtSeam": "#c4c0b6", "Button": "#4b4b4b", "Trousers": "#45536a", "Patch": "#6f7c90", "Suspenders": "#7a2d23", "Metal": "#9c9fa3", "Boots": "#2e2621", "Sole": "#151210", "Lace": "#3a302a", "Kerchief": "#3c5f8f"}}], "female": [{"title": "Homestead", "colors": {"Shirt": "#ddd2b8", "ShirtSeam": "#b9ad92", "Button": "#6b5741", "Trousers": "#6a5440", "Patch": "#8a7457", "Suspenders": "#5a3a22", "Metal": "#a9a397", "Boots": "#4a3424", "Sole": "#1f1914", "Lace": "#2a2018", "Kerchief": "#9e3328"}}, {"title": "Field", "colors": {"Shirt": "#9fb2c4", "ShirtSeam": "#7e91a3", "Button": "#e8e1d0", "Trousers": "#5c5f45", "Patch": "#7a6a4e", "Suspenders": "#3b2a1c", "Metal": "#b0aa9c", "Boots": "#3b2b1f", "Sole": "#1b1612", "Lace": "#c9b48d", "Kerchief": "#d6b350"}}, {"title": "Harvest", "colors": {"Shirt": "#b4652f", "ShirtSeam": "#8c4b22", "Button": "#ead9b8", "Trousers": "#4b3a2c", "Patch": "#7a6248", "Suspenders": "#2c2119", "Metal": "#a39880", "Boots": "#5a3d27", "Sole": "#211913", "Lace": "#e0cfae", "Kerchief": "#ddcfae"}}, {"title": "Dusty", "colors": {"Shirt": "#e9e6de", "ShirtSeam": "#c4c0b6", "Button": "#4b4b4b", "Trousers": "#45536a", "Patch": "#6f7c90", "Suspenders": "#7a2d23", "Metal": "#9c9fa3", "Boots": "#2e2621", "Sole": "#151210", "Lace": "#3a302a", "Kerchief": "#3c5f8f"}}]}}, {"id": "mage", "title": "Mage robes", "files": {"male": [["assets/mage-male.meshopt.glb", "assets/mage-male-lod.meshopt.glb"]], "female": [["assets/mage-female.meshopt.glb", "assets/mage-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Robe", "title": "Robe", "meshes": ["Outfit_mage_Robe"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Sleeves", "title": "Wide sleeves", "meshes": ["Outfit_mage_Sleeves"], "hides": [], "needs": ["Robe"]}, {"id": "Skirt", "title": "Long skirt", "meshes": ["Outfit_mage_Skirt"], "hides": []}, {"id": "Mantle", "title": "Mantle", "meshes": ["Outfit_mage_Mantle"], "hides": [], "needs": ["Robe"]}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_mage_Sash"], "hides": [], "needs": ["Robe"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_mage_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_mage_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Robe", "title": "Robe", "meshes": ["Outfit_mage_Robe"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Sleeves", "title": "Wide sleeves", "meshes": ["Outfit_mage_Sleeves"], "hides": [], "needs": ["Robe"]}, {"id": "Skirt", "title": "Long skirt", "meshes": ["Outfit_mage_Skirt"], "hides": []}, {"id": "Mantle", "title": "Mantle", "meshes": ["Outfit_mage_Mantle"], "hides": [], "needs": ["Robe"]}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_mage_Sash"], "hides": [], "needs": ["Robe"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_mage_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_mage_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Arcane", "colors": {"Robe": "#27346b", "Trim": "#c9a54a", "Lining": "#6b2232", "Mantle": "#1d2550", "Sash": "#7a2430", "Metal": "#d1ac52", "Gem": "#3f8fd6", "Leather": "#5a3d28", "Book": "#4b2a1c", "Trousers": "#2a2a33", "Boots": "#3a2a20", "Sole": "#1a1512"}}, {"title": "Ember", "colors": {"Robe": "#7c1f22", "Trim": "#d3a548", "Lining": "#1d1a1a", "Mantle": "#2a2122", "Sash": "#231c1c", "Metal": "#cfa24a", "Gem": "#e0582c", "Leather": "#4a3020", "Book": "#2b1c16", "Trousers": "#2a2222", "Boots": "#2b201a", "Sole": "#141010"}}, {"title": "Grove", "colors": {"Robe": "#3d5a33", "Trim": "#b8935a", "Lining": "#6b5a3a", "Mantle": "#5a4630", "Sash": "#7a5a35", "Metal": "#a57b45", "Gem": "#79c27a", "Leather": "#5a3f27", "Book": "#4a3722", "Trousers": "#3b3328", "Boots": "#45321f", "Sole": "#1d1610"}}, {"title": "Frost", "colors": {"Robe": "#d9dde3", "Trim": "#9fb4c8", "Lining": "#2f4a6b", "Mantle": "#8c99a8", "Sash": "#3a5a82", "Metal": "#c6ccd4", "Gem": "#8fd3f0", "Leather": "#5c5048", "Book": "#36475e", "Trousers": "#525a66", "Boots": "#3d4350", "Sole": "#1b1d22"}}, {"title": "Shadow", "colors": {"Robe": "#1c1a22", "Trim": "#7a4fa8", "Lining": "#3c2457", "Mantle": "#26222e", "Sash": "#3c2457", "Metal": "#9a9ca6", "Gem": "#a65ae0", "Leather": "#2e2620", "Book": "#251c2c", "Trousers": "#1e1c22", "Boots": "#1f1b1c", "Sole": "#0f0e0e"}}], "female": [{"title": "Arcane", "colors": {"Robe": "#27346b", "Trim": "#c9a54a", "Lining": "#6b2232", "Mantle": "#1d2550", "Sash": "#7a2430", "Metal": "#d1ac52", "Gem": "#3f8fd6", "Leather": "#5a3d28", "Book": "#4b2a1c", "Trousers": "#2a2a33", "Boots": "#3a2a20", "Sole": "#1a1512"}}, {"title": "Ember", "colors": {"Robe": "#7c1f22", "Trim": "#d3a548", "Lining": "#1d1a1a", "Mantle": "#2a2122", "Sash": "#231c1c", "Metal": "#cfa24a", "Gem": "#e0582c", "Leather": "#4a3020", "Book": "#2b1c16", "Trousers": "#2a2222", "Boots": "#2b201a", "Sole": "#141010"}}, {"title": "Grove", "colors": {"Robe": "#3d5a33", "Trim": "#b8935a", "Lining": "#6b5a3a", "Mantle": "#5a4630", "Sash": "#7a5a35", "Metal": "#a57b45", "Gem": "#79c27a", "Leather": "#5a3f27", "Book": "#4a3722", "Trousers": "#3b3328", "Boots": "#45321f", "Sole": "#1d1610"}}, {"title": "Frost", "colors": {"Robe": "#d9dde3", "Trim": "#9fb4c8", "Lining": "#2f4a6b", "Mantle": "#8c99a8", "Sash": "#3a5a82", "Metal": "#c6ccd4", "Gem": "#8fd3f0", "Leather": "#5c5048", "Book": "#36475e", "Trousers": "#525a66", "Boots": "#3d4350", "Sole": "#1b1d22"}}, {"title": "Shadow", "colors": {"Robe": "#1c1a22", "Trim": "#7a4fa8", "Lining": "#3c2457", "Mantle": "#26222e", "Sash": "#3c2457", "Metal": "#9a9ca6", "Gem": "#a65ae0", "Leather": "#2e2620", "Book": "#251c2c", "Trousers": "#1e1c22", "Boots": "#1f1b1c", "Sole": "#0f0e0e"}}]}}, {"id": "barbarian", "title": "Barbarian", "files": {"male": [["assets/barbarian-male.meshopt.glb", "assets/barbarian-male-lod.meshopt.glb"]], "female": [["assets/barbarian-female.meshopt.glb", "assets/barbarian-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Mantle", "title": "Fur mantle", "hides": [], "meshes": ["Outfit_barbarian_Mantle"]}, {"id": "Harness", "title": "Baldric", "hides": [], "meshes": ["Outfit_barbarian_Harness"]}, {"id": "Kilt", "title": "War kilt", "hides": ["Pelvis"], "meshes": ["Outfit_barbarian_Kilt"]}, {"id": "Bracers", "title": "Bracers", "hides": [], "meshes": ["Outfit_barbarian_Bracers"]}, {"id": "Boots", "title": "Fur boots", "hides": ["Foot_L", "Foot_R"], "meshes": ["Outfit_barbarian_Boots"]}], "female": [{"id": "Top", "title": "Hide top", "hides": [], "meshes": ["Outfit_barbarian_Top"]}, {"id": "Mantle", "title": "Fur mantle", "hides": [], "meshes": ["Outfit_barbarian_Mantle"]}, {"id": "Harness", "title": "Baldric", "hides": [], "meshes": ["Outfit_barbarian_Harness"]}, {"id": "Kilt", "title": "War kilt", "hides": ["Pelvis"], "meshes": ["Outfit_barbarian_Kilt"]}, {"id": "Bracers", "title": "Bracers", "hides": [], "meshes": ["Outfit_barbarian_Bracers"]}, {"id": "Boots", "title": "Fur boots", "hides": ["Foot_L", "Foot_R"], "meshes": ["Outfit_barbarian_Boots"]}]}, "styles": {"male": [{"title": "Wolf", "colors": {"Fur": "#b09776", "FurUnder": "#6d5c44", "Hide": "#8d5f30", "Leather": "#7d4f22", "Trim": "#36200c", "Cord": "#4b351c", "Bone": "#f2e7c2", "Metal": "#d79b2e", "Sole": "#2c1d0f"}}, {"title": "Bear", "colors": {"Fur": "#9a5c26", "FurUnder": "#523218", "Hide": "#63401f", "Leather": "#74481f", "Trim": "#241305", "Cord": "#35210d", "Bone": "#e8dcb6", "Metal": "#949aa3", "Sole": "#1d1208"}}, {"title": "Snow", "colors": {"Fur": "#efeadc", "FurUnder": "#9aa6ba", "Hide": "#a4763f", "Leather": "#8e6232", "Trim": "#4d341c", "Cord": "#614525", "Bone": "#fbf5e0", "Metal": "#dcbb62", "Sole": "#3c2a18"}}, {"title": "Red fox", "colors": {"Fur": "#d9661a", "FurUnder": "#833f13", "Hide": "#744a1e", "Leather": "#86521a", "Trim": "#2e1907", "Cord": "#40280e", "Bone": "#f5e8c0", "Metal": "#d29a2e", "Sole": "#251607"}}], "female": [{"title": "Wolf", "colors": {"Fur": "#b09776", "FurUnder": "#6d5c44", "Hide": "#8d5f30", "Leather": "#7d4f22", "Trim": "#36200c", "Cord": "#4b351c", "Bone": "#f2e7c2", "Metal": "#d79b2e", "Sole": "#2c1d0f"}}, {"title": "Bear", "colors": {"Fur": "#9a5c26", "FurUnder": "#523218", "Hide": "#63401f", "Leather": "#74481f", "Trim": "#241305", "Cord": "#35210d", "Bone": "#e8dcb6", "Metal": "#949aa3", "Sole": "#1d1208"}}, {"title": "Snow", "colors": {"Fur": "#efeadc", "FurUnder": "#9aa6ba", "Hide": "#a4763f", "Leather": "#8e6232", "Trim": "#4d341c", "Cord": "#614525", "Bone": "#fbf5e0", "Metal": "#dcbb62", "Sole": "#3c2a18"}}, {"title": "Red fox", "colors": {"Fur": "#d9661a", "FurUnder": "#833f13", "Hide": "#744a1e", "Leather": "#86521a", "Trim": "#2e1907", "Cord": "#40280e", "Bone": "#f5e8c0", "Metal": "#d29a2e", "Sole": "#251607"}}]}, "under": {"Top": ["Top"]}}, {"id": "manatarms", "title": "Man-at-arms", "files": {"male": [["assets/manatarms-male.meshopt.glb", "assets/manatarms-male-lod.meshopt.glb"]], "female": [["assets/manatarms-female.meshopt.glb", "assets/manatarms-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Hauberk", "title": "Mail hauberk", "meshes": ["Outfit_manatarms_Hauberk"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Tabard", "title": "Heraldic tabard", "meshes": ["Outfit_manatarms_Tabard"], "hides": []}, {"id": "Belt", "title": "Sword belt", "meshes": ["Outfit_manatarms_Belt"], "hides": []}, {"id": "Gloves", "title": "Gauntlet gloves", "meshes": ["Outfit_manatarms_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Trousers", "title": "Padded hose", "meshes": ["Outfit_manatarms_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Tall boots", "meshes": ["Outfit_manatarms_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Hauberk", "title": "Mail hauberk", "meshes": ["Outfit_manatarms_Hauberk"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Tabard", "title": "Heraldic tabard", "meshes": ["Outfit_manatarms_Tabard"], "hides": []}, {"id": "Belt", "title": "Sword belt", "meshes": ["Outfit_manatarms_Belt"], "hides": []}, {"id": "Gloves", "title": "Gauntlet gloves", "meshes": ["Outfit_manatarms_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Trousers", "title": "Padded hose", "meshes": ["Outfit_manatarms_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Tall boots", "meshes": ["Outfit_manatarms_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Crimson and gold", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#8e1b22", "Tabard2": "#c9a23a", "Emblem": "#ece6d6", "Trim": "#2a1612"}}, {"title": "Blue and white", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#27427e", "Tabard2": "#dcdad2", "Emblem": "#c9a23a", "Trim": "#141c33"}}, {"title": "Green and black", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#2f5a34", "Tabard2": "#1f1f22", "Emblem": "#d9c27a", "Trim": "#12150f"}}, {"title": "City watch", "colors": {"Mail": "#e9edf2", "Padding": "#8a8275", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#26262b", "Tabard2": "#5d6067", "Emblem": "#b33a2a", "Trim": "#0f0f12"}}], "female": [{"title": "Crimson and gold", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#8e1b22", "Tabard2": "#c9a23a", "Emblem": "#ece6d6", "Trim": "#2a1612"}}, {"title": "Blue and white", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#27427e", "Tabard2": "#dcdad2", "Emblem": "#c9a23a", "Trim": "#141c33"}}, {"title": "Green and black", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#2f5a34", "Tabard2": "#1f1f22", "Emblem": "#d9c27a", "Trim": "#12150f"}}, {"title": "City watch", "colors": {"Mail": "#e9edf2", "Padding": "#8a8275", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#26262b", "Tabard2": "#5d6067", "Emblem": "#b33a2a", "Trim": "#0f0f12"}}]}}, {"id": "corsair", "title": "Corsair", "files": {"male": [["assets/corsair-male.meshopt.glb", "assets/corsair-male-lod.meshopt.glb"]], "female": [["assets/corsair-female.meshopt.glb", "assets/corsair-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_corsair_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Coat", "title": "Captain\u2019s coat", "meshes": ["Outfit_corsair_Coat"], "hides": []}, {"id": "Sash", "title": "Waist sash", "meshes": ["Outfit_corsair_Sash"], "hides": []}, {"id": "Belt", "title": "Hip belt", "meshes": ["Outfit_corsair_Belt"], "hides": []}, {"id": "Breeches", "title": "Breeches", "meshes": ["Outfit_corsair_Breeches"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Bucket boots", "meshes": ["Outfit_corsair_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_corsair_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Coat", "title": "Captain\u2019s coat", "meshes": ["Outfit_corsair_Coat"], "hides": []}, {"id": "Sash", "title": "Waist sash", "meshes": ["Outfit_corsair_Sash"], "hides": []}, {"id": "Belt", "title": "Hip belt", "meshes": ["Outfit_corsair_Belt"], "hides": []}, {"id": "Breeches", "title": "Breeches", "meshes": ["Outfit_corsair_Breeches"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Bucket boots", "meshes": ["Outfit_corsair_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Captain", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f2b4d", "CoatSeam": "#121a33", "Braid": "#c9a54a", "CoatLining": "#7a1f24", "Sash": "#9a2228", "Breeches": "#2b2723"}}, {"title": "Crimson", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#7a1b22", "CoatSeam": "#5c1319", "Braid": "#c9a54a", "CoatLining": "#1c1a1a", "Sash": "#22201f", "Breeches": "#2a2523"}}, {"title": "Tide", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#b9bcc2", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f4a47", "CoatSeam": "#163635", "Braid": "#b9bcc2", "CoatLining": "#c98a2a", "Sash": "#c98a2a", "Breeches": "#3a332b"}}, {"title": "Black flag", "colors": {"Shirt": "#d8d4c8", "Placket": "#cdc9bd", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#9a9ca6", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1b1b20", "CoatSeam": "#111115", "Braid": "#8a8d94", "CoatLining": "#5a1b24", "Sash": "#6b1f28", "Breeches": "#23211f"}}], "female": [{"title": "Captain", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f2b4d", "CoatSeam": "#121a33", "Braid": "#c9a54a", "CoatLining": "#7a1f24", "Sash": "#9a2228", "Breeches": "#2b2723"}}, {"title": "Crimson", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#7a1b22", "CoatSeam": "#5c1319", "Braid": "#c9a54a", "CoatLining": "#1c1a1a", "Sash": "#22201f", "Breeches": "#2a2523"}}, {"title": "Tide", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#b9bcc2", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f4a47", "CoatSeam": "#163635", "Braid": "#b9bcc2", "CoatLining": "#c98a2a", "Sash": "#c98a2a", "Breeches": "#3a332b"}}, {"title": "Black flag", "colors": {"Shirt": "#d8d4c8", "Placket": "#cdc9bd", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#9a9ca6", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1b1b20", "CoatSeam": "#111115", "Braid": "#8a8d94", "CoatLining": "#5a1b24", "Sash": "#6b1f28", "Breeches": "#23211f"}}]}}, {"id": "monk", "title": "Monk", "files": {"male": [["assets/monk-male.meshopt.glb", "assets/monk-male-lod.meshopt.glb"]], "female": [["assets/monk-female.meshopt.glb", "assets/monk-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Tunic", "title": "Wrap tunic", "meshes": ["Outfit_monk_Tunic"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Sleeves", "title": "Half sleeves", "meshes": ["Outfit_monk_Sleeves"], "hides": [], "needs": ["Tunic"]}, {"id": "Kesa", "title": "Shoulder cloth", "meshes": ["Outfit_monk_Kesa"], "hides": [], "needs": ["Tunic"]}, {"id": "Skirt", "title": "Wrap skirt", "meshes": ["Outfit_monk_Skirt"], "hides": []}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_monk_Sash"], "hides": []}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_monk_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Wraps", "title": "Wraps", "meshes": ["Outfit_monk_Wraps"], "hides": []}, {"id": "Shoes", "title": "Shoes", "meshes": ["Outfit_monk_Shoes"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Beads", "title": "Prayer beads", "meshes": ["Outfit_monk_Beads"], "hides": []}], "female": [{"id": "Tunic", "title": "Wrap tunic", "meshes": ["Outfit_monk_Tunic"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Sleeves", "title": "Half sleeves", "meshes": ["Outfit_monk_Sleeves"], "hides": [], "needs": ["Tunic"]}, {"id": "Kesa", "title": "Shoulder cloth", "meshes": ["Outfit_monk_Kesa"], "hides": [], "needs": ["Tunic"]}, {"id": "Skirt", "title": "Wrap skirt", "meshes": ["Outfit_monk_Skirt"], "hides": []}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_monk_Sash"], "hides": []}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_monk_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Wraps", "title": "Wraps", "meshes": ["Outfit_monk_Wraps"], "hides": []}, {"id": "Shoes", "title": "Shoes", "meshes": ["Outfit_monk_Shoes"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Beads", "title": "Prayer beads", "meshes": ["Outfit_monk_Beads"], "hides": []}]}, "styles": {"male": [{"title": "Saffron", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#7a2a1c", "Tassel": "#9a2a1e", "Tunic": "#d08a2c", "TunicDark": "#8a5518", "Band": "#7a2a1c", "BandDark": "#4e1a11", "Inner": "#cbb085", "Kesa": "#9c3418", "KesaTrim": "#5a1b0e", "Sash": "#6a231b", "SashDark": "#3f140f", "Trousers": "#4a3326", "Shoes": "#2b211a"}}, {"title": "Ash", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#3a2a1c", "Tassel": "#2b2a2a", "Tunic": "#8d8a84", "TunicDark": "#5a5853", "Band": "#2b2a2a", "BandDark": "#141414", "Inner": "#b8b2a6", "Kesa": "#4a4846", "KesaTrim": "#1b1b1b", "Sash": "#252424", "SashDark": "#0f0f0f", "Trousers": "#3d3b39", "Shoes": "#1f1d1c"}}, {"title": "Jade", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#c9a23a", "Tassel": "#c9a23a", "Tunic": "#3f7a5a", "TunicDark": "#244a36", "Band": "#e3d9bd", "BandDark": "#a2976f", "Inner": "#cfc49f", "Kesa": "#2b5a41", "KesaTrim": "#c9a23a", "Sash": "#c9a23a", "SashDark": "#7a6220", "Trousers": "#2f3a33", "Shoes": "#262019"}}, {"title": "Midnight", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#2a1d16", "BeadBig": "#8e1b22", "Tassel": "#8e1b22", "Tunic": "#27305a", "TunicDark": "#161b36", "Band": "#dcd6c6", "BandDark": "#9a9484", "Inner": "#b9b2a0", "Kesa": "#161b36", "KesaTrim": "#8e1b22", "Sash": "#8e1b22", "SashDark": "#4a0f13", "Trousers": "#1f2130", "Shoes": "#17161a"}}], "female": [{"title": "Saffron", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#7a2a1c", "Tassel": "#9a2a1e", "Tunic": "#d08a2c", "TunicDark": "#8a5518", "Band": "#7a2a1c", "BandDark": "#4e1a11", "Inner": "#cbb085", "Kesa": "#9c3418", "KesaTrim": "#5a1b0e", "Sash": "#6a231b", "SashDark": "#3f140f", "Trousers": "#4a3326", "Shoes": "#2b211a"}}, {"title": "Ash", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#3a2a1c", "Tassel": "#2b2a2a", "Tunic": "#8d8a84", "TunicDark": "#5a5853", "Band": "#2b2a2a", "BandDark": "#141414", "Inner": "#b8b2a6", "Kesa": "#4a4846", "KesaTrim": "#1b1b1b", "Sash": "#252424", "SashDark": "#0f0f0f", "Trousers": "#3d3b39", "Shoes": "#1f1d1c"}}, {"title": "Jade", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#c9a23a", "Tassel": "#c9a23a", "Tunic": "#3f7a5a", "TunicDark": "#244a36", "Band": "#e3d9bd", "BandDark": "#a2976f", "Inner": "#cfc49f", "Kesa": "#2b5a41", "KesaTrim": "#c9a23a", "Sash": "#c9a23a", "SashDark": "#7a6220", "Trousers": "#2f3a33", "Shoes": "#262019"}}, {"title": "Midnight", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#2a1d16", "BeadBig": "#8e1b22", "Tassel": "#8e1b22", "Tunic": "#27305a", "TunicDark": "#161b36", "Band": "#dcd6c6", "BandDark": "#9a9484", "Inner": "#b9b2a0", "Kesa": "#161b36", "KesaTrim": "#8e1b22", "Sash": "#8e1b22", "SashDark": "#4a0f13", "Trousers": "#1f2130", "Shoes": "#17161a"}}]}}], "underwear": {"male": ["assets/underwear-male.meshopt.glb", "assets/underwear-male-lod.meshopt.glb"], "female": ["assets/underwear-female.meshopt.glb", "assets/underwear-female-lod.meshopt.glb"], "colors": [["Linen", "#d8cdb6"], ["White", "#e9e6df"], ["Grey", "#8e9095"], ["Charcoal", "#3b3c41"], ["Brown", "#6c4c34"], ["Wine", "#6b2433"], ["Navy", "#2c3a5c"]]}}/*END*/;
+const ASSETS = /*ASSETS*/{"beard": {"male": [{"id": "stubble", "title": "Stubble", "files": ["assets/stubble-male.beard.json", "assets/stubble-male-lod.beard.json"], "map": "assets/hair-stubble-color.webp", "lift": 1.0, "fade": true}, {"id": "short", "title": "Short", "files": ["assets/short-male.beard.json", "assets/short-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "goatee", "title": "Goatee", "files": ["assets/goatee-male.beard.json", "assets/goatee-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "trimmed", "title": "Trimmed", "files": ["assets/trimmed-male.beard.json", "assets/trimmed-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "full", "title": "Full", "files": ["assets/full-male.beard.json", "assets/full-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "van-dyke", "title": "Van Dyke", "files": ["assets/van-dyke-male.beard.json", "assets/van-dyke-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2}, {"id": "braided", "title": "Braided", "files": ["assets/braided-male.beard.json", "assets/braided-male-lod.beard.json"], "map": "assets/hair-strands-color.webp", "lift": 1.2, "materials": {"BeardRing": {"color": "#b08a4a", "metal": 0.85, "rough": 0.38}}}]}, "hair": {"male": [{"id": "short-crop", "title": "Short Crop", "files": ["assets/short-crop-male.meshopt.glb", "assets/short-crop-male-lod.meshopt.glb"], "map": "assets/hair-strands-color.webp", "normal": "assets/hair-strands-normal.webp", "fadeMap": "assets/hair-stubble-color.webp", "lift": 1.25, "normalScale": 0.9}, {"id": "buzz-cut", "title": "Buzz Cut", "files": ["assets/buzz-cut-male.meshopt.glb", "assets/buzz-cut-male-lod.meshopt.glb"], "fadeMap": "assets/hair-stubble-color.webp"}, {"id": "undercut", "title": "Undercut", "files": ["assets/undercut-male.meshopt.glb", "assets/undercut-male-lod.meshopt.glb"], "map": "assets/hair-strands-color.webp", "normal": "assets/hair-strands-normal.webp", "fadeMap": "assets/hair-stubble-color.webp", "lift": 1.25, "normalScale": 0.9}, {"id": "warrior-tail", "title": "Warrior Tail", "files": ["assets/warrior-tail-male.meshopt.glb", "assets/warrior-tail-male-lod.meshopt.glb"]}, {"id": "tousled-curls", "title": "Tousled Curls", "files": ["assets/tousled-curls-male.meshopt.glb", "assets/tousled-curls-male-lod.meshopt.glb"], "soft": true, "roughness": 0.8}, {"id": "side-swept", "title": "Side Swept", "side": "double", "lift": 1.12, "files": ["assets/side-swept-male.meshopt.glb", "assets/side-swept-male-lod.meshopt.glb"]}, {"id": "shaggy", "title": "Shaggy", "side": "double", "lift": 1.12, "files": ["assets/shaggy-male.meshopt.glb", "assets/shaggy-male-lod.meshopt.glb"]}, {"id": "short-curly", "title": "Short Curly", "files": ["assets/short-curly-male.meshopt.glb", "assets/short-curly-male-lod.meshopt.glb"], "fadeMap": "assets/hair-stubble-color.webp", "lift": 1.15, "roughness": 0.62}], "female": [{"id": "wavy-shoulder", "title": "Wavy Shoulder", "side": "double", "files": ["assets/wavy-shoulder-female.meshopt.glb", "assets/wavy-shoulder-female-lod.meshopt.glb"]}, {"id": "pixie-crop", "title": "Pixie Crop", "side": "double", "files": ["assets/pixie-crop-female.meshopt.glb", "assets/pixie-crop-female-lod.meshopt.glb"]}, {"id": "long-straight", "title": "Long Straight", "files": ["assets/long-straight-female.meshopt.glb", "assets/long-straight-female-lod.meshopt.glb"], "soft": true, "roughness": 0.7, "liftTable": {"traveller/Shirt": ["Lift", 1.0], "rogue/Shirt": ["Lift", 1.0], "rogue/Jerkin": ["Lift", 1.0], "fancy/Gown": ["Lift", 1.0], "fancy/Jewels": ["Lift", 0.33], "steel-armor/cuirass": ["Lift", 1.0], "steel-armor/pauldrons": ["Lift", 1.0], "rogue/Hood": ["LiftHood", 1.0]}, "liftForce": {"LiftHood": "Lift"}}, {"id": "ponytail-high", "title": "High Ponytail", "files": ["assets/ponytail-high-female.meshopt.glb", "assets/ponytail-high-female-lod.meshopt.glb"], "soft": true, "roughness": 0.7, "liftTable": {"rogue/Hood": ["LiftHood", 1.0]}, "liftForce": {"LiftHood": "Lift"}}, {"id": "braid-long", "title": "Long Braid", "side": "double", "files": ["assets/braid-long-female.meshopt.glb", "assets/braid-long-female-lod.meshopt.glb"], "outfitLift": {"traveller": {"Shirt": ["Lift", 0.28]}, "rogue": {"Shirt": ["Lift", 0.2], "Jerkin": ["Lift", 0.76], "Hood": ["Lift", 1.28]}, "fancy": {"Gown": ["Lift", 0.12], "Jewels": ["Lift", 0.06]}, "steel-armor": {"cuirass": ["Lift", 1.2]}}}, {"id": "bun-updo", "title": "Updo Bun", "side": "double", "files": ["assets/bun-updo-female.meshopt.glb", "assets/bun-updo-female-lod.meshopt.glb"]}]}, "body": {"male": ["assets/male.meshopt.glb", "assets/male-lod.meshopt.glb"], "female": ["assets/female.meshopt.glb", "assets/female-lod.meshopt.glb"]}, "faces": {"male": [{"id": "hero", "title": "Hero", "set": "faces", "files": ["assets/face-hero.glb", "assets/face-hero-lod.glb"]}, {"id": "lad", "title": "Lad", "set": "faces", "files": ["assets/face-lad.glb", "assets/face-lad-lod.glb"]}, {"id": "sunny", "title": "Sunny", "set": "faces", "files": ["assets/face-sunny.glb", "assets/face-sunny-lod.glb"]}, {"id": "noble", "title": "Noble", "set": "faces", "files": ["assets/face-noble.glb", "assets/face-noble-lod.glb"]}, {"id": "stern-veteran", "title": "Stern Veteran", "set": "faces", "files": ["assets/face-stern-veteran.glb", "assets/face-stern-veteran-lod.glb"]}, {"id": "grizzled-elder", "title": "Grizzled Elder", "set": "faces", "files": ["assets/face-grizzled-elder.glb", "assets/face-grizzled-elder-lod.glb"]}, {"id": "brawler", "title": "Scarred Brawler", "set": "faces", "files": ["assets/face-brawler.glb", "assets/face-brawler-lod.glb"]}, {"id": "hawk-noble", "title": "Hawk-faced Lord", "set": "faces", "files": ["assets/face-hawk-noble.glb", "assets/face-hawk-noble-lod.glb"]}, {"id": "md-scoundrel", "title": "Scoundrel", "set": "faces", "raceNarrow": 0.6, "files": ["assets/face-md-scoundrel.glb", "assets/face-md-scoundrel-lod.glb"]}], "female": [{"id": "fc-rose", "title": "Rose", "set": "faces", "files": ["assets/face-fc-rose.glb", "assets/face-fc-rose-lod.glb"]}, {"id": "fc-bright", "title": "Bright", "set": "faces", "files": ["assets/face-fc-bright.glb", "assets/face-fc-bright-lod.glb"]}, {"id": "fc-heroine", "title": "Heroine", "set": "faces", "files": ["assets/face-fc-heroine.glb", "assets/face-fc-heroine-lod.glb"]}, {"id": "fc-gentle", "title": "Gentle", "set": "faces", "files": ["assets/face-fc-gentle.glb", "assets/face-fc-gentle-lod.glb"]}, {"id": "fc-spark", "title": "Spark", "set": "faces", "files": ["assets/face-fc-spark.glb", "assets/face-fc-spark-lod.glb"]}, {"id": "fc-warden", "title": "Young Warden", "set": "faces", "files": ["assets/face-fc-warden.glb", "assets/face-fc-warden-lod.glb"]}, {"id": "fc-matron", "title": "Iron Matron", "set": "faces", "files": ["assets/face-fc-matron.glb", "assets/face-fc-matron-lod.glb"]}, {"id": "fc-veteran", "title": "Scarred Veteran", "set": "faces", "files": ["assets/face-fc-veteran.glb", "assets/face-fc-veteran-lod.glb"]}, {"id": "fc-inquisitor", "title": "Hawk Inquisitor", "set": "faces", "files": ["assets/face-fc-inquisitor.glb", "assets/face-fc-inquisitor-lod.glb"]}]}, "outfits": [{"id": "traveller", "title": "Traveller's clothes", "files": {"male": [["assets/traveller-male.meshopt.glb", "assets/traveller-male-lod.meshopt.glb"]], "female": [["assets/traveller-female.meshopt.glb", "assets/traveller-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_traveller_Shirt"], "hides": []}, {"id": "Sleeves", "title": "Sleeves", "meshes": ["Outfit_traveller_Sleeves"], "hides": [], "needs": ["Shirt"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_traveller_Trousers"], "hides": []}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_traveller_Boots"], "hides": []}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_traveller_Shirt"], "hides": []}, {"id": "Sleeves", "title": "Sleeves", "meshes": ["Outfit_traveller_Sleeves"], "hides": [], "needs": ["Shirt"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_traveller_Trousers"], "hides": []}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_traveller_Boots"], "hides": []}]}, "styles": {"male": [{"title": "Wayfarer", "atlas": "assets/traveller-wayfarer-1024.webp"}, {"title": "Moss", "atlas": "assets/traveller-moss-1024.webp"}, {"title": "Road blue", "atlas": "assets/traveller-roadblue-1024.webp"}, {"title": "Ash", "atlas": "assets/traveller-ash-1024.webp"}, {"title": "Ember", "atlas": "assets/traveller-ember-1024.webp"}], "female": [{"title": "Wayfarer", "atlas": "assets/traveller-wayfarer-1024.webp"}, {"title": "Moss", "atlas": "assets/traveller-moss-1024.webp"}, {"title": "Road blue", "atlas": "assets/traveller-roadblue-1024.webp"}, {"title": "Ash", "atlas": "assets/traveller-ash-1024.webp"}, {"title": "Ember", "atlas": "assets/traveller-ember-1024.webp"}]}, "atlasMaterial": "Traveller_Cloth", "normal": "assets/traveller-normal-1024.webp", "lift": 1.35, "fixed": {"Underlayer": "#1c1612"}, "zones": {"male": {"Torso": [["Shirt"], ["Sleeves"], ["Trousers"]], "Pelvis": [["Trousers"]], "UpperArm_L": [["Shirt"]], "UpperArm_R": [["Shirt"]], "Thigh_L": [["Trousers"]], "Thigh_R": [["Trousers"]], "Shin_L": [["Trousers"], ["Boots"]], "Shin_R": [["Trousers"], ["Boots"]], "Foot_L": [["Boots"]], "Foot_R": [["Boots"]]}, "female": {"Torso": [["Shirt"], ["Sleeves"], ["Trousers"]], "Pelvis": [["Trousers"]], "UpperArm_L": [["Sleeves"]], "UpperArm_R": [["Sleeves"]], "Thigh_L": [["Trousers"]], "Thigh_R": [["Trousers"]], "Shin_L": [["Trousers"], ["Boots"]], "Shin_R": [["Trousers"], ["Boots"]], "Foot_L": [["Boots"]], "Foot_R": [["Boots"]]}}, "patch": "Outfit_traveller_Skin", "under": {"Top": ["Shirt"], "Bottom": ["Trousers"]}}, {"id": "rogue", "title": "Rogue", "files": {"male": [["assets/rogue-male.meshopt.glb", "assets/rogue-male-lod.meshopt.glb"], ["assets/rogue-hood-male.meshopt.glb", "assets/rogue-hood-male-lod.meshopt.glb"]], "female": [["assets/rogue-female.meshopt.glb", "assets/rogue-female-lod.meshopt.glb"], ["assets/rogue-hood-female.meshopt.glb", "assets/rogue-hood-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_rogue_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_rogue_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_rogue_Boots", "Outfit_rogue_BootCuffs"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}, {"id": "Gloves", "title": "Gloves", "meshes": ["Outfit_rogue_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Jerkin", "title": "Jerkin", "meshes": ["Outfit_rogue_Jerkin"], "hides": []}, {"id": "Bracers", "title": "Bracers", "meshes": ["Outfit_rogue_Bracers"], "hides": []}, {"id": "Hood", "title": "Hood (down)", "meshes": ["Outfit_rogue_Hood"], "hides": []}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_rogue_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_rogue_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_rogue_Boots", "Outfit_rogue_BootCuffs"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}, {"id": "Gloves", "title": "Gloves", "meshes": ["Outfit_rogue_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Jerkin", "title": "Jerkin", "meshes": ["Outfit_rogue_Jerkin"], "hides": []}, {"id": "Bracers", "title": "Bracers", "meshes": ["Outfit_rogue_Bracers"], "hides": []}, {"id": "Hood", "title": "Hood (down)", "meshes": ["Outfit_rogue_Hood"], "hides": []}]}, "styles": {"male": [{"title": "Shadow", "colors": {"Shirt": "#5a5e66", "Trousers": "#3b3e45", "Leather": "#4d3d32", "Belt": "#2b221d", "Strap": "#5c4433", "Pouch": "#5e4834", "Metal": "#9aa0a8", "Bracer": "#4b3a2f", "Gloves": "#2e2824", "Boots": "#3f322a", "Sole": "#1b1715", "Cuff": "#514033", "Hood": "#33363d"}}, {"title": "Forest", "colors": {"Shirt": "#c9bfa5", "Trousers": "#4a4336", "Leather": "#5e4129", "Belt": "#3b2818", "Strap": "#4d3320", "Pouch": "#6b4c30", "Metal": "#b08d57", "Bracer": "#5a3d26", "Gloves": "#3e2b1c", "Boots": "#4b3422", "Sole": "#1e1711", "Cuff": "#5f4329", "Hood": "#2f4a2c"}}, {"title": "Crimson", "colors": {"Shirt": "#2f2f33", "Trousers": "#1f1f23", "Leather": "#3a2420", "Belt": "#1b1514", "Strap": "#3a2622", "Pouch": "#40302a", "Metal": "#b9bcc2", "Bracer": "#3a2622", "Gloves": "#1a1615", "Boots": "#231c1a", "Sole": "#121010", "Cuff": "#5a1e22", "Hood": "#6b1c22"}}, {"title": "Dusk", "colors": {"Shirt": "#8b8f98", "Trousers": "#34333f", "Leather": "#3c3447", "Belt": "#1f1b24", "Strap": "#2e2836", "Pouch": "#4a4152", "Metal": "#a7a9b4", "Bracer": "#3a3242", "Gloves": "#211d26", "Boots": "#2c2733", "Sole": "#141217", "Cuff": "#463d52", "Hood": "#3b2f4f"}}], "female": [{"title": "Shadow", "colors": {"Shirt": "#5a5e66", "Trousers": "#3b3e45", "Leather": "#4d3d32", "Belt": "#2b221d", "Strap": "#5c4433", "Pouch": "#5e4834", "Metal": "#9aa0a8", "Bracer": "#4b3a2f", "Gloves": "#2e2824", "Boots": "#3f322a", "Sole": "#1b1715", "Cuff": "#514033", "Hood": "#33363d"}}, {"title": "Forest", "colors": {"Shirt": "#c9bfa5", "Trousers": "#4a4336", "Leather": "#5e4129", "Belt": "#3b2818", "Strap": "#4d3320", "Pouch": "#6b4c30", "Metal": "#b08d57", "Bracer": "#5a3d26", "Gloves": "#3e2b1c", "Boots": "#4b3422", "Sole": "#1e1711", "Cuff": "#5f4329", "Hood": "#2f4a2c"}}, {"title": "Crimson", "colors": {"Shirt": "#2f2f33", "Trousers": "#1f1f23", "Leather": "#3a2420", "Belt": "#1b1514", "Strap": "#3a2622", "Pouch": "#40302a", "Metal": "#b9bcc2", "Bracer": "#3a2622", "Gloves": "#1a1615", "Boots": "#231c1a", "Sole": "#121010", "Cuff": "#5a1e22", "Hood": "#6b1c22"}}, {"title": "Dusk", "colors": {"Shirt": "#8b8f98", "Trousers": "#34333f", "Leather": "#3c3447", "Belt": "#1f1b24", "Strap": "#2e2836", "Pouch": "#4a4152", "Metal": "#a7a9b4", "Bracer": "#3a3242", "Gloves": "#211d26", "Boots": "#2c2733", "Sole": "#141217", "Cuff": "#463d52", "Hood": "#3b2f4f"}}]}}, {"id": "fancy", "title": "Fancy", "files": {"male": [["assets/fancy-male.meshopt.glb", "assets/fancy-male-lod.meshopt.glb"]], "female": [["assets/fancy-female.meshopt.glb", "assets/fancy-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Doublet", "title": "Doublet", "meshes": ["Outfit_fancy_Doublet"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Peplum", "title": "Peplum and belt", "meshes": ["Outfit_fancy_Peplum"], "hides": []}, {"id": "Breeches", "title": "Breeches", "meshes": ["Outfit_fancy_Breeches"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Riding boots", "meshes": ["Outfit_fancy_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Gown", "title": "Bodice and sleeves", "meshes": ["Outfit_fancy_Gown"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Skirt", "title": "Skirt", "meshes": ["Outfit_fancy_Skirt"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Slippers", "title": "Slippers", "meshes": ["Outfit_fancy_Slippers"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Jewels", "title": "Girdle and necklace", "meshes": ["Outfit_fancy_Jewels"], "hides": []}]}, "styles": {"male": [{"title": "Royal", "colors": {"Cloth": "#22386e", "Accent": "#8e1d2e", "Breeches": "#1c2033", "Lining": "#8e1d2e", "Trim": "#cfa64a", "Metal": "#e2c26a", "Leather": "#3b2518", "Sole": "#1b120c", "Linen": "#f2ede1"}}, {"title": "Crimson", "colors": {"Cloth": "#7e1727", "Accent": "#caa04a", "Breeches": "#2b1518", "Lining": "#caa04a", "Trim": "#d9b257", "Metal": "#e5c56d", "Leather": "#25170f", "Sole": "#140c08", "Linen": "#f4efe3"}}, {"title": "Forest", "colors": {"Cloth": "#27493a", "Accent": "#7a2e1c", "Breeches": "#3a3328", "Lining": "#7a2e1c", "Trim": "#b9bec5", "Metal": "#cdd2d8", "Leather": "#4b2f1c", "Sole": "#1f150e", "Linen": "#ece6d6"}}, {"title": "Raven", "colors": {"Cloth": "#1c1c22", "Accent": "#5b2a6e", "Breeches": "#121216", "Lining": "#5b2a6e", "Trim": "#c3c8cf", "Metal": "#d5d9de", "Leather": "#17120f", "Sole": "#0c0908", "Linen": "#e9e9ec"}}], "female": [{"title": "Royal", "colors": {"Cloth": "#22386e", "Accent": "#8e1d2e", "Lining": "#8e1d2e", "Trim": "#cfa64a", "Metal": "#e2c26a", "Gem": "#b3132f", "Sole": "#1b120c"}}, {"title": "Rose", "colors": {"Cloth": "#9a3a55", "Accent": "#efe3cc", "Lining": "#efe3cc", "Trim": "#d6b25c", "Metal": "#e5c56d", "Gem": "#2f8a62", "Sole": "#2a1a12"}}, {"title": "Emerald", "colors": {"Cloth": "#1f5a42", "Accent": "#d8c08a", "Lining": "#d8c08a", "Trim": "#d3ad55", "Metal": "#e2c26a", "Gem": "#c8203c", "Sole": "#1b120c"}}, {"title": "Midnight", "colors": {"Cloth": "#1b1b26", "Accent": "#8b93a3", "Lining": "#8b93a3", "Trim": "#c3c8cf", "Metal": "#d5d9de", "Gem": "#3f6fe8", "Sole": "#0c0908"}}]}}, {"id": "steel-armor", "title": "Steel armor", "env": true, "files": {"male": [["assets/steel-armor-cuirass-male.meshopt.glb", "assets/steel-armor-cuirass-male-lod.meshopt.glb"], ["assets/steel-armor-pauldrons-male.meshopt.glb", "assets/steel-armor-pauldrons-male-lod.meshopt.glb"], ["assets/steel-armor-arms-male.meshopt.glb", "assets/steel-armor-arms-male-lod.meshopt.glb"], ["assets/steel-armor-gauntlets-male.meshopt.glb", "assets/steel-armor-gauntlets-male-lod.meshopt.glb"], ["assets/steel-armor-legs-male.meshopt.glb", "assets/steel-armor-legs-male-lod.meshopt.glb"], ["assets/steel-armor-sabatons-male.meshopt.glb", "assets/steel-armor-sabatons-male-lod.meshopt.glb"]], "female": [["assets/steel-armor-cuirass-female.meshopt.glb", "assets/steel-armor-cuirass-female-lod.meshopt.glb"], ["assets/steel-armor-pauldrons-female.meshopt.glb", "assets/steel-armor-pauldrons-female-lod.meshopt.glb"], ["assets/steel-armor-arms-female.meshopt.glb", "assets/steel-armor-arms-female-lod.meshopt.glb"], ["assets/steel-armor-gauntlets-female.meshopt.glb", "assets/steel-armor-gauntlets-female-lod.meshopt.glb"], ["assets/steel-armor-legs-female.meshopt.glb", "assets/steel-armor-legs-female-lod.meshopt.glb"], ["assets/steel-armor-sabatons-female.meshopt.glb", "assets/steel-armor-sabatons-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "cuirass", "title": "Cuirass", "meshes": ["Outfit_steel-armor_Cuirass"], "hides": ["Torso", "Pelvis"]}, {"id": "pauldrons", "title": "Pauldrons", "meshes": ["Outfit_steel-armor_Pauldrons"], "hides": [], "needs": ["cuirass"]}, {"id": "arms", "title": "Arm plates", "meshes": ["Outfit_steel-armor_Arms"], "hides": ["UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "gauntlets", "title": "Gauntlets", "meshes": ["Outfit_steel-armor_Gauntlets"], "hides": ["Hand_L", "Hand_R"]}, {"id": "legs", "title": "Leg plates", "meshes": ["Outfit_steel-armor_Legs"], "hides": ["Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "sabatons", "title": "Sabatons", "meshes": ["Outfit_steel-armor_Sabatons"], "hides": ["Foot_L", "Foot_R"]}], "female": [{"id": "cuirass", "title": "Cuirass", "meshes": ["Outfit_steel-armor_Cuirass"], "hides": ["Torso", "Pelvis"]}, {"id": "pauldrons", "title": "Pauldrons", "meshes": ["Outfit_steel-armor_Pauldrons"], "hides": [], "needs": ["cuirass"]}, {"id": "arms", "title": "Arm plates", "meshes": ["Outfit_steel-armor_Arms"], "hides": ["UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "gauntlets", "title": "Gauntlets", "meshes": ["Outfit_steel-armor_Gauntlets"], "hides": ["Hand_L", "Hand_R"]}, {"id": "legs", "title": "Leg plates", "meshes": ["Outfit_steel-armor_Legs"], "hides": ["Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "sabatons", "title": "Sabatons", "meshes": ["Outfit_steel-armor_Sabatons"], "hides": ["Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Knight", "mats": {"Steel": {"color": "#b9bec6", "metal": 1.0, "rough": 0.32}, "Trim": {"color": "#c9a050", "metal": 1.0, "rough": 0.36}, "Leather": {"color": "#5a3a22", "metal": 0.0, "rough": 0.72}, "Cloth": {"color": "#2b3f6e", "metal": 0.0, "rough": 0.92}, "Glove": {"color": "#34302d", "metal": 0.0, "rough": 0.6}}}, {"title": "Blackguard", "mats": {"Steel": {"color": "#3b3e45", "metal": 1.0, "rough": 0.42}, "Trim": {"color": "#d4ad5a", "metal": 1.0, "rough": 0.3}, "Leather": {"color": "#1f1a18", "metal": 0.0, "rough": 0.65}, "Cloth": {"color": "#7a1c1f", "metal": 0.0, "rough": 0.9}, "Glove": {"color": "#151314", "metal": 0.0, "rough": 0.55}}}, {"title": "Warden", "mats": {"Steel": {"color": "#8e8a84", "metal": 0.9, "rough": 0.55}, "Trim": {"color": "#55524d", "metal": 0.9, "rough": 0.5}, "Leather": {"color": "#8a6a45", "metal": 0.0, "rough": 0.78}, "Cloth": {"color": "#2f4a2d", "metal": 0.0, "rough": 0.93}, "Glove": {"color": "#3e3329", "metal": 0.0, "rough": 0.7}}}], "female": [{"title": "Knight", "mats": {"Steel": {"color": "#b9bec6", "metal": 1.0, "rough": 0.32}, "Trim": {"color": "#c9a050", "metal": 1.0, "rough": 0.36}, "Leather": {"color": "#5a3a22", "metal": 0.0, "rough": 0.72}, "Cloth": {"color": "#2b3f6e", "metal": 0.0, "rough": 0.92}, "Glove": {"color": "#34302d", "metal": 0.0, "rough": 0.6}}}, {"title": "Blackguard", "mats": {"Steel": {"color": "#3b3e45", "metal": 1.0, "rough": 0.42}, "Trim": {"color": "#d4ad5a", "metal": 1.0, "rough": 0.3}, "Leather": {"color": "#1f1a18", "metal": 0.0, "rough": 0.65}, "Cloth": {"color": "#7a1c1f", "metal": 0.0, "rough": 0.9}, "Glove": {"color": "#151314", "metal": 0.0, "rough": 0.55}}}, {"title": "Warden", "mats": {"Steel": {"color": "#8e8a84", "metal": 0.9, "rough": 0.55}, "Trim": {"color": "#55524d", "metal": 0.9, "rough": 0.5}, "Leather": {"color": "#8a6a45", "metal": 0.0, "rough": 0.78}, "Cloth": {"color": "#2f4a2d", "metal": 0.0, "rough": 0.93}, "Glove": {"color": "#3e3329", "metal": 0.0, "rough": 0.7}}}]}, "bulk": 1}, {"id": "farmer", "title": "Farmer", "files": {"male": [["assets/farmer-male.meshopt.glb", "assets/farmer-male-lod.meshopt.glb"]], "female": [["assets/farmer-female.meshopt.glb", "assets/farmer-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_farmer_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_farmer_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_farmer_Boots"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Suspenders", "title": "Suspenders", "meshes": ["Outfit_farmer_Suspenders"], "hides": [], "needs": ["Shirt"]}, {"id": "Neckerchief", "title": "Neckerchief", "meshes": ["Outfit_farmer_Neckerchief"], "hides": [], "needs": ["Shirt"]}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_farmer_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_farmer_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_farmer_Boots"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Suspenders", "title": "Suspenders", "meshes": ["Outfit_farmer_Suspenders"], "hides": [], "needs": ["Shirt"]}, {"id": "Neckerchief", "title": "Neckerchief", "meshes": ["Outfit_farmer_Neckerchief"], "hides": [], "needs": ["Shirt"]}]}, "styles": {"male": [{"title": "Homestead", "colors": {"Shirt": "#ddd2b8", "ShirtSeam": "#b9ad92", "Button": "#6b5741", "Trousers": "#6a5440", "Patch": "#8a7457", "Suspenders": "#5a3a22", "Metal": "#a9a397", "Boots": "#4a3424", "Sole": "#1f1914", "Lace": "#2a2018", "Kerchief": "#9e3328"}}, {"title": "Field", "colors": {"Shirt": "#9fb2c4", "ShirtSeam": "#7e91a3", "Button": "#e8e1d0", "Trousers": "#5c5f45", "Patch": "#7a6a4e", "Suspenders": "#3b2a1c", "Metal": "#b0aa9c", "Boots": "#3b2b1f", "Sole": "#1b1612", "Lace": "#c9b48d", "Kerchief": "#d6b350"}}, {"title": "Harvest", "colors": {"Shirt": "#b4652f", "ShirtSeam": "#8c4b22", "Button": "#ead9b8", "Trousers": "#4b3a2c", "Patch": "#7a6248", "Suspenders": "#2c2119", "Metal": "#a39880", "Boots": "#5a3d27", "Sole": "#211913", "Lace": "#e0cfae", "Kerchief": "#ddcfae"}}, {"title": "Dusty", "colors": {"Shirt": "#e9e6de", "ShirtSeam": "#c4c0b6", "Button": "#4b4b4b", "Trousers": "#45536a", "Patch": "#6f7c90", "Suspenders": "#7a2d23", "Metal": "#9c9fa3", "Boots": "#2e2621", "Sole": "#151210", "Lace": "#3a302a", "Kerchief": "#3c5f8f"}}], "female": [{"title": "Homestead", "colors": {"Shirt": "#ddd2b8", "ShirtSeam": "#b9ad92", "Button": "#6b5741", "Trousers": "#6a5440", "Patch": "#8a7457", "Suspenders": "#5a3a22", "Metal": "#a9a397", "Boots": "#4a3424", "Sole": "#1f1914", "Lace": "#2a2018", "Kerchief": "#9e3328"}}, {"title": "Field", "colors": {"Shirt": "#9fb2c4", "ShirtSeam": "#7e91a3", "Button": "#e8e1d0", "Trousers": "#5c5f45", "Patch": "#7a6a4e", "Suspenders": "#3b2a1c", "Metal": "#b0aa9c", "Boots": "#3b2b1f", "Sole": "#1b1612", "Lace": "#c9b48d", "Kerchief": "#d6b350"}}, {"title": "Harvest", "colors": {"Shirt": "#b4652f", "ShirtSeam": "#8c4b22", "Button": "#ead9b8", "Trousers": "#4b3a2c", "Patch": "#7a6248", "Suspenders": "#2c2119", "Metal": "#a39880", "Boots": "#5a3d27", "Sole": "#211913", "Lace": "#e0cfae", "Kerchief": "#ddcfae"}}, {"title": "Dusty", "colors": {"Shirt": "#e9e6de", "ShirtSeam": "#c4c0b6", "Button": "#4b4b4b", "Trousers": "#45536a", "Patch": "#6f7c90", "Suspenders": "#7a2d23", "Metal": "#9c9fa3", "Boots": "#2e2621", "Sole": "#151210", "Lace": "#3a302a", "Kerchief": "#3c5f8f"}}]}}, {"id": "mage", "title": "Mage robes", "files": {"male": [["assets/mage-male.meshopt.glb", "assets/mage-male-lod.meshopt.glb"]], "female": [["assets/mage-female.meshopt.glb", "assets/mage-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Robe", "title": "Robe", "meshes": ["Outfit_mage_Robe"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Sleeves", "title": "Wide sleeves", "meshes": ["Outfit_mage_Sleeves"], "hides": [], "needs": ["Robe"]}, {"id": "Skirt", "title": "Long skirt", "meshes": ["Outfit_mage_Skirt"], "hides": []}, {"id": "Mantle", "title": "Mantle", "meshes": ["Outfit_mage_Mantle"], "hides": [], "needs": ["Robe"]}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_mage_Sash"], "hides": [], "needs": ["Robe"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_mage_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_mage_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Robe", "title": "Robe", "meshes": ["Outfit_mage_Robe"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Sleeves", "title": "Wide sleeves", "meshes": ["Outfit_mage_Sleeves"], "hides": [], "needs": ["Robe"]}, {"id": "Skirt", "title": "Long skirt", "meshes": ["Outfit_mage_Skirt"], "hides": []}, {"id": "Mantle", "title": "Mantle", "meshes": ["Outfit_mage_Mantle"], "hides": [], "needs": ["Robe"]}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_mage_Sash"], "hides": [], "needs": ["Robe"]}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_mage_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Boots", "meshes": ["Outfit_mage_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Arcane", "colors": {"Robe": "#27346b", "Trim": "#c9a54a", "Lining": "#6b2232", "Mantle": "#1d2550", "Sash": "#7a2430", "Metal": "#d1ac52", "Gem": "#3f8fd6", "Leather": "#5a3d28", "Book": "#4b2a1c", "Trousers": "#2a2a33", "Boots": "#3a2a20", "Sole": "#1a1512"}}, {"title": "Ember", "colors": {"Robe": "#7c1f22", "Trim": "#d3a548", "Lining": "#1d1a1a", "Mantle": "#2a2122", "Sash": "#231c1c", "Metal": "#cfa24a", "Gem": "#e0582c", "Leather": "#4a3020", "Book": "#2b1c16", "Trousers": "#2a2222", "Boots": "#2b201a", "Sole": "#141010"}}, {"title": "Grove", "colors": {"Robe": "#3d5a33", "Trim": "#b8935a", "Lining": "#6b5a3a", "Mantle": "#5a4630", "Sash": "#7a5a35", "Metal": "#a57b45", "Gem": "#79c27a", "Leather": "#5a3f27", "Book": "#4a3722", "Trousers": "#3b3328", "Boots": "#45321f", "Sole": "#1d1610"}}, {"title": "Frost", "colors": {"Robe": "#d9dde3", "Trim": "#9fb4c8", "Lining": "#2f4a6b", "Mantle": "#8c99a8", "Sash": "#3a5a82", "Metal": "#c6ccd4", "Gem": "#8fd3f0", "Leather": "#5c5048", "Book": "#36475e", "Trousers": "#525a66", "Boots": "#3d4350", "Sole": "#1b1d22"}}, {"title": "Shadow", "colors": {"Robe": "#1c1a22", "Trim": "#7a4fa8", "Lining": "#3c2457", "Mantle": "#26222e", "Sash": "#3c2457", "Metal": "#9a9ca6", "Gem": "#a65ae0", "Leather": "#2e2620", "Book": "#251c2c", "Trousers": "#1e1c22", "Boots": "#1f1b1c", "Sole": "#0f0e0e"}}], "female": [{"title": "Arcane", "colors": {"Robe": "#27346b", "Trim": "#c9a54a", "Lining": "#6b2232", "Mantle": "#1d2550", "Sash": "#7a2430", "Metal": "#d1ac52", "Gem": "#3f8fd6", "Leather": "#5a3d28", "Book": "#4b2a1c", "Trousers": "#2a2a33", "Boots": "#3a2a20", "Sole": "#1a1512"}}, {"title": "Ember", "colors": {"Robe": "#7c1f22", "Trim": "#d3a548", "Lining": "#1d1a1a", "Mantle": "#2a2122", "Sash": "#231c1c", "Metal": "#cfa24a", "Gem": "#e0582c", "Leather": "#4a3020", "Book": "#2b1c16", "Trousers": "#2a2222", "Boots": "#2b201a", "Sole": "#141010"}}, {"title": "Grove", "colors": {"Robe": "#3d5a33", "Trim": "#b8935a", "Lining": "#6b5a3a", "Mantle": "#5a4630", "Sash": "#7a5a35", "Metal": "#a57b45", "Gem": "#79c27a", "Leather": "#5a3f27", "Book": "#4a3722", "Trousers": "#3b3328", "Boots": "#45321f", "Sole": "#1d1610"}}, {"title": "Frost", "colors": {"Robe": "#d9dde3", "Trim": "#9fb4c8", "Lining": "#2f4a6b", "Mantle": "#8c99a8", "Sash": "#3a5a82", "Metal": "#c6ccd4", "Gem": "#8fd3f0", "Leather": "#5c5048", "Book": "#36475e", "Trousers": "#525a66", "Boots": "#3d4350", "Sole": "#1b1d22"}}, {"title": "Shadow", "colors": {"Robe": "#1c1a22", "Trim": "#7a4fa8", "Lining": "#3c2457", "Mantle": "#26222e", "Sash": "#3c2457", "Metal": "#9a9ca6", "Gem": "#a65ae0", "Leather": "#2e2620", "Book": "#251c2c", "Trousers": "#1e1c22", "Boots": "#1f1b1c", "Sole": "#0f0e0e"}}]}}, {"id": "barbarian", "title": "Barbarian", "files": {"male": [["assets/barbarian-male.meshopt.glb", "assets/barbarian-male-lod.meshopt.glb"]], "female": [["assets/barbarian-female.meshopt.glb", "assets/barbarian-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Mantle", "title": "Fur mantle", "hides": [], "meshes": ["Outfit_barbarian_Mantle"]}, {"id": "Harness", "title": "Baldric", "hides": [], "meshes": ["Outfit_barbarian_Harness"]}, {"id": "Kilt", "title": "War kilt", "hides": ["Pelvis"], "meshes": ["Outfit_barbarian_Kilt"]}, {"id": "Bracers", "title": "Bracers", "hides": [], "meshes": ["Outfit_barbarian_Bracers"]}, {"id": "Boots", "title": "Fur boots", "hides": ["Foot_L", "Foot_R"], "meshes": ["Outfit_barbarian_Boots"]}], "female": [{"id": "Top", "title": "Hide top", "hides": [], "meshes": ["Outfit_barbarian_Top"]}, {"id": "Mantle", "title": "Fur mantle", "hides": [], "meshes": ["Outfit_barbarian_Mantle"]}, {"id": "Harness", "title": "Baldric", "hides": [], "meshes": ["Outfit_barbarian_Harness"]}, {"id": "Kilt", "title": "War kilt", "hides": ["Pelvis"], "meshes": ["Outfit_barbarian_Kilt"]}, {"id": "Bracers", "title": "Bracers", "hides": [], "meshes": ["Outfit_barbarian_Bracers"]}, {"id": "Boots", "title": "Fur boots", "hides": ["Foot_L", "Foot_R"], "meshes": ["Outfit_barbarian_Boots"]}]}, "styles": {"male": [{"title": "Wolf", "colors": {"Fur": "#b09776", "FurUnder": "#6d5c44", "Hide": "#8d5f30", "Leather": "#7d4f22", "Trim": "#36200c", "Cord": "#4b351c", "Bone": "#f2e7c2", "Metal": "#d79b2e", "Sole": "#2c1d0f"}}, {"title": "Bear", "colors": {"Fur": "#9a5c26", "FurUnder": "#523218", "Hide": "#63401f", "Leather": "#74481f", "Trim": "#241305", "Cord": "#35210d", "Bone": "#e8dcb6", "Metal": "#949aa3", "Sole": "#1d1208"}}, {"title": "Snow", "colors": {"Fur": "#efeadc", "FurUnder": "#9aa6ba", "Hide": "#a4763f", "Leather": "#8e6232", "Trim": "#4d341c", "Cord": "#614525", "Bone": "#fbf5e0", "Metal": "#dcbb62", "Sole": "#3c2a18"}}, {"title": "Red fox", "colors": {"Fur": "#d9661a", "FurUnder": "#833f13", "Hide": "#744a1e", "Leather": "#86521a", "Trim": "#2e1907", "Cord": "#40280e", "Bone": "#f5e8c0", "Metal": "#d29a2e", "Sole": "#251607"}}], "female": [{"title": "Wolf", "colors": {"Fur": "#b09776", "FurUnder": "#6d5c44", "Hide": "#8d5f30", "Leather": "#7d4f22", "Trim": "#36200c", "Cord": "#4b351c", "Bone": "#f2e7c2", "Metal": "#d79b2e", "Sole": "#2c1d0f"}}, {"title": "Bear", "colors": {"Fur": "#9a5c26", "FurUnder": "#523218", "Hide": "#63401f", "Leather": "#74481f", "Trim": "#241305", "Cord": "#35210d", "Bone": "#e8dcb6", "Metal": "#949aa3", "Sole": "#1d1208"}}, {"title": "Snow", "colors": {"Fur": "#efeadc", "FurUnder": "#9aa6ba", "Hide": "#a4763f", "Leather": "#8e6232", "Trim": "#4d341c", "Cord": "#614525", "Bone": "#fbf5e0", "Metal": "#dcbb62", "Sole": "#3c2a18"}}, {"title": "Red fox", "colors": {"Fur": "#d9661a", "FurUnder": "#833f13", "Hide": "#744a1e", "Leather": "#86521a", "Trim": "#2e1907", "Cord": "#40280e", "Bone": "#f5e8c0", "Metal": "#d29a2e", "Sole": "#251607"}}]}, "under": {"Top": ["Top"]}}, {"id": "manatarms", "title": "Man-at-arms", "files": {"male": [["assets/manatarms-male.meshopt.glb", "assets/manatarms-male-lod.meshopt.glb"]], "female": [["assets/manatarms-female.meshopt.glb", "assets/manatarms-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Hauberk", "title": "Mail hauberk", "meshes": ["Outfit_manatarms_Hauberk"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Tabard", "title": "Heraldic tabard", "meshes": ["Outfit_manatarms_Tabard"], "hides": []}, {"id": "Belt", "title": "Sword belt", "meshes": ["Outfit_manatarms_Belt"], "hides": []}, {"id": "Gloves", "title": "Gauntlet gloves", "meshes": ["Outfit_manatarms_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Trousers", "title": "Padded hose", "meshes": ["Outfit_manatarms_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Tall boots", "meshes": ["Outfit_manatarms_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Hauberk", "title": "Mail hauberk", "meshes": ["Outfit_manatarms_Hauberk"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Tabard", "title": "Heraldic tabard", "meshes": ["Outfit_manatarms_Tabard"], "hides": []}, {"id": "Belt", "title": "Sword belt", "meshes": ["Outfit_manatarms_Belt"], "hides": []}, {"id": "Gloves", "title": "Gauntlet gloves", "meshes": ["Outfit_manatarms_Gloves"], "hides": ["Hand_L", "Hand_R"]}, {"id": "Trousers", "title": "Padded hose", "meshes": ["Outfit_manatarms_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Tall boots", "meshes": ["Outfit_manatarms_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Crimson and gold", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#8e1b22", "Tabard2": "#c9a23a", "Emblem": "#ece6d6", "Trim": "#2a1612"}}, {"title": "Blue and white", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#27427e", "Tabard2": "#dcdad2", "Emblem": "#c9a23a", "Trim": "#141c33"}}, {"title": "Green and black", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#2f5a34", "Tabard2": "#1f1f22", "Emblem": "#d9c27a", "Trim": "#12150f"}}, {"title": "City watch", "colors": {"Mail": "#e9edf2", "Padding": "#8a8275", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#26262b", "Tabard2": "#5d6067", "Emblem": "#b33a2a", "Trim": "#0f0f12"}}], "female": [{"title": "Crimson and gold", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#8e1b22", "Tabard2": "#c9a23a", "Emblem": "#ece6d6", "Trim": "#2a1612"}}, {"title": "Blue and white", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#27427e", "Tabard2": "#dcdad2", "Emblem": "#c9a23a", "Trim": "#141c33"}}, {"title": "Green and black", "colors": {"Mail": "#e9edf2", "Padding": "#c4b595", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#2f5a34", "Tabard2": "#1f1f22", "Emblem": "#d9c27a", "Trim": "#12150f"}}, {"title": "City watch", "colors": {"Mail": "#e9edf2", "Padding": "#8a8275", "Belt": "#4a3222", "Pouch": "#5a3d28", "Metal": "#c6c9cf", "Glove": "#3b352c", "Trousers": "#7c7158", "Boots": "#33261c", "BootCuff": "#3b2a1d", "Sole": "#17120e", "Tabard": "#26262b", "Tabard2": "#5d6067", "Emblem": "#b33a2a", "Trim": "#0f0f12"}}]}}, {"id": "corsair", "title": "Corsair", "files": {"male": [["assets/corsair-male.meshopt.glb", "assets/corsair-male-lod.meshopt.glb"]], "female": [["assets/corsair-female.meshopt.glb", "assets/corsair-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_corsair_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Coat", "title": "Captain\u2019s coat", "meshes": ["Outfit_corsair_Coat"], "hides": []}, {"id": "Sash", "title": "Waist sash", "meshes": ["Outfit_corsair_Sash"], "hides": []}, {"id": "Belt", "title": "Hip belt", "meshes": ["Outfit_corsair_Belt"], "hides": []}, {"id": "Breeches", "title": "Breeches", "meshes": ["Outfit_corsair_Breeches"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Bucket boots", "meshes": ["Outfit_corsair_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}], "female": [{"id": "Shirt", "title": "Shirt", "meshes": ["Outfit_corsair_Shirt"], "hides": ["Torso", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]}, {"id": "Coat", "title": "Captain\u2019s coat", "meshes": ["Outfit_corsair_Coat"], "hides": []}, {"id": "Sash", "title": "Waist sash", "meshes": ["Outfit_corsair_Sash"], "hides": []}, {"id": "Belt", "title": "Hip belt", "meshes": ["Outfit_corsair_Belt"], "hides": []}, {"id": "Breeches", "title": "Breeches", "meshes": ["Outfit_corsair_Breeches"], "hides": ["Pelvis", "Thigh_L", "Thigh_R"]}, {"id": "Boots", "title": "Bucket boots", "meshes": ["Outfit_corsair_Boots"], "hides": ["Shin_L", "Shin_R", "Foot_L", "Foot_R"]}]}, "styles": {"male": [{"title": "Captain", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f2b4d", "CoatSeam": "#121a33", "Braid": "#c9a54a", "CoatLining": "#7a1f24", "Sash": "#9a2228", "Breeches": "#2b2723"}}, {"title": "Crimson", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#7a1b22", "CoatSeam": "#5c1319", "Braid": "#c9a54a", "CoatLining": "#1c1a1a", "Sash": "#22201f", "Breeches": "#2a2523"}}, {"title": "Tide", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#b9bcc2", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f4a47", "CoatSeam": "#163635", "Braid": "#b9bcc2", "CoatLining": "#c98a2a", "Sash": "#c98a2a", "Breeches": "#3a332b"}}, {"title": "Black flag", "colors": {"Shirt": "#d8d4c8", "Placket": "#cdc9bd", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#9a9ca6", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1b1b20", "CoatSeam": "#111115", "Braid": "#8a8d94", "CoatLining": "#5a1b24", "Sash": "#6b1f28", "Breeches": "#23211f"}}], "female": [{"title": "Captain", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f2b4d", "CoatSeam": "#121a33", "Braid": "#c9a54a", "CoatLining": "#7a1f24", "Sash": "#9a2228", "Breeches": "#2b2723"}}, {"title": "Crimson", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#d0aa50", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#7a1b22", "CoatSeam": "#5c1319", "Braid": "#c9a54a", "CoatLining": "#1c1a1a", "Sash": "#22201f", "Breeches": "#2a2523"}}, {"title": "Tide", "colors": {"Shirt": "#e9e3d2", "Placket": "#ded7c4", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#b9bcc2", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1f4a47", "CoatSeam": "#163635", "Braid": "#b9bcc2", "CoatLining": "#c98a2a", "Sash": "#c98a2a", "Breeches": "#3a332b"}}, {"title": "Black flag", "colors": {"Shirt": "#d8d4c8", "Placket": "#cdc9bd", "Lace": "#4a3a2a", "Belt": "#3a2a1e", "Metal": "#9a9ca6", "Boots": "#2c2019", "BootCuff": "#3a2a20", "Sole": "#14100c", "Coat": "#1b1b20", "CoatSeam": "#111115", "Braid": "#8a8d94", "CoatLining": "#5a1b24", "Sash": "#6b1f28", "Breeches": "#23211f"}}]}}, {"id": "monk", "title": "Monk", "files": {"male": [["assets/monk-male.meshopt.glb", "assets/monk-male-lod.meshopt.glb"]], "female": [["assets/monk-female.meshopt.glb", "assets/monk-female-lod.meshopt.glb"]]}, "pieces": {"male": [{"id": "Tunic", "title": "Wrap tunic", "meshes": ["Outfit_monk_Tunic"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Sleeves", "title": "Half sleeves", "meshes": ["Outfit_monk_Sleeves"], "hides": [], "needs": ["Tunic"]}, {"id": "Kesa", "title": "Shoulder cloth", "meshes": ["Outfit_monk_Kesa"], "hides": [], "needs": ["Tunic"]}, {"id": "Skirt", "title": "Wrap skirt", "meshes": ["Outfit_monk_Skirt"], "hides": []}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_monk_Sash"], "hides": []}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_monk_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Wraps", "title": "Wraps", "meshes": ["Outfit_monk_Wraps"], "hides": []}, {"id": "Shoes", "title": "Shoes", "meshes": ["Outfit_monk_Shoes"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Beads", "title": "Prayer beads", "meshes": ["Outfit_monk_Beads"], "hides": []}], "female": [{"id": "Tunic", "title": "Wrap tunic", "meshes": ["Outfit_monk_Tunic"], "hides": ["Torso", "UpperArm_L", "UpperArm_R"]}, {"id": "Sleeves", "title": "Half sleeves", "meshes": ["Outfit_monk_Sleeves"], "hides": [], "needs": ["Tunic"]}, {"id": "Kesa", "title": "Shoulder cloth", "meshes": ["Outfit_monk_Kesa"], "hides": [], "needs": ["Tunic"]}, {"id": "Skirt", "title": "Wrap skirt", "meshes": ["Outfit_monk_Skirt"], "hides": []}, {"id": "Sash", "title": "Sash", "meshes": ["Outfit_monk_Sash"], "hides": []}, {"id": "Trousers", "title": "Trousers", "meshes": ["Outfit_monk_Trousers"], "hides": ["Pelvis", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]}, {"id": "Wraps", "title": "Wraps", "meshes": ["Outfit_monk_Wraps"], "hides": []}, {"id": "Shoes", "title": "Shoes", "meshes": ["Outfit_monk_Shoes"], "hides": ["Foot_L", "Foot_R"]}, {"id": "Beads", "title": "Prayer beads", "meshes": ["Outfit_monk_Beads"], "hides": []}]}, "styles": {"male": [{"title": "Saffron", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#7a2a1c", "Tassel": "#9a2a1e", "Tunic": "#d08a2c", "TunicDark": "#8a5518", "Band": "#7a2a1c", "BandDark": "#4e1a11", "Inner": "#cbb085", "Kesa": "#9c3418", "KesaTrim": "#5a1b0e", "Sash": "#6a231b", "SashDark": "#3f140f", "Trousers": "#4a3326", "Shoes": "#2b211a"}}, {"title": "Ash", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#3a2a1c", "Tassel": "#2b2a2a", "Tunic": "#8d8a84", "TunicDark": "#5a5853", "Band": "#2b2a2a", "BandDark": "#141414", "Inner": "#b8b2a6", "Kesa": "#4a4846", "KesaTrim": "#1b1b1b", "Sash": "#252424", "SashDark": "#0f0f0f", "Trousers": "#3d3b39", "Shoes": "#1f1d1c"}}, {"title": "Jade", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#c9a23a", "Tassel": "#c9a23a", "Tunic": "#3f7a5a", "TunicDark": "#244a36", "Band": "#e3d9bd", "BandDark": "#a2976f", "Inner": "#cfc49f", "Kesa": "#2b5a41", "KesaTrim": "#c9a23a", "Sash": "#c9a23a", "SashDark": "#7a6220", "Trousers": "#2f3a33", "Shoes": "#262019"}}, {"title": "Midnight", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#2a1d16", "BeadBig": "#8e1b22", "Tassel": "#8e1b22", "Tunic": "#27305a", "TunicDark": "#161b36", "Band": "#dcd6c6", "BandDark": "#9a9484", "Inner": "#b9b2a0", "Kesa": "#161b36", "KesaTrim": "#8e1b22", "Sash": "#8e1b22", "SashDark": "#4a0f13", "Trousers": "#1f2130", "Shoes": "#17161a"}}], "female": [{"title": "Saffron", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#7a2a1c", "Tassel": "#9a2a1e", "Tunic": "#d08a2c", "TunicDark": "#8a5518", "Band": "#7a2a1c", "BandDark": "#4e1a11", "Inner": "#cbb085", "Kesa": "#9c3418", "KesaTrim": "#5a1b0e", "Sash": "#6a231b", "SashDark": "#3f140f", "Trousers": "#4a3326", "Shoes": "#2b211a"}}, {"title": "Ash", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#3a2a1c", "Tassel": "#2b2a2a", "Tunic": "#8d8a84", "TunicDark": "#5a5853", "Band": "#2b2a2a", "BandDark": "#141414", "Inner": "#b8b2a6", "Kesa": "#4a4846", "KesaTrim": "#1b1b1b", "Sash": "#252424", "SashDark": "#0f0f0f", "Trousers": "#3d3b39", "Shoes": "#1f1d1c"}}, {"title": "Jade", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#5a3a22", "BeadBig": "#c9a23a", "Tassel": "#c9a23a", "Tunic": "#3f7a5a", "TunicDark": "#244a36", "Band": "#e3d9bd", "BandDark": "#a2976f", "Inner": "#cfc49f", "Kesa": "#2b5a41", "KesaTrim": "#c9a23a", "Sash": "#c9a23a", "SashDark": "#7a6220", "Trousers": "#2f3a33", "Shoes": "#262019"}}, {"title": "Midnight", "colors": {"Wrap": "#d8cdb4", "WrapDark": "#9a8d72", "Sole": "#1a1410", "Bead": "#2a1d16", "BeadBig": "#8e1b22", "Tassel": "#8e1b22", "Tunic": "#27305a", "TunicDark": "#161b36", "Band": "#dcd6c6", "BandDark": "#9a9484", "Inner": "#b9b2a0", "Kesa": "#161b36", "KesaTrim": "#8e1b22", "Sash": "#8e1b22", "SashDark": "#4a0f13", "Trousers": "#1f2130", "Shoes": "#17161a"}}]}}], "underwear": {"male": ["assets/underwear-male.meshopt.glb", "assets/underwear-male-lod.meshopt.glb"], "female": ["assets/underwear-female.meshopt.glb", "assets/underwear-female-lod.meshopt.glb"], "colors": [["Linen", "#d8cdb6"], ["White", "#e9e6df"], ["Grey", "#8e9095"], ["Charcoal", "#3b3c41"], ["Brown", "#6c4c34"], ["Wine", "#6b2433"], ["Navy", "#2c3a5c"]]}}/*END*/;
 
 // Test poses (base-body/quaternius/src/poses_q.py; per body, with the pelvis offset that keeps the feet down).
 // per bone: [axis x, y, z (Blender Z-up), degrees] about REST world axes, applied in order.
@@ -814,10 +814,9 @@ function shapeDelta(B, m, shape, kind, grp) {
   const g = m.geometry, key = kind + '|' + JSON.stringify(shape);
   g.userData.shapeDeltas = g.userData.shapeDeltas || {};
   if (g.userData.shapeDeltas[key]) return g.userData.shapeDeltas[key];
-  if (m.userData.portraitBind && elvenFamily(shape)) return g.userData.shapeDeltas[key] = elvenTarget(B, m, elvenFamily(shape));
   const o = floatMesh(B, m), R = restMesh(B, m), { nw, pos, weld } = R;
   const dw = new Float64Array(nw * 3), tmp = [0, 0, 0];
-  const face = shape.face || [];
+  const elf = m.userData.elf ? elvenFamily(shape) : null, face = elf ? [] : shape.face || [];   /*faces*/
   const narrow = m.userData.raceNarrow === undefined ? 1 : m.userData.raceNarrow;   // lean faces take less of a race's narrowing
   // faceAmt: optional strength per body ({ "female": 0.75 } = three quarters of the face change on the female body)
   const faceAmt = shape.faceAmt && shape.faceAmt[B.tag] !== undefined ? shape.faceAmt[B.tag] : 1;
@@ -872,6 +871,7 @@ function shapeDelta(B, m, shape, kind, grp) {
       }
     }
   }
+  if (elf) elvenInto(B, m, elf, dw, weld);   /*faces*/
   const moved = new Uint8Array(nw);
   let any = false;
   for (let w = 0; w < nw; w++) if (Math.abs(dw[w * 3]) + Math.abs(dw[w * 3 + 1]) + Math.abs(dw[w * 3 + 2]) > 1e-7) { moved[w] = 1; any = true; }
@@ -7670,7 +7670,7 @@ function tint(mt) {
   mt.metalness = 0;
   switch (mt.name) {
     case 'Skin': mt.color.copy(clay.color); mt.roughness = clay.roughness; break;
-    case 'PortraitEye': mt.map=portraitIris(mt.userData.eyeId,EYES[state.eye][1]); break;
+    case 'PortraitEye': mt.map = portraitIris(EYES[state.eye][1]); break;
     case 'Sclera': mt.color.set('#e6e3de'); break;
     case 'Iris': mt.color.set(EYES[state.eye][1]); break;
     case 'Pupil': mt.color.set('#060606'); break;
@@ -7688,7 +7688,6 @@ function applyColours() {
   portraitBrow.value.set(HAIR[state.hair][1]);
   clay.color.set(SKINS[state.skin][1]);
   for (const mt of faceMats) tint(mt);
-  if (cur) syncPortraitSkin();
 }
 
 // heavier / bulkier / shorter bodies open the arms (and a heavy body the legs) in every pose but the T-pose (BODY_SPEC section 6)
@@ -8067,7 +8066,6 @@ function applyMaterials() {
     }
   }
   syncBeard();
-  syncPortraitSkin();
 }
 
 // ---- posing (same convention as Blender: local = q0 * Qrest^-1 * R * Qrest)
@@ -9519,651 +9517,225 @@ function bindPart(B, sceneRoot, material) {
 }
 
 // ---- faces (BODY_SPEC section 12): a replacement Head (same topology) + Eyes, Brows, Lashes
-// Per-preset dimensions and contours are measured in the unposed FACE_FRAME (mm).
-const portraitProfiles = {"hero":{"eye":[34.353,41.849,-34.764],"lo":[37.474,36.729,36.099,35.599,35.224,34.849,34.599,34.474,34.349,34.224,34.224,34.349,34.474,34.653,34.849,35.142,35.637,36.132,36.724,37.246,37.849,38.86,40.104,42.224],"hi":[38.224,39.344,40.588,41.208,41.827,42.447,43.066,43.561,43.974,44.349,44.795,44.974,44.974,45.099,45.099,45.099,45.099,45.099,45.099,45.099,45.099,44.838,44.474,43.349],"range":[20.0,48.625],"mouth":[-35.2,-34.899,-34.277,-33.885,-33.544,-33.287,-33.304,-33.237,-32.905,-32.827,-32.482,-32.178,-32.156],"width":28.939,"profile":[6.74,16.6,4.1,7.1,0.75,0.27,0.014,0.68,-3.8,2.9,-0.7,0.29]},"lad":{"eye":[34.244,41.864,-34.588],"lo":[37.489,36.614,35.989,35.364,34.989,34.489,34.13,33.989,33.864,33.614,33.614,33.739,33.864,33.989,34.114,34.489,34.946,35.38,35.94,36.5,37.185,38.369,39.679,42.364],"hi":[37.989,39.424,40.734,41.543,42.239,42.913,43.614,44.239,44.614,45.114,45.489,45.864,45.864,45.864,45.864,45.864,45.739,45.739,45.614,45.614,45.489,44.989,44.549,42.864],"range":[19.125,49.25],"mouth":[-32.953,-32.705,-32.233,-31.913,-31.747,-31.738,-31.798,-31.838,-31.873,-31.865,-31.783,-31.734,-31.735],"width":24.22,"profile":[7.05,19.4,5.9,5.9,0.38,0.08,0.6,1.8,-1,2.0,-1,0.04]},"sunny":{"eye":[34.23,42.127,-35.136],"lo":[38.002,37.502,37.002,36.627,36.252,35.877,35.752,35.54,35.377,35.252,35.252,35.377,35.502,35.627,35.752,36.002,36.377,36.66,37.127,37.502,37.893,38.888,39.882,42.377],"hi":[38.752,39.997,41.241,41.752,42.355,42.877,43.469,43.964,44.334,44.703,45.127,45.377,45.377,45.252,45.252,45.252,45.252,45.127,45.127,45.002,45.002,44.616,44.127,42.877],"range":[19.875,48.5],"mouth":[-34.53,-34.24,-33.446,-32.941,-32.486,-31.944,-31.759,-31.452,-30.686,-30.578,-29.898,-29.408,-29.338],"width":30.076,"profile":[6.87,17.7,6.6,6.4,0.65,0.2,0.45,2.2,-1.7,3.6,0.6,0.19]},"noble":{"eye":[34.395,42.06,-35.128],"lo":[37.31,36.467,36.0,35.56,35.19,34.934,34.684,34.56,34.434,34.434,34.31,34.56,34.684,34.934,35.103,35.434,35.934,36.505,37.06,37.684,38.31,39.375,40.592,42.434],"hi":[37.81,38.902,40.119,40.81,41.434,42.146,42.864,43.456,43.934,44.434,44.934,45.184,45.31,45.386,45.434,45.56,45.56,45.684,45.684,45.684,45.684,45.434,45.06,44.06],"range":[20.25,48.25],"mouth":[-35.741,-35.41,-34.827,-34.384,-34.006,-33.807,-33.804,-33.69,-33.488,-33.402,-33.09,-32.877,-32.862],"width":25.215,"profile":[6.46,17.6,4.8,5.2,0.36,0.34,0.08,0.1,1.7,3.8,-1.25,0.16]},"stern-veteran":{"eye":[33.8,40.904,-39.098],"lo":[38.529,37.154,36.589,36.154,35.654,35.279,35.029,34.904,34.779,34.654,34.654,34.779,34.904,35.029,35.154,35.404,35.904,36.279,36.779,37.274,37.779,38.714,39.621,41.279],"hi":[39.029,40.469,41.219,41.752,42.279,42.779,43.279,43.404,43.529,43.654,43.779,43.904,44.029,44.029,44.154,44.154,44.279,44.404,44.529,44.654,44.779,44.844,44.529,42.404],"range":[20.625,47.25],"mouth":[-33.34,-33.285,-33.176,-33.086,-33.003,-33.018,-33.094,-33.285,-33.629,-33.732,-33.961,-34.051,-33.99],"width":25.926,"profile":[6.45,14.1,4.2,8.5,0.86,0.64,0.24,-0.35,1.6,3,0.65,0.28]},"grizzled-elder":{"eye":[33.8,40.918,-38.743],"lo":[38.168,37.418,36.935,36.63,36.294,36.022,35.668,35.418,35.294,35.044,34.918,34.891,35.044,35.25,35.418,35.544,35.794,36.168,36.544,37.044,37.418,37.81,38.294,39.044],"hi":[39.044,39.918,40.152,40.294,40.418,40.668,40.794,41.044,41.353,41.658,41.918,42.168,42.294,42.168,41.918,41.728,41.544,41.294,41.065,40.794,40.544,40.168,39.918,39.668],"range":[20.75,45.0],"mouth":[-33.505,-33.461,-33.344,-33.231,-33.115,-33.043,-33.089,-33.433,-34.19,-34.427,-34.714,-34.809,-34.709],"width":25.926,"profile":[6.2,13.7,6.4,9.0,0.84,0.99,0.42,-0.2,-1,3.3,1.6,0.29]},"brawler":{"eye":[33.8,40.705,-40.008],"lo":[39.08,37.705,37.33,37.037,36.705,36.33,36.205,35.955,35.83,35.58,35.58,35.705,35.955,36.08,36.205,36.455,36.895,37.33,37.716,38.189,38.58,39.009,39.705,40.58],"hi":[39.83,40.83,41.08,41.33,41.705,42.08,42.455,42.83,43.238,43.585,43.955,44.33,44.33,44.33,44.33,44.33,44.33,44.33,44.205,44.205,44.205,44.08,44.08,42.455],"range":[21.25,46.5],"mouth":[-34.823,-34.605,-34.074,-33.658,-33.402,-33.219,-33.229,-33.235,-33.204,-33.179,-33.085,-33.005,-33.008],"width":25.926,"profile":[6.53,13.2,3.3,8.1,0.81,0.51,0.3,0.5,2.4,4.2,1.55,0.49]},"hawk-noble":{"eye":[33.786,41.217,-38.885],"lo":[38.342,37.217,36.684,36.293,35.902,35.592,35.342,35.103,34.967,34.842,34.755,34.967,35.092,35.217,35.342,35.717,36.217,36.619,37.092,37.527,38.043,38.842,39.576,41.092],"hi":[39.342,40.358,40.592,40.842,41.092,41.424,41.717,42.081,42.347,42.717,43.005,43.217,43.217,43.217,43.217,43.217,43.092,43.092,43.092,43.092,42.967,42.967,42.967,42.592],"range":[20.875,47.125],"mouth":[-33.755,-33.621,-33.336,-33.136,-33.005,-32.988,-33.069,-33.423,-34.085,-34.246,-34.403,-34.398,-34.294],"width":25.926,"profile":[6.3,15.0,6.7,6,0.55,0.6,0.15,-0.2,-2.3,4.1,-1.5,0.28]},"md-scoundrel":{"eye":[34.454,47.144,-35.573],"lo":[43.269,42.671,42.394,42.144,42.019,41.894,41.769,41.894,41.894,41.894,41.894,42.144,42.443,42.769,43.019,43.269,43.894,44.432,45.019,45.394,45.894,46.573,47.421,48.894],"hi":[43.894,45.242,45.965,46.312,46.66,47.133,47.481,47.829,48.269,48.644,48.997,49.269,49.394,49.519,49.639,49.644,49.894,50.144,50.394,50.628,50.769,51.019,51.144,49.394],"range":[20.0,48.125],"mouth":[-26.203,-26.189,-25.925,-25.572,-25.482,-25.282,-24.864,-24.721,-24.467,-24.263,-24.058,-23.67,-23.408],"width":26.835,"profile":[6.72,14.1,6.0,6.8,0.68,0.37,0.28,1.4,0.1,3.4,-0.55,0.39]},"fc-rose":{"eye":[35.432,35.803,-36.628],"lo":[30.803,28.988,28.053,27.803,27.678,27.553,27.569,27.803,27.928,28.053,28.303,28.428,28.678,28.803,29.053,29.531,29.928,30.412,30.852,31.303,31.803,33.298,35.113,38.303],"hi":[31.303,33.803,34.933,36.124,37.178,37.928,38.803,39.26,39.803,40.178,40.705,41.053,41.303,41.651,41.928,42.053,42.303,42.303,42.428,42.553,42.553,42.428,42.053,40.553],"range":[18.75,54.75],"mouth":[-28.189,-28.081,-27.909,-27.803,-27.78,-27.886,-28.024,-28.181,-28.416,-28.482,-28.572,-28.55,-28.412],"width":23.66,"profile":[7.17,18.7,6.6,5.5,0.58,0.19,0.06,2.61,1.3,3.9,-0.32,0]},"fc-bright":{"eye":[35.314,35.86,-35.768],"lo":[31.234,29.158,28.158,27.859,27.609,27.359,27.359,27.359,27.359,27.484,27.609,27.734,27.816,27.859,28.109,28.484,28.734,29.131,29.669,30.109,30.62,32.408,34.071,37.234],"hi":[31.734,34.398,35.561,36.849,37.887,38.675,39.463,40.001,40.484,40.984,41.484,41.734,41.984,42.234,42.484,42.61,42.61,42.61,42.61,42.61,42.474,41.984,41.398,39.734],"range":[17.625,55.875],"mouth":[-27.998,-28.09,-27.921,-27.736,-27.869,-27.974,-27.929,-28.069,-28.34,-28.352,-28.548,-28.636,-28.368],"width":23.309,"profile":[7.54,19.4,6.1,6.1,0.38,0.07,0.48,2.91,1,4.1,0.8,0]},"fc-heroine":{"eye":[35.432,35.802,-36.858],"lo":[30.428,28.748,27.873,27.678,27.553,27.542,27.553,27.803,27.928,28.178,28.428,28.678,28.928,29.178,29.428,29.928,30.428,30.928,31.553,32.069,32.596,33.998,35.9,39.178],"hi":[31.178,33.455,34.607,35.759,36.661,37.428,38.178,38.678,39.178,39.552,40.178,40.476,40.802,41.178,41.433,41.678,41.928,42.178,42.302,42.552,42.678,42.678,42.428,39.928],"range":[19.25,54.375],"mouth":[-28.264,-27.937,-27.758,-27.708,-27.489,-27.686,-28.078,-28.279,-28.585,-28.682,-28.7,-28.704,-28.707],"width":24.363,"profile":[6.92,18.7,5.5,6.2,0.6,0.25,0.19,1,1.7,4.0,-0.7,0]},"fc-gentle":{"eye":[35.432,35.69,-36.398],"lo":[31.69,29.695,28.825,28.565,28.315,28.065,28.065,28.065,28.065,28.141,28.19,28.315,28.315,28.44,28.565,28.858,29.19,29.44,29.815,30.086,30.706,32.2,33.695,36.564],"hi":[32.315,34.684,35.804,36.923,37.918,38.662,39.314,39.814,40.19,40.564,40.94,41.19,41.44,41.564,41.69,41.814,41.814,41.814,41.814,41.69,41.548,41.064,40.314,37.314],"range":[18.125,55.375],"mouth":[-28.285,-28.289,-28.099,-27.957,-28.039,-28.07,-28.02,-28.091,-28.178,-28.144,-28.189,-28.075,-27.83],"width":23.192,"profile":[7.25,20.1,4.6,5.1,0.45,0.17,0.24,2.72,1.2,3.7,0.54,0]},"fc-spark":{"eye":[35.374,35.746,-36.284],"lo":[29.746,28.04,27.121,26.996,26.871,26.746,26.871,26.996,27.246,27.496,27.746,27.996,28.246,28.621,28.871,29.371,29.996,30.621,31.246,31.871,32.496,34.045,36.04,39.622],"hi":[30.621,33.078,34.41,35.741,36.746,37.654,38.496,39.192,39.746,40.246,40.872,41.246,41.622,41.996,42.372,42.622,42.872,43.122,43.246,43.496,43.622,43.496,43.246,40.496],"range":[18.75,55.125],"mouth":[-27.805,-27.622,-27.447,-27.382,-27.289,-27.35,-27.528,-27.602,-27.654,-27.649,-27.471,-27.124,-26.953],"width":24.48,"profile":[7.26,18.9,7.0,6.2,0.68,0.14,1.0,2.52,1.3,4.4,0.37,0]},"fc-warden":{"eye":[35.432,35.802,-37.144],"lo":[31.178,29.4,28.553,28.303,28.178,28.053,28.178,28.428,28.645,28.803,28.949,29.178,29.303,29.553,29.683,30.085,30.553,30.928,31.428,31.819,32.303,33.623,35.248,37.928],"hi":[31.803,34.052,34.982,36.009,36.802,37.313,37.928,38.368,38.77,39.052,39.552,39.802,40.052,40.302,40.552,40.802,40.987,41.178,41.302,41.552,41.552,41.428,41.205,40.302],"range":[19.125,54.25],"mouth":[-28.229,-27.842,-27.663,-27.66,-27.416,-27.641,-28.104,-28.349,-28.775,-28.907,-28.956,-29.049,-29.113],"width":24.597,"profile":[6.84,16.8,4.9,6.6,0.68,0.33,0.29,0.48,2.2,3.0,-0.32,0]},"fc-matron":{"eye":[35.49,35.746,-37.546],"lo":[31.996,30.246,29.496,29.246,28.996,28.746,28.871,28.871,28.996,28.996,29.121,29.121,29.246,29.246,29.496,29.746,29.996,30.246,30.621,30.871,31.246,32.621,33.871,36.496],"hi":[32.621,34.496,35.496,36.121,36.871,37.121,37.496,37.871,38.121,38.371,38.496,38.746,38.996,39.121,39.371,39.496,39.621,39.746,39.871,39.996,39.996,39.871,39.371,38.121],"range":[19.375,53.875],"mouth":[-30.389,-30.239,-30.039,-29.929,-29.853,-29.979,-30.27,-30.513,-31.09,-31.389,-31.795,-32.306,-32.346],"width":24.714,"profile":[6.54,18.4,5.3,6.5,0.63,0.84,0.35,0.4,0.32,2.9,0.83,0]},"fc-veteran":{"eye":[35.432,35.803,-37.431],"lo":[31.803,30.053,29.178,28.928,28.803,28.803,28.928,29.053,29.178,29.428,29.553,29.678,29.803,29.928,30.178,30.428,30.803,31.178,31.428,31.803,32.053,33.428,34.803,37.428],"hi":[32.303,34.303,35.303,36.053,36.803,37.303,37.803,38.178,38.428,38.678,39.053,39.303,39.553,39.678,39.928,40.053,40.303,40.428,40.553,40.678,40.678,40.678,40.303,39.303],"range":[19.375,53.875],"mouth":[-30.191,-29.774,-29.561,-29.608,-29.325,-29.453,-29.993,-30.263,-30.875,-31.131,-31.347,-31.656,-31.761],"width":25.066,"profile":[6.61,15.9,4.3,6.9,0.88,0.58,0.35,1.15,0.57,4.3,0.15,0]},"fc-inquisitor":{"eye":[35.432,35.803,-37.603],"lo":[31.178,29.461,28.553,28.303,28.178,28.053,28.178,28.428,28.678,28.928,29.053,29.303,29.537,29.678,29.928,30.428,30.803,31.303,31.716,32.178,32.553,33.743,35.461,37.928],"hi":[31.678,33.77,34.738,35.678,36.428,37.053,37.678,38.053,38.428,38.803,39.178,39.553,39.803,40.053,40.346,40.553,40.803,41.053,41.178,41.428,41.553,41.553,41.395,40.553],"range":[19.75,53.5],"mouth":[-30.988,-30.518,-30.382,-30.305,-29.933,-30.334,-30.818,-31.116,-31.717,-31.819,-31.893,-32.147,-32.3],"width":24.363,"profile":[6.46,17.5,7.1,5.5,0.52,0.58,0.22,0,-0.42,4.1,-0.68,0]}};
-const portraitBrow = {value:new THREE.Color()};
-const portraitEyes = new Map();
-function portraitIris(id, swatch) {
-  const {eye,hi,lo,range,profile}=portraitProfiles[id];
-  const elf=state.race==='elf',kin=elf||state.race==='half-elf';
-  const key=id+'|'+swatch+(kin?'|'+state.race:'');
-  if(portraitEyes.has(key))return portraitEyes.get(key);
-  for(const [k,old] of portraitEyes)if(k.startsWith(id+'|')){
-    old.dispose();portraitEyes.delete(k);
-  }
-  const [left,right]=range, [ex,ey]=eye;
-  const female=id.startsWith('fc-');
-  const {cos,sin,sqrt,hypot,pow,exp,atan2,max,min,abs,round,floor}=Math;
-  const G=(x,a)=>exp(-x*x/(a*a)), S=smooth;
-  const W=512,H=192,rgba=new Uint8Array(W*H*4);
-  const color=new THREE.Color(swatch).toArray();
-  function interp(p,x) {
-    const u=(p.length-1)*max(0,min(1,(x-left)/(right-left)));
-    const i=min(p.length-2,floor(u));
-    return p[i]+(p[i+1]-p[i])*(u-i);
-  }
-  const cx=ex+(kin?(female?1.16:-.57):female?1.05:-.18);
-  const cy=interp(lo,cx)*.5+interp(hi,cx)*.5+(kin?(female?1.3:.94):female?1.25:(id==='md-scoundrel'?.26:profile[5]>.5?.61:.96));
-  const radius=kin ? (right-left)*(female?.222:.239)*(elf?1.01:.99) : profile[0]*(female?1.144:1.073);
-  const gamma=x=>round(255*min(1,1.055*pow(max(.0032,x),1/2.4)-.055));
-  for(let i=0;i<W;i++){
-    const px=(i+.5)/4-64,u=abs(px),x=(px<0?-1:1)*(u-cx)/(radius*.941);
-    const upper=interp(hi,u),lower=interp(lo,u);
-    for(let j=0;j<H;j++){
-      const y0=ey-24+(j+.5)/4, y=(y0-cy)/radius*(kin?(female?.80:.835):.824);
-      const a=atan2(y,x),r=hypot(x,y);
-      const lid=upper-y0;
-      const shade=(.27+.73*S(.1,5.3,lid))*(.21+.79*S(.05,1.49,lid))*(.49+.51*S(-.1,.92,y0-lower));
-      const warm=G(u-left,5)+.57*G(u-right,4);
-      const lowerEdge=S(-1.4,1.5,y0-lower);
-      const side=(.31+.69*G(u-cx,14))*(.21+.79*S(0,5,min(u-left,right-u)));
-      let reflect=.015;
-      const amt=S(1.03,.935,r);
-      const twist=a+.048*sin(11*a+2*r)+.016*cos(17*a+5*r);
-      const rays=.98+.17*sin(twist*41)+.115*sin(twist*72+r*7)+.16*sin(17*a-5*r);
-      const lit=(1.02-.55*y)*rays*(.18+.82*S(1,.766,r))*(.33+.67*S(.36,.52,r));
-      const edge=G(r-.61-.046*cos(17*a),.096);
-      const pupil=kin?S(.45,.539,r):S(.419,.49,r);
-      const glint=G(hypot(x+.31,y-.204),kin?.102:.129)*1.56+G(hypot(x-.28,y+.363),kin?.083:.068)*.41;
-      const water=G(y0-lower-.36,.18)*G(u-ex,11);
-      const idx=(j*W+i)*4;
-      for(let k=0;k<3;k++){
-        const white=((kin?.395:.628)-.024*k)*(.76+.24*lowerEdge)*side*(1-warm*[.29,.55,.6][k]);
-        const iris=(color[k]*lit*(elf?1.12:kin?1.02:1)+(kin?.09:.048)*edge*[1,.65,.18][k]+.004)*pupil+.004*(1-pupil);
-        const wet=amt*(.012+.034*G(y-.26,.22)*G(x,.52))+.062*water+.96*glint;
-        rgba[idx+k]=gamma((white*(1-amt)+iris*amt)*shade+wet+(kin?.082*G(x+.43,.24)*G(y-.21,.13):0));
-      }
-      rgba[idx+3]=255;
-    }
-  }
-  const tex=new THREE.DataTexture(rgba,W,H);
-  tex.colorSpace=THREE.SRGBColorSpace;
-  tex.generateMipmaps=true;
-  tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;
-  tex.needsUpdate=true;
-  portraitEyes.set(key,tex);
-  return tex;
-}
-function portraitMaterial(mt,map) {
-  mt.map=map;
-  mt.userData.portrait=true;
-  mt.vertexColors=false;
-  mt.transparent=false;mt.alphaTest=0;
-  mt.onBeforeCompile=sh=>{
-    sh.uniforms.portraitBrow=portraitBrow;
-    portraitEars(mt,sh);
-    if (mt.alphaMap) sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>',
-      'float whiskerCover = texture2D(alphaMap,vMapUv).r;\n'+
-      'diffuseColor.rgb = mix(diffuseColor.rgb,portraitBrow*(0.46+0.46*diffuseColor.rgb),whiskerCover);');
-    sh.fragmentShader='uniform vec3 portraitBrow;\n'+sh.fragmentShader.replace('#include <map_fragment>',
-     'vec4 pigmentFace=texture2D(map,vMapUv);\n'+
-     'diffuseColor.rgb=mix(portraitBrow, diffuseColor.rgb*pigmentFace.rgb/0.7084,pigmentFace.a);');
-  };
-  mt.customProgramCacheKey=()=>'nornePortrait1';
-  mt.needsUpdate=true;
-}
-async function sculptPortrait(B,ms,fd){
-  const id=fd.id,landmarks=portraitProfiles[id];
-  if(!landmarks)return;
-  const F=FACE_FRAME[B.tag],female=B.tag==='female',rogue=id==='md-scoundrel';
-  const {eye,profile,mouth,width}=landmarks;
-  const [ex,ey]=eye,[radius,rise,arch,thick,sun,age,freckle,lift,jaw,cheek,nose]=profile;
-  const [map]=await Promise.all([getTex('assets/portrait-'+id+'.webp',true),
-      isElven(state.race) && getTex(elvenMap(state.race,id),true)]);
-  const {abs,exp,min,max}=Math,S=smooth;
-  const G=(x,w)=>exp(-x*x/(w*w));
-  const turn=female?.107:rogue?.092:.085;
-  const orbit=female?.161:.046;
-  for(const m of ms){
-    const mt=m.material;
-    // Narrowing from the race handles compounds the carved temples and jaw.
-    m.userData.raceNarrow=fd.raceNarrow??(id==='noble'||id==='hawk-noble'?.34:female?.57:.64);
-    if(mt.name==='Brow'||mt.name==='Lash'){
-      // The brow mask and lid margin are now attached to the expression surface.
-      m.userData.grid=true;continue;
-    }
-    const skin=mt.name==='Skin',isEye=['Iris','Pupil','Sclera','PortraitEye'].includes(mt.name);
-    if(!skin&&!isEye)continue;
-    const g=m.geometry,orig=floatMesh(B,m),R=restMesh(B,m);
-    const pos=g.attributes.position,v=new THREE.Vector3(),inverse=orig.M.clone().invert();
-    const uv=new Float32Array(pos.count*2);
-    const originalNormal=g.attributes.normal.array.slice();
-    // Keep the unposed GLB coordinates, before the human pass or subdivision.
-    m.userData.portraitBind={id,R,originalNormal,skin};
-    for(let i=0;i<pos.count;i++){
-      const w=R.weld[i]*3;
-      const px=1000*(R.pos[w]-F.o[0])/F.s[0],x=abs(px),side=px<0?-1:1;
-      const y=1000*(R.pos[w+1]-F.o[1])/F.s[1],z=1000*(R.pos[w+2]-F.o[2])/F.s[2];
-      const O=(u,v,s,t)=>G(x-u,s)*G(y-v,t);
-      const front=S(-117,-57,z)*S(-93,-61,y)*S(115,75,y);
-      const zone=isEye?1:S(-85,-58,z)*S(4,22,y)*S(79,57,y)*S(4,15,x)*S(78,59,x);
-      const ax=x-ex,ay=y-ey;
-      // Ease the steep outer corners and seat the eyeballs, rims and ducts together.
-      let dx=zone*(-(female?2.12:1.0)-orbit*ax);
-      const half=.5*(landmarks.range[1]-landmarks.range[0]);
-      const taper=S(.38,1.22,abs(ax)/half);
-      let dy=zone*(-turn*ax-(female?.12:.068)*ay+(female?.7:-.76)
-        -(.369*taper)*ay*G(ay,10.6));
-      if(!isEye){
-        const lid=G(ax,half)*G(ay-4.6,3.9)*S(-57,-37,z);
-        dy-=lid*(female?.29:age<.39?.53:age>.8?-1.20:-.36);
-      }
-      let dz=zone*(female?.7:.48);
-      if(skin){
-        const line=mouth[0],muzzle=O(0,line,width*1.37,19);
-        const lips=S(width+4,width-5,x)*G(y-line,11);
-        const dl=G(x-width+1.7,8.5)*G(y-line,12.5);
-        const jawPlane=O(57,-38,25,31),tip=O(0,-63,25,18);
-        const ridge=O(35,ey+14,25,10),malar=O(42,13,20,14);
-        const cheekFlat=O(49,-15,23,18);
-        const alar=O(13,-6,9,7),bridge=O(4,20,9,24);
-        const subtle=O(20,6,15,15),sideNose=O(15,17,6,17);
-        const broad=id==='brawler'||id==='fc-matron'||id==='stern-veteran';
-        const fine=id==='noble'||id==='fc-inquisitor'||id==='md-scoundrel';
-        const soft=['lad','fc-bright','fc-gentle','sunny'].includes(id);
-        const jawHinge=O(58,-29,22,24),bone=O(54,18,20,15),lipcurve=O(9,line-4,14,6);
-        const widthFactor=broad?1.63:soft?.62:fine?-1.22:0;
-        dx+=front*(widthFactor*jawHinge+1.71*bone*(fine?1.4:.48)+
-           (female?-2.86:-2.38)*O(67,-12,17,27)+
-           (soft?.04:broad?.067:-.011)*x*muzzle);
-        dy+=front*((broad?-1.49:fine?-.92:soft?2.18:.88)*tip+(.46*bone));
-        dz+=front*((broad?1.8:soft?2.41:fine?-1.1:.18)*O(33,-3,26,21)+
-           (female?.94:.76)*lipcurve-1.43*O(0,line-13,14,5)+.92*bone);
-        dx+=front*(jaw*jawPlane+(.87+.21*cheek)*malar-.89*cheekFlat+
-            (female?.032:-.027)*x*muzzle+nose*alar+
-            .37*nose*bridge*S(0,5,x)+.72*tip*S(0,17,x));
-        dy+=front*(lift*dl+side*.57*dl+side*.72*ridge+.96*tip+
-            (female?-1.46:1.08)*muzzle+.37*G(x-7,4.4)*G(y-line-6,4.9)-
-            (female?.62:1.33)*O(2,-1,10,8)+.47*side*alar);
-        dz+=front*(cheek*malar-(.96+1.93*age)*cheekFlat+
-           (female?1.33:3.4)*ridge+1.45*G(ax,19)*G(ay+9,4.8)-
-           .93*sideNose+.69*alar+(female?1.1:1.62)*bridge+
-           (female?-.67:-2.79)*O(4,0,8.7,7.2)+.89*subtle+
-           (.36+1.16*age)*tip+.91*G(x-4,2.7)*G(y-line-12,6.0)-
-           .76*G(x,2.3)*G(y-line-12,6.6)-
-           1.51*dl+1.62*lips+.46*G(x,14)*G(y-line+5.8,2.7));
-        if(id==='brawler')dx+=front*side*1.75*bridge;
-        if(id==='hawk-noble'||id==='fc-inquisitor')dz+=front*2.9*bridge;
-        if(rogue)dy+=1.87*side*dl*front;
-        // UVs are fixed in the undeformed bind pose. Roll the projection away
-        // from the skull behind each ear, to prevent details on the back.
-        const wrap=S(-60,-109,z);
-        const u=px+side*78*wrap;
-        const back=S(-127,-172,z);
-        uv[2*i]=max(.001,min(.999,(u+96)/192));
-        uv[2*i+1]=max(.001,min(.999,(y+88)/208+back));
-      }else{
-        uv[i*2]=(px+64)/128;uv[i*2+1]=(y-ey+24)/48;
-      }
-      v.set(F.o[0]+(px+side*dx)*.001*F.s[0],F.o[1]+(y+dy)*.001*F.s[1],F.o[2]+(z+dz)*.001*F.s[2]).applyMatrix4(inverse);
-      pos.setXYZ(i,v.x,v.y,v.z);
-    }
-    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-    if(skin){
-      portraitMaterial(mt,map);
-      mt.userData.baseMap=map;
-      const frame=new THREE.Matrix4().makeScale(...F.s.map(s=>1000/s));
-      frame.multiply(new THREE.Matrix4().makeTranslation(...F.o.map(x=>-x))).multiply(orig.M);
-      mt.userData.earFrame={value:frame};
-      mt.userData.earStrength={value:0};
-      g.setAttribute('mouthInside',portraitMouthMask(R,F,landmarks));
-      portraitSoften(m,R,originalNormal,F,orig);
-      portraitMoods(m,R,F,orig,landmarks);
-      if(!B.lod)portraitRefine(m,R,F);
-    }else{
-      mt.name='PortraitEye';mt.userData.eyeId=id;
-      mt.roughness=.385;mt.vertexColors=false;
-      mt.color.set(0xffffff);
-      mt.map=portraitIris(id,EYES[state.eye][1]);mt.needsUpdate=true;
-    }
-    delete g.userData.orig;delete g.userData.rest;
-    g.computeBoundingSphere();
-  }
-}
-
-
-// Two portrait families on the maker's existing expression and beard topology.
-// shapeOf retains the race's face array as it eases out, even when state.race
-// already points at the next race. Follow the shape actually being drawn.
-const isElven = race => race==='elf' || race==='half-elf';
-function elvenFamily(shape) {
-  for (const race of ['elf','half-elf']) if (shape.face===raceDef(race).face) return race;
+/*HUMAN FACES*/
+// The 18 human faces (tools/faces/README.md). Each face-<id>.glb is a finished head: skin, eyes and lashes, with the
+// moods, the body's own Weight / Muscle shapes and an elf shape as morphs. face-<id>.webp holds the skin's pigment (RGB,
+// multiplied over the chosen skin colour) and the brows (alpha, 0 = hair); face-<id>-relief.webp the fine relief (RG) and gloss (B).
+const portraitBrow = {value: new THREE.Color()};
+const isElven = (race) => race === 'elf' || race === 'half-elf';
+function elvenFamily(shape) {   // the race being drawn, also while one race glides into the next
+  for (const race of ['elf', 'half-elf']) if (shape.face === raceDef(race).face) return race;
   return null;
 }
-const elvenMap = (race,id) => 'assets/portrait-'+race+'-'+id+'.webp';
-function syncPortraitSkin(){
-  const id=state.face[cur.tag];
-  const mt=cur.faces[id]?.find(m=>m.userData.skin)?.userData.own;
-  if (!mt?.userData.baseMap) return;
-  const race=state.race;
-  if (mt.userData.finish===race) return;
-  mt.userData.finish=race;
-  mt.userData.earStrength.value=race==='elf'?1:race==='half-elf'?.6:0;
-  mt.map=mt.userData.baseMap;
-  if (!isElven(race)) return;
-  getTex(elvenMap(race,id),true).then(map=>{
-    if(mt.userData.finish===race) mt.map=map;
-  }).catch(err=>{delete mt.userData.finish;console.error(err);});
-}
-
-// The inner lining is a separate island of triangles with a split edge.
-// Its projected UVs overlap the lip pigment. Mask that island so no bright
-// strip of skin shows through the contact line, including during smiles.
-function portraitMouthMask(R,F,marks) {
-  const parent=Int32Array.from({length:R.n},(_,i)=>i);
-  function root(i){
-    while(parent[i]!==i)i=parent[i]=parent[parent[i]];
-    return i;
+// ---- eyes: one picture per eye colour, laid over the front of the eyeball
+const irisMaps = new Map();
+function portraitIris(swatch) {
+  if (irisMaps.has(swatch)) return irisMaps.get(swatch);
+  const N = 384, px = new Uint8Array(N * N * 4), col = new THREE.Color(swatch).toArray();
+  const {sin, exp, hypot, atan2, pow, round, min, max} = Math, G = (x, w) => exp(-x * x / (w * w)), S = smooth;
+  const enc = (x) => round(255 * min(1, max(0, 1.055 * pow(max(.0032, x), 1 / 2.4) - .055)));
+  const R = .465;               // iris radius over the eyeball's
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = (i + .5) / N * 2 - 1, y = (j + .5) / N * 2 - 1, r = hypot(x, y) / R, a = atan2(y, x), k = 4 * (j * N + i);
+    const iris = S(1.035, .955, r), pupil = S(.36, .42, r);
+    const fib = 1 + .20 * sin(47 * a + 3 * sin(5 * a)) * S(.35, .6, r) + .13 * sin(83 * a + 5 * r) + .09 * sin(29 * a - 7 * r);
+    const collar = G(r - .53 - .03 * sin(23 * a), .13), limb = 1 - .80 * S(.76, 1.0, r);
+    const lit = (.92 - .55 * y) * limb * fib;           // light gathers low in the iris, opposite the key light
+    const vein = G(sin(9 * a + 4 * r), .05) * S(1.3, 2.1, r) * .10;
+    for (let c = 0; c < 3; c++) {
+      const white = [.52, .485, .46][c] * (1 - (vein + .16 * S(1.25, 2.1, r)) * [.25, .9, .9][c]);
+      const base = (col[c] * 1.25 + .014) * lit + collar * [.075, .045, .012][c];
+      px[k + c] = enc(white * (1 - iris) + max(.002, base) * iris * pupil + .0025 * iris);
+    }
+    px[k + 3] = 255;
   }
-  const tri=R.tris;
-  for(let i=0;i<tri.length;i+=3){
-    const a=root(tri[i]);
-    parent[root(tri[i+1])]=a;
-    parent[root(tri[i+2])]=a;
-  }
-  const outside=new Set();
-  for(let i=0;i<R.n;i++){
-    const k=3*R.weld[i],x=1000*R.pos[k]/F.s[0];
-    const y=1000*(R.pos[k+1]-F.o[1])/F.s[1],z=1000*(R.pos[k+2]-F.o[2])/F.s[2];
-    if(Math.abs(x)>marks.width+6 || Math.abs(y-marks.mouth[0])>16 || z< -61 || z> -9)
-      outside.add(root(i));
-  }
-  return new THREE.BufferAttribute(Float32Array.from(parent,i=>outside.has(root(i))?0:1),1);
+  const tex = new THREE.DataTexture(px, N, N);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.anisotropy = 4;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+  irisMaps.set(swatch, tex);
+  return tex;
 }
-
-// Project in the deformed bind pose so the fold follows the swept rim
-// and never repeats on the back of the head or moves during a head turn.
-function portraitEars(mt,sh) {
-  sh.uniforms.earFrame=mt.userData.earFrame;
-  sh.uniforms.earStrength=mt.userData.earStrength;
-  sh.vertexShader='uniform mat4 earFrame;\nvarying vec3 vEar;\nattribute float mouthInside;\nvarying float vInside;\n'+
-    sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nvInside = mouthInside;\nvEar = (earFrame * vec4(position,1.0)).xyz;');
-  sh.fragmentShader='uniform float earStrength;\nvarying vec3 vEar;\nvarying float vInside;\n'+
-    sh.fragmentShader.replace('#include <color_fragment>', `
-    #include <color_fragment>
-    if (earStrength > 0.0 && vInside > .5) diffuseColor.rgb *= vec3(.085,.034,.028);
-    float ex = abs(vEar.x);
-    if (earStrength > 0.0 && ex > 75.0 && vEar.z < -108.0) {
-      float h = vEar.y;
-      float s = (ex-79.0)*0.58 - (vEar.z+122.0)*0.42;
-      float m = smoothstep(76.0,84.5,ex) * smoothstep(-9.0,11.0,h)
-              * (1.0-smoothstep(85.0,92.0,h));
-      float d = 43.0 + (earStrength>0.8 ? 0.94 : 0.91)*s - h;
-      float groove = (d-9.5-0.9*sin(s*0.26))/4.3;
-      float rim = (d-3.0)/2.5;
-      vec2 hollow = vec2((s-10.0)/6.3,(h-28.0)/10.0);
-      float arc = exp(-groove*groove) * smoothstep(2.0,13.0,s);
-      float concha = exp(-dot(hollow,hollow));
-      vec3 tint = vec3(1.055,.83,.79) - vec3(.33,.43,.38)*arc
-                - vec3(.42,.50,.46)*concha + vec3(.21,.22,.18)*exp(-rim*rim);
-      diffuseColor.rgb *= mix(vec3(1.0), tint, m);
-    }`);
+function eyeMaterial(mt) {
+  mt.vertexColors = true; mt.roughness = .16; mt.metalness = 0; mt.color.set(0xffffff);
+  mt.onBeforeCompile = (sh) => {
+    // the wet front of the eye: a soft window of light, up and to the key light's side, that stays put as the camera moves
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      vec2 q = vMapUv * 2. - 1.;
+      float win = smoothstep(.105, .055, length((q - vec2(-.155, .175)) * vec2(1., .82))) * .85 + smoothstep(.06, .02, length(q - vec2(.17, -.19))) * .16;
+      outgoingLight += win * vColor.r * vec3(1., .99, .96);
+      #include <opaque_fragment>`);
+  };
+  mt.customProgramCacheKey = () => 'norneEye2';
 }
-
-// Each pair is an elf and a half-elf. Distances in mm measured on the
-// unposed head, before any human shaping. Centre-to-corner measurements
-// are half widths. Preserve the original landmarks on elder and scarred faces.
-//                     eyelid span, outer lift, jaw, cheek, alar inset, chin lift,
-//                     mouth half width, corner lift, bridge relief
-const elvenSculpts={
-  hero:             [[33,4.8,-1.1,3.8,1.8,4.3,28,1.1,2.2],[31,2.7,1.4,3.1,.5,5.3,29,2.2,.8]],
-  lad:              [[34,4.1,1.7,3.1,1.5,2.1,26,1.7,2.6],[32,2,3.1,2.4,.5,2.8,26,2.6,1.1]],
-  sunny:            [[33,4.5,-.6,3.4,1.8,3,28,.4,1.7],[31,2.4,2.9,2.6,.3,4,29,1,.3]],
-  noble:            [[32,5.4,1,3.1,1.5,3.8,26,.6,3.4],[30,3,3.4,2,.5,3.1,27,1.1,2.1]],
-  'stern-veteran':  [[31,3.7,-.6,2.8,2.3,2.3,27,.3,1.4],[29,1.6,2.4,2.1,.7,3.4,28,.6,.4]],
-  'grizzled-elder': [[30,3.4,.3,3.1,1.9,3.5,26,.8,2.6],[28,1.6,3.6,2.3,.6,3.5,27,.9,1.7]],
-  brawler:          [[31,4,-1.3,3.1,2.8,2.6,27,1.2,2.9],[30,2,1.7,2.8,.9,2.4,29,1.6,1.1]],
-  'hawk-noble':     [[32,5.4,.7,3.6,2,3.2,26,.8,3.7],[30,2.8,2.2,2.6,.6,3.6,27,1.1,3.1]],
-  'md-scoundrel':   [[33,5.1,3.7,3.5,1.5,2.1,26,1.9,2.3],[31,3.1,5.2,2.1,.3,3,27,2.4,.9]],
-  'fc-rose':        [[34,5.1,2.4,3.1,1.6,4.3,26.4,2.4,3.4],[32,2.8,4.2,2.5,.6,5.5,27,3.8,1.6]],
-  'fc-bright':      [[35,4.5,1.5,3.1,1.9,4.8,25,2,2.9],[33,2,3.8,2.4,.9,5.7,26,3.4,1.1]],
-  'fc-heroine':     [[34,5.2,2.9,3.6,1.3,3.1,26,1.6,3.3],[32,2.7,4.6,2.7,.5,4.6,27,2.5,1.8]],
-  'fc-gentle':      [[33,4.1,2.7,2.6,1.7,4.7,26,2.8,3.6],[32,1.9,4.2,2.1,.4,5.2,27,3.6,1.9]],
-  'fc-spark':       [[34,5.4,3.9,3.3,1.5,3.5,26,2.9,3.2],[33,3.6,5.4,2.2,.5,4.6,27,3.3,1.5]],
-  'fc-warden':      [[33,4.7,1.5,2.9,1.6,3,26,1.5,3.5],[32,2.7,3.8,2.6,.6,3.7,27,2.4,2]],
-  'fc-matron':      [[32,3.8,-1.8,2.9,1.7,3.5,26,1.5,2.4],[30,1.6,-.3,2.6,.4,4.2,27,1.9,1.1]],
-  'fc-veteran':     [[33,4.7,-.4,3.8,1.6,3.9,26,2.3,3],[31,2.5,1.4,3.1,.4,4.1,27,2.8,1.2]],
-  'fc-inquisitor':  [[34,5.6,2.6,3.2,1.3,3.8,26,1.5,4.6],[32,3,4,2,.4,3.8,26,2.1,3]]
-};
-
-// Work along the measured line of contact. The two rigs have different
-// depth and spacing between the rolled edges of the upper and lower lip.
-function elvenMouth(marks,female,elf,rogue,lift) {
-  const {width:w,mouth}=marks, {abs,min,exp}=Math;
-  const G=(x,r)=>exp(-x*x/(r*r)),S=smooth;
-  const neutral=mouth[0]+(female?-.28:rogue?-.25:1.82);
-  const rise=.14*(mouth.at(-1)-mouth[0])+.4*lift+(female?.59:.12)+(elf?.07:.39);
-  return (x,y,z,side,dy,dz)=>{
-    const u=min(1,x/w),t=u*(mouth.length-1),i=min(mouth.length-2,Math.floor(t));
-    const line=mouth[i]+(mouth[i+1]-mouth[i])*(t-i),v=y-line;
-    const fall=S(w+9,w-3,x)*S(19,6,abs(v))*S(-48,-36,z);
-    if(!fall)return [dy,dz];
-    const volume=S(1,.38,u);
-    const arc=neutral+.44*G(x-6,5.7)-.24*G(x,4)-.26*G(u-.57,.2)
-      +(rise+side*(rogue?1.6:elf?.23:.46))*S(.57,1.11,u);
-    // Bring the rims into contact before tapering into the corners. Keep
-    // the inner mouth behind them and preserve the existing expression rig.
-    // Keep the contact line narrow. Build the two lip volumes independently
-    // on either side, with paired peaks above and a broad cushion below.
-    const roll=1.03-.65*G(v,2.15)+(.14+.065*volume)*G(abs(v)-6,4.5);
-    const bow=G(x-6.2,4.8),centre=G(x,4.2);
-    const height=arc+roll*v+(.54*bow-.28*centre)*G(v-6,3.6);
-    const upper=(female?-1.17:1.07)*G(v-6.6,4.2)
-      +(.49*bow-.19*centre)*G(v-7,3.7);
-    const lower=(female?1.66:3.61)*G(v+5.25,3.6)
-      -(female?1.25:.36)*G(v+10,2.9)+1.95*G(v+14,4.3);
-    const pad=volume*((female?2.92:1.94)*G(v,3.05)+upper+lower);
-    const depth=pad+1.58*G(v,6)*G(u-.62,.35)-.41*G(u-1,.21)*G(v,6);
-    return [dy+fall*(height-y-dy),dz+fall*depth];
+// ---- lashes: one strip of tapering, curving hairs (upper row in the top half, lower row under it)
+let lashMap;
+function lashTexture() {
+  if (lashMap) return lashMap;
+  const W = 512, H = 128, a = new Float32Array(W * H);
+  let seed = 7; const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  for (const [y0, n, wide] of [[0, 58, 2.5], [64, 30, .9]]) for (let h = 0; h < n; h++) {
+    const u0 = (h + .5 + (rnd() - .5) * .8) / n, len = .68 + .32 * rnd(), lean = (u0 - .42) * .16 + (rnd() - .5) * .05;
+    for (let s = 0; s <= 1; s += .012) {
+      const x = (u0 + lean * s * s) * W, y = y0 + 1 + s * len * 61, w = wide * (1 - .8 * s) + .3;
+      for (let i = Math.floor(x - 4); i <= x + 4; i++) for (let j = Math.floor(y - 1); j <= y + 1; j++) {
+        if (i < 0 || i >= W || j < y0 || j >= y0 + 64) continue;
+        a[j * W + i] = Math.max(a[j * W + i], Math.min(1, Math.max(0, w + .5 - Math.abs(i + .5 - x))));
+      }
+    }
+  }
+  for (let j = 0; j < 31; j++) for (let i = 0; i < W; i++) a[j * W + i] = Math.max(a[j * W + i], smooth(34, 26, j) * smooth(0, .16, i / W));   // the upper lash line, fading towards the nose
+  const px = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H; i++) { px[4 * i] = px[4 * i + 1] = px[4 * i + 2] = 255; px[4 * i + 3] = 255 * a[i]; }
+  lashMap = new THREE.DataTexture(px, W, H);
+  lashMap.generateMipmaps = true; lashMap.magFilter = THREE.LinearFilter; lashMap.minFilter = THREE.LinearMipmapLinearFilter; lashMap.anisotropy = 4; lashMap.needsUpdate = true;
+  return lashMap;
+}
+// ---- skin
+function skinMaterial(mt, map, relief) {
+  mt.map = map; mt.normalMap = relief || null; mt.vertexColors = true;
+  mt.transparent = false; mt.alphaTest = 0;
+  mt.userData.portrait = true;
+  mt.onBeforeCompile = (sh) => {
+    sh.uniforms.portraitBrow = portraitBrow;
+    let f = 'uniform vec3 portraitBrow;\n' + sh.fragmentShader;
+    f = f.replace('#include <map_fragment>', `
+      vec4 pigmentFace = texture2D(map, vMapUv);
+      diffuseColor.rgb *= pigmentFace.rgb * 1.25;`);
+    // shadow in the folds of the face is warm: light that gets through skin comes out red
+    f = f.replace('#include <color_fragment>', `
+      vec3 fold = pow(vColor, vec3(.62, .95, 1.05));
+      const vec3 lum = vec3(.3, .6, .1);
+      vec3 browHair = mix(min(portraitBrow, diffuseColor.rgb * .38), portraitBrow, smoothstep(1.2, 2., dot(portraitBrow, lum) / dot(diffuseColor.rgb, lum)));   // dark brows still read on dark skin
+      diffuseColor.rgb = mix(browHair * (.62 + .38 * vColor.r), diffuseColor.rgb, pigmentFace.a) * fold;`);
+    if (mt.alphaMap) f = f.replace('#include <alphamap_fragment>',
+      'float whiskerCover = texture2D(alphaMap, vMapUv).r;\ndiffuseColor.rgb = mix(diffuseColor.rgb, portraitBrow * (.46 + .46 * diffuseColor.rgb), whiskerCover);');
+    f = f.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= vColor.r * vColor.r;');   // no shine inside the lips and folds
+    if (mt.normalMap) {
+      f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * texture2D(normalMap, vNormalMapUv).b / .62;');
+      f = f.replace('#include <normal_fragment_maps>', `
+        vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2. - 1., 0.);
+        mapN.z = sqrt(max(0., 1. - dot(mapN.xy, mapN.xy)));
+        mapN.xy *= normalScale;
+        normal = normalize(tbn * mapN);`);
+    }
+    sh.fragmentShader = f;
+  };
+  mt.customProgramCacheKey = () => 'norneFace' + (mt.normalMap ? 'R' : '') + (mt.alphaMap ? 'W' : '');
+  mt.needsUpdate = true;
+}
+// one colour per vertex for the fighters recorded from this maker (tools/figbake), which carry no pictures
+const srgb8 = (c) => c.convertLinearToSRGB().toArray().map((v) => Math.round(255 * Math.min(1, Math.max(0, v))));
+function bakeColours(mt, map) {
+  mt.userData.bakeColour = (g) => {
+    const U = g.attributes.uv, A = g.attributes.color;
+    let w, h, d;
+    if (mt.name === 'PortraitEye') ({ data: d, width: w, height: h } = mt.map.image);
+    else {
+      const im = map.image, cv = document.createElement('canvas'); w = cv.width = 256; h = cv.height = 192;
+      const cx = cv.getContext('2d', { willReadFrequently: true });
+      cx.drawImage(im, 0, 0, w, h); d = cx.getImageData(0, 0, w, h).data;
+    }
+    return (k) => {
+      const i = 4 * (Math.min(h - 1, Math.max(0, Math.floor(U.getY(k) * h))) * w + Math.min(w - 1, Math.max(0, Math.floor(U.getX(k) * w))));
+      const c = new THREE.Color().setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace), ao = A ? A.getX(k) : 1;
+      if (mt.name === 'Skin') c.multiplyScalar(1.25).multiply(mt.color).lerp(portraitBrow.value, d[i + 3] < 8 ? 1 : 1 - d[i + 3] / 255);
+      return srgb8(c.multiplyScalar(.45 + .55 * ao));
+    };
   };
 }
-
-// Roll the centre of the lip out between its two edges. Use the same
-// unposed coordinates as the pigment, including on the finer mesh.
-function lipCurvature(g,source,orig,marks,female) {
-  const {position,normal}=g.attributes,{uv,mouthInside}=source;
-  const lift=new THREE.Vector3(0,0,.001).applyMatrix3(new THREE.Matrix3().setFromMatrix4(orig.M).invert());
-  const localUp=new THREE.Vector3(0,1,0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(orig.M).transpose()).normalize();
-  const n=new THREE.Vector3(),p=new THREE.Vector3(),{width,mouth}=marks;
-  for(let i=0;i<position.count;i++){
-    const x=Math.abs(192*uv.getX(i)-96),y=208*uv.getY(i)-88;
-    if(x>=width || Math.abs(y-mouth[0])>17)continue;
-    const t=x/width*(mouth.length-1),k=Math.floor(t);
-    const h=y-mouth[k]-(t-k)*(mouth[k+1]-mouth[k]);
-    const amplitude=smooth(.95,.24,x/width);
-    const lower=h<0, r=lower?(female?5.2:7.15):5.8;
-    const f=Math.min(1,Math.abs(h)/r);
-    const amount=amplitude*(lower?(female?.66:1.07):.42);
-    if(f===1)continue;
-    p.fromBufferAttribute(position,i).addScaledVector(lift,amount*Math.sin(Math.PI*f));
-    position.setXYZ(i,p.x,p.y,p.z);
-    if(mouthInside.getX(i))continue;
-    n.fromBufferAttribute(normal,i).addScaledVector(localUp,
-      (lower?1:-1)*amount*.31*Math.cos(Math.PI*f)).normalize();
-    normal.setXYZ(i,n.x,n.y,n.z);
+async function sculptPortrait(B, ms, fd) {
+  const [map, relief] = await Promise.all([getTex('assets/face-' + fd.id + '.webp', true), B.lod ? null : getTex('assets/face-' + fd.id + '-relief.webp', false)]);
+  for (const m of ms) {
+    const mt = m.material, g = m.geometry, d = m.morphTargetDictionary || {};
+    // the elf shape is worked into the race step (elvenTarget), not blended on the GPU
+    if ('Elf' in d) {
+      const n = d.Elf;
+      m.userData.elf = g.morphAttributes.position[n];
+      for (const k of ['position', 'normal']) if (g.morphAttributes[k]) g.morphAttributes[k] = g.morphAttributes[k].filter((_, i) => i !== n);
+      m.updateMorphTargets();
+      m.morphTargetDictionary = Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'Elf').map(([k, i]) => [k, i > n ? i - 1 : i]));
+      m.morphTargetInfluences = Object.keys(m.morphTargetDictionary).map(() => 0);
+      if (!g.morphAttributes.position.length) { delete g.morphAttributes.position; delete g.morphAttributes.normal; }
+    }
+    if (mt.name === 'Skin') { skinMaterial(mt, map, relief); bakeColours(mt, map); }
+    else if (mt.name === 'PortraitEye') { eyeMaterial(mt); bakeColours(mt); }
+    else if (mt.name === 'Lash') {
+      mt.map = lashTexture(); mt.side = THREE.DoubleSide; mt.roughness = .8;
+      mt.alphaTest = .3; mt.alphaToCoverage = !!GFX.aa;
+      m.castShadow = false;
+    }
+    tint(mt);
+  }
+  if (B.tag === 'male') beardCage(B, ms.find((m) => m.userData.skin), fd.id);
+}
+// The elf share of the race shape, added to the race step's rest-space moves (the ears come from the race itself).
+function elvenInto(B, m, race, dw, weld) {
+  const L = floatMesh(B, m).L, a = m.userData.elf, k = race === 'elf' ? 1 : .55;
+  for (let i = 0; i < weld.length; i++) {
+    const w = 3 * weld[i], x = a.getX(i) * k, y = a.getY(i) * k, z = a.getZ(i) * k;
+    dw[w] = L[0] * x + L[3] * y + L[6] * z; dw[w + 1] = L[1] * x + L[4] * y + L[7] * z; dw[w + 2] = L[2] * x + L[5] * y + L[8] * z;
   }
 }
-
-// The inside and outside lip faces meet at a hard normal split. Round
-// the transition to the skin without dragging the mouth cavity forward.
-function softenLipRim(g,R,F,orig,marks) {
-  const N=g.attributes.normal,normal=new THREE.Vector3(),plane=new THREE.Vector3();
-  const frame=new THREE.Matrix3().setFromMatrix4(orig.M).transpose();
-  for(let i=0;i<R.n;i++){
-    const k=R.weld[i]*3,x=(R.pos[k]-F.o[0])*1000/F.s[0];
-    const y=(R.pos[k+1]-F.o[1])*1000/F.s[1],z=(R.pos[k+2]-F.o[2])*1000/F.s[2];
-    const u=Math.abs(x)/marks.width;
-    if(u>1.35 || z < -44)continue;
-    const h=y-marks.mouth[0];
-    const a=smooth(21,9,Math.abs(h))*smooth(1.35,.89,u)*smooth(-44,-35,z);
-    if(!a)continue;
-    plane.set(.56*x/marks.width,0,1).applyMatrix3(frame).normalize();
-    normal.fromBufferAttribute(N,i);
-    const rim=Math.exp(-h*h/12);
-    normal.lerp(plane,a*(.075+.27*rim+.15*smooth(.65,1,u)+.36*smooth(-7,-14,h))).normalize();
-    N.setXYZ(i,normal.x,normal.y,normal.z);
+// ---- beards hang on the maker's old head (1,442 / 1,042 vertices). The cage is that head laid over the new face:
+// each of its vertices sits at a fixed spot of the texture layout, so it follows every face, mood and race.
+const CAGE_UV = /*CAGE*/{"full":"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","fullLift":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBPVBQm6KiolxcR3d6enx8fHt3R2JisbGxoVVPQUgxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGA3SABVREcAAAAAAABEAAAAYGAAAAAAAAAAAAAAAAAAAAAARwBRAFFVAAAAQQAAWFgAWAAAAABLOgAAAAAAAAAAAAA6Ojk5ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADBUMwAAM1RUS0tEOTM6OTM2RERLS1paVD1EV0Q6PDwAAABLTU1EW1tNS1RUYkZbRl/EzmhUMjIAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPT1OOzs7UQA7aWlpYKCgoJBhkFN3VPxRnaOQVE9gWlFZWlpNcXKJallMAAAAAGq+zs5xrbW2/Pzz/FZ5VYVcXIyMjIK4uPzPuqZXUE5mZmZNTy1UPDw8RTkAAAAAAAAAAAAAAAAAAAAAAAAAAEUAAAAAAAAAAAAAAAAAAACmZmZGSVRVXFVxVXS9pgAAAAAAAAAAAAAAAAAAAAAAAL3Oj85xmaa6/Pz8jUlHR1LHx73OZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABiRlpGYHo8PT1Sbl5CQkJeb1I9PTlSUE9IgUZvb09CQkJPbjszMzIzMztHOTmMgYF0jF9cTC08er2+AAAAAAAAAAAAAAAAAKCgAAAAAAAAAE05PzkAOU8zTDAwAC5MTC9dSIFgiopNjY2BgXWNRjk5OU1KMDAAAC8vOobHU1M2NDQAME0wOTA0MjQwAEBHU05YWFisdlNATEaNRgAyNDA0AAAwOT+KTYyKL0wzTwA5TC4tg729nK21jUFHWFj8/Px2dgAAAAAylgCblpubkY2Gko1GAEybm5uWlgAycGYAAABwcFNAQDYuU0dTU1mr/AAATVmuZ678/FlrVk1GRjxRiKuriFkAAABZAABkMAAAZFkAeWlYVldQfnl+eoh6flBSUG5HR0cAMjs/ADs8OzIAR0c5LS08PC0/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEhcXFwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD90pAAAAAAAAAAAAKSkgoIAAAAAAAAAAAAA9IL8ffz89PxbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCSEhIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAq3Y+AABwffyr/F+rAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABL/Pz8/PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","lod":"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","lodLift":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABZAAAAWQAAMgAAMvxZQQAA/PzrAIkAOTkARXd6ent7e3l3UgBCAAAAAADu/IoAAABgamr8/D0AMwAAagAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC4ARQAAAAAAAAAAAAAAAAAAM080T7xOTgAATk1NXIi8XFe8V1VQXExQXIi9vU1PTwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeVoAAAAAAAAAAAAAAAAAAAAAAAAAMwAzAAAAAAAAAAAAAAAAAAAAAAAAAABPX09bmr1XVVd9gUaBY3tFRT5BTC0xY3mQopeil5fBgjFMTFtfgX2GhkuGeC8AAEQANTVEPXnB3Pz8lvz8ANx1AAAA4wDjSX0ALwAALwAAAH1I5QDlAPxzgXH8XYGBSV78/PyJomQyAAAAAAAAAAAAAAAAAAAAZJ2daXljzvz8/ObV9/ea91U8U5Pb23RQYzNnAFpnQXkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzTzJiYmBPW5pFPnmgoKCdm2JCRXtjRYGBfktLSwA9OHlkAJKSkpKSjo6EjpKSSAAAR0sAPkQ+OHmSkpJoAGUA3QAA/PzdwnmRwp38/J2dMTFEhoZ+gYZ4YFwvAAAANTVMLkxMAAAAAAAAAAAAAAAAAAAAAJ9oAHefjvz8/F5zSl3w/Pyb8VZWivzAwGZNXy90AGV0N3TGbm49ZQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAF27AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAABau7uRYAAAVQAAAAAAAFXFxUcAAAAAAAAAAAAAAAAAAAAAAMWxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASDcASEhGAAAAAAAAAAAAAAAAAAAAAL8AAAAAAAAAAAA9AAAAAAAAAAAAS42/vwAAAAAAAAAAAKfpNzcA6elHRwAAAAAAZwAAAAAAAAAAAAAAAAAAAA=="};
+function beardCage(B, m, id) {
+  const uv = CAGE_UV[B.lod ? 'lod' : 'full']; if (!uv || !m) return;
+  const q = b64arr(uv, Uint16Array), g = m.geometry, U = g.attributes.uv, I = g.index.array, n = q.length / 2;
+  const tri = new Uint32Array(3 * n), bary = new Float32Array(3 * n), best = new Float32Array(n).fill(-1e9);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2], ax = U.getX(a), ay = U.getY(a), bx = U.getX(b), by = U.getY(b), cx = U.getX(c), cy = U.getY(c);
+    const D = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(D) < 1e-9) continue;
+    const x0 = Math.min(ax, bx, cx) - .004, x1 = Math.max(ax, bx, cx) + .004, y0 = Math.min(ay, by, cy) - .004, y1 = Math.max(ay, by, cy) + .004;
+    for (let i = 0; i < n; i++) {
+      const x = q[2 * i] / 65535, y = q[2 * i + 1] / 65535;
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      const w1 = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / D, w2 = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / D, w0 = 1 - w1 - w2, s = Math.min(w0, w1, w2);
+      if (s > best[i]) { best[i] = s; tri.set([a, b, c], 3 * i); const z = [w0, w1, w2].map((v) => Math.max(0, v)), sum = z[0] + z[1] + z[2]; bary.set(z.map((v) => v / sum), 3 * i); }
+    }
   }
+  // in the old head's own space, on its own bones: the beard files' offsets are measured there
+  const old = B.parts[B.headPart], M = floatMesh(B, old).M.clone().invert().multiply(floatMesh(B, m).M), e = M.elements;
+  const e0 = Math.hypot(...new THREE.Vector3().setFromMatrixColumn(floatMesh(B, old).M.clone().invert(), 0).toArray());   // metres to the old head's units
+  const mix = (A, w) => {
+    const r = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) {
+      let x = 0, y = 0, z = 0;
+      for (let k = 0; k < 3; k++) { const v = tri[3 * i + k], q = bary[3 * i + k]; x += q * A.getX(v); y += q * A.getY(v); z += q * A.getZ(v); }
+      for (let c = 0; c < 3; c++) r[3 * i + c] = e[c] * x + e[4 + c] * y + e[8 + c] * z + w * e[12 + c];
+    }
+    return new THREE.BufferAttribute(r, 3);
+  };
+  // a hair's breadth off the skin, so no face pokes through its beard
+  const lift = b64arr(CAGE_UV[B.lod ? 'lodLift' : 'fullLift'], Uint8Array), raise = (r) => {
+    const N = mix(g.attributes.normal, 0).array;
+    for (let i = 0; i < n; i++) if (lift[i]) {
+      const l = Math.hypot(N[3 * i], N[3 * i + 1], N[3 * i + 2]) || 1, h = lift[i] / 60000 * e0;
+      for (let c = 0; c < 3; c++) r.array[3 * i + c] += N[3 * i + c] / l * h;
+    }
+    return r;
+  };
+  // the face's own bone weights, on the old head's bones
+  const bone = new Map(old.skeleton.bones.map((b, i) => [b.name, i])), to = m.skeleton.bones.map((b) => bone.get(b.name) ?? 0);
+  const si = new Uint16Array(4 * n), sw = new Float32Array(4 * n), JI = g.attributes.skinIndex, JW = g.attributes.skinWeight;
+  for (let i = 0; i < n; i++) {
+    const acc = new Map();
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) {
+      const v = tri[3 * i + k], w = JW.getComponent(v, j) * bary[3 * i + k], b = to[JI.getComponent(v, j)];
+      if (w > 0) acc.set(b, (acc.get(b) || 0) + w);
+    }
+    [...acc].sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([b, w], j) => { si[4 * i + j] = b; sw[4 * i + j] = w; });
+  }
+  const c = new THREE.BufferGeometry();
+  c.setAttribute('position', raise(mix(g.attributes.position, 1)));
+  c.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); c.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  c.morphAttributes.position = (g.morphAttributes.position || []).map((A) => { const b = mix(A, 0); b.name = A.name; return b; });
+  c.userData.shapeKey = g.userData.shapeKey;
+  m.userData.cage = { geometry: c, morphTargetDictionary: m.morphTargetDictionary, uuid: m.uuid, parent: old.parent, position: old.position, quaternion: old.quaternion, scale: old.scale,
+    bindMode: old.bindMode, skeleton: old.skeleton, bindMatrix: old.bindMatrix, get visible() { return m.visible; },
+    follow() { if (c.userData.shapeKey === g.userData.shapeKey) return; c.userData.shapeKey = g.userData.shapeKey; c.attributes.position.array.set(raise(mix(g.attributes.position, 1)).array); } };
 }
-
-function elvenTarget(B,m,race) {
-  const {id,R,originalNormal,skin}=m.userData.portraitBind;
-  const elf=race==='elf',female=B.tag==='female',F=FACE_FRAME[B.tag];
-  const {eye:[ex,ey],range:[l,r],hi,lo,mouth,width,profile}=portraitProfiles[id];
-  const [span,tilt,jaw,cheek,inset,chin,lipWidth,lift,bridge]=elvenSculpts[id][elf?0:1];
-  const {abs,exp,min,max}=Math, S=smooth,G=(v,s)=>exp(-(v*v)/(s*s));
-  const orig=floatMesh(B,m),inv=orig.M.clone().invert(),p=new THREE.Vector3();
-  const g=new THREE.BufferGeometry(),P=new THREE.BufferAttribute(new Float32Array(R.n*3),3);
-  g.setAttribute('position',P);
-  g.setAttribute('normal',new THREE.BufferAttribute(originalNormal.slice(),3));
-  g.userData.rest=R;
-  if (skin) g.setIndex(new THREE.BufferAttribute(R.tris,1));
-  const ear=skin&&earField(B,{geometry:g});
-  const line=mouth[0],half=(r-l)/2,cornerSlope=((hi.at(-1)+lo.at(-1))-(hi[0]+lo[0]))/2;
-  const mid=(hi[12]+lo[12])/2;
-  const shapeLips=elvenMouth(portraitProfiles[id],female,elf,id==='md-scoundrel',lift);
-  const eyeCentre=female?(elf?34.6:33.7):(elf?33.6:32.9);
-  const eyeHeight=female?(elf?36.4:35.6):(id==='md-scoundrel'?41:elf?38.2:37.4);
-  const aperture=hi[12]-lo[12];
-  const open=min(1.35,max(female?.8:.89,(elf?9.4:9.85)/aperture));
-  for(let i=0;i<R.n;i++){
-    const w=R.weld[i],k=w*3;
-    const X=(R.pos[k]-F.o[0])*1000/F.s[0],x=abs(X),side=X<0?-1:1;
-    const y=(R.pos[k+1]-F.o[1])*1000/F.s[1],z=(R.pos[k+2]-F.o[2])*1000/F.s[2];
-    const at=(a,b,u,v)=>G(x-a,u)*G(y-b,v);
-    const front=S(-120,-61,z)*S(-93,-62,y)*S(118,72,y);
-    // The lids and all three pieces of the eye follow one socket, including
-    // the inner duct. Shape the arc around its centre, not the whole skull.
-    const ax=x-ex,ay=y-mid,t=ax/half;
-    const socket=skin?S(-84,-52,z)*S(5,21,y)*S(79,56,y)*S(2,14,x)*S(73,55,x):1;
-    const rake=tilt-cornerSlope+(female?.97:-1.36);
-    const point=S(.22,1.12,abs(t));
-    let dx=socket*(eyeCentre-ex+ax*(span/(r-l)-1));
-    let dy=socket*(eyeHeight-mid+.5*t*rake+(open-1)*ay-.27*point*(ay-.5*t*cornerSlope)*G(ay,10));
-    let dz=socket*(female?.55:.86);
-    if(skin){
-      // Mandibular angle, chin pad, cheek shelf and the soft plane beneath.
-      const hinge=at(58,-37,26,35),pad=at(0,-63,31,20);
-      const edge=at(48,-50,21,19),arch=at(48,14+.26*(x-40),22,14);
-      const apple=at(35,1,23,20),hollow=at(49,-17+.41*(x-47),24,15);
-      const brow=at(33,ey+13+.16*(x-28),23,10);
-      const nose=at(0,0,13,12),ala=at(14,-6,9,8),dorsum=at(0,20,8.2,24);
-      const cheekbone=at(62,13,21,19);
-      const mouthArea=at(0,line,width*1.7,17);
-      const centre=S(0,16,x);
-      const rogue=id==='md-scoundrel',young=profile[5]<.23;
-      dx+=front*((jaw-(female?1.35:.7))*hinge+(female?1.5:1.8)*edge+(elf?.3:1.05)*pad*centre+
-        (elf?1.9:.9)*cheekbone-(elf?2.5:.65)*hollow+
-        (lipWidth/width-1-(female?.046:.056))*x*mouthArea*1.34-(inset+.94)*(ala+.57*dorsum)*S(0,8,x));
-      dy+=front*((chin+(female?.33:2.6))*pad+(elf?2:1.3)*edge+cheek*.49*cheekbone+
-        (female?1.16:2.34)*nose+(elf?.7:1.26)*ala+1.69*at(1,-10,6.3,6)-
-        (female?.8:1.93)*at(8,-3,7,4.8)+
-        (female?-.28:rogue?-.25:1.82)*mouthArea+side*.43*brow);
-      dz+=front*(bridge*dorsum-(female?.8:3.48)*nose-.44*ala-
-        1.11*at(13,16,7,17)+cheek*arch+
-        (elf?1.36:3.59)*apple+(elf?-1.42:.54)*hollow+
-        (female?1.58:1.83)*brow+1.2*at(ex,ey-8,17,5.5)+
-        (female?2.1:young?2.28:1.25)*pad-
-        .38*at(0,line-14,16,5)+.43*at(4,line+11,2.8,6)-.38*at(0,line+12,2.4,6)+
-        1.76*at(width+1,line-4,11,13)+
-        (female?.56:2.96)*at(32,-13,22,19));
-      if(x<width+9 && abs(y-line)<24)[dy,dz]=shapeLips(x,y,z,side,dy,dz);
-      // Pull the top rim out and back, leaving the lobe and root anchored.
-      if(ear.inBox[w] && ear.dist[w]>.002){
-        const root=S(.002,.014,ear.dist[w])*(female?S(80,85,x):1);
-        const h=S(female?16:13,female?56:58,y);
-        const fin=root*h*h;
-        dx+=fin*(elf?29:14);
-        dy+=fin*(elf?26:13)+root*h*1.7;
-        dz-=fin*((elf?30:15)+(z+(female?146:137))*(elf?.6:.37));
-      }
-    }
-    p.set(F.o[0]+(X+side*dx)*.001*F.s[0],F.o[1]+(y+dy)*.001*F.s[1],F.o[2]+(z+dz)*.001*F.s[2]).applyMatrix4(inv);
-    P.setXYZ(i,p.x,p.y,p.z);
-  }
-  if(skin){
-    portraitSoften({geometry:g},R,originalNormal,F,orig);
-    softenLipRim(g,R,F,orig,portraitProfiles[id]);
-    if(!B.lod)portraitRefine({geometry:g},R,F,true);
-    lipCurvature(g,m.geometry.attributes,orig,portraitProfiles[id],female);
-  }
-  const d=g.attributes.position.array;
-  if(d.length!==orig.p.length)throw Error('Mismatched portrait topology '+id);
-  for(let i=0;i<d.length;i++)d[i]-=orig.p[i];
-  return {d,nrm:g.attributes.normal.array};
-}
-
-function portraitSoften(m,R,old,F,orig){
-  const g=m.geometry,A=g.attributes,P=A.position,N=A.normal,I=g.index.array;
-  const n=R.nw,adj=Array.from({length:n},()=>new Set()),group=Array.from({length:n},()=>[]);
-  for(let i=0;i<R.n;i++)group[R.weld[i]].push(i);
-  for(let k=0;k<I.length;k+=3)for(let t=0;t<3;t++){
-    const a=R.weld[I[k+t]],b=R.weld[I[k+(t+1)%3]];
-    if(a!==b){adj[a].add(b);adj[b].add(a);}
-  }
-  const vec=i=>new THREE.Vector3().fromBufferAttribute(P,group[i][0]);
-  const weights=new Float32Array(n);
-  for(let i=0;i<n;i++){
-    const x=Math.abs(R.pos[3*i])*1000;
-    const y=(R.pos[3*i+1]-F.o[1])*1000,z=(R.pos[3*i+2]-F.o[2])*1000;
-    weights[i]=smooth(-108,-53,z)*smooth(-86,-58,y)*smooth(126,73,y);
-  }
-  // Local tangential relaxation. Preserve the open collar, eyelid rims and
-  // vermilion edge. Keep all original indices for the beard's attachment.
-  const temp=new THREE.Vector3(),avg=new THREE.Vector3();
-  for(let pass=0;pass<2;pass++){
-    const rest=adj.map((a,i)=>vec(i));
-    for(let k=0;k<n;k++){
-      if(weights[k]<.0001||!adj[k].size)continue;
-      const x=Math.abs(R.pos[k*3])*1e3,y=(R.pos[k*3+1]-F.o[1])*1e3;
-      const keep=(y>19&&y<51&&x>14&&x<56)||(y<-13&&y>-50&&x<32);
-      avg.set(0,0,0);let total=0;
-      for(const b of adj[k]){
-        const w=1/(.0005+rest[k].distanceTo(rest[b]));
-        avg.addScaledVector(rest[b],w);total+=w;
-      }
-      avg.divideScalar(total);
-      const p=rest[k].lerp(avg,(keep?.069:.27)*weights[k]);
-      for(const i of group[k])P.setXYZ(i,p.x,p.y,p.z);
-    }
-  }
-  const sums=adj.map(()=>new THREE.Vector3());
-  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
-  for(let j=0;j<I.length;j+=3){
-    a.fromBufferAttribute(P,I[j]);b.fromBufferAttribute(P,I[j+1]);c.fromBufferAttribute(P,I[j+2]);
-    const q=b.sub(a).cross(c.sub(a)).normalize();
-    for(let v=0;v<3;v++)sums[R.weld[I[j+v]]].add(q);
-  }
-  sums.forEach(t=>t.normalize());
-  for(let j=0;j<R.n;j++){
-    const k=R.weld[j],n=temp.fromArray(old,j*3).normalize().lerp(sums[k],weights[k]*.63).normalize();
-    N.setXYZ(j,n.x,n.y,n.z);
-  }
-  P.needsUpdate=N.needsUpdate=true;
-}
-
-// Redistribute the four expression shapes in millimetres. Move the cheek with
-// the mouth corner. A smile raises the lower lids without widening the stare.
-function portraitMoods(m,R,F,orig,marks) {
-  const g=m.geometry, p=g.morphAttributes.position;
-  if (!p) return;
-  const S=smooth, G=(v,w)=>Math.exp(-(v*v)/(w*w)),[ex,ey]=marks.eye;
-  const width=marks.width, y0=marks.mouth[0], age=marks.profile[5];
-  const basis=new THREE.Matrix3().setFromMatrix4(orig.M).invert();
-  const V=new THREE.Vector3();
-  for(const name of ['Happy','Sad','Sly','Cocky']){
-    const n=m.morphTargetDictionary?.[name];
-    if(n===undefined)continue;
-    const old=p[n],v=new Float32Array(3*R.n);
-    const happy=name==='Happy',sly=name==='Sly',sad=name==='Sad';
-    for(let i=0;i<R.n;i++){
-      const w=R.weld[i]*3,X=1000*(R.pos[w]-F.o[0])/F.s[0],x=Math.abs(X),sign=X<0?-1:1;
-      const y=1000*(R.pos[w+1]-F.o[1])/F.s[1],z=1000*(R.pos[w+2]-F.o[2])/F.s[2];
-      const cheek=G(x-37,19)*G(y-5,17),brow=G(x-ex,27)*G(y-ey-18,10.8);
-      const lid=G(x-ex,15)*G(y-ey+8,5.5),smile=G(y-y0,17.5)*S(width+25,width+2,x);
-      const lift=G(x-width,11)*G(y-y0,12.4);
-      const facing=S(-76,-37,z)*S(-75,-42,y);
-      const k=happy?.62:sad?.7:sly?.53:.75;
-      const scale=k*(1-.47*smile*G(x,15));
-      const smileSign=happy?1:sad?-.44:sign>0?(sly?.76:.63):.07;
-      const dy=(.89*lid+1.87*cheek+1.23*lift)*smileSign+
-         (happy?-.8*brow:sad?.41*brow:sly?sign*.24*brow:0)-
-         (happy?.85*G(x-ex,17)*G(y-ey-4,4.7):0);
-      const dx=sign*smileSign*lift*1.25;
-      const dz=(1.75*cheek+.45*lid-.96*lift)*smileSign;
-      V.set(dx*F.s[0],dy*F.s[1],dz*F.s[2]).applyMatrix3(basis).multiplyScalar(.001*facing);
-      V.x+=old.getX(i)*scale;V.y+=old.getY(i)*scale;V.z+=old.getZ(i)*scale;
-      V.toArray(v,i*3);
-    }
-    const attr=new THREE.BufferAttribute(v,3);attr.name=old.name;
-    p[n]=attr;
-    if(g.morphAttributes.normal?.[n]){
-      const a=g.morphAttributes.normal[n],u=new Float32Array(3*R.n);
-      for(let i=0;i<a.count;i++)V.fromBufferAttribute(a,i).multiplyScalar(sly?.53:.68).toArray(u,3*i);
-      g.morphAttributes.normal[n]=new THREE.BufferAttribute(u,3);
-    }
-  }
-}
-// Split the silhouette and feature triangles with curved midpoints. Every
-// original index stays put for beard roots, and the shared neck is untouched.
-function portraitRefine(m,R,F,surfaceOnly=false) {
-  const g=m.geometry,A=g.attributes,I=g.index.array;
-  const n=R.n,edges=new Map(),mid=[],faces=[];
-  const amount=Array.from(R.weld,w=>{
-    const y=(R.pos[3*w+1]-F.o[1])*1e3,z=(R.pos[3*w+2]-F.o[2])*1e3;
-    return smooth(-92,-58,y)*smooth(-116,-65,z)*smooth(135,90,y);
-  });
-  function split(a,b) {
-    if(amount[a]+amount[b]<.07)return -1;
-    const k=Math.min(a,b)*n+Math.max(a,b);
-    if(!edges.has(k)){edges.set(k,n+mid.length);mid.push([a,b]);}
-    return edges.get(k);
-  }
-  function triangle(a,b,c,u,v,w){
-    if(u<0&&v<0&&w<0){faces.push(a,b,c);return;}
-    if(u>=0&&v>=0&&w>=0){faces.push(a,u,w,u,b,v,w,v,c,u,v,w);return;}
-    if(u<0||(v<0&&w>=0))return triangle(b,c,a,v,w,u);
-    if(v<0)faces.push(a,u,c,u,b,c);
-    else faces.push(a,u,c,u,v,c,u,b,v);
-  }
-  for(let k=0;k<I.length;k+=3){
-    const a=I[k],b=I[k+1],c=I[k+2];
-    triangle(a,b,c,split(a,b),split(b,c),split(c,a));
-  }
-  function extend(a,unit=false){
-    const size=a.itemSize,nums=new Float32Array((n+mid.length)*size);
-    const get=['getX','getY','getZ','getW'];
-    for(let i=0;i<n;i++)for(let k=0;k<size;k++)nums[i*size+k]=a[get[k]](i);
-    for(let j=0;j<mid.length;j++){
-      const [u,v]=mid[j],p=(n+j)*size;
-      for(let k=0;k<size;k++)nums[p+k]=.5*(nums[size*u+k]+nums[size*v+k]);
-      if(unit){
-        const length=Math.hypot(nums[p],nums[p+1],nums[p+2])||1;
-        for(let k=0;k<3;k++)nums[p+k]/=length;
-      }
-    }
-    const b=new THREE.BufferAttribute(nums,size);b.name=a.name;return b;
-  }
-  const pos=extend(A.position),norm=extend(A.normal,true);
-  const indices=surfaceOnly?null:new Uint16Array((n+mid.length)*4),weights=surfaceOnly?null:new Float32Array(indices.length);
-  if(!surfaceOnly)for(let i=0;i<n;i++)for(let k=0;k<4;k++){
-    const get=['getX','getY','getZ','getW'][k];
-    indices[i*4+k]=A.skinIndex[get](i);weights[i*4+k]=A.skinWeight[get](i);
-  }
-  const P=new THREE.Vector3(),Q=new THREE.Vector3(),V=new THREE.Vector3();
-  const normals=Array.from({length:R.nw},()=>new THREE.Vector3());
-  for(let i=0;i<n;i++)normals[R.weld[i]].add(V.fromBufferAttribute(A.normal,i));
-  normals.forEach(q=>q.normalize());
-  for(let i=0;i<mid.length;i++){
-    const [a,b]=mid[i],j=i+n;
-    const s=normals[R.weld[a]],t=normals[R.weld[b]];
-    P.fromBufferAttribute(A.position,a);Q.fromBufferAttribute(A.position,b);
-    const delta=V.subVectors(Q,P),f=.074*(amount[a]+amount[b])*smooth(.2,.9,s.dot(t));
-    const u=-delta.dot(s)*f,v=delta.dot(t)*f;
-    P.lerp(Q,.5).addScaledVector(s,u).addScaledVector(t,v);
-    pos.setXYZ(j,P.x,P.y,P.z);
-    if(surfaceOnly)continue;
-    const weightsFor=new Map();
-    for(const r of [a,b])for(let k=0;k<4;k++){
-      const b=indices[4*r+k],w=weights[4*r+k];
-      if(w)weightsFor.set(b,(weightsFor.get(b)||0)+w);
-    }
-    const items=Array.from(weightsFor).sort((a,b)=>b[1]-a[1]).slice(0,4);
-    const sum=items.reduce((s,p)=>s+p[1],0)||1;
-    items.forEach(([b,w],k)=>{indices[4*j+k]=b;weights[4*j+k]=w/sum;});
-  }
-  g.setAttribute('position',pos);g.setAttribute('normal',norm);
-  if(surfaceOnly)return;
-  for(const [key,attr] of Object.entries(A)){
-    if(['position','normal','skinIndex','skinWeight'].includes(key))continue;
-    g.setAttribute(key,extend(attr));
-  }
-  g.setAttribute('skinIndex',new THREE.BufferAttribute(indices,4));
-  g.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
-  for(const [k,attrs] of Object.entries(g.morphAttributes))g.morphAttributes[k]=attrs.map(a=>extend(a));
-  g.setIndex(faces);
-}
-
+/*END HUMAN FACES*/
 async function loadFace(B, id) {
   if (B.faces[id]) return B.faces[id];
   const fd = faceDefs(B.tag).find((f) => f.id === id);
@@ -10179,7 +9751,7 @@ async function loadFace(B, id) {
     m.castShadow = m.userData.skin;
     m.visible = false;
   }
-  await sculptPortrait(B,ms,fd);
+  await sculptPortrait(B, ms, fd);
   B.faces[id] = ms;
   return ms;
 }
@@ -11284,7 +10856,7 @@ function beardMaterial(bd, name) {
         // vColor.r = baked shade (grooves, undersides), vColor.g = density (1 inside, fades to 0 at the stubble edge)
         'float bcov = smoothstep(0.0, 1.0, vColor.g * 1.5 - (1.0 - bs) * 0.55);',
         'vec3 bh = uHair * (0.62 + 0.55 * bs) * vColor.r;',
-        'diffuseColor.rgb = mix(uSkin, bh, bcov);'].join('\n'))
+        'if (bcov < 0.42) discard;', 'diffuseColor.rgb = mix(uSkin * 0.8, bh, smoothstep(0.3, 0.75, bcov));'].join('\n'))
       .replace('#include <color_fragment>', '');
   };
   mt.customProgramCacheKey = () => 'beard';
@@ -11296,7 +10868,7 @@ let studioEnvP = null;
 function studioEnv() { return (studioEnvP ||= Promise.resolve().then(() => { if (typeof studioScene !== 'function') throw new Error('no studio'); const pm = new THREE.PMREMGenerator(renderer); return pm.fromScene(studioScene(), 0.02).texture; })); }
 function beardHead(B) {
   const fd = faceDef(B);
-  if (fd && B.faces[fd.id]) return B.faces[fd.id].find((m) => /_Head$/.test(m.name)) || null;
+  if (fd && B.faces[fd.id]) { const h = B.faces[fd.id].find((m) => /_Head$/.test(m.name)); return h ? h.userData.cage || h : null; }   /*faces*/
   return B.parts[B.headPart];
 }
 function fitBeard(B, bd, d, head) {
@@ -11362,6 +10934,7 @@ const beardMeshes = (B) => (B && B.beards) || [];
 function beardFollow(B) {
   for (const m of beardMeshes(B)) {
     const bi = m.userData.bind, g = bi && bi.head.geometry;
+    if (bi && bi.head.follow) bi.head.follow();   /*faces*/
     if (!g || bi.shapeKey === g.userData.shapeKey) continue;
     bi.shapeKey = g.userData.shapeKey;
     const P = g.attributes.position, pos = m.geometry.attributes.position.array;
@@ -11374,54 +10947,18 @@ function beardFollow(B) {
     m.geometry.computeVertexNormals();
   }
 }
-// Facial hair clipped close to the skin. Sample in the same bind-pose space
-// as the skin pigment so the lip boundary follows the face and its expressions.
-const whiskers = new Map();
-function stubbleMask(id) {
-  if (whiskers.has(id)) return whiskers.get(id);
-  const {mouth,width:w} = portraitProfiles[id];
-  const W=768,H=832,a=new Uint8Array(W*H);
-  const G=(x,r)=>Math.exp(-x*x/(r*r)), S=smooth, M=Math;
-  let seed=3723;
-  const random=()=>((seed=M.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(let i=0;i<W;i++){
-    const x=M.abs((i+.5)/4-96),u=M.min(1,x/w),t=u*(mouth.length-1),k=M.min(mouth.length-2,M.floor(t));
-    const line=mouth[k]+(t-k)*(mouth[k+1]-mouth[k]);
-    const upper=(5.65+.89*G(x-6.2,3.7)-.66*G(x,3.5))*(1-u**1.93)**.85;
-    const lower=7.18*(1-u*u)**.93;
-    for(let j=0;j<439;j++){
-      const y=(j+.5)/4-88,dy=y-line;
-      const shade=S(-8,-35,y-.53*(x-32))*S(19,45,x)*S(75,60,x);
-      const chin=S(-8,-27,dy)*S(62,33,x);
-      const moustache=G(dy-10.3,6)*S(w+7,w-9,x)*(.54+.46*S(1,6,x));
-      const accent=G(x,8.5)*G(dy+12,6);
-      const rim=dy>0?dy-upper:-dy-lower;
-      const edge=S(.55,5.4,M.hypot(M.max(0,x-w),M.max(0,rim)));
-      const mask=M.min(1,shade+chin+.98*moustache+accent*.78)*edge*S(-85,-67,y);
-      const tilt=M.sin(x*.84+y*.22)+M.sin(.4*x-.78*y);
-      const c=mask*(.13+.22*random()+.016*tilt+.52*random()**7);
-      a[j*W+i]=M.round(255*c);
-    }
-  }
-  const map=new THREE.DataTexture(a,W,H,THREE.RedFormat);
-  map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
-  map.generateMipmaps=true;map.needsUpdate=true;
-  whiskers.set(id,map);
-  return map;
-}
+/*HUMAN FACES*/
+// Facial hair clipped close to the skin: one coverage picture in the faces' shared texture layout.
 function setPortraitStubble(B) {
-  const id=state.face[B.tag];
-  const mt=B.faces[id]?.find(m=>m.userData.skin)?.userData.own;
-  if(!mt?.userData.portrait || B.tag!=='male')return false;
-  const map=state.beard==='stubble'?stubbleMask(id):null;
-  if(mt.alphaMap!==map){
-    mt.alphaMap=map;
-    mt.needsUpdate=true;
-  }
-  return !!map;
+  const mt = B.faces[state.face[B.tag]]?.find((m) => m.userData.skin)?.userData.own;
+  if (!mt?.userData.portrait || B.tag !== 'male') return false;
+  const on = state.beard === 'stubble';
+  mt.userData.stubble = on;
+  if (on && !mt.alphaMap) getTex('assets/face-stubble.webp', false).then((t) => { if (mt.userData.stubble) { mt.alphaMap = t; mt.needsUpdate = true; } });
+  else if (!on && mt.alphaMap) { mt.alphaMap = null; mt.needsUpdate = true; }
+  return on;
 }
-
-
+/*END HUMAN FACES*/
 function syncBeard() {
   if (!cur) return;
   const B = cur;
@@ -13032,14 +12569,14 @@ async function bakeFighter(B, weapon, breathe) {
     const idx = g.index ? (q) => g.index.getX(q) : (q) => q;
     const s = sig(o);
     for (const r of ranges) {
-      const mat = mats[r.materialIndex || 0]; if (!mat || !mat.visible || mat.type === 'ShadowMaterial' || (mat.colorWrite === false)) continue;
+      const mat = mats[r.materialIndex || 0]; if (!mat || !mat.visible || mat.type === 'ShadowMaterial' || (mat.colorWrite === false) || mat.name === 'Lash') continue;
       const metal = (mat.metalness || 0) > 0.4, off = mat.polygonOffset ? mat.polygonOffsetFactor || 1 : 0, dbl = mat.side === 2 ? 1 : 0, key = s + '|' + metal + '|' + off + '|' + dbl;
       if (!groups.has(key)) {
         const inv = new Array(bones.length).fill(null);
         o.skeleton.bones.forEach((bn, i) => { inv[boneIx.get(bn)] = Array.from(o.skeleton.boneInverses[i].elements); });
         groups.set(key, { metal, off, dbl, inv, bind: Array.from(o.bindMatrix.elements), p: [], n: [], c: [], si: [], sw: [], i: [], rough: [] });
       }
-      const G = groups.get(key), col = colOf(mat), map = new Map();
+      const G = groups.get(key), at = mat.userData.bakeColour && mat.userData.bakeColour(g), col = at ? null : colOf(mat), map = new Map();   // a face keeps its brows, lips and irises, point by point
       for (let q = r.start; q < r.start + Math.min(r.count, (g.index ? g.index.count : P.count) - r.start); q++) {
         const k = idx(q); let to = map.get(k);
         if (to === undefined) {
@@ -13050,7 +12587,7 @@ async function bakeFighter(B, weapon, breathe) {
             if (mN) { nx += mN[t].getX(k) * w; ny += mN[t].getY(k) * w; nz += mN[t].getZ(k) * w; } }
             if (!rel && sum) { x -= P.getX(k) * sum; y -= P.getY(k) * sum; z -= P.getZ(k) * sum; } }
           const nl = Math.hypot(nx, ny, nz) || 1;
-          G.p.push(x, y, z); G.n.push(nx / nl, ny / nl, nz / nl); G.c.push(...col); G.rough.push(mat.roughness ?? 0.8);
+          G.p.push(x, y, z); G.n.push(nx / nl, ny / nl, nz / nl); G.c.push(...(at ? at(k) : col)); G.rough.push(mat.roughness ?? 0.8);
           for (let j = 0; j < 4; j++) { const w = SW.getComponent(k, j); G.si.push(w ? boneIx.get(o.skeleton.bones[SI.getComponent(k, j)]) : 0); G.sw.push(w); }
         }
         G.i.push(to);
