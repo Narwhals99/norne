@@ -121,7 +121,7 @@ def paint(id):
     d=np.hypot((ax-ex)/((ehx-elx)/2+3),(y-eyy)/11);lid=S(1.35,.8,d)*S(45,60,z)
     mul(lid*(.55+.25*age),(.92,.80,.79))
     dist=np.min(np.stack([np.hypot(ax-q[0],np.hypot(y-(q[1]-t['ey']),(z-q[2])*.7)) for q in E]),0)
-    upl=S(-3,3,y-(eyy-.12*(ax-ex)*0));liner=k.get('liner',.55 if tag=='female' else .32)*1.35
+    upl=S(-3,3,y-(eyy-.12*(ax-ex)*0));liner=k.get('liner',.8 if tag=='female' else .5)*1.35
     ll=S(3.2,.9,dist-.0)
     mul(ll*(.25+.75*upl)*min(1,liner),(.42,.36,.36))
     if k.get('shadow'): mul(S(1.5,.7,d)*S(0,5,y-eyy)*S(45,60,z)*k['shadow'],(.70,.62,.66))
