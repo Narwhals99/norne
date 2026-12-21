@@ -131,7 +131,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   let last = performance.now(), time = 0, labelZ = -1, raf = 0, running = false, wasGrowing = true;
   let drawn = null, due = 0, stir = 0, pend = false, prev = 0, paced = false;
   // how sharp the picture is: a step down when moving is mostly slower than 30 a second, a step back after a smooth spell
-  let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000, lush = 1;   // lush: how much of the ground cover stands
+  let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000, lush = 1, crawl = 0;   // lush: how much of the ground cover stands; crawl: ms spent on slow pictures
   const thin = (v) => { lush = v; cover.setAmount(v); dirty = true; };
   function sharp() { renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false); dirty = true; }
   function step(now) {                                                 // time goes on, and the camera eases towards where it was sent
@@ -168,7 +168,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     return growing;
   }
   function judge(now) {
-    if (slow > 45) {
+    if (slow > 45 || crawl > 4000) {
       if (cover && lush > 0.5) thin(lush - 0.3);                          // grass first: two steps thinner, then the sharpness
       else if (ratio > 1) { ratio = Math.max(1, ratio - 0.25); sharp(); }
       else if (budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); dirty = true; }      // then thin the forests
@@ -181,7 +181,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
         good = 0;
       }
     } else good = 0;
-    frames = slow = 0;
+    frames = slow = crawl = 0;
   }
   function tick(now) {
     raf = running ? requestAnimationFrame(tick) : 0;
@@ -197,7 +197,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     if (draw(pend)) stir = now;                                        // forests still filling in: keep the full pace
     pend = false;
     const span = now - prev; prev = now;
-    if (awake && paced && !still) { frames++; if (span > SLOW_MS) slow++; if (frames >= 90) judge(now); }   // only moving pictures count
+    if (awake && paced && !still) { frames++; if (span > SLOW_MS) { slow++; if (cover && slow > frames / 2) crawl += Math.min(span, 800); } if (frames >= 90 || crawl > 4000) judge(now); }   // only moving pictures count
     paced = awake;
   }
   await labels.fonts();

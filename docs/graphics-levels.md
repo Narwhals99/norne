@@ -358,6 +358,30 @@ So the shadows are most of it (about +60% time and the buildings and trees drawn
 noise (one draw call), and the stronger light and glints about +10 to 15%. A 2048 shadow picture instead of 4096 saves
 about 10 to 20% here and is softer.
 
+The inked close-up look (2026-12-21, `map3d/js/style.js`), same setup, before and after (time, triangles, draw calls). Low
+is unchanged: the same triangles and draw calls, and pictures within the renderer's own run-to-run noise.
+
+| View | Before | After |
+| --- | --- | --- |
+| A village, Medium | 239 ms, 558k, 50 | 251 ms, 565k, 64 |
+| A village, High | 256 ms, 558k, 49 | 330 ms, 569k, 63 |
+| A village, Extra | 328 ms, 560k, 48 | 665 ms, 1173k, 69 |
+| A village, Max | 522 ms, 568k, 49 | 1205 ms, 1273k, 67 |
+| Prince City, High | 440 ms, 419k, 76 | 461 ms, 430k, 88 |
+| Prince City, Extra | 394 ms, 423k, 75 | 679 ms, 666k, 94 |
+| Prince City, Max | 710 ms, 433k, 77 | 1220 ms, 678k, 94 |
+| A nation, Max | 925 ms, 796k, 90 | 1176 ms, 812k, 107 |
+| Phone over a village, Medium | 240 ms, 330k, 43 | 241 ms, 340k, 58 |
+| Phone over a village, Extra | 270 ms, 335k, 41 | 841 ms, 614k, 62 |
+| Phone over a village, Max | 386 ms, 345k, 41 | 957 ms, 672k, 61 |
+
+One lever changed from Max, over the village: Grass and leaves Off 555 ms, Some within the noise of Full
+(the leaves on the trees are most of the cost, and both have them); Map style Plain 1000 ms, Shaded about the same as
+Inked. All of it is close in only except the finishing pass. A device that cannot keep up thins the grass first, in
+two steps, then lowers the sharpness, then the trees (after 90 moving pictures, or about 4 seconds of slow ones); it comes
+back after a smooth spell. Not tried on a real graphics
+card yet.
+
 ### Character maker hair (`tools/hair/women.js`, Hair detail lever)
 
 | Feature | Cost at full detail | Coarse (Low) | Medium (Medium) | Fine (High) | Full (Extra) | Full (Max) |
