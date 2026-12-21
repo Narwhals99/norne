@@ -7,7 +7,7 @@ import { layoutCity, outline } from './cities.js';
 import { gateOf, polesAt } from './flags.js';
 import { layoutStone, stoneModels, STONE_FS, PAVE_VS, PAVE_FS } from './kitstone.js';
 import { WINDMILL_HUB } from './kitfort.js';
-import { dress } from './style.js';
+import { dress, LEAF_Z } from './style.js';
 
 // ---- building models: parts 0 wall, 1 roof, 2 dark (doors), 3 stone -----------------------------------------------------------
 function models() {
@@ -164,7 +164,7 @@ vec3 tiled(vec3 c, vec2 q, float seed, float fw, float up){
   float k = 1.0 - smoothstep(0.0022, 0.0048, fw), h = hash(vec2(xi, ri + seed)), h2 = hash(vec2(ri * 1.7 + seed, xi + 3.0));
   float lip = 1.0 - smoothstep(0.06, 0.34, rf - 0.16 * (1.0 - 4.0 * (xf - 0.5) * (xf - 0.5))), gap = 1.0 - smoothstep(0.03, 0.12, min(xf, 1.0 - xf));
   vec3 t = c * (0.80 + 0.40 * h) * mix(vec3(1.0), vec3(1.12, 0.98, 0.86), step(0.86, h2)) * (1.0 - 0.50 * lip) * (1.0 - 0.28 * gap) * (1.0 + 0.16 * smoothstep(0.55, 0.95, rf));
-  float m = smoothstep(0.60, 0.76, vnoise(q * 34.0 + seed * 3.0) + 0.18 * (1.0 - up) + 0.10 * (h - 0.5));
+  float m = smoothstep(0.60, 0.76, vnoise(q * 34.0 + seed * 3.0) + 0.18 * (1.0 - up) + 0.10 * (h - 0.5)) * (1.0 - smoothstep(0.62, 0.78, min(c.r, min(c.g, c.b))));      // none on a roof under snow
   t = mix(t, vec3(0.33, 0.38, 0.17) * (0.75 + 0.5 * h), m * 0.55);
   vec3 f = c * (0.90 + 0.20 * vnoise(q * 20.0 + seed)); f = mix(f, vec3(0.33, 0.38, 0.17), m * 0.4);
   return mix(f * 0.90, t, k);
@@ -215,8 +215,9 @@ void main(){
    table (banners, avenue trees, skybridges, banners stirring in the wind) */
 export function makeTowns(W, bridges, opts = {}) {
   const D = W.data, group = new THREE.Group();
-  const inst = {};                                                 // model name -> list of instances
+  const inst = {}, townTrees = [];                                 // model name -> list of instances; the trees among them
   const put = (m, o) => {
+    if (m === 'tree' || m === 'palm') townTrees.push({ C: o.C, o: o.o, palm: m === 'palm' });
     if (opts.dress && !o.own && o.o && !o.o.x4) { o.o = { ...o.o, wall: o.o.wall, roof: o.o.roof }; m = dress(m, o.o, o.C[0] + o.o.lx, o.C[1] + o.o.lz); }
     (inst[m] || (inst[m] = [])).push(o);
   };
@@ -405,6 +406,7 @@ export function makeTowns(W, bridges, opts = {}) {
       }
     }
   }
+  /* opts.dress: ordinary towns in the redesigned cities' dress (style.js) */
   /* opts.hide(x, z): true where the fog of war lies (fow.js). Nothing is built there: no houses, walls, bridges or ships to
      draw. What was left out is kept in `skipped`, so the map knows when a reveal needs it built */
   const hide = opts.hide, skipped = [], gone = (x, z) => { if (!hide || !hide(x, z)) return false; skipped.push([x, z]); return true; };
@@ -597,11 +599,13 @@ export function makeTowns(W, bridges, opts = {}) {
       uniforms: { ...W.u, uMask: { value: tex }, uBox: { value: new THREE.Vector4(P.x0, P.z0, W0, H0) }, uShow: { value: 0 }, uDetail: { value: opts.detail ?? 1 }, uCol: { value: new THREE.Color(...P.col) } } });
     const mesh = new THREE.Mesh(g, m); pave.add(mesh); paveMats.push(m);                // its bounds come from the grid: skipped off screen
   }
+  // opts.leafy: close up the trees in towns are drawn with leaves by style.js makeTownTrees, not by these
+  const plain = opts.leafy ? globals.concat(cityOwn, tiles).filter((m) => m.name === 'tree' || m.name === 'palm') : [];
   const update0 = update;
-  update = (z) => { update0(z); const t = 1 - Math.min(1, Math.max(0, (z - 0.03) / 0.03)); for (const m of paveMats) m.uniforms.uShow.value = t * t * (3 - 2 * t); pave.visible = t > 0; };
+  update = (z) => { update0(z); if (z < LEAF_Z) for (const m of plain) m.visible = false; const t = 1 - Math.min(1, Math.max(0, (z - 0.03) / 0.03)); for (const m of paveMats) m.uniforms.uShow.value = t * t * (3 - 2 * t); pave.visible = t > 0; };
   update(1e9);
   return {
-    group, pave, paves, bankDist, towns, clear, streets, cobbles, smoke, flags, count, update, skipped,
+    group, pave, paves, bankDist, townTrees, towns, clear, streets, cobbles, smoke, flags, count, update, skipped,
     setMinPx(v) { uniforms.uMinPx.value = v; },
     /* what the buildings cost in the last update's view: meshes drawn (after the camera's culling when it is given), instances and
        triangles sent, of how many meshes in all */

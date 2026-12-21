@@ -132,8 +132,8 @@ function pick(W, x, z, r) {
   }
 }
 
-// clear: [x, z, radius] spots where nothing may grow (buildings)
-export function makeTrees(W, maxTrees, clear = [], leafy = null) {
+// clear: [x, z, radius] spots where nothing may grow (buildings). leaves (style.js leafyTrees): close up, crowns of leaves
+export function makeTrees(W, maxTrees, clear = [], leaves = null) {
   const u = W.u, group = new THREE.Group();
   const GC = 0.8, held = new Map();
   for (const c of clear) {
@@ -152,15 +152,12 @@ export function makeTrees(W, maxTrees, clear = [], leafy = null) {
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; group.add(mesh);
     return { g, pos, sc, tint, n: 0, tris: b.p.length / 9, mesh };
   });
-  // EXPERIMENT (style.js): the same trees with crowns of leaves, drawn instead when the view is close enough to see them
-  if (leafy) {
-    const lm = new THREE.ShaderMaterial({ vertexShader: leafy.vs, fragmentShader: leafy.fs, uniforms: { ...uniforms, uLeaf: { value: leafy.sheet } }, side: THREE.DoubleSide });
-    lm.userData.depthFS = leafy.depthFS;
-    leafy.models.forEach((b, i) => {
-      if (!b) return; const k = kinds[i], g = b.geo(); g.setAttribute('aPos', k.pos); g.setAttribute('aSc', k.sc); g.setAttribute('aTint', k.tint); g.instanceCount = 0;
-      k.near = new THREE.Mesh(g, lm); k.near.frustumCulled = false; k.near.visible = false; group.add(k.near);
-    });
-  }
+  // the same trees with crowns of leaves, drawn instead when the view is close enough to see them
+  const leafy = leaves && leaves(uniforms);
+  if (leafy) leafy.models.forEach((b, i) => {
+    if (!b) return; const k = kinds[i], g = b.geo(); g.setAttribute('aPos', k.pos); g.setAttribute('aSc', k.sc); g.setAttribute('aTint', k.tint); g.instanceCount = 0;
+    k.near = new THREE.Mesh(g, leafy.mat); k.near.frustumCulled = false; k.near.visible = false; group.add(k.near);
+  });
   const NXc = Math.ceil(W.w / CELL), NZc = Math.ceil(W.h / CELL), N = Math.round(CELL / SP);
   const cells = new Array(NXc * NZc).fill(null);
   // a quick look at how wooded each cell is, so empty ones cost nothing
@@ -217,7 +214,7 @@ export function makeTrees(W, maxTrees, clear = [], leafy = null) {
       for (const c of need) { cells[c] = grow(c % NXc, Math.floor(c / NXc), want); if (performance.now() - t0 > budgetMs) break; }
     }
     const key = vis.length + ':' + vis[0] + ':' + vis[vis.length - 1] + ':' + dens.toFixed(3) + ':' + need.length + ':' + vis.reduce((s, c) => (s * 31 + c) | 0, 7);
-    const close = leafy && leafy.on !== false && z < 0.0165; for (const k of kinds) if (k.near) { k.near.visible = close; k.mesh.visible = !close; }
+    const close = leafy && z < leafy.z; for (const k of kinds) if (k.near) { k.near.visible = close; k.mesh.visible = !close; }
     if (key === lastKey && !need.length) return;
     lastKey = key;
     for (const k of kinds) k.n = 0;
@@ -241,5 +238,5 @@ export function makeTrees(W, maxTrees, clear = [], leafy = null) {
     }
     return need.length > 0;
   }
-  return { group, update, setBudget(n) { budget = Math.min(n, maxTrees); lastKey = ''; }, regrow() { cells.fill(null); lastKey = ''; }, get shown() { return shown; }, get busy() { return queue.length > 0; } };
+  return { group, update, setBudget(n) { budget = Math.min(n, maxTrees); lastKey = ''; }, regrow() { cells.fill(null); lastKey = ''; }, get shown() { return shown; }, dispose() { if (leafy) leafy.sheet.dispose(); }, get busy() { return queue.length > 0; } };
 }

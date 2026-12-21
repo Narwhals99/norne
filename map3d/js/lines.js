@@ -76,6 +76,7 @@ void main(){
     if (uMode == 1 || uMode == 3) { col *= 0.92 + 0.16 * vnoise(p * 30.0); col *= (0.50 + 0.50 * mix(1.0, lm.r, 0.9)) * (1.0 - 0.3 * cloudShade(p)) * shadeAt(vW); a *= smoothstep(0.0, 0.25, edge); }
   }
   if (a < 0.01) discard;
+  if (uPass == 2) { if (a < 0.6) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, step(0.9, vEnd)); return; }        // see deep below
   gl_FragColor = vec4(uMode == 2 ? hazeOnly(col, vW) : haze(col, vW), a);           // borders show over the fog of war
 }`;
 
@@ -171,8 +172,10 @@ export function makeLines(W) {
   const rgeo = ribbon(W, flowing, { stride: 3, step: 0.2, lift: 0.006 }), rlook = { mode: 0, col: [0.15, 0.40, 0.52], col2: [0.30, 0.56, 0.58], minPx: 1.5, rise: 0.9, liftPx: 0.4 };
   const rivers = add(rgeo, mat(rlook), 1);
   add(rgeo, mat({ ...rlook, pass: 1 }), 1.5);
-  // EXPERIMENT: the finishing pass reads depth and must not see through the water, so the rivers' depth goes in after their colour
-  const deep = add(rgeo, mat(rlook), 1.6); deep.material.colorWrite = false; deep.material.depthWrite = true; deep.visible = false;
+  // the finishing pass (style.js) reads depth and must not see through the water, so the rivers' depth goes in after their colour
+  const deep = add(rgeo, mat({ ...rlook, pass: 2 }), 1.6); deep.visible = false;
+  // of colour only the alpha is written: 0 where a river runs into the sea, which tells the outlines to leave the seam alone
+  Object.assign(deep.material, { depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor });
   const asLines = (arr) => arr.map((p) => ({ p }));
   const roads = add(ribbon(W, asLines(D.roads.concat(D.iroads)), { width: 0.055, step: 0.16 }), mat({ mode: 1, col: [0.80, 0.68, 0.48], col2: [0.55, 0.44, 0.30], minPx: 1.4 }), 3);
   const wadis = add(ribbon(W, asLines(D.wadis), { width: 0.10, step: 0.2, lift: 0.008 }), mat({ mode: 1, col: [0.70, 0.56, 0.40], col2: [0.62, 0.50, 0.36], minPx: 1.0 }), 2);

@@ -100,8 +100,10 @@ Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (
 | Shadows | Fight areas and maker; map at Fine: the sun's shadows, stronger light, glints on water | Off, Hard, Soft, Fine | Off | Hard | Soft | Soft | Fine | Heavy | 3 |
 | Scenery detail | Map: buildings from afar and land; fight areas: leaf cards, ground, far rows, lamps | Low to Max | Low | Medium | High | Extra | Max | Medium | 2 |
 | Trees and plants | Map: trees drawn at once; fight areas: grass tufts | Low to Max | Low | Medium | High | Extra | Max | Medium | 2 |
-| Buildings | Map: painted detail, cobbles, flags | Flat, Painted, Full | Flat | Painted | Full | Full | Full | Light | 2 |
+| Buildings | Map: painted detail, cobbles, flags, ordinary towns in timber and tile | Flat, Painted, Full | Flat | Painted | Full | Full | Full | Light | 2 |
 | Smoke and sunbeams | Map: chimney smoke, sun rays at Sun rays; fight areas: smoke puffs and sun shafts (Sun rays as Full) | Off, Some, Full, Sun rays | Off | Some | Full | Full | Sun rays | Light | 2 |
+| Grass and leaves up close | Map, close in: trees with leaves, grass, flowers, crops, hedges, stones, richer land, river shores | Off, Some, Full | Off | Off | Off | Some | Full | Heavy | 3 |
+| Map style | Map: a finishing pass. Shaded: soft dark where things meet, lamp glow, warmer colour. Inked: ink outlines too | Plain, Shaded, Inked | Plain | Plain | Plain | Inked | Inked | Heavy | 3 |
 | People in fight areas | The tavern and street crowd | None, Some, Busy, Packed | None | Some | Busy | Packed | Packed | Heavy | 2 |
 | Character models | Board figures: coarser heads and fewer segments round bodies and hair; maker: the light model files | Light, Full | Light | Full | Full | Full | Full | Medium | 1 |
 | Hair detail | Maker: strands in River Waves and Shield Braid (below) | Coarse, Medium, Fine, Full | Coarse | Medium | Fine | Full | Full | Heavy | 2 |
@@ -212,6 +214,12 @@ with a 4096 shadow map.
 | Buildings kept from afar (smallest on screen, px) | Scenery detail | Light | 9 | 8 | 7 | 6 | 5 |
 | Land detail (coarsest on screen, px) | Scenery detail | Medium | 11 | 9 | 7 | 6 | 5 |
 | Painted building detail (timber framing, lit windows, stone footings, roof courses) | Buildings | Light | flat colours | on | on | on | on |
+| Ordinary towns built with the redesigned cities' houses: timber framing, lit windows, stone footings, tiled mossy roofs (`dress` in style.js) | Buildings | Light | plain boxes | on | on | on | on |
+| Trees with crowns of leaves, fronds on palms, the trees in towns too (close in only) | Grass and leaves up close | Heavy | faceted | faceted | faceted | leaves | leaves |
+| Grass, flowers, crops, hedges, bushes and stones on the ground (close in only) | Grass and leaves up close | Medium | none | none | none | thinner | all |
+| Broad dabs of colour on the land, shores along the rivers (close in only) | Grass and leaves up close | Light | even land | even land | even land | on | on |
+| Contact shading, lamp glow and a warmer grade (one pass over the picture, from its depth) | Map style (Shaded) | Medium | none | none | none | on | on |
+| Ink outlines, fading out under the fog of war and from far off (in the same pass) | Map style (Inked) | Light | none | none | none | on | on |
 | City streets | Buildings | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
 | Fog of war over what a player has not come to know (game information, no lever). Nothing is built or grown under it (towns, bridges, ships, trees, smoke, flags); borders and names show over it | none | Saves: with two towns explored, picture time -24% (whole map), -30% (a nation), -25% (over a fogged city), about -4% over an explored city on a computer; a Low phone -18% to -31%; draw calls -7 to -22, triangles -40% to -70%, about 30 fewer meshes. The fog itself: 1.5 MB, redrawing it after a change 40 to 60 ms once; a reveal over an unbuilt town makes the map again | on | on | on | on | on |
 | Chimney smoke | Smoke and sunbeams | Light | off | on | on | on | on |

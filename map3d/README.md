@@ -24,7 +24,7 @@ next to the tools that bake it.
 
 | File | Job |
 | --- | --- |
-| `js/engine.js` | The map as a part any page can hold: `createMap({ gl, lab, data, ... })` builds it and gives back fly, fit, project, start, stop and dispose. Also the draw loop (at most 60 pictures a second, 15 once the view stands still, none with calm) and easing the sharpness and the forests on slow devices, and back again after a smooth spell |
+| `js/engine.js` | The map as a part any page can hold: `createMap({ gl, lab, data, ... })` builds it and gives back fly, fit, project, start, stop and dispose. Also the draw loop (at most 60 pictures a second, 15 once the view stands still, none with calm) and easing the grass, the sharpness and the forests on slow devices, and back again after a smooth spell |
 | `js/main.js` | The stand-alone page: starts the engine on its two canvases, the loading bar, the compass |
 | `js/terrain.js` | Loads the data; land tiles in five levels of detail; sea, lake and ponds |
 | `js/lines.js` | Rivers, roads, borders, tunnels and ferry routes as ribbons; where bridges go |
@@ -35,6 +35,7 @@ next to the tools that bake it.
 | `js/flags.js` | Flags on poles at the main way into a city: where the road meets the wall or the city's edge, weathered cloth in the wind |
 | `js/kit.js` | Cities that also have a look (`look` in their data): a building kit and a street plan made on the device from the boroughs, the land and a few feature tags; chimney smoke |
 | `js/sun.js` | Max lighting: the sun's own shadows (a depth picture drawn from the sun each frame, looked up by every surface in `util.js` LIGHT), sun rays (beams on a world grid sized to the view), and the switches for stronger light and glints on water. Off below Max; the levers are Shadows (Fine) and Smoke and sunbeams (Sun rays) |
+| `js/style.js` | The inked close-up look: what grows on the ground (sown in small tiles round the view, a few milliseconds a picture), trees with leaves, ordinary towns in the redesigned cities' houses, and the finishing pass (contact shading, lamp glow, ink outlines from the depth picture). The levers are Grass and leaves up close, Map style and Buildings. All of it reads the fog of war: nothing grows and no ink shows under it |
 | `js/kitstone.js` | The stone look (`layout: 'stone'` in kit.js's LOOKS): a grand stone city's buildings, layout, facade painting and paved ground |
 | `js/kitfort.js` | A frontier garrison's own pieces for the stone look: a bastioned star fort and its camp, wagons, windmills, soldiers, the bug folk's clay houses and hive towers, a casino strip with glowing signs, an oasis, kilns |
 | `js/kitroyal.js` | An old royal capital's own pieces for the stone look: a keep under green copper roofs in its walled ward, town walls with round towers and gatehouses, barricades and a breach, a royal burial ground, roofless houses, rune circles, fishers' boats and nets, shrines by the water |
