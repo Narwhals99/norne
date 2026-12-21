@@ -7,6 +7,7 @@ import { layoutCity, outline } from './cities.js';
 import { gateOf, polesAt } from './flags.js';
 import { layoutStone, stoneModels, STONE_FS, PAVE_VS, PAVE_FS } from './kitstone.js';
 import { WINDMILL_HUB } from './kitfort.js';
+import { dress } from './style.js';
 
 // ---- building models: parts 0 wall, 1 roof, 2 dark (doors), 3 stone -----------------------------------------------------------
 function models() {
@@ -89,7 +90,7 @@ const STONE = [0.60, 0.58, 0.54];
 
 const VS = /* glsl */`
 in vec3 aC; in vec4 aL; in vec3 aS; in vec4 aK; in vec3 aR; in vec4 aX; in float aPart;
-uniform highp sampler2D uH; uniform sampler2D uLight; uniform vec2 uWorld; uniform float uZ, uMinPx, uSway, uTime;
+uniform highp sampler2D uH; uniform sampler2D uLight; uniform vec2 uWorld; uniform float uZ, uMinPx, uSway, uTime; uniform vec4 uSty;
 out vec3 vW, vN, vCol, vLoc, vMN; flat out vec3 vS, vR; out vec2 vLm; out float vY, vPart; flat out vec4 vX; out vec4 vP;
 void main(){
   float rank = floor(aC.z + 0.01); bool afloat = fract(aC.z) > 0.25;
@@ -111,6 +112,10 @@ void main(){
   h = max(h, 0.0);
   float cy = cos(aL.z), sy = sin(aL.z); mat2 r = mat2(cy, -sy, sy, cy);
   float sty = floor(aX.x + 0.01); vec3 pos = position;
+  if (uSty.y > 0.5 && sty > 0.5 && sty < 2.5 && aX.w > 0.0) {        // no two houses stand quite straight
+    vec2 lean = vec2(fract(aX.y * 17.3), fract(aX.y * 29.7)) - 0.5; float up = pos.y * pos.y;
+    pos.xz += lean * 0.16 * up; pos.xz *= 1.0 + 0.05 * up; pos.y *= 1.0 + 0.05 * (fract(aX.y * 41.0) - 0.5) * pos.x;
+  }
   if (uSway > 0.5 && sty == 6.0 && aPart < 0.5) {                    // a banner stirs in the wind, most at its foot
     float k = 1.0 - position.y, ph = uTime * 1.7 + aX.y * 40.0 + position.x * 2.5;
     pos.z += sin(ph) * 0.10 * k * aS.y / max(aS.z, 1e-4); pos.x += sin(ph * 0.7 + 1.3) * 0.03 * k;
@@ -152,10 +157,24 @@ vec3 ashlar(vec3 c, vec2 q, float fw){
   return c * (0.86 + 0.24 * hash(vec2(bi, ri))) * (1.0 - 0.35 * mortar);
 }
 ${STONE_FS}
+// a tiled or slated roof: q along the ridge and up the slope; rows laid half a tile over, each tile its own shade with a shaded
+// lower lip, the odd slipped or new one, moss creeping up from the eaves
+vec3 tiled(vec3 c, vec2 q, float seed, float fw, float up){
+  float rh = 0.0088, tw = 0.0082, row = q.y / rh, ri = floor(row), rf = fract(row), x = q.x / tw + mod(ri, 2.0) * 0.5 + seed, xi = floor(x), xf = fract(x);
+  float k = 1.0 - smoothstep(0.0022, 0.0048, fw), h = hash(vec2(xi, ri + seed)), h2 = hash(vec2(ri * 1.7 + seed, xi + 3.0));
+  float lip = 1.0 - smoothstep(0.06, 0.34, rf - 0.16 * (1.0 - 4.0 * (xf - 0.5) * (xf - 0.5))), gap = 1.0 - smoothstep(0.03, 0.12, min(xf, 1.0 - xf));
+  vec3 t = c * (0.80 + 0.40 * h) * mix(vec3(1.0), vec3(1.12, 0.98, 0.86), step(0.86, h2)) * (1.0 - 0.50 * lip) * (1.0 - 0.28 * gap) * (1.0 + 0.16 * smoothstep(0.55, 0.95, rf));
+  float m = smoothstep(0.60, 0.76, vnoise(q * 34.0 + seed * 3.0) + 0.18 * (1.0 - up) + 0.10 * (h - 0.5));
+  t = mix(t, vec3(0.33, 0.38, 0.17) * (0.75 + 0.5 * h), m * 0.55);
+  vec3 f = c * (0.90 + 0.20 * vnoise(q * 20.0 + seed)); f = mix(f, vec3(0.33, 0.38, 0.17), m * 0.4);
+  return mix(f * 0.90, t, k);
+}
 void main(){
+  vec2 rq = vec2(abs(vMN.x) > abs(vMN.z) ? vLoc.z : vLoc.x, vLoc.y) / max(vP.w, 1.0); float rfw = max(fwidth(rq.x), fwidth(rq.y)) + 1e-6;
   vec3 col = vCol * (0.80 + 0.20 * smoothstep(0.0, 0.5, vY)), glow = vec3(0.0);
   if (vX.x > 2.5) {                                                  // the stone look
     col = stoneLook(col); glow = sGlow;
+    if (uSty.y > 0.5 && vPart > 0.5 && vPart < 1.5 && vX.x < 6.0 && fract(vX.x + 0.01) < 0.26 && abs(vMN.y) < 0.97 && uDetail > 0.5) col = tiled(vCol, rq, vX.y * 53.0, rfw, vP.y);
     if (vX.x > 5.5 && vX.x < 6.5 && vPart < 0.5 && vP.y < 0.14 * (1.0 - abs(vP.x) * 2.0)) discard;   // a banner's swallow tail
   } else if (vX.x > 0.5 && uDetail < 0.5) {                          // detail off (low): each wall in the colour its detail averages to
     if (abs(vMN.y) < 0.6 && vPart < 0.5) col = vX.x < 1.5 ? mix(col, vec3(0.16, 0.115, 0.085), 0.32) : col * 0.93;
@@ -184,6 +203,7 @@ void main(){
     if (!wall && vPart > 0.5 && vPart < 1.5) {
       col *= 1.0 - 0.14 * smoothstep(0.7, 1.0, fract(vLoc.y / 0.0085 + vX.y * 3.0)) * near;
       col *= 0.9 + 0.2 * vnoise(vW.xz * 70.0 + vX.y * 10.0);
+      if (uSty.y > 0.5) col = tiled(vCol, rq, vX.y * 53.0, rfw, vP.y);
     }
   }
   col = lit(col, normalize(vN), mix(1.0, vLm.r, 0.85), 1.0, vW) * 1.04 + glow;
@@ -196,7 +216,10 @@ void main(){
 export function makeTowns(W, bridges, opts = {}) {
   const D = W.data, group = new THREE.Group();
   const inst = {};                                                 // model name -> list of instances
-  const put = (m, o) => (inst[m] || (inst[m] = [])).push(o);
+  const put = (m, o) => {
+    if (opts.dress && !o.own && o.o && !o.o.x4) { o.o = { ...o.o, wall: o.o.wall, roof: o.o.roof }; m = dress(m, o.o, o.C[0] + o.o.lx, o.C[1] + o.o.lz); }
+    (inst[m] || (inst[m] = [])).push(o);
+  };
   const yawTo = (dx, dz) => Math.atan2(-dz, dx);                  // turn a model's x axis to point along (dx, dz)
   const pickc = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
   const towns = [], clear = [], streets = [], cobbles = [], smoke = [], cityBridges = [], flags = [], paves = [];
@@ -578,7 +601,7 @@ export function makeTowns(W, bridges, opts = {}) {
   update = (z) => { update0(z); const t = 1 - Math.min(1, Math.max(0, (z - 0.03) / 0.03)); for (const m of paveMats) m.uniforms.uShow.value = t * t * (3 - 2 * t); pave.visible = t > 0; };
   update(1e9);
   return {
-    group, pave, towns, clear, streets, cobbles, smoke, flags, count, update, skipped,
+    group, pave, paves, bankDist, towns, clear, streets, cobbles, smoke, flags, count, update, skipped,
     setMinPx(v) { uniforms.uMinPx.value = v; },
     /* what the buildings cost in the last update's view: meshes drawn (after the camera's culling when it is given), instances and
        triangles sent, of how many meshes in all */

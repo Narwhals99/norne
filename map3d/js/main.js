@@ -14,6 +14,7 @@ const asked = q.get('level') || (LEVELS.includes(hashed) ? hashed : saved) || 'a
 async function start() {
   const map = await createMap({
     gl: $('gl'), lab: $('lab'), data: 'data/', still, level: asked,
+    compare: q.has('lab'), style: Object.fromEntries((q.get('look') || '').split(',').filter(Boolean).map((k) => [k, true])),
     calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
     onStep: (n) => { bar.style.transform = `scaleX(${n / 8})`; },
     onDraw: (s) => rose.style.setProperty('--turn', s.turn + 'rad'),

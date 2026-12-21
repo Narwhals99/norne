@@ -1,0 +1,15 @@
+<style>
+#pan { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); display: grid; gap: 6px; max-width: calc(100vw - 20px); color: var(--ink); font-size: 16px; }
+#pan .row { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; width: fit-content; max-width: 100%; border-radius: 4px; background: linear-gradient(180deg, #efe2bd, #dcc995); border: 1px solid #7b5f33; box-shadow: 0 3px 10px rgba(0, 0, 0, .4); }
+#pan button { min-height: 36px; padding: 0 11px; border-radius: 3px; color: var(--ink); }
+#pan button[aria-pressed=true] { background: var(--red); color: #f6ead0; }
+#parts, #places { visibility: hidden; height: 0; overflow: hidden; padding: 0 !important; border: 0 !important; }
+#pan.open #parts, #pan.open #places { visibility: visible; height: auto; padding: 4px !important; border: 1px solid #7b5f33 !important; }
+#fps { position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); padding: 6px 10px; border-radius: 3px; background: rgba(26, 16, 10, .78); color: var(--parch); font-size: 15px; font-variant-numeric: tabular-nums; }
+</style>
+<div id="pan">
+  <div class="row"><button type="button" data-pre="now">Now</button><button type="button" data-pre="ink">Inked</button><button type="button" data-pre="soft">Soft</button><button type="button" data-pre="brush">Painted</button><button type="button" id="more" aria-expanded="false">More</button></div>
+  <div class="row" id="parts"><button type="button" data-part="shade">Shading</button><button type="button" data-part="ink">Outlines</button><button type="button" data-part="brush">Brush</button><button type="button" data-part="leaves">Trees</button><button type="button" data-part="ground">Ground</button><button type="button" data-part="houses">Houses</button></div>
+  <div class="row" id="places"></div>
+</div>
+<div id="fps">move the map</div>
