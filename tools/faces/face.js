@@ -151,9 +151,12 @@ async function sculptPortrait(B, ms, fd) {
 // The elf share of the race shape, added to the race step's rest-space moves (the ears come from the race itself).
 function elvenInto(B, m, race, dw, weld) {
   const L = floatMesh(B, m).L, a = m.userData.elf, k = race === 'elf' ? 1 : .55;
+  const seen = new Uint8Array(dw.length / 3);
   for (let i = 0; i < weld.length; i++) {
+    if (seen[weld[i]]) continue;
+    seen[weld[i]] = 1;   // vertices that share a spot move it once; added, so the race's pointed ears stay
     const w = 3 * weld[i], x = a.getX(i) * k, y = a.getY(i) * k, z = a.getZ(i) * k;
-    dw[w] = L[0] * x + L[3] * y + L[6] * z; dw[w + 1] = L[1] * x + L[4] * y + L[7] * z; dw[w + 2] = L[2] * x + L[5] * y + L[8] * z;
+    dw[w] += L[0] * x + L[3] * y + L[6] * z; dw[w + 1] += L[1] * x + L[4] * y + L[7] * z; dw[w + 2] += L[2] * x + L[5] * y + L[8] * z;
   }
 }
 // ---- beards hang on the maker's old head (1,442 / 1,042 vertices). The cage is that head laid over the new face:

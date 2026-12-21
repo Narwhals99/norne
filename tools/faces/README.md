@@ -36,7 +36,7 @@ fold, eye set back under the brow, corners level or lifted), and the skin under 
 | `check.mjs` | Loads every face at both details through the maker's own code: moods, races, beards, stubble, neck edge |
 | `src/mh.py`, `base.py`, `identity.py` | The base head and its sliders, fitted to the maker's skull, ears and neck |
 | `src/face.py`, `paint.py`, `cage.py`, `cast.py`, `export.mjs` | Shape, pictures, beard fit, list of faces, packing |
-| `src/fit/` | How the base head was fitted to the two bodies, once. Kept as a record; its paths are from that session |
+| `src/fit/` | How the base head was fitted to the two bodies, once. Kept as a record; its paths are from that session. `mirror_ears.py` then gives both sides the same ear |
 
 Run order in a full maker rebuild: this step takes the place of the old portrait step (after Bugfolk, before Kenku), and
 `tools/gfx` still runs last.

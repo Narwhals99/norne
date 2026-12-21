@@ -17,8 +17,10 @@ MOODS={
  'Sad':{'mouthFrownLeft':.75,'mouthFrownRight':.75,'browInnerUp':.95,'mouthShrugLower':.35,'eyeBlinkLeft':.08,'eyeBlinkRight':.08,'eyeSquintLeft':.1,'eyeSquintRight':.1},
  'Sly':{'mouthSmileLeft':.62,'mouthSmileRight':.1,'cheekSquintLeft':.4,'eyeSquintLeft':.35,'eyeSquintRight':.45,'eyeBlinkLeft':0,'eyeBlinkRight':.05,'browOuterUpLeft':.7,'browDownRight':.65},
  'Cocky':{'mouthSmileRight':.55,'mouthSmileLeft':.18,'browOuterUpRight':.9,'browDownLeft':.3,'eyeBlinkLeft':.1,'eyeBlinkRight':.04,'mouthPressLeft':.2}}
-ELF={'male':{'head-invertedtriangular':.35,'chin-triangle':.35,'chin-width':-.35,'cheek-bones':.65,'cheek-volume':-.3,'eye-corner2':.6,'eye-scale':.25,'eyebrows-angle':.45,'nose-scale-horiz':-.3,'nose-width1':-.2,'head-fat':-.2},
-     'female':{'head-invertedtriangular':.35,'chin-triangle':.4,'chin-width':-.3,'cheek-bones':.6,'cheek-volume':-.15,'eye-corner2':.6,'eye-scale':.3,'eyebrows-angle':.4,'nose-scale-horiz':-.25,'head-fat':-.15}}
+# Elves: finer and a little longer in the chin, eyes lifted at the corners. Never by hollowing the cheeks, taking fat off or
+# pushing the cheekbones out: on a head with real bone structure that reads as gaunt.
+ELF={'male':{'head-invertedtriangular':.12,'chin-triangle':.2,'chin-width':-.2,'cheek-volume':.12,'eye-corner2':.6,'eye-scale':.25,'eyebrows-angle':.45,'nose-scale-horiz':-.3,'nose-width1':-.2},
+     'female':{'head-invertedtriangular':.12,'chin-triangle':.22,'chin-width':-.18,'cheek-volume':.15,'eye-corner2':.6,'eye-scale':.3,'eyebrows-angle':.4,'nose-scale-horiz':-.25}}
 def lash_strip(P,side,up):
     g=f'helper-{side}-eyelashes-{2 if up else 1}';fs=mh.faces(g);ids=np.unique([q[0] for f in fs for q in f]);m={i:k for k,i in enumerate(ids)}
     T=np.array([[m[f[a][0]] for a in t] for f in fs for t in((0,1,2),(0,2,3))])
