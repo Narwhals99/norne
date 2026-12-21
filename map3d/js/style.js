@@ -89,10 +89,11 @@ void main(){
     float L = max(abs(inv(vUv - vec2(e.x, 0.0)) + inv(vUv + vec2(e.x, 0.0)) - 2.0 * i0), abs(inv(vUv - vec2(0.0, e.y)) + inv(vUv + vec2(0.0, e.y)) - 2.0 * i0));
     float D = max(abs(inv(vUv - e) + inv(vUv + e) - 2.0 * i0), abs(inv(vUv + vec2(e.x, -e.y)) + inv(vUv + vec2(-e.x, e.y)) - 2.0 * i0));
     float px = uZ * thick * i0, k = max(L, D * 0.8) / i0 / px;       // the bend across a pixel, measured in pixels: the same at every zoom
-    float al = min(pic.a, min(min(texture(uPic, vUv - vec2(e.x, 0.0)).a, texture(uPic, vUv + vec2(e.x, 0.0)).a), min(texture(uPic, vUv - vec2(0.0, e.y)).a, texture(uPic, vUv + vec2(0.0, e.y)).a)));
-    float soft = step(al, 0.7);                                          // leaves: only their outer edge; grass: none
+    float al = pic.a;                                                    // leaves mark themselves 0.6, grass 0 (their alpha)
+    for (int q = 0; q < 8; q++) { float t = float(q) * 0.7854; al = min(al, texture(uPic, vUv + vec2(cos(t), sin(t)) * e * 1.3).a); }
+    float soft = step(al, 0.93);                                         // leaves: only their outer edge; grass: none
     float ink = mix(smoothstep(0.7, 2.2, k) * 0.45 + smoothstep(3.0, 9.0, k) * 0.45, smoothstep(14.0, 40.0, k) * 0.45, soft);
-    ink *= smoothstep(0.1, 0.25, al) * clear * mix(1.0, 0.45, smoothstep(0.006, 0.03, uZ)) * (0.72 + 0.28 * wob);
+    ink *= smoothstep(0.50, 0.58, al) * clear * mix(1.0, 0.45, smoothstep(0.006, 0.03, uZ)) * (0.72 + 0.28 * wob);
     col = mix(col, col * vec3(0.30, 0.22, 0.19) + vec3(0.03, 0.018, 0.012), ink);
     col *= 0.975 + 0.05 * vnoise(gl_FragCoord.xy / uDpr * 0.8);       // the tooth of the paper
   }
@@ -247,10 +248,10 @@ void main(){
     float sh = t.r / max(t.a, 0.5);
     col *= 0.62 + 0.66 * sh; col = mix(col, col * vec3(1.16, 1.02, 0.70), smoothstep(0.75, 1.0, sh) * 0.6);      // young leaves are yellower
     col *= mix(vec3(0.94, 1.0, 1.06), vec3(1.10, 1.0, 0.86), vSeed);
-    n = normalize(n + vec3(0.0, 0.20, 0.0)); a = 0.3;                     // alpha marks leaves for the outlines (END_FS)
+    n = normalize(n + vec3(0.0, 0.20, 0.0)); a = 0.6;                     // alpha marks leaves for the outlines (END_FS)
   } else if (vK < 0.5) col *= 0.75 + 0.5 * vnoise(vec2(atan(vN.z, vN.x) * 9.0, vW.y * 60.0));
   vec3 c = lit(col, n, mix(1.0, vLm.r, 0.85), mix(1.0, vLm.g, 0.5), vW);
-  if (a < 0.5) c += col * vec3(0.22, 0.24, 0.06) * pow(max(dot(normalize(vW - uCam), uSun), 0.0), 2.0) * 1.4;     // sun through the leaves
+  if (a < 0.9) c += col * vec3(0.22, 0.24, 0.06) * pow(max(dot(normalize(vW - uCam), uSun), 0.0), 2.0) * 1.4;     // sun through the leaves
   gl_FragColor = vec4(haze(c, vW), a);
 }`;
 export const LEAFY_DEPTH_FS = 'precision mediump float; uniform sampler2D uLeaf; in vec2 vUv; flat in float vK; void main(){ if (vK > 0.5 && vK < 1.5 && texture(uLeaf, vUv).a < 0.42) discard; }';
@@ -279,7 +280,7 @@ void main(){
 const COVER_FS = /* glsl */`
 precision highp float; in vec3 vW, vN, vCol; in float vShade;
 ${NOISE}${LIGHT}
-void main(){ gl_FragColor = vec4(haze(lit(vCol, normalize(vN), vShade, 1.0, vW), vW), 0.05); }`;   // alpha: no outlines on grass
+void main(){ gl_FragColor = vec4(haze(lit(vCol, normalize(vN), vShade, 1.0, vW), vW), 0.0); }`;   // alpha: no outlines on grass
 // earth trodden bare round a building, with the dark of its foot
 const EARTH_VS = /* glsl */`
 in vec4 aAt; uniform highp sampler2D uH; uniform vec2 uWorld; out vec3 vW; out vec2 vQ; flat out float vSeed;

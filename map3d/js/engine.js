@@ -159,6 +159,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     } else {
       sun.update(camera, rig.cur, false);
     }
+    lines.deep.visible = !!(finish && finish.on);
     if (finish && finish.on) drawn = finish.render(scene, rig.cur.dist); else { drawn = null; renderer.render(scene, camera); }
     if (moved || growing || labelZ < 0) {
       labels.draw(z); labelZ = z;

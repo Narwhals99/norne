@@ -169,8 +169,10 @@ export function makeLines(W) {
     return { ...r, p, fade: mouth, cap0, cap1 };
   });
   const rgeo = ribbon(W, flowing, { stride: 3, step: 0.2, lift: 0.006 }), rlook = { mode: 0, col: [0.15, 0.40, 0.52], col2: [0.30, 0.56, 0.58], minPx: 1.5, rise: 0.9, liftPx: 0.4 };
-  const rivers = add(rgeo, mat(rlook), 1); if (u.uSty.value.z > 0 || W.lab) rivers.material.depthWrite = true;   // EXPERIMENT: the finishing pass reads depth, and must not see through the water
+  const rivers = add(rgeo, mat(rlook), 1);
   add(rgeo, mat({ ...rlook, pass: 1 }), 1.5);
+  // EXPERIMENT: the finishing pass reads depth and must not see through the water, so the rivers' depth goes in after their colour
+  const deep = add(rgeo, mat(rlook), 1.6); deep.material.colorWrite = false; deep.material.depthWrite = true; deep.visible = false;
   const asLines = (arr) => arr.map((p) => ({ p }));
   const roads = add(ribbon(W, asLines(D.roads.concat(D.iroads)), { width: 0.055, step: 0.16 }), mat({ mode: 1, col: [0.80, 0.68, 0.48], col2: [0.55, 0.44, 0.30], minPx: 1.4 }), 3);
   const wadis = add(ribbon(W, asLines(D.wadis), { width: 0.10, step: 0.2, lift: 0.008 }), mat({ mode: 1, col: [0.70, 0.56, 0.40], col2: [0.62, 0.50, 0.36], minPx: 1.0 }), 2);
@@ -202,5 +204,5 @@ export function makeLines(W) {
     tunnels.material.uniforms.uAlpha.value = 0.75 * (1 - ss(0.10, 0.2, z)); tunnels.visible = z < 0.2; tunnels.material.uniforms.uDash.value = dash(7);
     routes.material.uniforms.uAlpha.value = 0.7 * (1 - ss(0.16, 0.34, z)); routes.visible = z < 0.34; routes.material.uniforms.uDash.value = dash(8);
   }
-  return { group, update, bridges, addStreets };
+  return { group, update, bridges, addStreets, deep };
 }
