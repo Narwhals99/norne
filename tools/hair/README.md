@@ -11,7 +11,7 @@ These cuts are additional choices. The old styles and face data are unchanged.
 | River Waves | `river-waves` | Wavy Shoulder |
 | Shield Braid | `shield-braid` | Bun Updo |
 
-Run this step from the repository root after [portraits](../portraits/README.md).
+Run this step from the repository root after [faces](../faces/README.md).
 
 ```sh
 python tools/hair/build_app.py .
@@ -30,4 +30,4 @@ Edit the knot, curls and shaved sides in `fade.js`. A separate layer blends clip
 
 Edit the women's cuts in `women.js`. Shield Braid wraps three continuous bundles around a closed path. River Waves splits at the shoulders. The lower lengths blend into the upper spine and use the maker's `Fit_rogue_hood` morph for the folded hood. The detail cap is read when the maker first builds a cut. See the [graphics register](../../docs/graphics-levels.md) for the sampling levels.
 
-The geometry checks use the local portrait test harness. They check all six additions, original IDs, joint weights, finite positions and directions, swatches and visibility on human, elf and half-elf faces. Inspect the front, both temples, crown and nape in the browser when changing the guides.
+The geometry checks use the face check's test harness. They check all six additions, original IDs, joint weights, finite positions and directions, swatches and visibility on human, elf and half-elf faces. Inspect the front, both temples, crown and nape in the browser when changing the guides.

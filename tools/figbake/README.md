@@ -21,7 +21,7 @@ How it fits together:
    - records every clip (guard, run, the weapon's attacks, hit, block, dodge, down) the same way the fight areas'
      `tools/bake-anim.js` baked the four ready-made fighters, and packs it in the same format.
 
-Run it after the maker generator and the Bugfolk, portrait, Kenku and `tools/figshot` steps, and before `tools/gfx` (the
+Run it after the maker generator and the Bugfolk, faces, Kenku and `tools/figshot` steps, and before `tools/gfx` (the
 graphics levels step, which runs last):
 
     python3 tools/figbake/build_app.py .          # patch maker/index.html

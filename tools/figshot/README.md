@@ -9,7 +9,7 @@ python3 tools/figshot/build_app.py .          # patch maker/index.html (re-runna
 python3 tools/figshot/build_app.py . --check  # is the checked-in page up to date?
 ```
 
-Run it last, after the maker generator and the Bugfolk, portrait and Kenku steps: the generator's look_save.py rewrites
+Run it last, after the maker generator and the Bugfolk, faces and Kenku steps: the generator's look_save.py rewrites
 `lookSave()`.
 
 The picture is a JPEG for the colours plus a PNG mask for the see-through edge (iPhones can't save WebP from a canvas),

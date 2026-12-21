@@ -1,6 +1,6 @@
 // Run the actual maker with local GLBs and Three.js in the portrait test harness.
 import {readFileSync} from 'node:fs';
-const harness=readFileSync('tools/portraits/check.mjs','utf8');
+const harness=readFileSync('tools/faces/check.mjs','utf8');
 const start=harness.indexOf('// Use the maker');
 const end=harness.lastIndexOf('`)(...Object.values(sandbox));');
 if(start<0||end<start)throw Error('Check the portrait harness');

@@ -350,6 +350,22 @@ So the shadows are most of it (about +60% time and the buildings and trees drawn
 noise (one draw call), and the stronger light and glints about +10 to 15%. A 2048 shadow picture instead of 4096 saves
 about 10 to 20% here and is softer.
 
+### Character maker human faces (`tools/faces/`, Character models lever)
+
+| Feature | Cost | Light (Low) | Full (Medium and up) |
+| --- | --- | --- | --- |
+| The 18 human faces: a head of their own with painted skin, eyes and lashes | Light | 3,900 triangles, no crease picture | 8,300 triangles, with creases and pores |
+
+Against the faces they replace, software rendering at 390 x 700, Hero in Traveller, the whole portrait:
+
+| Measurement | Low before | Low now | Max before | Max now |
+| --- | ---: | ---: | ---: | ---: |
+| Time per picture | 20 ms | 25 to 29 ms | 77 ms | 77 ms |
+| Draw calls | 17 | 16 | 30 | 29 |
+| Triangles | 8.8k | 10.5k | 49.6k | 48.9k |
+| The head in memory | 236 KB | 213 KB | 1,053 KB | 528 KB |
+| Download for one face | 123 KB | 108 KB | 140 KB | 236 KB |
+
 ### Character maker hair (`tools/hair/women.js`, Hair detail lever)
 
 | Feature | Cost at full detail | Coarse (Low) | Medium (Medium) | Fine (High) | Full (Extra) | Full (Max) |

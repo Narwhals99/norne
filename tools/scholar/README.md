@@ -2,7 +2,7 @@
 
 The maker stores this outfit as `scholar`. It uses the existing Mage garment files on both rigs. Each Scholar load gets a fresh copy of the fitted coat, boots, trousers and split skirt. The sash is a temporary fitting surface for the belt. The original outfit stays selectable.
 
-Run from the repository root after the base maker, race, portrait and hair steps and before the final figure bake step. The installer also supports rebuilding on the current committed page.
+Run from the repository root after the base maker, race, faces and hair steps and before the final figure bake step. The installer also supports rebuilding on the current committed page.
 
 ```sh
 python tools/scholar/build_app.py .
