@@ -14,9 +14,9 @@ def vnormals(X,T):
     return r/np.maximum(np.linalg.norm(r,axis=1),1e-9)[:,None]
 MOODS={
  'Happy':{'mouthSmileLeft':.62,'mouthSmileRight':.62,'cheekSquintLeft':.5,'cheekSquintRight':.5,'eyeSquintLeft':.35,'eyeSquintRight':.35,'browInnerUp':.12},
- 'Sad':{'mouthFrownLeft':.75,'mouthFrownRight':.75,'browInnerUp':.95,'mouthShrugLower':.35,'eyeBlinkLeft':.14,'eyeBlinkRight':.14,'eyeSquintLeft':.15,'eyeSquintRight':.15},
- 'Sly':{'mouthSmileLeft':.62,'mouthSmileRight':.1,'cheekSquintLeft':.4,'eyeSquintLeft':.5,'eyeSquintRight':.6,'eyeBlinkLeft':.12,'eyeBlinkRight':.2,'browOuterUpLeft':.7,'browDownRight':.65},
- 'Cocky':{'mouthSmileRight':.55,'mouthSmileLeft':.18,'browOuterUpRight':.9,'browDownLeft':.3,'eyeBlinkLeft':.16,'eyeBlinkRight':.08,'mouthPressLeft':.2}}
+ 'Sad':{'mouthFrownLeft':.75,'mouthFrownRight':.75,'browInnerUp':.95,'mouthShrugLower':.35,'eyeBlinkLeft':.08,'eyeBlinkRight':.08,'eyeSquintLeft':.1,'eyeSquintRight':.1},
+ 'Sly':{'mouthSmileLeft':.62,'mouthSmileRight':.1,'cheekSquintLeft':.4,'eyeSquintLeft':.35,'eyeSquintRight':.45,'eyeBlinkLeft':0,'eyeBlinkRight':.05,'browOuterUpLeft':.7,'browDownRight':.65},
+ 'Cocky':{'mouthSmileRight':.55,'mouthSmileLeft':.18,'browOuterUpRight':.9,'browDownLeft':.3,'eyeBlinkLeft':.1,'eyeBlinkRight':.04,'mouthPressLeft':.2}}
 ELF={'male':{'head-invertedtriangular':.35,'chin-triangle':.35,'chin-width':-.35,'cheek-bones':.65,'cheek-volume':-.3,'eye-corner2':.6,'eye-scale':.25,'eyebrows-angle':.45,'nose-scale-horiz':-.3,'nose-width1':-.2,'head-fat':-.2},
      'female':{'head-invertedtriangular':.35,'chin-triangle':.4,'chin-width':-.3,'cheek-bones':.6,'cheek-volume':-.15,'eye-corner2':.6,'eye-scale':.3,'eyebrows-angle':.4,'nose-scale-horiz':-.25,'head-fat':-.15}}
 def lash_strip(P,side,up):
@@ -79,7 +79,7 @@ def eye_shade(a,rings,seg):
     """Ambient light on one eyeball, evened out along and across its rings; the socket behind it is dark flesh."""
     a=a.copy();g=a[1:1+rings*seg].reshape(rings,seg)
     for _ in range(3): g=.5*g+.25*(np.roll(g,1,1)+np.roll(g,-1,1));e=np.vstack([g[:1],g,g[-1:]]);g=.5*g+.25*(e[:-2]+e[2:])
-    a[1:1+rings*seg]=g.ravel();c=np.repeat(a[:,None],3,1);c[1+rings*seg:]=[.42,.27,.24];return c
+    a[1:1+rings*seg]=g.ravel();c=np.repeat(a[:,None],3,1);n=1+rings*seg;c[n:n+seg]=[.72,.55,.52];c[n+seg:]=[.42,.27,.24];return c
 @functools.lru_cache(None)
 def mouth_cap(tag):
     """The open edge inside the mouth, closed with a dark strip from the upper to the lower side."""
@@ -112,7 +112,7 @@ def build(id,save=True):
     smile=(.8*S(8,18,mr_)*S(14,24,np.abs(f0[:,0]))*S(-92,-76,yy)*S(-14,-26,yy)*S(20,40,f0[:,2]))[:,None]
     def morph(d,clear=True):
         Q=P+d
-        if clear: Q=lids_clear(Q,both,balls,.45)
+        if clear: Q=lids_clear(Q,both,balls,.6)
         D=np.zeros_like(X);D[ok]=Q[hid]-P[hid];return D,Q-P
     for name,rec in MOODS.items():
         d=sum(v*mh.target(k_) for k_,v in rec.items())*100*s*amp.get(name,1)
@@ -132,7 +132,7 @@ def build(id,save=True):
         # eyes stay clear
         Q=lids_clear(P+Pd,hid,balls,.3);D[ok]=Q[hid]-P[hid];d2=d.copy();d2[hid]=D[ok];mo[name]=(D,d2)
     # ambient light: skin and eyeballs shade each other
-    ir=sp.get('iris',6.9 if tag=='male' else 7.3)
+    ir=sp.get('iris',6.5 if tag=='male' else 7.)
     ev=[socket(eye_mesh(o,r,12,28,1 if o[0]>0 else -1,*gaze(o,r,X,T,ir),ir),o,r,X,T,28) for o,r in balls]
     VA=np.vstack([X]+[a[0] for a in ev]);TA=np.vstack([T]+[a[2]+len(X)+i*len(ev[0][0]) for i,a in enumerate(ev)]);NA=np.vstack([N]+[a[1] for a in ev])
     ao=1-np.asarray(emb.ambient_occlusion(VA.astype(np.float64),TA.astype(np.int64),(VA+NA*.25).astype(np.float64),NA.astype(np.float64),900)).ravel()

@@ -1,5 +1,6 @@
 """Skin pigment + brow mask (RGBA) and fine relief + gloss (RGB) for one face, 1024 x 768, in the head's own texture layout."""
 import sys,functools,zlib,numpy as np,cv2
+cv2.setNumThreads(1)      # its threads do not survive the fork at the end of this file
 from PIL import Image
 from base import ASSETS
 from identity import *;from characters import get,C

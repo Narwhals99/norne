@@ -24,6 +24,8 @@ when the same head is nudged. Good proportions keep them handsome, so `src/ident
 the `IDEAL` table there: how far the chin and mouth sit below the eyes, face width, distance between the eyes, eye width and
 how open they are. `prop` moves one face off that table; a few mm is plenty, and a long narrow face turns ugly first. The iris
 is then set between the lids, looking straight ahead, with no white under it.
+The gap between the inner corners of the eyes is about one eye wide: more reads as deformed. `LIDS` keeps the eyelids firm (low
+fold, eye set back under the brow, corners level or lifted), and the skin under young eyes is eased flat.
 
 ## Files
 
