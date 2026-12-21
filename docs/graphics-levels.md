@@ -214,11 +214,11 @@ with a 4096 shadow map.
 | Buildings kept from afar (smallest on screen, px) | Scenery detail | Light | 9 | 8 | 7 | 6 | 5 |
 | Land detail (coarsest on screen, px) | Scenery detail | Medium | 11 | 9 | 7 | 6 | 5 |
 | Painted building detail (timber framing, lit windows, stone footings, roof courses) | Buildings | Light | flat colours | on | on | on | on |
-| Ordinary towns built with the redesigned cities' houses: timber framing, lit windows, stone footings, tiled mossy roofs (`dress` in style.js) | Buildings | Light | plain boxes | on | on | on | on |
+| Ordinary towns built with the redesigned cities' houses: timber framing, lit windows, stone footings, tiled mossy roofs (`dress` in style.js) | Buildings (Full) | Medium (about 14 draw calls, 1% time) | plain houses | plain houses | on | on | on |
 | Trees with crowns of leaves, fronds on palms, the trees in towns too (close in only) | Grass and leaves up close | Heavy | faceted | faceted | faceted | leaves | leaves |
 | Grass, flowers, crops, hedges, bushes and stones on the ground (close in only) | Grass and leaves up close | Medium | none | none | none | thinner | all |
 | Broad dabs of colour on the land, shores along the rivers (close in only) | Grass and leaves up close | Light | even land | even land | even land | on | on |
-| Contact shading, lamp glow and a warmer grade (one pass over the picture, from its depth) | Map style (Shaded) | Medium | none | none | none | on | on |
+| Contact shading, lamp glow and a warmer grade (one pass over the picture, from its depth) | Map style (Shaded) | Heavy | none | none | none | on | on |
 | Ink outlines, fading out under the fog of war and from far off (in the same pass) | Map style (Inked) | Light | none | none | none | on | on |
 | City streets | Buildings | Light | plain band | cobblestones | cobblestones with lit rounded tops | same | same |
 | Fog of war over what a player has not come to know (game information, no lever). Nothing is built or grown under it (towns, bridges, ships, trees, smoke, flags); borders and names show over it | none | Saves: with two towns explored, picture time -24% (whole map), -30% (a nation), -25% (over a fogged city), about -4% over an explored city on a computer; a Low phone -18% to -31%; draw calls -7 to -22, triangles -40% to -70%, about 30 fewer meshes. The fog itself: 1.5 MB, redrawing it after a change 40 to 60 ms once; a reveal over an unbuilt town makes the map again | on | on | on | on | on |
@@ -359,19 +359,17 @@ noise (one draw call), and the stronger light and glints about +10 to 15%. A 204
 about 10 to 20% here and is softer.
 
 The inked close-up look (2026-12-21, `map3d/js/style.js`), same setup, before and after (time, triangles, draw calls). Low
-is unchanged: the same triangles and draw calls, and pictures within the renderer's own run-to-run noise.
+and Medium are unchanged: the same triangles and draw calls, and the pictures and times within the run-to-run noise.
 
 | View | Before | After |
 | --- | --- | --- |
-| A village, Medium | 239 ms, 558k, 50 | 251 ms, 565k, 64 |
-| A village, High | 256 ms, 558k, 49 | 330 ms, 569k, 63 |
+| A village, High | 237 ms, 559k, 50 | 239 ms, 570k, 64 |
 | A village, Extra | 328 ms, 560k, 48 | 665 ms, 1173k, 69 |
 | A village, Max | 522 ms, 568k, 49 | 1205 ms, 1273k, 67 |
 | Prince City, High | 440 ms, 419k, 76 | 461 ms, 430k, 88 |
 | Prince City, Extra | 394 ms, 423k, 75 | 679 ms, 666k, 94 |
 | Prince City, Max | 710 ms, 433k, 77 | 1220 ms, 678k, 94 |
 | A nation, Max | 925 ms, 796k, 90 | 1176 ms, 812k, 107 |
-| Phone over a village, Medium | 240 ms, 330k, 43 | 241 ms, 340k, 58 |
 | Phone over a village, Extra | 270 ms, 335k, 41 | 841 ms, 614k, 62 |
 | Phone over a village, Max | 386 ms, 345k, 41 | 957 ms, 672k, 61 |
 
