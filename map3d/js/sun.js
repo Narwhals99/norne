@@ -35,7 +35,7 @@ export function makeSun(renderer, W, scene, opts) {
     let t = twins.get(m);
     if (!t) {
       t = new THREE.ShaderMaterial({
-        vertexShader: m.vertexShader, fragmentShader: 'void main(){}', uniforms: m.uniforms, defines: m.defines,
+        vertexShader: m.vertexShader, fragmentShader: m.userData.depthFS || 'void main(){}', uniforms: m.uniforms, defines: m.defines,
         side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2,
       });
       twins.set(m, t);

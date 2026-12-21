@@ -36,6 +36,9 @@ uniform vec3 uSun; uniform vec3 uCam; uniform vec2 uFog; uniform vec3 uHaze; uni
 // Max only, all zero below it (and then nothing here changes the picture): x stronger light, y sun rays (here only the haze
 // glowing towards the sun; the beams are their own mesh, sun.js), z glints on water
 uniform vec4 uMax;
+// the look up close (style.js; levels.js plants and dress), zero where a level leaves it out: x richer land, y tiled roofs and
+// houses out of true, z rivers with a shore
+uniform vec4 uSty;
 // the sun's own shadows (Max only): its depth picture and matrix; x strength (0: none), y one texel across the picture,
 // z one texel in world units, w depth bias
 uniform highp sampler2D uShadow; uniform mat4 uShadowM; uniform vec4 uShadowP;

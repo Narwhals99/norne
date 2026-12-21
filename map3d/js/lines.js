@@ -20,6 +20,7 @@ precision highp float;
 uniform sampler2D uLight; uniform vec2 uWorld; uniform float uZ, uAlpha, uDash, uGap, uDetail; uniform int uMode, uPass; uniform vec3 uCol, uCol2;
 in vec3 vW; in float vU, vV, vHalf, vEnd; in vec2 vCap;
 ${NOISE}${LIGHT}
+float band2(float d, float hw){ return 1.0 - smoothstep(hw * 0.5, hw, abs(d)); }
 void main(){
   vec2 p = vW.xz; float edge = 1.0 - abs(vV), a = uAlpha;
   float near1 = smoothstep(0.30, 0.05, uZ);
@@ -39,6 +40,17 @@ void main(){
     col *= 0.90 + 0.10 * smoothstep(0.0, 0.3, edge);
     col = mix(vec3(0.30, 0.59, 0.59), col, smoothstep(0.1, 1.8, vEnd));           // a river meets the sea in the sea's own colour
     a *= smoothstep(0.0, 0.9, vEnd);
+    if (uSty.z > 0.5) {                                              // a shore: wet sand, shallows, a broken line of foam; deeper and darker in the middle
+      float rag = (vnoise(p * 26.0) - 0.5) * 0.030 + (vnoise(p * 7.0) - 0.5) * 0.045, w = (1.0 - abs(vV)) * vHalf + rag * 0.6, nr = near1 * run;
+      float deep = smoothstep(0.02, min(0.16, vHalf * 0.8), w);
+      vec3 rc = mix(vec3(0.33, 0.50, 0.44), vec3(0.10, 0.30, 0.38), deep);
+      float rip = vnoise(vec2(vU * 26.0 - uTime * 1.1, vV * vHalf * 60.0)) * 0.6 + vnoise(vec2(vU * 60.0 - uTime * 1.9, vV * vHalf * 130.0 + 7.0)) * 0.4;
+      rc *= 0.90 + 0.22 * rip; rc += vec3(0.30, 0.36, 0.38) * smoothstep(0.66, 0.80, rip) * 0.45;
+      float foam = band2(w - 0.012 - 0.006 * sin(uTime * 0.8 + vU * 9.0), 0.0045) * smoothstep(0.35, 0.6, vnoise(p * 34.0 + uTime * 0.15));
+      rc = mix(rc, vec3(0.88, 0.93, 0.90), foam * 0.75);
+      rc = mix(vec3(0.44, 0.38, 0.27), rc, smoothstep(-0.004, 0.006, w));
+      col = mix(col, rc, nr); a *= mix(1.0, smoothstep(-0.016, -0.004, w), nr);
+    }
     col *= 0.86 + 0.20 * (1.0 - 0.6 * cloudShade(p));
     vec3 sh = shadeAt(vW); col = col * mix(vec3(1.0), sh, 0.8) + glint(vW, sh.r) * run;
   } else {
@@ -64,6 +76,7 @@ void main(){
     if (uMode == 1 || uMode == 3) { col *= 0.92 + 0.16 * vnoise(p * 30.0); col *= (0.50 + 0.50 * mix(1.0, lm.r, 0.9)) * (1.0 - 0.3 * cloudShade(p)) * shadeAt(vW); a *= smoothstep(0.0, 0.25, edge); }
   }
   if (a < 0.01) discard;
+  if (uPass == 2) { if (a < 0.6) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, step(0.9, vEnd)); return; }        // see deep below
   gl_FragColor = vec4(uMode == 2 ? hazeOnly(col, vW) : haze(col, vW), a);           // borders show over the fog of war
 }`;
 
@@ -159,6 +172,10 @@ export function makeLines(W) {
   const rgeo = ribbon(W, flowing, { stride: 3, step: 0.2, lift: 0.006 }), rlook = { mode: 0, col: [0.15, 0.40, 0.52], col2: [0.30, 0.56, 0.58], minPx: 1.5, rise: 0.9, liftPx: 0.4 };
   const rivers = add(rgeo, mat(rlook), 1);
   add(rgeo, mat({ ...rlook, pass: 1 }), 1.5);
+  // the finishing pass (style.js) reads depth and must not see through the water, so the rivers' depth goes in after their colour
+  const deep = add(rgeo, mat({ ...rlook, pass: 2 }), 1.6); deep.visible = false;
+  // of colour only the alpha is written: 0 where a river runs into the sea, which tells the outlines to leave the seam alone
+  Object.assign(deep.material, { depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor });
   const asLines = (arr) => arr.map((p) => ({ p }));
   const roads = add(ribbon(W, asLines(D.roads.concat(D.iroads)), { width: 0.055, step: 0.16 }), mat({ mode: 1, col: [0.80, 0.68, 0.48], col2: [0.55, 0.44, 0.30], minPx: 1.4 }), 3);
   const wadis = add(ribbon(W, asLines(D.wadis), { width: 0.10, step: 0.2, lift: 0.008 }), mat({ mode: 1, col: [0.70, 0.56, 0.40], col2: [0.62, 0.50, 0.36], minPx: 1.0 }), 2);
@@ -190,5 +207,5 @@ export function makeLines(W) {
     tunnels.material.uniforms.uAlpha.value = 0.75 * (1 - ss(0.10, 0.2, z)); tunnels.visible = z < 0.2; tunnels.material.uniforms.uDash.value = dash(7);
     routes.material.uniforms.uAlpha.value = 0.7 * (1 - ss(0.16, 0.34, z)); routes.visible = z < 0.34; routes.material.uniforms.uDash.value = dash(8);
   }
-  return { group, update, bridges, addStreets };
+  return { group, update, bridges, addStreets, deep };
 }
