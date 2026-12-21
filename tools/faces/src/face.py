@@ -153,7 +153,7 @@ def build(id,save=True):
                 d=np.linalg.norm(q[cc]-b,axis=1);o=np.array(cc)[np.argsort(d)]
                 for j,a in enumerate(o): uvl[a]=[ci/(len(cols)-1),j/(len(o)-1)]
                 # length: shorter on men, longer towards the outer corner, short along the lower lid
-                kl=sp.get('lash',.62 if tag=='male' else 1.35)*(.7+.4*ci/(len(cols)-1) if up else .36);root_=q[o[1]] if len(o)>1 else q[o[0]]
+                kl=sp.get('lash',.62 if tag=='male' else .95)*(.7+.4*ci/(len(cols)-1) if up else .36);root_=q[o[1]] if len(o)>1 else q[o[0]]
                 for j,a in enumerate(o):
                     if j>1: P[ids[a]]=root_+(P[ids[a]]-root_)*kl
             L.append(dict(ids=ids,T=lt,vt=lv,luv=uvl*[1,.5]+[0,0 if up else .5],up=up,side=side,ncol=len(cols)))
