@@ -13,6 +13,7 @@ import { makeLabels } from './labels.js';
 import { makeFow } from './fow.js';
 import { makeFlags } from './flags.js';
 import { makeRig } from './controls.js';
+import { makeFinish, makeCover, makeTownTrees, leafyTrees } from './style.js';
 
 // how close a tap on a name flies in, by the kind of thing named
 const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7, mount: 16, region: 30, geo: 30, pin: 6 };
@@ -36,7 +37,7 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
                  over it. setFow()
                  changes it later without making the map again
      levers      optional. The app's graphics levers laid over the level (levels.js tuned): sharp, aa, fps, shadow, scenery,
-                 trees, build, smoke */
+                 trees, build, smoke, plants, ink */
 export async function createMap(opts) {
   const glc = opts.gl, labc = opts.lab;
   const W = await loadWorld(opts.data, opts.onStep);
@@ -50,10 +51,11 @@ export async function createMap(opts) {
   if (opts.plain) D.cities = (D.cities || []).filter((c) => !c.key || !opts.plain(c.key));
   const phone = opts.phone ?? (matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 520);
   const level = pickLevel(opts.level, phone), G = tuned(level, opts.levers);
-  const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: G.aa, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: G.aa && !G.ink, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('WebGL 2 is needed'); }
   renderer.setClearColor(0x1a100a);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+  W.u.uSty.value.set(G.plants ? 1 : 0, G.dress ? 1 : 0, G.plants ? 1 : 0, 0);
   prepCities(W);                                                       // cities with a look of their own draw their own streets
   const land = makeLand(W), water = makeWater(W), lines = makeLines(W);
   let budget = G.trees;
@@ -61,7 +63,10 @@ export async function createMap(opts) {
      player's map draws only what they have come to know. Borders and names still show over it */
   let fow = opts.fow ? makeFow(W, opts.fow) : null;
   W.fogAt = (x, z) => (fow ? fow.at(x, z) : 2);
-  const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail, G, hide: fow ? (x, z) => fow.at(x, z) === 0 : null }), trees = makeTrees(W, G.trees, towns.clear);
+  const towns = makeTowns(W, lines.bridges, { minPx: G.minPx, detail: G.detail, G, dress: G.dress, leafy: G.plants > 0, hide: fow ? (x, z) => fow.at(x, z) === 0 : null });
+  const trees = makeTrees(W, G.trees, towns.clear, G.plants ? leafyTrees : null);
+  // up close (style.js): what grows on the ground, leaves on the trees in towns, and the finishing pass
+  const cover = G.plants ? makeCover(W, towns, G.plants) : null, townTrees = G.plants ? makeTownTrees(W, towns.townTrees) : null, finish = G.ink ? makeFinish(renderer, W, camera, G.ink, G.aa) : null;
   trees.setBudget(budget);
   lines.addStreets(towns.streets, towns.cobbles, LOOKS.timber.street, G.cobbles);
   const zones = makeZones(W, D.cities || []), smoke = makeSmoke(W, G.smoke ? towns.smoke.filter((s) => !fow || fow.at(s[0], s[2])) : []);
@@ -69,6 +74,8 @@ export async function createMap(opts) {
   if (see) zones.see(see);
   zones.group.renderOrder = towns.pave.renderOrder = 1; trees.group.renderOrder = towns.group.renderOrder = 2;          // land, then the borough ground, then what stands on it
   flags.group.renderOrder = 2;
+  if (cover) { cover.under.renderOrder = 1; cover.group.renderOrder = townTrees.group.renderOrder = 2; scene.add(cover.under, cover.group, townTrees.group); }
+  lines.deep.visible = !!finish;
   scene.add(water.group, land.group, lines.group, zones.group, towns.pave, trees.group, towns.group, flags.group, smoke.group);
   // sky, only seen when the view is tilted right down
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
@@ -84,7 +91,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   // Max: the sun's shadows, sun rays, stronger light and glints (sun.js). Below Max it only sets the air the rays would light
   const sun = makeSun(renderer, W, scene, {
     size: phone ? Math.min(G.shadows, 2048) : G.shadows, light: G.light, rays: G.rays, glint: G.glint,     // a phone: a quarter of the memory
-    casters: [towns.group, trees.group, flags.group], hide: [water.group, land.group, lines.group, zones.group, towns.pave, smoke.group, sky],
+    casters: [towns.group, trees.group, flags.group, ...(townTrees ? [townTrees.group] : [])], hide: [...(cover ? [cover.under, cover.group] : []), water.group, land.group, lines.group, zones.group, towns.pave, smoke.group, sky],
   });
 
   // a borough the viewer has not been shown has no name, whatever the host calls it
@@ -122,9 +129,10 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
      move then, slowly. With calm nothing moves at all, and the last picture stands until the view does. */
   const STEP = 1000 / G.fps, REST = 1000 / 15, WAKE = 1200, SLOW_MS = Math.max(34, STEP * 1.25);
   let last = performance.now(), time = 0, labelZ = -1, raf = 0, running = false, wasGrowing = true;
-  let due = 0, stir = 0, pend = false, prev = 0, paced = false;
+  let drawn = null, due = 0, stir = 0, pend = false, prev = 0, paced = false;
   // how sharp the picture is: a step down when moving is mostly slower than 30 a second, a step back after a smooth spell
-  let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000;
+  let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000, lush = 1, crawl = 0;   // lush: how much of the ground cover stands; crawl: ms spent on slow pictures
+  const thin = (v) => { lush = v; cover.setAmount(v); dirty = true; };
   function sharp() { renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false); dirty = true; }
   function step(now) {                                                 // time goes on, and the camera eases towards where it was sent
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
@@ -140,15 +148,16 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
       u.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / vh;
       if (moved) {
         land.update(camera, vh, G.land);
-        lines.update(z); zones.update(z); towns.update(z); flags.update(z); smoke.update(z);
+        lines.update(z); zones.update(z); towns.update(z); if (townTrees) townTrees.update(z); flags.update(z); smoke.update(z);
       }
       growing = trees.update(camera, z, rig.cur, phone);
+      if (cover && cover.update(camera, rig.cur, phone)) growing = true;
       wasGrowing = growing;
       sun.update(camera, rig.cur, true);
     } else {
       sun.update(camera, rig.cur, false);
     }
-    renderer.render(scene, camera);
+    if (finish) drawn = finish.render(scene, rig.cur.dist); else renderer.render(scene, camera);
     if (moved || growing || labelZ < 0) {
       labels.draw(z); labelZ = z;
       if (opts.onDraw) {
@@ -159,18 +168,20 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     return growing;
   }
   function judge(now) {
-    if (slow > 45) {
-      if (ratio > 1) { ratio = Math.max(1, ratio - 0.25); sharp(); }
+    if (slow > 45 || crawl > 4000) {
+      if (cover && lush > 0.5) thin(lush - 0.3);                          // grass first: two steps thinner, then the sharpness
+      else if (ratio > 1) { ratio = Math.max(1, ratio - 0.25); sharp(); }
       else if (budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); dirty = true; }      // then thin the forests
       hold = now + wait; wait = Math.min(wait * 2, 300000); good = 0;                              // a step that fails again waits longer
     } else if (slow < 5 && now > hold) {
-      if (++good >= 3 && (budget < top || ratio < maxRatio)) {                                        // a device that has cooled down
+      if (++good >= 3 && (budget < top || ratio < maxRatio || lush < 1)) {                                        // a device that has cooled down
         if (budget < top) { budget = Math.min(top, Math.round(budget / 0.65)); trees.setBudget(budget); dirty = true; }
-        else { ratio = Math.min(maxRatio, ratio + 0.25); sharp(); }
+        else if (ratio < maxRatio) { ratio = Math.min(maxRatio, ratio + 0.25); sharp(); }
+        else thin(Math.min(1, lush + 0.3));
         good = 0;
       }
     } else good = 0;
-    frames = slow = 0;
+    frames = slow = crawl = 0;
   }
   function tick(now) {
     raf = running ? requestAnimationFrame(tick) : 0;
@@ -186,7 +197,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     if (draw(pend)) stir = now;                                        // forests still filling in: keep the full pace
     pend = false;
     const span = now - prev; prev = now;
-    if (awake && paced && !still) { frames++; if (span > SLOW_MS) slow++; if (frames >= 90) judge(now); }   // only moving pictures count
+    if (awake && paced && !still) { frames++; if (span > SLOW_MS) { slow++; if (cover && slow > frames / 2) crawl += Math.min(span, 800); } if (frames >= 90 || crawl > 4000) judge(now); }   // only moving pictures count
     paced = awake;
   }
   await labels.fonts();
@@ -248,13 +259,13 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
       return x < 0 || z < 0 || x > W.w || z > W.h ? null : { x, z };
     },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
-    level, stats: () => ({ level, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, shadow: { ...sun.stats }, trees: trees.shown, z: W.u.uZ.value, ratio, budget, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
+    level, stats: () => ({ level, tris: drawn ? drawn.tris : renderer.info.render.triangles, calls: drawn ? drawn.calls : renderer.info.render.calls, cover: cover ? cover.shown : null, shadow: { ...sun.stats }, trees: trees.shown, z: W.u.uZ.value, ratio, budget, lush, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
     /* gives the graphics memory back. The canvases are finished with after this */
     dispose() {
       if (gone) return; gone = true; api.stop();
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose()); });
       for (const t of Object.values(W.tex)) t.dispose();
-      if (fow) fow.dispose(); sun.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
+      if (fow) fow.dispose(); if (finish) finish.dispose(); if (cover) { cover.dispose(); townTrees.dispose(); } trees.dispose(); sun.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
     },
   };
   return api;

@@ -14,6 +14,7 @@ const asked = q.get('level') || (LEVELS.includes(hashed) ? hashed : saved) || 'a
 async function start() {
   const map = await createMap({
     gl: $('gl'), lab: $('lab'), data: 'data/', still, level: asked,
+    levers: q.has('gq') ? Object.fromEntries(q.get('gq').split(',').map((s) => s.split(':')).map(([k, v]) => [k, +v])) : null,      // single levers for tests: gq=plants:0,ink:2
     calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
     onStep: (n) => { bar.style.transform = `scaleX(${n / 8})`; },
     onDraw: (s) => rose.style.setProperty('--turn', s.turn + 'rad'),

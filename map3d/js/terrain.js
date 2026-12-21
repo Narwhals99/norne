@@ -62,7 +62,7 @@ export async function loadWorld(src, onStep) {
     uFog: { value: new THREE.Vector2(100, 900) }, uHaze: { value: new THREE.Color(0.80, 0.77, 0.68) },
     uTime: { value: 0 }, uZ: { value: 0.3 }, uPx: { value: 1 }, uTrees: { value: 0 },
     // Max only (sun.js): stronger light, sun rays, glints; the sun's shadows. All off below Max
-    uMax: { value: new THREE.Vector4() }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() },
+    uMax: { value: new THREE.Vector4() }, uSty: { value: new THREE.Vector4() }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() },
     uShadowP: { value: new THREE.Vector4() },
     // fog of war (fow.js, a draft): the mask, x on, yz the world's size; the heights again under a name of its own
     uFow: { value: null }, uFowP: { value: new THREE.Vector4() }, uFowH: { value: ht },
@@ -123,6 +123,16 @@ void main(){
     col *= mix(1.0, 0.90 + 0.20 * vnoise(p * 130.0), near2 * 0.7);
   }
 
+  if (uSty.x > 0.5) {                                              // broad dabs of warmer, cooler, drier and lusher green instead of an even fuzz
+    float w1 = vnoise(p * 0.9 + 4.0), w2 = vnoise(p * 2.9 + 11.0), w3 = vnoise(vec2(p.x * 17.0 + p.y * 6.0, p.y * 27.0 - p.x * 4.0) + 3.0 * w2);
+    vec3 g0 = texture(uGround, uv).rgb * (0.95 + 0.10 * d1);
+    float lush = smoothstep(0.0, 0.07, g0.g - max(g0.r, g0.b));          // sand, snow and bare rock keep to their own colour
+    g0 = mix(g0, g0 * mix(vec3(1.04, 1.0, 0.94), vec3(1.20, 1.08, 0.72), lush), smoothstep(0.50, 0.85, w1) * 0.75);
+    g0 = mix(g0, g0 * mix(vec3(0.93, 0.93, 0.94), vec3(0.76, 0.94, 0.86), lush), smoothstep(0.55, 0.85, w2) * 0.65);
+    g0 *= mix(0.975, 0.93, lush) + mix(0.05, 0.14, lush) * smoothstep(0.35, 0.65, w3);
+    g0 = mix(g0, mix(g0, vec3(0.52, 0.43, 0.30), 0.55), smoothstep(0.74, 0.86, w2 * 0.6 + vnoise(p * 9.0) * 0.4) * lush);     // bare patches
+    col = mix(col, g0, smoothstep(0.016, 0.006, uZ));                 // close in only: from further off the strokes would read as camouflage
+  }
   // ploughed land round the towns: a patchwork of crops with hedges between
   float farm = m1.g;
   if (farm > 0.02) {
