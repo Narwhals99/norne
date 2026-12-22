@@ -1410,7 +1410,7 @@ function profSecs(v){
       ${notifyToggle()}</div>`});
   const T = [
     N.isJack() ? swRow('gmTest', !!N.TEST, 'GM test mode', 'potion') : '',
-    N.map3dOk && N.map3dOk() ? swRow('map3d', N.map3dSaved(), '3D map', 'globe', N.map3dNote() ? `<b>${esc(N.map3dNote())}</b>` : '') : '',
+    N.map3dOk && N.map3dOk() ? swRow('map3d', N.map3dSaved(), '3D map', 'globe', [N.map3dNote() ? `<b>${esc(N.map3dNote())}</b>` : '', N.map3dGpu ? esc(N.map3dGpu()) : ''].filter(Boolean).join('<br>')) : '',
     N.dtopOk && N.dtopOk(v) ? swRow('dtop', N.dtopSaved(), 'Screen real estate test', 'split') : '',
     N.nlAny() && !N.nlLookOnly() ? `<div class="setrow2"><span>${IC('rows2')}Layout</span><div class="seg" role="group" aria-label="Layout"><button type="button" data-a="lay" data-v="classic" aria-pressed="${v.lay !== 'new'}">Classic</button><button type="button" data-a="lay" data-v="new" aria-pressed="${v.lay === 'new'}">New</button></div></div>` : '',
     N.nl.tipKeepOk() ? swRow('tipKeep', N.nl.tipKeep(), 'Keep showing tips', 'info') : ''].filter(Boolean);

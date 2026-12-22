@@ -26,8 +26,9 @@ The rules agents follow are in `AGENTS.md`; this file is the plan, the levers an
   The 3D fight areas read it in `fight/js/levels.js`, the character maker in its `/*GFX*/` block (`tools/gfx/build_app.py`).
   Without it they pick Medium on a phone and High on a computer (the maker: as it always was).
 - The 3D map is `createMap({ level, levers })`; `map3d/js/levels.js` `tuned()` lays the levers over the level's row.
-- A level is a ceiling. A part may step down by itself on a slow device (the map lowers its sharpness and forests, the fight
-  areas their sharpness and then shadows), never up past what is set.
+- A level is a ceiling. A part may step down by itself on a slow device (the map thins its grass, lowers its sharpness, sets
+  its sun shadows and ink pass aside and thins its forests; the fight areas lower their sharpness and then shadows), never up
+  past what is set. The map also comes back one level lower on a device where it crashed (below).
 - Levels change how things look, never what a player can learn. Names, pins, borders, rolls, cards and anything else a
   player needs work the same on Low.
 - Smooth mode and the Depth switch were folded in on 2026-12-16: a device that had Smooth mode on starts on Low, one with
@@ -208,6 +209,7 @@ with a 4096 shadow map.
 | Feature | Lever | Cost | Low | Medium | High | Extra | Max |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sharpness (screen pixels per CSS pixel) | Sharpness | Heavy on big screens | 1x | 1.75x | 2x | 2x | up to 3x |
+| Most pixels in the picture (millions; a softer picture on bigger screens) | Sharpness | Heavy on big screens | 2.1 | 2.6 | 3.7 | 3.7 | 4.6 |
 | Smoothed edges | Smooth edges | Medium | off | on | on | on | on |
 | Pictures a second while moving | Frame rate | Medium | 30 | 60 | 60 | 60 | 60 |
 | Trees drawn at once | Trees and plants | Medium | 12k | 24k | 48k | 64k | 80k |
@@ -375,10 +377,34 @@ and Medium are unchanged: the same triangles and draw calls, and the pictures an
 
 One lever changed from Max, over the village: Grass and leaves Off 555 ms, Some within the noise of Full
 (the leaves on the trees are most of the cost, and both have them); Map style Plain 1000 ms, Shaded about the same as
-Inked. All of it is close in only except the finishing pass. A device that cannot keep up thins the grass first, in
-two steps, then lowers the sharpness, then the trees (after 90 moving pictures, or about 4 seconds of slow ones); it comes
-back after a smooth spell. Not tried on a real graphics
+Inked. All of it is close in only except the finishing pass. A device that cannot keep up eases off (see Crash safety
+below); it comes back after a smooth spell. Not tried on a real graphics
 card yet.
+
+### 3D map crash safety (2026-12-22)
+
+Jake's laptop (GTX 1080) crashed on the map while phones run High and Max. Phones draw WebGL straight on their graphics chip;
+a Windows browser turns every shader into Direct3D's language first and often runs on a laptop's small built-in chip instead
+of its real card, so a computer can do worse than a phone. What the map does about it (`map3d/js/engine.js`, `js/map3d.js`):
+
+- **Shaders made ready before the first picture** (`renderer.compileAsync`, the browser's background compiling). Before,
+  all of them (22 programs on Max, the biggest 56 KB) were compiled inside the first picture, which stalls the page and the
+  graphics card's watchdog with it.
+- **Pixel budget** per level (the row above). A 1920 x 1080 screen at its own size is never cut; a sharp laptop screen is.
+  Software GL, Prince City close up: 1920 x 1080 at 150% on High 1481 -> 1315 ms a picture (sharpness 1.5 -> 1.34).
+- **Easing off within about a second.** Down in this order: grass two steps thinner, a softer picture (half steps above
+  1.5x), no sun shadows, no ink pass, fewer trees; back up the other way round after a smooth spell. A step comes after 90
+  moving pictures mostly slower than 30 a second, or as soon as 1.5 s has gone on pictures slower than 150 ms (then three steps
+  at once). Before, only the grass, sharpness and trees stepped, and only after 90 moving pictures: on Max on software GL
+  (1.6 s a picture) that was over two minutes; now grass, shadows, ink and trees are eased off within 9 seconds.
+- **One level lower after a crash.** The graphics card dropping the map (`webglcontextlost`, a driver reset) makes it again
+  one level lower at once; a page that died with the map on screen comes back one level lower. That holds on that device
+  while the graphics setting stays as it was (`norne-map3d-cap`); picking another level tries it again. After a crash on Low
+  the switch turns itself off, as before. Settings > Tests says so.
+- **Which graphics card drew it**, in Settings > Tests under the 3D map switch (the browser's own name for it). A browser
+  drawing without the card (SwiftShader, Basic Render) says so.
+
+None of it changes a picture at a level a device keeps up with. Not tried on a real graphics card or Windows here.
 
 ### Character maker human faces (`tools/faces/`, Character models lever)
 

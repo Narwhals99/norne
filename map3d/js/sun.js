@@ -18,7 +18,7 @@ export function makeSun(renderer, W, scene, opts) {
   const rays = opts.rays ? makeRays(W) : null;
   if (rays) scene.add(rays.mesh);
   let firstRays = true;
-  if (!size) return { update: (camera, cur, dirty = true) => { if (rays && (dirty || firstRays)) { firstRays = false; rays.update(camera, cur); } }, stats, dispose() { if (rays) rays.dispose(); } };
+  if (!size) return { setOn() {}, on: false, update: (camera, cur, dirty = true) => { if (rays && (dirty || firstRays)) { firstRays = false; rays.update(camera, cur); } }, stats, dispose() { if (rays) rays.dispose(); } };
 
   const rt = new THREE.WebGLRenderTarget(size, size, {
     format: THREE.RedFormat, depthBuffer: true, generateMipmaps: false,
@@ -90,16 +90,18 @@ export function makeSun(renderer, W, scene, opts) {
     u.uShadow.value = rt.depthTexture;                                // bound only once it holds a picture
   }
 
-  let first = true;
+  let first = true, on = true;
   function update(camera, cur, dirty = true) {
     if (!dirty && !first) return;
     first = false;
     if (rays) rays.update(camera, cur);
-    if (fit(camera, cur) > 0) render();
+    if (on && fit(camera, cur) > 0) render();
     else { u.uShadowP.value.x = 0; stats.calls = stats.tris = 0; }
   }
   function dispose() { rt.dispose(); for (const t of twins.values()) t.dispose(); if (rays) rays.dispose(); }
-  return { update, stats, dispose };
+  /* a slow device can do without the shadows for a while (engine.js); they come back once it keeps up again */
+  function setOn(v) { if (on === !!v) return; on = !!v; first = true; }
+  return { update, stats, dispose, setOn, get on() { return on; } };
 }
 
 /* Sun rays: soft beams of light slanting down from the sun through gaps in the clouds, laid out on a grid fixed to the world so
