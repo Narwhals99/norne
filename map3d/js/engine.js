@@ -37,7 +37,9 @@ const FLY = { sea: 60, capital: 13, city: 10, hood: 4.2, town: 7.5, landmark: 7,
                  over it. setFow()
                  changes it later without making the map again
      levers      optional. The app's graphics levers laid over the level (levels.js tuned): sharp, aa, fps, shadow, scenery,
-                 trees, build, smoke, plants, ink */
+                 trees, build, smoke, plants, ink
+     onLost()    optional. The graphics card dropped the map (a driver reset, or the card ran out of memory). The map stops
+                 for good; the host decides what to start instead */
 export async function createMap(opts) {
   const glc = opts.gl, labc = opts.lab;
   const W = await loadWorld(opts.data, opts.onStep);
@@ -53,6 +55,11 @@ export async function createMap(opts) {
   const level = pickLevel(opts.level, phone), G = tuned(level, opts.levers);
   const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: G.aa && !G.ink, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('WebGL 2 is needed'); }
+  /* which graphics card the browser drew with: a laptop's browser often runs on the small chip beside its real card, and a
+     browser that has given up on the card draws with the processor (SwiftShader, Basic Render), many times slower */
+  const glx = renderer.getContext(), dbg = glx.getExtension('WEBGL_debug_renderer_info');
+  const gpu = String((dbg && glx.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || glx.getParameter(glx.RENDERER) || '');
+  const soft = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(gpu);
   renderer.setClearColor(0x1a100a);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
   W.u.uSty.value.set(G.plants ? 1 : 0, G.dress ? 1 : 0, G.plants ? 1 : 0, 0);
@@ -108,18 +115,20 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     flyToLabel(l); return true;
   });
 
-  let ratio = 1, vw = 1, vh = 1, dirty = true, gone = false;
-  const maxRatio = Math.min(devicePixelRatio || 1, G.ratio);
+  let ratio = 1, vw = 1, vh = 1, dirty = true, gone = false, maxRatio = 1;
+  // the sharpest the picture may be: the level's, never more than the screen has, and under the level's pixel budget
+  const ceiling = () => Math.max(1, Math.min(devicePixelRatio || 1, G.ratio, Math.sqrt(G.px * 1e6 / Math.max(1, vw * vh))));
   function resize() {
     const w = glc.clientWidth, h = glc.clientHeight;
     if (!w || !h || gone) return false;                                // not on the page just now
     if (w === vw && h === vh && !resize.first) return false;
-    resize.first = false; vw = w; vh = h;
+    const was = maxRatio; resize.first = false; vw = w; vh = h; maxRatio = ceiling();
+    if (ratio > maxRatio || ratio === was) ratio = maxRatio;            // stepped down for speed: stays down; at the ceiling: follows it
     renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false);
     labels.resize(vw, vh, Math.min(devicePixelRatio || 1, 2));
     rig.resize(vw, vh); dirty = true; return true;
   }
-  resize.first = true; ratio = maxRatio; resize();
+  resize.first = true; resize();
   towns.setMinPx(G.minPx); flags.setMinPx(G.minPx);
 
   const nv = new THREE.Vector3(), tv = new THREE.Vector3(), pv = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -130,8 +139,11 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
   const STEP = 1000 / G.fps, REST = 1000 / 15, WAKE = 1200, SLOW_MS = Math.max(34, STEP * 1.25);
   let last = performance.now(), time = 0, labelZ = -1, raf = 0, running = false, wasGrowing = true;
   let drawn = null, due = 0, stir = 0, pend = false, prev = 0, paced = false;
-  // how sharp the picture is: a step down when moving is mostly slower than 30 a second, a step back after a smooth spell
-  let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000, lush = 1, crawl = 0;   // lush: how much of the ground cover stands; crawl: ms spent on slow pictures
+  /* Easing off on a slow device: a step down when moving is mostly slower than 30 a second, or at once when pictures take
+     far too long (a laptop's browser on its small graphics chip), and a step back after a smooth spell. Down, in this order:
+     thinner grass, a softer picture, no sun shadows, no ink pass, fewer trees; back up the other way round. Never past the level */
+  let slow = 0, frames = 0, good = 0, hold = 0, wait = 20000, lush = 1, crawl = 0;   // lush: how much of the ground cover stands; crawl: ms spent on very slow pictures
+  let inked = !!finish;                                                // the finishing pass is on (it can be set aside while the device is slow)
   const thin = (v) => { lush = v; cover.setAmount(v); dirty = true; };
   function sharp() { renderer.setPixelRatio(ratio); renderer.setSize(vw, vh, false); dirty = true; }
   function step(now) {                                                 // time goes on, and the camera eases towards where it was sent
@@ -157,7 +169,8 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     } else {
       sun.update(camera, rig.cur, false);
     }
-    if (finish) drawn = finish.render(scene, rig.cur.dist); else renderer.render(scene, camera);
+    lines.deep.visible = !!finish && inked;
+    if (finish && inked) drawn = finish.render(scene, rig.cur.dist); else { drawn = null; renderer.setRenderTarget(null); renderer.render(scene, camera); }
     if (moved || growing || labelZ < 0) {
       labels.draw(z); labelZ = z;
       if (opts.onDraw) {
@@ -167,19 +180,32 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     }
     return growing;
   }
+  function down() {                                                    // one step down; false when there is nothing left to give
+    if (cover && lush > 0.5) thin(lush - 0.3);                          // grass first: two steps thinner
+    else if (ratio > 1) { ratio = Math.max(1, ratio - (ratio > 1.5 ? 0.5 : 0.25)); sharp(); }
+    else if (sun.on) { sun.setOn(false); dirty = true; }
+    else if (inked) { inked = false; dirty = true; }
+    else if (budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); dirty = true; }      // then thin the forests
+    else return false;
+    return true;
+  }
+  function up() {
+    if (budget < top) { budget = Math.min(top, Math.round(budget / 0.65)); trees.setBudget(budget); }
+    else if (finish && !inked) inked = true;
+    else if (G.shadows && !sun.on) sun.setOn(true);
+    else if (ratio < maxRatio) { ratio = Math.min(maxRatio, ratio + 0.25); sharp(); }
+    else if (cover && lush < 1) thin(Math.min(1, lush + 0.3));
+    else return false;
+    dirty = true; return true;
+  }
+  const full = () => budget >= top && (!finish || inked) && (!G.shadows || sun.on) && ratio >= maxRatio && (!cover || lush >= 1);
   function judge(now) {
-    if (slow > 45 || crawl > 4000) {
-      if (cover && lush > 0.5) thin(lush - 0.3);                          // grass first: two steps thinner, then the sharpness
-      else if (ratio > 1) { ratio = Math.max(1, ratio - 0.25); sharp(); }
-      else if (budget > 9000) { budget = Math.round(budget * 0.65); trees.setBudget(budget); dirty = true; }      // then thin the forests
+    if (slow > 45 || crawl > 1500) {
+      // far too slow: several steps at once, so a struggling card gets relief within a second instead of after a minute
+      for (let n = crawl > 1500 ? 3 : 1; n > 0 && down(); n--);
       hold = now + wait; wait = Math.min(wait * 2, 300000); good = 0;                              // a step that fails again waits longer
     } else if (slow < 5 && now > hold) {
-      if (++good >= 3 && (budget < top || ratio < maxRatio || lush < 1)) {                                        // a device that has cooled down
-        if (budget < top) { budget = Math.min(top, Math.round(budget / 0.65)); trees.setBudget(budget); dirty = true; }
-        else if (ratio < maxRatio) { ratio = Math.min(maxRatio, ratio + 0.25); sharp(); }
-        else thin(Math.min(1, lush + 0.3));
-        good = 0;
-      }
+      if (++good >= 3 && !full()) { up(); good = 0; }                   // a device that has cooled down
     } else good = 0;
     frames = slow = crawl = 0;
   }
@@ -197,22 +223,33 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
     if (draw(pend)) stir = now;                                        // forests still filling in: keep the full pace
     pend = false;
     const span = now - prev; prev = now;
-    if (awake && paced && !still) { frames++; if (span > SLOW_MS) { slow++; if (cover && slow > frames / 2) crawl += Math.min(span, 800); } if (frames >= 90 || crawl > 4000) judge(now); }   // only moving pictures count
+    if (awake && paced && !still) {                                    // only moving pictures count
+      frames++;
+      if (span > SLOW_MS) { slow++; if (span > 150 || (cover && slow > frames / 2)) crawl += Math.min(span, 800); }
+      if (frames >= 90 || crawl > 1500) judge(now);
+    }
     paced = awake;
   }
+  /* Every shader is made ready before the first picture, with the browser's own background compiling where it has it. On
+     Windows the browser turns each shader into Direct3D's own language first, which can take seconds for the big ones; done
+     in the first picture instead, that stalls the whole page (and the graphics card's watchdog with it) */
+  try { await renderer.compileAsync(scene, camera); } catch (e) { /* the first picture compiles what is left */ }
+  /* the graphics card dropped the map: nothing drawn from now on, and the host is told so it can start something lighter */
+  let lost = false;
+  glc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (lost || gone) return; lost = true; api.stop(); if (opts.onLost) opts.onLost(); });
   await labels.fonts();
 
   const api = {
     W, rig, camera, renderer, land, trees, towns, flags, labels, zones,
     resize,
     /* the draw loop: start() when the map is on screen, stop() when it is not */
-    start() { if (running || gone || still) return; running = true; last = stir = performance.now(); dirty = true; due = 0; paced = false; raf = requestAnimationFrame(tick); },
+    start() { if (running || gone || lost || still) return; running = true; last = stir = performance.now(); dirty = true; due = 0; paced = false; raf = requestAnimationFrame(tick); },
     stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
     get running() { return running; },
     /** true once the camera is where it was sent: a flight or a zoom is over */
     get settled() { const c = rig.cur, g = rig.goal; return Math.abs(c.dist - g.dist) < g.dist * 0.012 && Math.hypot(c.x - g.x, c.z - g.z) < g.dist * 0.012; },
     /* one picture now, outside the loop (the stand-alone page's ?still mode and tests) */
-    frame(t) { dirty = true; step(t ?? performance.now()); draw(true); },
+    frame(t) { if (lost || gone) return; dirty = true; step(t ?? performance.now()); draw(true); },
     redraw() { dirty = true; labelZ = -1; },
     /* where a spot on the ground is on screen (CSS px), or null when it is behind the view */
     project(x, z, out) {
@@ -259,7 +296,7 @@ void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(vec3(0.80, 0.77
       return x < 0 || z < 0 || x > W.w || z > W.h ? null : { x, z };
     },
     flyToKey(key) { const l = labels.byKey(key); if (l) flyToLabel(l); return !!l; },
-    level, stats: () => ({ level, tris: drawn ? drawn.tris : renderer.info.render.triangles, calls: drawn ? drawn.calls : renderer.info.render.calls, cover: cover ? cover.shown : null, shadow: { ...sun.stats }, trees: trees.shown, z: W.u.uZ.value, ratio, budget, lush, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
+    level, gpu, soft, get lost() { return lost; }, stats: () => ({ level, tris: drawn ? drawn.tris : renderer.info.render.triangles, calls: drawn ? drawn.calls : renderer.info.render.calls, cover: cover ? cover.shown : null, shadow: { ...sun.stats }, trees: trees.shown, z: W.u.uZ.value, ratio, budget, lush, shadows: sun.on, ink: !!finish && inked, awake: performance.now() - stir < WAKE, buildings: towns.cost(camera) }),
     /* gives the graphics memory back. The canvases are finished with after this */
     dispose() {
       if (gone) return; gone = true; api.stop();

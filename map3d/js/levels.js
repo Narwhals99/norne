@@ -3,6 +3,8 @@
 // the level's own values after a smooth spell. It never goes past the level the person chose.
 export const LEVELS = ['low', 'medium', 'high', 'extra', 'max'];
 //   ratio    sharpest picture (screen pixels per CSS pixel, never more than the screen has)
+//   px       most pixels in the picture, in millions: on a big or very sharp screen the picture is made a little softer to stay
+//            under it, since every effect costs its time per pixel (a 1920 x 1080 screen at its own size is never cut)
 //   aa       smoothed edges
 //   fps      most pictures a second while moving
 //   trees    most trees drawn at once
@@ -26,11 +28,11 @@ export const LEVELS = ['low', 'medium', 'high', 'extra', 'max'];
 //   plants   up close: trees with leaves, grass, crops, hedges, stones, richer land, river shores (0 none, 1 thinner, 2 all)
 //   ink      the finishing pass over the picture: 0 none, 1 soft dark where things meet, lamp glow and warmer colour, 2 ink outlines too
 export const MAP = {
-  low: { ratio: 1, aa: false, fps: 30, trees: 12000, minPx: 9, land: 11, detail: 0, cobbles: 0, smoke: false, flags: 0, banners: false, avenueTrees: false, skybridges: false, sway: false, ornaments: false, shadows: 0, light: false, rays: false, glint: false, dress: false, plants: 0, ink: 0 },
-  medium: { ratio: 1.75, aa: true, fps: 60, trees: 24000, minPx: 8, land: 9, detail: 1, cobbles: 1, smoke: true, flags: 1, banners: true, avenueTrees: true, skybridges: false, sway: false, ornaments: false, shadows: 0, light: false, rays: false, glint: false, dress: false, plants: 0, ink: 0 },
-  high: { ratio: 2, aa: true, fps: 60, trees: 48000, minPx: 7, land: 7, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true, shadows: 0, light: false, rays: false, glint: false, dress: true, plants: 0, ink: 0 },
-  extra: { ratio: 2, aa: true, fps: 60, trees: 64000, minPx: 6, land: 6, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true, shadows: 0, light: false, rays: false, glint: false, dress: true, plants: 1, ink: 2 },
-  max: { ratio: 3, aa: true, fps: 60, trees: 80000, minPx: 5, land: 5, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true, shadows: 4096, light: true, rays: true, glint: true, dress: true, plants: 2, ink: 2 },
+  low: { px: 2.1, ratio: 1, aa: false, fps: 30, trees: 12000, minPx: 9, land: 11, detail: 0, cobbles: 0, smoke: false, flags: 0, banners: false, avenueTrees: false, skybridges: false, sway: false, ornaments: false, shadows: 0, light: false, rays: false, glint: false, dress: false, plants: 0, ink: 0 },
+  medium: { px: 2.6, ratio: 1.75, aa: true, fps: 60, trees: 24000, minPx: 8, land: 9, detail: 1, cobbles: 1, smoke: true, flags: 1, banners: true, avenueTrees: true, skybridges: false, sway: false, ornaments: false, shadows: 0, light: false, rays: false, glint: false, dress: false, plants: 0, ink: 0 },
+  high: { px: 3.7, ratio: 2, aa: true, fps: 60, trees: 48000, minPx: 7, land: 7, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true, shadows: 0, light: false, rays: false, glint: false, dress: true, plants: 0, ink: 0 },
+  extra: { px: 3.7, ratio: 2, aa: true, fps: 60, trees: 64000, minPx: 6, land: 6, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true, shadows: 0, light: false, rays: false, glint: false, dress: true, plants: 1, ink: 2 },
+  max: { px: 4.6, ratio: 3, aa: true, fps: 60, trees: 80000, minPx: 5, land: 5, detail: 1, cobbles: 2, smoke: true, flags: 2, banners: true, avenueTrees: true, skybridges: true, sway: true, ornaments: true, shadows: 4096, light: true, rays: true, glint: true, dress: true, plants: 2, ink: 2 },
 };
 // where a device starts when the person has not chosen: a phone on medium, a computer on high
 export const autoLevel = (phone) => (phone ? 'medium' : 'high');

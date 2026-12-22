@@ -20,9 +20,19 @@
   /* a safety catch: a phone that runs out of memory kills the page without a word, so a
      mark sits on the device while the 3D map is on screen. Finding it at start means the page died there: the switch
      turns itself off and Profile says so */
+  /* The mark holds the graphics setting and the level the map was drawing at. A page that died there comes back one level
+     lower on this device (CAP: {from: the setting, at: the level}), for as long as the setting stays as it was; one that died
+     on Low turns the switch off. A graphics card that drops the map (a driver reset) does the same at once (lost below) */
+  const CAP = 'norne-map3d-cap', LV = ['low', 'medium', 'high', 'extra', 'max'];
+  const lower = l => LV[LV.indexOf(l) - 1] || null;
+  const readCap = () => { try { return JSON.parse(localStorage.getItem(CAP) || 'null'); } catch(e) { return null; } };
+  const putCap = (from, at) => { try { localStorage.setItem(CAP, JSON.stringify({from, at})); } catch(e) {} };
   let live = false;
-  try { if (localStorage.getItem(LIVE)) { localStorage.removeItem(LIVE); if (pref) { pref = false; localStorage.removeItem(KEY); N.map3dCrashed = true; } } } catch(e) {}
-  const mark = on => { if (live === !!on) return; live = !!on; try { if (live) localStorage.setItem(LIVE, '1'); else localStorage.removeItem(LIVE); } catch(e) {} };
+  try { const was = localStorage.getItem(LIVE); if (was) { localStorage.removeItem(LIVE);
+    if (pref) { let m = null; try { m = JSON.parse(was); } catch(e) {}
+      const at = m && m.l ? lower(m.l) : null;
+      if (at) { putCap(m.g, at); N.map3dCrashed = 'down'; } else { pref = false; localStorage.removeItem(KEY); N.map3dCrashed = true; } } } } catch(e) {}
+  const mark = on => { if (live === !!on) return; live = !!on; try { if (live) localStorage.setItem(LIVE, JSON.stringify({g:S.gsig, l:S.eng ? S.eng.level : ''})); else localStorage.removeItem(LIVE); } catch(e) {} };
   if (/[?#&]safe\b/.test(location.search + location.hash)) { pref = false; try { localStorage.removeItem(KEY); localStorage.removeItem(LIVE); } catch(e) {} }
   /* the same address typed into a page that is already open only changes the hash, which does not reload it */
   addEventListener('hashchange', () => { if (pref && /[#&]safe\b/.test(location.hash)) { N.map3dSet(false); N.renderAll(); } });
@@ -40,10 +50,17 @@
     if (!pref) drop();
   };
   /* what Profile says when the switch is on but the flat maps are showing */
-  N.map3dNote = () => N.map3dCrashed ? 'It turned itself off because the page ran out of memory with it on.'
+  const capNow = () => { const c = readCap(); return c && c.from === gsig() ? c.at : null; };
+  const LVN = l => l[0].toUpperCase() + l.slice(1);
+  N.map3dNote = () => N.map3dCrashed === true ? 'It turned itself off because the page ran out of memory with it on.'
+    : capNow() ? `It crashed on this device, so it draws at ${LVN(capNow())} here now.`
     : !pref ? '' : S.fail === 'gl' ? 'This device can’t draw it, so the flat maps are showing.'
+    : S.fail === 'lost' ? 'The graphics card dropped it even on Low, so the flat maps are showing.'
     : S.fail === 'step' ? 'Reload Norne to get the newest map.' : S.fail ? 'The 3D map isn’t loaded for you yet, so the flat maps are showing.' : '';
 
+  /* the graphics card the browser drew it with (Settings > Tests): a laptop's browser on the small chip beside its real card,
+     or drawing without any card, explains a slow or crashing map */
+  N.map3dGpu = () => !S.gpu ? '' : S.soft ? `Drawn without the graphics card (${S.gpu}). Turn on hardware acceleration in the browser.` : `Drawn with ${S.gpu}`;
   const frames = () => (S.data && S.data.world.frames) || {};
   /* does the 3D map draw this map? Before the data is in, it can't tell which maps lie on the world, so it says yes */
   N.map3dShow = (v, m) => !!m && N.map3dOn() && !S.fail && (!S.view || S.view === v || !S.view.root.isConnected) && (!S.data || !!frames()[m.id]);
@@ -201,7 +218,7 @@
   const fowNow = v => { const st = fowSeat(v); if (!st) return null; const f = N.map3dFowOf(v, st); return {seen:f.seen, known:f.known}; };
   async function build(v){
     if (S.engP) return;
-    const gx = N.gfx(); S.gsig = gsig(); S.psig = psig(v);
+    const gx = N.gfx(); S.gsig = gsig(); S.psig = psig(v); const cap = capNow();
     const been = v.role === 'gm' ? null : new Set(S.psig.split(',')), fow = fowNow(v); S.fowSig = JSON.stringify(fow);
     const stage = document.createElement('div'); stage.className = 'm3d-stage'; stage.id = 'm3d-stage'; stage.setAttribute('data-keep', '');
     stage.innerHTML = `<canvas class="m3d-gl" tabindex="0" role="img" aria-label="3D map. Drag to move, scroll or pinch to zoom."></canvas><canvas class="m3d-lab" aria-hidden="true"></canvas><div class="m3d-marks"></div><div class="m3d-paint" hidden><i></i></div>
@@ -212,13 +229,13 @@
     const see = key => key.includes('|') ? vis.has(key) : N.G.maps.some(m => m.id === key && sees(v, m));
     S.engP = import(new URL('map3d/js/engine.js', document.baseURI).href).then(E => E.createMap({
       gl:stage.querySelector('.m3d-gl'), lab:stage.querySelector('.m3d-lab'), data:S.data.file, phone:v.dev === 'phone', calm:!gx.idle,
-      level:gx.level, levers:Object.fromEntries(MAP_LEVERS.map(k => [k, gx[k]])),
-      see, live:liveName, onPick:pick, onDraw:drawn, fow, plain:been ? key => !been.has(key) : null,
+      level:cap || gx.level, levers:cap ? null : Object.fromEntries(MAP_LEVERS.map(k => [k, gx[k]])),
+      see, live:liveName, onPick:pick, onDraw:drawn, onLost:() => lost(cap || gx.level), fow, plain:been ? key => !been.has(key) : null,
     })).then(eng => {
       S.engP = null;
       if (!N.map3dOn() || S.fail) { eng.dispose(); stage.remove(); return; }
       if (S.keepCam) { eng.rig.set(S.keepCam); S.keepCam = null; }
-      S.eng = eng; S.stage = stage; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = S.hoodSig = S.refSig = ''; S.fresh = true;
+      S.eng = eng; S.stage = stage; S.gpu = eng.gpu; S.soft = eng.soft; S.baked = eng.labels.list.filter(l => l.key); S.pinSig = S.markSig = S.hoodSig = S.refSig = ''; S.fresh = true;
       stage.querySelector('.m3d-rose').addEventListener('click', () => eng.rig.north());
       /* the wheel over a marker or the compass still zooms the map under it */
       stage.addEventListener('wheel', ev => { if (ev.target.tagName === 'CANVAS') return; ev.preventDefault(); stage.querySelector('.m3d-gl').dispatchEvent(new WheelEvent('wheel', ev)); }, {passive:false});
@@ -256,6 +273,13 @@
       pts = null; N.renderAll(); };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('pointerleave', () => { if (id === null) ring.style.display = 'none'; });
+  }
+  /* the graphics card dropped the map: start again one level lower on this device, or show the flat maps after Low */
+  function lost(level){
+    console.warn('3D map: the graphics card dropped it at', level);
+    const at = lower(level); mark(false); drop();
+    if (at) putCap(S.gsig, at); else S.fail = 'lost';
+    N.renderAll();
   }
   /* the map leaves the page: the drawing stops at once, and a minute later the graphics memory is given back */
   /* the minute counts from leaving: later redraws while away (any chat line, any tap) don't start it again */

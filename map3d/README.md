@@ -24,7 +24,7 @@ next to the tools that bake it.
 
 | File | Job |
 | --- | --- |
-| `js/engine.js` | The map as a part any page can hold: `createMap({ gl, lab, data, ... })` builds it and gives back fly, fit, project, start, stop and dispose. Also the draw loop (at most 60 pictures a second, 15 once the view stands still, none with calm) and easing the grass, the sharpness and the forests on slow devices, and back again after a smooth spell |
+| `js/engine.js` | The map as a part any page can hold: `createMap({ gl, lab, data, ... })` builds it and gives back fly, fit, project, start, stop and dispose. Also the draw loop (at most 60 pictures a second, 15 once the view stands still, none with calm) easing off on slow devices (grass, sharpness, sun shadows, ink pass, forests) and back again after a smooth spell, compiling every shader before the first picture, and telling the host when the graphics card drops the map (`onLost`; the app then makes it one level lower) |
 | `js/main.js` | The stand-alone page: starts the engine on its two canvases, the loading bar, the compass |
 | `js/terrain.js` | Loads the data; land tiles in five levels of detail; sea, lake and ponds |
 | `js/lines.js` | Rivers, roads, borders, tunnels and ferry routes as ribbons; where bridges go |
