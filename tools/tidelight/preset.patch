@@ -1,0 +1,134 @@
+--- a/index.html
++++ b/index.html
+@@ -34,2 +34,3 @@
+ <link rel="stylesheet" href="css/tod.css">
++<link rel="stylesheet" href="css/tidelight.css">
+ <style>
+@@ -86,2 +87,3 @@
+ <script src="js/newlayout.js"></script>
++<script src="js/tidelight.js"></script>
+ <script src="js/notes.js"></script>
+--- a/js/app.js
++++ b/js/app.js
+@@ -171,2 +171,3 @@
+     for (const k of ['paneA','paneB','paneAc','paneBc']) { const p = localStorage.getItem('norne-' + k.toLowerCase()); if (p) v.ui[k] = p; } } catch(e) {}
++  N.tide?.restore(v);
+   views.push(v); bind(v); render(v);
+@@ -2266,3 +2267,3 @@
+   const im = st.querySelector('img:not(.eimg)');
+-  if (im && im._bk !== m.src && !im.classList.contains('baked')) { im._bk = m.src; const f = getComputedStyle(im).filter; if (N.earthFilter) N.earthFilter(v.style + '/' + v.theme, f); N.mapBake(m.src, v.style + '/' + v.theme, f, im); }
++  if (im && im._bk !== m.src && !im.classList.contains('baked')) { im._bk = m.src; const f = getComputedStyle(im).filter; if (N.earthFilter) N.earthFilter(N.styleOf(v) + '/' + v.theme, f); N.mapBake(m.src, N.styleOf(v) + '/' + v.theme, f, im); }
+   if (st._k !== T.k) { st._k = T.k; const s = `scale(${1 / T.k})`; for (const el of st.querySelectorAll('.pin,.beacon')) el.style.transform = s; }
+@@ -2598,3 +2599,6 @@
+   case 'pal': v.pal = val; try { localStorage.setItem('norne-pal', val); } catch(e) {} break;
+-  case 'style': v.style = N.styleOk(val); try { localStorage.setItem('norne-style', v.style); } catch(e) {}
++  case 'tlFocus': if (N.tide?.canFocus(v)) ui.tlFocus = !ui.tlFocus; break;
++  case 'tidelight': N.tide?.choose(v, true); break;
++  case 'style': if (N.tide?.on(v)) N.tide.choose(v, false);
++    v.style = N.styleOk(val); try { localStorage.setItem('norne-style', v.style); } catch(e) {}
+     /* Jake's tour: the first time he picks Black & White, on a phone and on a computer each. Finishing or skipping it ends it for good there */
+@@ -2606,3 +2610,4 @@
+   /* the layout picker. The new layout has no GM tab */
+-  case 'lay': v.lay = val === 'new' ? 'new' : 'classic'; try { localStorage.setItem('norne-lay', v.lay); } catch(e) {} if (N.nlOn(v) && ui.tab === 'gm') ui.tab = 'chat';
++  case 'lay': if (N.tide?.on(v)) N.tide.choose(v, false);
++    v.lay = val === 'new' ? 'new' : 'classic'; try { localStorage.setItem('norne-lay', v.lay); } catch(e) {} if (N.nlOn(v) && ui.tab === 'gm') ui.tab = 'chat';
+     break;
+--- a/js/core.js
++++ b/js/core.js
+@@ -173,3 +173,3 @@
+ N.nlAny = () => true;
+-N.styleOf = v => { const s = N.STYLES.find(x => x.id === v.style); return s && s.gate && !N.nlAny() ? 'storybook' : v.style; };
++N.styleOf = v => { if (N.tide?.on(v)) return 'tidelight'; const s = N.STYLES.find(x => x.id === v.style); return s && s.gate && !N.nlAny() ? 'storybook' : v.style; };
+ N.stylesFor = () => N.STYLES.filter(s => !s.gate || N.nlAny());
+@@ -177,3 +177,3 @@
+ N.nlLookOnly = () => { const m = N.me && N.me(); return !!N.NL_LOOK || (!!m && m.email === N.NL_WHO[1]); };
+-N.nlOn = v => !!v && v.lay === 'new' && N.nlAny() && !N.nlLookOnly();
++N.nlOn = v => !!v && v.lay === 'new' && !N.tide?.on(v) && N.nlAny() && !N.nlLookOnly();
+ /* the colour scheme in use for a style: the saved one if that style has it, else its first, '' for a style without schemes */
+--- a/js/views.js
++++ b/js/views.js
+@@ -52,3 +52,3 @@
+   /* the new layout: four tabs. News sits inside World, Inventory inside Character, and the GM tab became the Actions menu */
+-  const nl = N.nlOn(v);
++  const nl = N.nlOn(v), tide = N.tide?.on(v);
+   if (nl && v.ui.tab === 'gm') v.ui.tab = 'chat';
+@@ -67,3 +67,4 @@
+   const railOn = v.dev === 'desktop' && !nl;
+-  const nav = `<nav class="nav" aria-label="Sections">
++  const badges = tide && {otherUnread, fightLive, newsNew, lvlN};
++  const nav = tide ? N.tide.mast(v, badges) : `<nav class="nav" aria-label="Sections">
+     <div class="mark">${MARK}<b>N<small>ORNE</small></b></div>
+@@ -78,4 +79,5 @@
+ 
+-  const tabbar = `<nav class="tabbar" aria-label="Sections">${tabs.map(([id,l,ic]) => `<button type="button" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}><span class="ti">${IC(ic)}</span>${l}${id==='chat'&&fightLive?`<span class="fightdot">${IC('swords')}</span>`:id==='chat'&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?'<span class="dot"></span>':''}${id===lvlTab&&lvlN?`<span class="tbn" aria-label="${lvlN} level up">${lvlN}</span>`:''}</button>`).join('')}</nav>`;
++  const tabbar = tide ? N.tide.dock(v, badges) : `<nav class="tabbar" aria-label="Sections">${tabs.map(([id,l,ic]) => `<button type="button" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}><span class="ti">${IC(ic)}</span>${l}${id==='chat'&&fightLive?`<span class="fightdot">${IC('swords')}</span>`:id==='chat'&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?'<span class="dot"></span>':''}${id===lvlTab&&lvlN?`<span class="tbn" aria-label="${lvlN} level up">${lvlN}</span>`:''}</button>`).join('')}</nav>`;
+ 
++  const worldSwitch = nl || (tide && ph);
+   let page = '';
+@@ -83,4 +85,4 @@
+   else if (v.ui.tab === 'map') page = `<main class="page">${mapPage(v)}</main>`;
+-  else if (v.ui.tab === 'world') page = `<main class="page${nl ? ' nlw' : ''}">${nl ? N.nl.worldSeg(v, newsNew) : ''}${worldPage(v)}</main>`;
+-  else if (v.ui.tab === 'news') page = `<main class="page${nl ? ' nlw' : ''}">${nl ? N.nl.worldSeg(v, newsNew) : ''}${newsPage(v)}</main>`;
++  else if (v.ui.tab === 'world') page = `<main class="page${worldSwitch ? ' nlw' : ''}">${worldSwitch ? N.nl.worldSeg(v, newsNew) : ''}${worldPage(v)}</main>`;
++  else if (v.ui.tab === 'news') page = `<main class="page${worldSwitch ? ' nlw' : ''}">${worldSwitch ? N.nl.worldSeg(v, newsNew) : ''}${newsPage(v)}</main>`;
+   else if (v.ui.tab === 'hero') page = `<main class="page${nl ? ' nlw' : ''}">${nl ? N.nl.heroSeg(v) : ''}${heroPage(v)}</main>`;
+@@ -92,3 +94,3 @@
+   return `<div class="stars" aria-hidden="true"></div>${todGlow(v)}${glintsHtml()}${tip}${N.TEST ? `<div class="testbar" role="status"><b>GM test mode</b><span>A pretend table. Nothing here is saved or sent.</span><button type="button" data-a="gmTest" data-v="off">Leave</button></div>` : ''}
+-    <div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW || v.ui.navW ? ` style="${v.ui.shelfW ? `--shelfw:${v.ui.shelfW}px;` : ''}${v.ui.navW ? `--navw:${v.ui.navW}px` : ''}"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) + (v._duo === 'open' ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>
++    <div class="shell${tide && N.tide.focused(v) ? ' tl-focused' : ''}${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW || v.ui.navW ? ` style="${v.ui.shelfW ? `--shelfw:${v.ui.shelfW}px;` : ''}${v.ui.navW ? `--navw:${v.ui.navW}px` : ''}"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) + (v._duo === 'open' ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>
+     ${shelfOn && v.dev === 'phone' && v.ui.shelf ? `<div class="scrim shelf-scrim" data-a="shelf"></div>${shelfHtml(v)}` : ''}
+@@ -196,3 +198,3 @@
+     </div>
+-    ${ph ? `<button type="button" class="who" data-a="sheet" data-v="profile">${N.av(me,38)}<span><b>${esc(me.name)}</b><small>${gm?'Game master':'Player'}</small></span><span class="end">${IC('gear')}</span></button>` : mini ? '' : '<div class="shelfgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the chat list" title="Drag to resize"></div>'}
++    ${!mini && !ph && N.tide?.on(v) ? N.tide.shelfFoot(v) : ''}${ph ? `<button type="button" class="who" data-a="sheet" data-v="profile">${N.av(me,38)}<span><b>${esc(me.name)}</b><small>${gm?'Game master':'Player'}</small></span><span class="end">${IC('gear')}</span></button>` : mini ? '' : '<div class="shelfgrip" role="separator" aria-orientation="vertical" aria-label="Drag to resize the chat list" title="Drag to resize"></div>'}
+   </aside>`;
+@@ -306,3 +308,3 @@
+     <button type="button" class="railx" data-a="railFold" data-v="${ok}" aria-label="Hide the side panel" title="Hide the side panel">${IC('reply')}</button>
+-    <section class="pane pa pane-is-${pa}">${paneHead(v, 'a', pa, mode)}${paneBody(v, pa, 'a', a, mode)}</section>
++    <section class="pane pa pane-is-${pa}">${paneHead(v, 'a', pa, mode)}${rp && N.tide?.on(v) ? N.tide.pins(v, pa) : ''}${paneBody(v, pa, 'a', a, mode)}</section>
+     <section class="pane pb rcnt pane-is-${pb}">${off ? '' : '<div class="rowgrip" role="separator" aria-orientation="horizontal" aria-label="Drag to resize" title="Drag to resize"></div>'}${paneHead(v, 'b', pb, mode, true)}
+@@ -346,3 +348,3 @@
+     ${N.mu ? N.mu.topBtn(v) : ''}${N.pn ? N.pn.topBtn(v) : ''}
+-    <button type="button" class="ibtn" data-a="sheet" data-v="search" aria-label="Search the chats" title="Search the chats">${IC('search')}</button>
++    ${N.tide?.on(v) ? N.tide.focusButton(v) : ''}<button type="button" class="ibtn" data-a="sheet" data-v="search" aria-label="Search the chats" title="Search the chats">${IC('search')}</button>
+     ${N.splitOn(v) ? `<button type="button" class="ibtn" data-a="split2Off" aria-label="Close this chat" title="Close this chat (keep the other one)">${IC('x')}</button>` : `<button type="button" class="ibtn" data-a="split2" aria-label="Open another chat beside this one" title="Open another chat beside this one">${IC('split')}</button>`}
+@@ -421,3 +423,3 @@
+     <div class="in">
+-      ${min ? `<span class="star4"></span>` : !priv && !past && !sc.date ? '' : `<span class="eyebrow">${STAR.replace('<svg','<svg style="width:11px;height:11px"')}<span>${priv ? onlyWho : 'Scene'}</span>${past ? `<span class="then">· Earlier</span>` : ''}${sc.date?`<span style="color:var(--ink-3);letter-spacing:.1em">· ${esc(sc.date)}</span>`:''}</span>`}
++      ${min ? `<span class="star4"></span>` : (!priv || N.tide?.on(v)) && !past && !sc.date ? '' : `<span class="eyebrow">${STAR.replace('<svg','<svg style="width:11px;height:11px"')}<span>${priv ? onlyWho : 'Scene'}</span>${past ? `<span class="then">· Earlier</span>` : ''}${sc.date?`<span style="color:var(--ink-3);letter-spacing:.1em">· ${esc(sc.date)}</span>`:''}</span>`}
+       <h2>${esc(sc.title)}</h2>
+@@ -814,3 +816,3 @@
+         : `<button type="button" class="voice flip" data-a="voice" data-v="__flip" aria-label="${ooc ? 'Speaking Meta (out of character). Tap to speak in character' : 'Speaking in character. Tap to switch to Meta'}" title="Tap to switch">${chip}${IC('swap','car')}</button>`}
+-      <textarea id="ta-${v.id}" rows="1" data-i="draft" placeholder="${esc(ph)}" aria-label="Message" enterkeyhint="${N.enterSends() ? 'send' : 'enter'}">${esc(v.ui.draft)}</textarea>
++      <textarea id="ta-${v.id}" rows="1" data-i="draft" placeholder="${esc(N.tide?.on(v) ? (ooc ? 'Message in Meta…' : 'Speak or act…') : ph)}" aria-label="Message" enterkeyhint="${N.enterSends() ? 'send' : 'enter'}">${esc(v.ui.draft)}</textarea>
+       <button type="button" class="emob picb" data-a="picSend" aria-label="Send a picture" title="Send a picture">${IC('image')}</button>
+@@ -1114,3 +1116,3 @@
+   /* the map with its style's colours painted in (js/mappic.js); until that copy is ready, the picture with a CSS filter */
+-  const bk = N.mapBaked(m.src, v.style + '/' + v.theme), src = bk || N.imgUrl(m.src);
++  const bk = N.mapBaked(m.src, N.styleOf(v) + '/' + v.theme), src = bk || N.imgUrl(m.src);
+   const fl = N.mapFl(v, m), flId = fl ? fl.id : '', floors = (m.fl || []).length ? [null, ...m.fl] : null;
+@@ -1136,3 +1138,3 @@
+     /* each is laid out small (at most 512 px) and scaled up to its place, so the style's colour filter stays cheap */
+-    const want = v._eWant || new Set(), n1 = n => n.toFixed(1), tk = v.style + '/' + v.theme, tint = u => N.earthTint(u, tk);
++    const want = v._eWant || new Set(), n1 = n => n.toFixed(1), tk = N.styleOf(v) + '/' + v.theme, tint = u => N.earthTint(u, tk);
+     const pic = (cls, s, x, y, w, h, more = '') => { const k = 512 / Math.max(w, h); return `<img class="eimg ${cls}" src="${s}" alt="" draggable="false"${more} style="width:${n1(w * k)}px;height:${n1(h * k)}px;transform:translate(${n1(x)}px,${n1(y)}px) scale(${(1 / k).toFixed(5)})">`; };
+--- a/js/sheets.js
++++ b/js/sheets.js
+@@ -142,2 +142,3 @@
+   /* the GM's Actions menu in the new layout (js/newlayout.js) */
++  case 'compass': return N.tide?.on(v) ? sheet('Compass', N.tide.compass(v), '', {cls:'tl-modal'}) : '';
+   case 'actions': return sheet('Actions', N.nl.actions(v));
+@@ -457,3 +458,3 @@
+       <div><h4>Theme</h4>${stylePick(v)}</div>
+-      ${N.nlAny() && !N.nlLookOnly() ? `<div><h4>Layout</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="lay" data-v="classic" aria-pressed="${v.lay !== 'new'}">Classic</button><button type="button" style="flex:1;justify-content:center" data-a="lay" data-v="new" aria-pressed="${v.lay === 'new'}">New</button></div></div>` : ''}
++      ${N.tide?.on(v) ? N.tide.layoutChoice() : N.nlAny() && !N.nlLookOnly() ? `<div><h4>Layout</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="lay" data-v="classic" aria-pressed="${v.lay !== 'new'}">Classic</button><button type="button" style="flex:1;justify-content:center" data-a="lay" data-v="new" aria-pressed="${v.lay === 'new'}">New</button></div></div>` : ''}
+       ${N.nlLook(v) ? '' : `<div><h4>Edge shading</h4><div class="seg" style="width:100%"><button type="button" style="flex:1;justify-content:center" data-a="vg" data-v="on" aria-pressed="${v.vg!==false}">On</button><button type="button" style="flex:1;justify-content:center" data-a="vg" data-v="off" aria-pressed="${v.vg===false}">Off</button></div></div>
+@@ -1423,4 +1424,6 @@
+   const sw = t => `<i style="--sw-bg:${t.bg};--sw-card:${t.card};--sw-ink:${t.ink};--sw-acc:${t.acc};--sw-hi:${t.hi}"><b></b><b></b><em></em></i>`;
+-  return `<div class="stylepick">${N.stylesFor().map(s => `<button type="button" class="stc" data-a="style" data-v="${s.id}" aria-pressed="${v.style===s.id}">
+-    <span class="sw" aria-hidden="true">${sw(s.night)}${sw(s.day)}</span><span class="t"><b>${esc(s.name)}</b></span>${v.style===s.id?`<span class="ck">${IC('check')}</span>`:''}</button>${v.style===s.id && s.pals ? palPick(v, s) : ''}`).join('')}</div>`;
++  const styles = N.stylesFor(), active = N.styleOf(v);
++  if (N.tide?.allowed(v)) styles.push(N.tide.swatch);
++  return `<div class="stylepick">${styles.map(s => `<button type="button" class="stc" data-a="${s.id==='tidelight'?'tidelight':'style'}" data-v="${s.id}" aria-pressed="${active===s.id}">
++    <span class="sw" aria-hidden="true">${sw(s.night)}${sw(s.day)}</span><span class="t"><b>${esc(s.name)}</b>${s.id==='tidelight'?'<small>Player layout</small>':''}</span>${active===s.id?`<span class="ck">${IC('check')}</span>`:''}</button>${active===s.id && s.pals ? palPick(v, s) : ''}`).join('')}</div>`;
+ }
