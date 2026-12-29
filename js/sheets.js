@@ -471,6 +471,9 @@ N.sheetHtml = function(v){
   /* personal notes (js/notes.js): the player's own folders and notes, private to them */
   /* music the GM plays in a chat (js/music.js) */
   /* Jake 2026-12-05: dramatic narration, a Minstrel song with lines that unveil on its moments (js/dramatic.js) */
+  /* Jake 2026-12-29: a character's timeline (js/timeline.js) and the GM's Office Hours (js/officehours.js) */
+  case 'tline': return N.tl ? sheet(N.tl.title(v), N.tl.html(v), N.tl.foot(v), {cls:'tl-sh', wide:true}) : '';
+  case 'ofh': return N.oh ? sheet(N.oh.title(v), N.oh.html(v), N.oh.foot(v), {cls:'oh-sh'}) : '';
   case 'dram': return N.dn ? sheet(N.dn.title(v), N.dn.html(v), N.dn.foot(v), {cls:'dn-sheet', wide:true}) : '';
   /* Jake 2026-12-10: minigames (js/games.js): the GM's setup, and the table of one game (arg = its message) */
   case 'games': return N.mg && gm ? sheet(N.mg.setupTitle(v), N.mg.setupHtml(v), N.mg.setupFoot(v), {wide:true, cls:'mg-setup'}) : '';
