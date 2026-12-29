@@ -622,7 +622,7 @@ const SEATCOL = 8;
 N.G = {
   me:null, role:'gm',
   P:{gm:{id:'gm', name:'GM', color:'var(--c-gm)'}},
-  chars:{}, npcs:[], quick:[], casts:{}, extras:{}, foes:[], recent:[], pics:[], picDirs:[], msgs:[], combat:null, maps:[], wiki:[], cats:null, news:{issues:[], seen:{}}, seen:{}, emoji:[], groups:[], gifKey:'', gmPic:null, mapDirs:[], npcDirs:[], items:[], states:[], rev:{}, known:{}, wlinks:{}, hlocs:{}, rnotes:{}, rnMine:{}, shops:{}, crafts:{}, calDates:{}, calEv:[], cpics:{}, sdrafts:[], dndrafts:[], calPub:[], calMine:[], calYear:'', calLabels:{}, fow:{}, fwMine:[],
+  chars:{}, npcs:[], quick:[], casts:{}, extras:{}, foes:[], recent:[], pics:[], picDirs:[], msgs:[], combat:null, maps:[], wiki:[], cats:null, news:{issues:[], seen:{}}, seen:{}, emoji:[], groups:[], gifKey:'', gmPic:null, mapDirs:[], npcDirs:[], items:[], states:[], rev:{}, known:{}, wlinks:{}, hlocs:{}, rnotes:{}, rnMine:{}, shops:{}, crafts:{}, calDates:{}, calEv:[], cpics:{}, sdrafts:[], dndrafts:[], calPub:[], calMine:[], calYear:'', calLabels:{}, ofh:[], fow:{}, fwMine:[],
 };
 /* ---------- emoji: reactions on messages, and the GM's own pictures (custom emoji, written :name:) ---------- */
 N.EMO_QUICK = ['👍','❤️','😂','😮','😢','🔥'];
@@ -1382,6 +1382,8 @@ N.revParts = (c, pc) => {
   N.GEARK.forEach(([k, l]) => add('g:' + k, 'Weapons and armor', l, sgn(+c[k] || 0)));
   (c.inv || []).forEach(([n, q, d]) => add('it:' + n, 'Inventory', n, ['×' + q, d].filter(Boolean).join(' · ')));
   add('bio', 'More', 'Bio', c.bio || 'Empty');
+  /* Jake 2026-12-29: the character's timeline (js/timeline.js), only once the card has one; players never get the drafts */
+  if (N.tl && N.tl.has(c)) add('tl', 'More', 'Timeline', N.tl.sum(c));
   if (pc) add('people', 'More', 'Important people', c.people || 'Empty');
   return out;
 };
@@ -1411,6 +1413,7 @@ N.revealed = (c, pc, keys0) => {
   /* Minion (Jake, Dec 2): a kind of character, not a secret, so it travels with the name */
   if (!pc && c.minion) r.minion = 1;
   if (has('bio') && c.bio) r.bio = c.bio;
+  if (has('tl') && N.tl && N.tl.has(c)) r.tl = N.tl.reveal(c);
   if (pc && has('people') && c.people) r.people = c.people;
   const mt = N.metOf(keys); if (mt) r.met = mt;
   return r;

@@ -285,6 +285,7 @@ function mergeChars(){
   if (!isGM()) setTimeout(takeMakerLook, 0);
   if (isGM() && N.lvlNotes) setTimeout(N.lvlNotes, 0);
   if (isGM() && N.debtNotes) setTimeout(N.debtNotes, 0);
+  if (isGM() && N.tl) setTimeout(N.tl.notes, 0);
   if (isGM() && N.loreNotes) setTimeout(N.loreNotes, 0);
 }
 /* 2026-12-05 Jack: a character made in the 3D maker (maker/) is kept. Its Save button leaves the look in this device's
@@ -797,6 +798,8 @@ function syncNow(){
       if (Object.keys(g.calDates || {}).length) meta.cald = g.calDates;
       if (g.calYear) meta.caly = g.calYear;
       if (Object.values(g.calLabels || {}).some(Boolean)) meta.call = g.calLabels;
+      /* the GM's Office Hours (js/officehours.js): everyone reads them */
+      if ((g.ofh || []).length) meta.ofh = g.ofh;
       const evOut = e => { const {gm, see, ...o} = e; return {...o, note:e.note || '', y:e.y || ''}; };
       const pub = (g.calEv || []).filter(e => N.audOf(e, 'wiki') === '*').map(evOut); if (pub.length) meta.cale = pub;
       for (const e of g.calEv || []) { const a = N.audOf(e, 'wiki'); if (Array.isArray(a)) for (const st of a) if (only[st]) (only[st].ce = only[st].ce || []).push(evOut(e)); }
@@ -1141,7 +1144,7 @@ async function start(role){
     'gm/news': u => { for (const k of Object.keys(GMNEWS)) delete GMNEWS[k]; Object.assign(GMNEWS, u); mergeView(); },
     'game/maps': u => { PUB.maps = u; mergeView(); },
     'game/wiki': u => { PUB.wiki = u; mergeView(); },
-    'game/meta': u => { g.cats = u.cats ? JSON.parse(u.cats) : null; g.gifKey = u.gif ? JSON.parse(u.gif) : ''; g.gmPic = u.gmpic ? JSON.parse(u.gmpic) : null; g.mapDirs = u.mapdirs ? JSON.parse(u.mapdirs) : []; g.calDates = u.cald ? JSON.parse(u.cald) : {}; g.calPub = u.cale ? JSON.parse(u.cale) : []; g.calYear = u.caly ? JSON.parse(u.caly) : ''; g.calLabels = u.call ? JSON.parse(u.call) : {}; },
+    'game/meta': u => { g.cats = u.cats ? JSON.parse(u.cats) : null; g.gifKey = u.gif ? JSON.parse(u.gif) : ''; g.gmPic = u.gmpic ? JSON.parse(u.gmpic) : null; g.mapDirs = u.mapdirs ? JSON.parse(u.mapdirs) : []; g.calDates = u.cald ? JSON.parse(u.cald) : {}; g.calPub = u.cale ? JSON.parse(u.cale) : []; g.calYear = u.caly ? JSON.parse(u.caly) : ''; g.calLabels = u.call ? JSON.parse(u.call) : {}; g.ofh = u.ofh ? JSON.parse(u.ofh) : []; },
     'game/emoji': u => { g.emoji = vals(u).sort(byO); },
   };
   /* everything is asked for at once; the GM's private fights need the seat list from members first */
