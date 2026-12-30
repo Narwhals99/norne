@@ -256,9 +256,12 @@ N.sheetHtml = function(v){
   /* ---------------- Jake 2026-12-02: the GM sent this roll to the player: everything the GM set up, and Roll ---------------- */
   case 'askRoll': {
     const a = g.msgs.find(x => x.id === arg), x = a && a.kind === 'ask' && a.roll;
-    if (!x) return sheet('Roll the dice', '<div class="quiet"><div class="art"></div><p>This roll is gone.</p></div>');
+    if (!x || x.cancelled) return sheet('Roll the dice', '<div class="quiet"><div class="art"></div><p>This roll is gone.</p></div>');
     const pc = (x.whoKey || '').startsWith('pc:') && g.chars[x.whoKey.slice(3)], gmName = esc(N.gmName());
     const mineAsk = x.ask === v.role, me = gm ? esc(x.who) : 'You';
+    const cancel = gm && x.fight && N.awaitingFightRoll(g.combat)?.id === a.id
+      ? `<button type="button" class="btn ghost" data-a="askCancel" data-id="${a.id}">Cancel request</button>` : '';
+    if (cancel && x.done) return sheet('Roll pending', '<p>Waiting for the reply to arrive or the current hit to be settled.</p>', cancel);
     if (x.done) return sheet('Roll the dice', `<div class="quiet"><div class="art"></div><p>${gm ? `${esc(x.who)} has rolled it.` : 'You rolled this one.'} The roll is in the chat.</p></div>`);
     if (!gm && !mineAsk) return sheet('Roll the dice', `<div class="quiet"><div class="art"></div><p>This roll is for ${esc(x.who)}.</p></div>`);
     const R = x.askR || {}, sk = N.skillPart ? N.skillPart(x) : x.bonus;
@@ -283,8 +286,8 @@ N.sheetHtml = function(v){
       ${x.why ? `<div class="note why">${IC('heart')}<span>${esc(x.why)}</span></div>` : ''}
       ${R.aspect ? `<div class="note">${IC('advantage')}<span>Creating “${esc(R.aspect)}”${R.aspOn && !R.aspOn.startsWith('tok:') ? ` on ${esc(R.aspOn)}` : ''}</span></div>` : ''}
       ${N.rnoteRow(v, a, true)}
-      <p class="rollsum">4 Fate dice + ${esc(x.skill)} ${sgn(sk)}${x.bonus !== sk ? `, ${sgn(x.bonus)} with everything above` : ''}. After you see the roll you can invoke aspects for +2 or a reroll.</p>`;
-    return sheet('Roll the dice', body, `<button type="button" class="btn gold lg" data-a="askRoll" data-id="${a.id}">${N.fateDie}${gm ? 'Roll for them' : 'Roll'} ${esc(x.skill)} ${sgn(x.bonus)}</button>`, {lead:pc ? N.av(pc, 36) : '', cls:'asksheet'});
+      <p class="rollsum">4 Fate dice + ${esc(x.skill)} ${sgn(sk)}${x.bonus !== sk ? `, ${sgn(x.bonus)} with everything above` : ''}. ${N.trialRoll(a) ? 'The GM handles invokes on the test board.' : 'Once the roll settles you can invoke aspects for +2 or a reroll.'}</p>`;
+    return sheet('Roll the dice', body, `${cancel}<button type="button" class="btn gold lg" data-a="askRoll" data-id="${a.id}">${N.fateDie}${gm ? 'Roll for them' : 'Roll'} ${esc(x.skill)} ${sgn(x.bonus)}</button>`, {lead:pc ? N.av(pc, 36) : '', cls:'asksheet'});
   }
   case 'conPick': {
     if (!gm) return ''; const m = g.msgs.find(x => x.id === arg), h = m && m.roll && m.roll.heal; if (!h || h.res !== 'pick') return '';
@@ -509,7 +512,7 @@ N.sheetHtml = function(v){
         <div class="exrange"><label class="field"><span>From</span><input class="inp" type="datetime-local" data-i="expFrom" value="${esc(ex.from || '')}"></label><label class="field"><span>To</span><input class="inp" type="datetime-local" data-i="expTo" value="${esc(ex.to || '')}"></label></div>
         <small class="muted" id="exWhen">${esc(N.cap1(N.expRangeWords(ex)))}. Leave a box empty for no limit on that side.</small></div>
       <div><h4>Include</h4><div class="forwho">${[['rp','Roleplay'],['roll','Rolls'],['meta','Meta']].map(([k,l]) => `<button type="button" data-a="expKind" data-v="${k}" aria-pressed="${!!ex[k]}">${l}</button>`).join('')}</div></div>
-      <div><h4>Format</h4><div class="forwho"><button type="button" data-a="expKind" data-v="json" aria-pressed="${!ex.json}" ${ex.json ? '' : 'disabled'}>Text (.md)</button><button type="button" data-a="expKind" data-v="json" aria-pressed="${!!ex.json}" ${ex.json ? 'disabled' : ''}>Data for an AI (.json)</button></div><small class="muted">The JSON keeps every fight as its own block with its rolls and results. Talk typed in a fight’s chat is never exported.</small></div>
+      <div><h4>Format</h4><div class="forwho"><button type="button" data-a="expKind" data-v="json" aria-pressed="${!ex.json}" ${ex.json ? '' : 'disabled'}>Text (.md)</button><button type="button" data-a="expKind" data-v="json" aria-pressed="${!!ex.json}" ${ex.json ? 'disabled' : ''}>Data for an AI (.json)</button></div><small class="muted">The JSON keeps every fight as its own block with its rolls and results. Meta includes pictures, GIF links and Dev Notes. Logs omit picture files and typed fight chat. Use the chat archive before wiping.</small></div>
       <div><h4>Preview · for your notes, or to paste into an AI for a session summary</h4><textarea id="exOut" class="inp" readonly rows="10" style="font:500 12.5px/1.5 ui-monospace,Menlo,monospace;color:var(--ink-2)">${esc(out)}</textarea></div>`;
     return sheet('Export the log', body, `<button type="button" class="btn ghost" data-a="expCopy">${IC('copy')}Copy</button><button type="button" class="btn primary lg" data-a="expDl">${IC('download')}Download ${ex.json ? '.json' : '.md'}</button>`, {wide:true});
   }
@@ -545,6 +548,8 @@ N.sheetHtml = function(v){
       `<button type="button" class="btn ghost" data-a="closeSheet">Keep it</button><button type="button" class="btn danger" data-a="npcDelGo" data-v="${n.id}">${IC('trash')}Delete</button>`);
   }
   case 'cbEnd': { const K = N.kw(), k = N.cbKind(), c = k === 'challenge' && N.chalCount();
+    if (g.combat.test) return sheet(`End the test ${K.w}?`, '<p>The board and its rolls will be cleared. Campaign card edits, transfers and regular chat will stay.</p>',
+      '<button type="button" class="btn ghost" data-a="closeSheet">Keep going</button><button type="button" class="btn danger" data-a="cbEndGo">End test</button>');
     return sheet(`End the ${K.w}?`, `<p style="margin:0;font:500 15px/1.5 var(--f-ui);color:var(--ink-2)">${k === 'challenge' ? `${c.ok} of ${c.all} roll${c.all === 1 ? '' : 's'} succeeded${c.done < c.all ? `, ${c.all - c.done} not rolled` : ''}. That goes in the chat. ` : k === 'contest' ? `The final score goes in the chat. ` : ''}Zones and tokens are cleared for everyone. Stress and consequences stay on the character cards.</p>`,
       `<button type="button" class="btn ghost" data-a="closeSheet">${k === 'fight' ? 'Keep fighting' : 'Keep going'}</button><button type="button" class="btn danger" data-a="cbEndGo">${IC('stop')}End the ${K.w}</button>`); }
   /* the GM sets the turn order by hand: move people up and down, then save (Jake) */
@@ -1228,11 +1233,6 @@ N.sheetHtml = function(v){
       <div><h4>What the chat gets</h4><div class="ndprev" id="ndp-${v.id}">${N.nextDayPrev(d)}</div></div>`;
     return sheet('Next day', body, `<button type="button" class="btn ghost" data-a="closeSheet" style="flex:0 0 auto">Cancel</button><button type="button" class="btn primary lg" data-a="ndayGo">${IC('sun')}Post the next day</button>`);
   }
-  case 'grpDel': {
-    const gr = (g.groups || []).find(x => x.id === arg); if (!gr) return '';
-    return sheet(`Delete ${esc(gr.name)}?`, `<p style="margin:0;font:500 15px/1.5 var(--f-ui);color:var(--ink-2)">The chat and everything said in it are deleted for everyone. This can’t be undone.</p>`,
-      `<button type="button" class="btn ghost" data-a="closeSheet">Keep it</button><button type="button" class="btn danger" data-a="grpDelGo" data-v="${esc(gr.id)}">${IC('trash')}Delete</button>`);
-  }
   /* the GM's picture library (Jack): every picture Jake uploaded, in folders, to use for scenes, fights and map
      places, or to send in a chat. Opened from the chat's picture button it sends there */
   case 'piclib': {
@@ -1298,20 +1298,25 @@ N.sheetHtml = function(v){
         `<button type="button" class="btn ghost" data-a="closeSheet">Cancel</button><button type="button" class="btn danger" data-a="wipeStep" data-v="2" ${w.ch ? '' : 'disabled'}>Next${IC('right')}</button>`);
     }
     const name = esc(N.chName(w.ch, 'gm')), n = count(w.ch), who = w.ch === 'table' ? 'you and every player' : w.ch === 'gm' ? 'you' : N.grpOf(w.ch) ? `you and ${esc(N.namesOf(N.grpOf(w.ch).seats))}` : `you and ${name}`;
-    const banner = `<div class="wipe-who">${ic(w.ch)}<span><small>Chat to wipe</small><b>${name}</b><small>${n} message${n > 1 ? 's' : ''} · ${esc(N.chSub(w.ch, 'gm'))}</small></span></div>`;
+    const action = w.drop ? 'Delete group' : 'Wipe';
+    const banner = `<div class="wipe-who">${ic(w.ch)}<span><small>${w.drop ? 'Group to delete' : 'Chat to wipe'}</small><b>${name}</b><small>${n} message${n > 1 ? 's' : ''} · ${esc(N.chSub(w.ch, 'gm'))}</small></span></div>`;
     if (w.step === 2) {
+      const ready = !w.busy && !fights[w.ch] && ((w.url && w.requested) || (w.drop && !n));
       return sheet('This is permanent', `${banner}
-        <div class="wipe-warn">${IC('warn')}<div><b>Wiping ${name} erases all ${n} message${n > 1 ? 's' : ''} in it, for ${who}, forever.</b>
-          <ul><li>Every message, roll, picture, GIF and scene card in this chat is deleted.</li><li>There is no undo, no backup and no recycle bin. Not even the GM can get it back.</li><li>Other chats, characters, the wiki, maps and news are not touched.</li></ul></div></div>
-        <button type="button" class="btn" data-a="wipeExp" style="align-self:flex-start">${IC('export')}Save a copy first (export this chat)</button>
-        <button type="button" class="wipe-ok" data-a="wipeOk" aria-pressed="${!!w.ok}"><span class="bx">${w.ok ? IC('check') : ''}</span><span>I understand that <b>${name}</b> will be wiped permanently and cannot be brought back.</span></button>`,
-        `<button type="button" class="btn ghost" data-a="wipeStep" data-v="1">${IC('left')}Back</button><button type="button" class="btn danger" data-a="wipeStep" data-v="3" ${w.ok ? '' : 'disabled'}>Continue</button>`);
+        <div class="wipe-warn">${IC('warn')}<div><b>${w.drop ? 'Deleting this group removes ' + name + ' and its history' : 'Wiping ' + name + ' erases its history'} for ${who}.</b>
+          <p>There’s no undo in Norne.${w.drop ? ' This also deletes the group’s saved party and fight records. The chat file does not contain them.' : ' Other chats stay intact.'}</p></div></div>
+        ${fights[w.ch] ? '<p role="status">End the fight first.</p>' : n ? `<button type="button" class="btn" data-a="wipeExp" style="align-self:flex-start" ${w.busy ? 'disabled' : ''}>${IC('export')}${w.busy ? 'Preparing archive…' : w.url ? 'Refresh archive' : 'Prepare chat archive'}</button>
+        ${w.url ? `<a class="btn primary" href="${esc(w.url)}" download="norne-chat-${new Date().toISOString().slice(0,10)}.json">${IC('download')}Download chat archive (.json)</a>` : ''}
+        <small class="muted">All ${n} messages, including fight chat, developer notes and picture captions. Uploaded chat pictures are embedded. GIFs, external pictures and other linked media keep their references. Save those files separately. There is no automatic restore.</small>` : ''}
+        ${w.report ? `<p class="wipe-warn" role="status">${esc(w.report)}</p>` : ''}
+        <button type="button" class="wipe-ok" data-a="wipeOk" aria-pressed="${!!w.ok}" ${ready ? '' : 'disabled'}><span class="bx">${w.ok ? IC('check') : ''}</span><span>${n ? 'I’ve downloaded and checked the archive. ' : ''}I understand this deletion is permanent.</span></button>`,
+        `<button type="button" class="btn ghost" data-a="${w.drop ? 'closeSheet' : 'wipeStep'}" data-v="1" ${w.busy ? 'disabled' : ''}>${IC('left')}${w.drop ? 'Cancel' : 'Back'}</button><button type="button" class="btn danger" data-a="wipeStep" data-v="3" ${w.ok && ready ? '' : 'disabled'}>Continue</button>`);
     }
     const match = N.wipeMatch(w);
     return sheet('Last chance', `${banner}
-      <div class="wipe-warn">${IC('warn')}<div><b>Are you absolutely sure?</b> This is permanent. Type the chat’s name, <b class="nm">${name}</b>, to wipe it.</div></div>
+      <div class="wipe-warn">${IC('warn')}<div><b>Are you absolutely sure?</b> This is permanent. Type the chat’s name, <b class="nm">${name}</b>, to ${w.drop ? 'delete the group' : 'wipe it'}.</div></div>
       <input class="inp" id="wipe-${v.id}" data-i="wipeType" value="${esc(w.typed || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${name}" aria-label="Type ${name} to confirm">`,
-      `<button type="button" class="btn ghost" data-a="wipeStep" data-v="2">${IC('left')}Back</button><button type="button" class="btn danger solid" data-a="wipeGo" ${match ? '' : 'disabled'}>${IC('trash')}Wipe ${name} forever</button>`);
+      `<button type="button" class="btn ghost" data-a="wipeStep" data-v="2">${IC('left')}Back</button><button type="button" class="btn danger solid" data-a="wipeGo" ${match ? '' : 'disabled'}>${IC('trash')}${action} ${name} forever</button>`);
   }
   /* ---------------- a news edition (GM) ---------------- */
   case 'newsSet': {
@@ -1632,7 +1637,7 @@ function npcEditor(v){
    null outside a live fight or for players (they only invoke on their own rolls). */
 N.invokeSides = function(v, m){
   const g = G(), cb = g.combat, r = m.roll;
-  if (!isGM(v) || cb.state !== 'live' || m.ch !== N.fightCh()) return null;
+  if (!isGM(v) || cb.state !== 'live' || m.ch !== N.fightCh() || (cb.test && !N.trialRoll(m))) return null;
   const me = N.tokOfKey(r.whoKey); if (!me) return null;
   let opp = null, link = null, wait = false;
   const q = [cb.pending, cb.last].find(p => p && (p.msgId === m.id || p.defMsg === m.id));
@@ -1651,6 +1656,10 @@ N.invokeCtx = function(v, m){
 /* whose fate point a paid invoke costs: a player's own; in the GM's hands, the invoker's character card or named NPC card.
    null when nobody's pool is kept (nameless NPCs, someone typed in by hand) */
 N.invokePayer = function(v, r, by){
+  if (G().combat.test && (r.fight || r.heal?.trial)) {
+    const t = by || N.tokOfKey(r.whoKey);
+    return t && N.tokFpPool(t);
+  }
   const g = G(), pc = id => { const c = g.chars[id]; return c ? {o:c, name:c.short} : null; }, npc = id => { const n = g.npcs.find(x => x.id === id); return n ? {o:n, name:n.name} : null; };
   if (!isGM(v)) { const c = N.charOf(v.role); return c ? {o:c, name:c.short} : null; }
   if (by) return by.kind === 'pc' ? pc(by.ref) : by.type !== 'nameless' ? npc(by.ref) : null;
@@ -1663,10 +1672,11 @@ N.invokePayer = function(v, r, by){
    (they are aspects too) on the invoker and on whoever they face */
 N.invokeOptions = function(v, m, x = N.invokeCtx(v, m)){
   const g = G(), out = [], gm = isGM(v), r = m.roll;
-  const sc = g.scenes[m.ch];
-  if (sc) (sc.aspects || []).forEach((a,i) => out.push({t:a.t, free:N.sceneFreeLeft(sc, i), from:`Scene${a.on ? ` · on ${a.on}` : ''}`, ref:N.sceneRef(sc, i)}));
-  const cb = g.combat, me = x.by || (cb.state === 'live' && m.ch === N.fightCh() ? N.tokOfKey(r.whoKey) : null);
-  if (cb.state === 'live' && m.ch === N.fightCh()) {
+  const sc = g.scenes[m.ch], trial = N.trialRoll(m);
+  if (sc) (sc.aspects || []).forEach((a,i) => out.push({t:a.t, free:N.sceneFreeLeft(sc, i, trial), from:`Scene${a.on ? ` · on ${a.on}` : ''}`, ref:N.sceneRef(sc, i)}));
+  const cb = g.combat, board = cb.state === 'live' && m.ch === N.fightCh() && (!cb.test || trial === cb.id);
+  const me = x.by || (board ? N.tokOfKey(r.whoKey) : null);
+  if (board) {
     /* a boost is its owner's free invoke. A player only sees their own; the GM sees every boost on the board, because
        they may let someone else use one (a friend's opening, say). It's still free, and gone once used */
     const own = a => me && a.tok === me.id;
@@ -1676,7 +1686,13 @@ N.invokeOptions = function(v, m, x = N.invokeCtx(v, m)){
   }
   /* Jake 2026-11-29: situation aspects and consequences on a card carry their own free invokes (o.afree); a consequence on a
      card is on offer here once it has one (in a fight every consequence of the two fighters is anyway, below) */
-  const cardAsp = (o, own, who) => { (o.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:N.aspFree(o, a), from:`Situation · on ${who}`, kind:'card', own}));
+  const cardAsp = (o, own, who) => {
+    if (trial) {
+      const t = cb.tokens.find(y => y.ref === o.id && y.kind === (own.c ? 'pc' : 'npc'));
+      o = t && N.trialCard(t); if (!o) return;
+      own = {t:t.id};
+    }
+    (o.sasp || []).filter(Boolean).forEach(a => out.push({t:a, free:N.aspFree(o, a), from:`Situation · on ${who}`, kind:'card', own}));
     N.consSlots(o.skills || {}).forEach(sl => { const a = (o.cons || {})[sl.k]; if (a && N.aspFree(o, a)) out.push({t:a, free:N.aspFree(o, a), from:`${who}’s ${sl.l.toLowerCase()} consequence`, kind:'card', own}); }); };
   const pcAsp = c => { [c.hc, c.trouble, ...c.aspects].filter(Boolean).forEach(a => out.push({t:a, free:0, from:gm ? `${c.short}’s aspect` : 'Your aspect'}));
     cardAsp(c, {c:c.id}, c.short || c.name); };
@@ -1699,10 +1715,10 @@ N.invokeOptions = function(v, m, x = N.invokeCtx(v, m)){
     const ch = m.ch === 'gm' ? 'table' : m.ch, nm = new Set([r.vs?.name, r.target].filter(Boolean));
     const npcOf = name => g.npcs.find(n => n.name === name);
     nm.forEach(name => { const c = N.pcs().find(c => c.short === name || c.name === name); if (c) pcSasp(c); else npcSasp(npcOf(name)); });
-    if (cb.state === 'live' && m.ch === N.fightCh()) cb.tokens.forEach(t => t.kind === 'pc' ? pcSasp(g.chars[t.ref]) : t.type !== 'nameless' && npcSasp(g.npcs.find(y => y.id === t.ref)));
+    if (board) cb.tokens.forEach(t => t.kind === 'pc' ? pcSasp(g.chars[t.ref]) : t.type !== 'nameless' && npcSasp(g.npcs.find(y => y.id === t.ref)));
     N.pcsIn(ch).forEach(pcSasp); (N.castOf(ch) || []).forEach(name => npcSasp(npcOf(name)));
   }
-  if (me) [me, x.faces].forEach(t => { const ow = t && N.tokConsOwner(t), own = !ow ? null : ow === t ? {t:t.id} : g.chars[ow.id] === ow ? {c:ow.id} : {n:ow.id};
+  if (me) [me, x.faces].forEach(t => { const ow = t && N.tokConsOwner(t), own = !ow ? null : trial || ow === t ? {t:t.id} : g.chars[ow.id] === ow ? {c:ow.id} : {n:ow.id};
     t && N.tokCons(t).filter(c => c.v).forEach(c => out.push({t:c.v, free:N.aspFree(ow, c.v), from:`${N.tokName(t)}’s ${c.l.toLowerCase()} consequence`, ...(own ? {kind:'card', own} : {})})); });
   /* the same aspect offered twice keeps the entry with free invokes left */
   const seen = new Set(x.onto.roll.invokes.map(i => i.aspect)), best = new Map();
@@ -1726,6 +1742,9 @@ const dramLines = m => ((m.dram && m.dram.lines) || []).filter(l => String(l.x |
 const dramSong = m => m.dram && m.dram.name ? ` (to the song “${m.dram.name}”)` : '';
 function exLine(m){
   const t = `[${hhmm(m.t)}]`;
+  if (m.kind === 'dev') return `${t} Dev Note — ${m.text || ''}`;
+  if (m.kind === 'gif') return `${t} ${N.personObj(m.by).name} (GIF) ${m.gif?.u || ''} ${m.text || ''}`.trim();
+  if (m.kind === 'pic') return `${t} ${N.personObj(m.by).name} (picture) ${m.text || ''}`.trim();
   if (m.kind === 'sys') return `${t} — ${m.text}`;
   if (m.kind === 'meta' || m.kind === 'ooc') return `${t} (meta) ${N.personObj(m.by).name}: ${m.text}`;
   if (m.kind === 'roll') return `${t} ROLL: ${rollText(m.roll)}`;
@@ -1742,6 +1761,8 @@ function exLine(m){
    results and notices. A fight's own chat (fc) is never exported. */
 function exEntry(m){
   const t = new Date(m.t).toISOString();
+  if (m.kind === 'dev') return {t, type:'developer_note', text:m.text || ''};
+  if (m.kind === 'gif' || m.kind === 'pic') return {t, type:m.kind === 'pic' ? 'picture' : 'gif', who:N.personObj(m.by).name, text:m.text || '', id:m.id, ...(m.gif?.u ? {link:m.gif.u} : {})};
   if (m.kind === 'roll') { const r = m.roll, o = N.outcome(r); return {t, type:'roll', who:r.who, action:r.action, skill:r.skill, skillBonus:N.skillPart(r), gear:r.gear || 0, ...(r.dist ? {distance:-r.dist} : {}), ...(r.mod || r.buf ? {buff:r.mod || 0, ...(N.bufDeb(r)[0] ? {buffUp:N.bufDeb(r)[0]} : {}), ...(N.bufDeb(r)[1] ? {debuff:-N.bufDeb(r)[1]} : {})} : {}), target:r.target || null, vs:r.vs || null, opposedDice:r.oppDice || null, opposedBonus:r.oppDice ? r.oppBase : null, dice:r.dice, invokes:r.invokes.map(i => ({aspect:i.aspect, reroll:!!i.reroll, ...(i.opp ? {againstRoll:true} : {}), ...(i.by ? {by:i.by} : {})})), total:N.rollTotal(r), ladder:ladderWord(N.rollTotal(r)), against:r.opp ?? null, outcome:o ? o.t : null, shifts:o ? o.sh : null, ...(r.shift ? {gmShifts:r.shift} : {}), secret:m.ch === 'gm'}; }
   if (m.kind === 'sys' && m.res && m.res.k === 'order') return {t, type:'turn_order', order:(m.res.rows || []).map(x => ({name:x.n, notice:x.sk, total:x.tot}))};
   if (m.kind === 'sys' && m.res) { const [a, d] = m.res.rows || [], side = x => x && {name:x.n, skill:x.sk, skillBonus:x.b - (x.g||0), gear:x.g || 0, total:x.tot}; return {t, type:'attack_result', title:m.res.title, attack:side(a), defense:side(d), damage:m.res.calc || null, outcome:m.res.out?.t || null, after:m.res.after || null}; }
@@ -1764,8 +1785,12 @@ N.expRangeWords = rangeWords;
 N.cap1 = x => x.charAt(0).toUpperCase() + x.slice(1);
 /* "2026-11-04T19:30" for a datetime-local field, in this device's time */
 N.expStamp = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+/* Session logs summarize messages. A chat archive preserves every record, including fight chat. */
+const includeLog = (sel, m) => !m.fc && inRange(m, sel) && !(m.kind === 'scene' && (m.quiet || !m.scene))
+  && ((sel.rp && (['rp','sys','scene','combat','fight','news','note'].includes(m.kind) || (m.kind === 'dram' && m.dram) || (m.kind === 'game' && m.mg)))
+    || (sel.roll && m.kind === 'roll') || (sel.meta && ['meta','ooc','pic','gif','dev'].includes(m.kind)));
 function buildJson(sel){
-  const keep = m => !m.fc && inRange(m, sel) && !(m.kind === 'scene' && (m.quiet || !m.scene)) && (((m.kind === 'rp' || m.kind === 'sys' || m.kind === 'scene' || m.kind === 'combat' || m.kind === 'fight' || m.kind === 'news' || m.kind === 'note' || (m.kind === 'dram' && m.dram) || (m.kind === 'game' && m.mg)) && sel.rp) || (m.kind === 'roll' && sel.roll) || ((m.kind === 'meta' || m.kind === 'ooc') && sel.meta));
+  const keep = m => includeLog(sel, m);
   const chats = [];
   for (const c of N.channelsFor('gm', true)) {
     if (!sel.ch.has(c)) continue;
@@ -1849,7 +1874,7 @@ N.buildExport = sel => {
   const out = ['# Nörne: session log', `Exported ${new Date().toLocaleString()} · includes ${kinds.join(', ') || 'nothing'} · ${rangeWords(sel)}`];
   for (const c of N.channelsFor('gm', true)) {
     if (!sel.ch.has(c)) continue;
-    const ms = G().msgs.filter(m => m.ch === c && !m.fc && inRange(m, sel) && !(m.kind === 'scene' && (m.quiet || !m.scene)) && (((m.kind === 'rp' || m.kind === 'sys' || m.kind === 'scene' || m.kind === 'combat' || m.kind === 'fight' || m.kind === 'news' || m.kind === 'note' || (m.kind === 'dram' && m.dram) || (m.kind === 'game' && m.mg)) && sel.rp) || (m.kind === 'roll' && sel.roll) || ((m.kind === 'meta' || m.kind === 'ooc') && sel.meta)));
+    const ms = G().msgs.filter(m => m.ch === c && includeLog(sel, m));
     if (!ms.length) continue;
     /* each real-world day the chat was used starts with its date, since the lines only carry the time */
     let lastDay = '';

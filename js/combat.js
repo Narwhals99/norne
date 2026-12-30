@@ -221,13 +221,15 @@ const smallStress = t => { const st = N.tokStress(t); return `<span class="nb-st
 /* a fighter's consequence slots with what is in them. A player character and a named NPC use the slots on their card
    (src says where to write); nameless copies like "Bandit 2" keep their own on the token, starting from the card's */
 N.tokConsSrc = t => {
+  const trial = N.trialCard(t);
+  if (trial) return {o:trial, i:`data-i="tokCon" data-t="${t.id}"`, own:`data-t="${t.id}"`};
   if (t.kind === 'pc') { const c = G().chars[t.ref]; return c ? {o:c, i:`data-i="con" data-c="${c.id}"`, own:`data-c="${c.id}"`} : null; }
   const n = t.type !== 'nameless' && G().npcs.find(x => x.id === t.ref);
   if (n) return {o:n, i:`data-i="npcCon" data-n="${n.id}"`, own:`data-n="${n.id}"`};
   return {o:{skills:t.skills, cons:t.cons || {mild:t.mild || ''}, conSt:t.conSt, conDf:t.conDf}, i:`data-i="tokCon" data-t="${t.id}"`, own:`data-t="${t.id}"`};
 };
 /* the object that keeps a fighter's consequences and their states (o.conSt): the card, or the nameless token itself */
-N.tokConsOwner = t => { const s = N.tokConsSrc(t); return !s ? null : s.own.startsWith('data-t') ? t : s.o; };
+N.tokConsOwner = t => { const s = N.tokConsSrc(t); return !s ? null : s.own.startsWith('data-t') ? N.trialCard(t) || t : s.o; };
 N.tokCons = t => { const s = N.tokConsSrc(t); return s ? N.consSlots(s.o.skills).map(sl => Object.assign({v:(s.o.cons || {})[sl.k] || '', st:N.conSt(s.o, sl.k)}, sl)) : []; };
 const smallCons = t => { const cs = N.tokCons(t).filter(x => x.v); return cs.length ? `<small class="cq-ln">${IC('cards')}${cs.map(x => `${esc(x.v)}${x.st && x.st !== 'active' ? ` (${N.conStL(x.st).toLowerCase()})` : ''}`).join(' · ')}</small>` : ''; };
 const zoneTag = t => { const z = N.zoneOf(t); return z ? `<span class="nb-zt" style="--zc:${z.col}">${esc(z.name)}</span>` : ''; };
@@ -235,7 +237,7 @@ const zoneTag = t => { const z = N.zoneOf(t); return z ? `<span class="nb-zt" st
 N.GEARS = [['gearAtk','Melee weapon','sword'],['gearRng','Ranged weapon','target'],['gearAmmo','Ranged ammo','arrowR'],['gearDef','Armor','shieldU']];
 const gearTag = t => N.GEARS.some(([k]) => N.tokGear(t, k)) ? `<span class="nb-gear" title="Gear">${N.GEARS.filter(([k]) => N.tokGear(t, k) || k === 'gearAtk' || k === 'gearDef').map(([k,,ic]) => `${IC(ic)}${sgn(N.tokGear(t, k))}`).join(' ')}</span>` : '';
 function myStress(v){
-  const c = N.charOf(v.role); if (!c || !c.built) return '';
+  const c = boardPc(v); if (!c || !c.built) return '';
   return `<div class="mine"><span class="lab">Phys</span>${c.stressV.phys.map((x,i)=>`<span class="sbox${c.stress.phys[i]?' on':''}">${x}</span>`).join('')}${(() => { const f = N.consSlots(c.skills).filter(sl => (c.cons || {})[sl.k]); return f.length ? `<span class="lab">Hurt</span>${f.map(sl => `<span class="cqt" title="${sl.l} consequence, ${N.conStL(N.conSt(c, sl.k)).toLowerCase()}">${esc(c.cons[sl.k])}</span>`).join('')}` : ''; })()}<span class="lab">Fate</span><span class="coins">${N.coinsHtml(c,false)}</span></div>`;
 }
 function nowBar(v, ph){
@@ -269,7 +271,7 @@ function feedHtml(v, tail = ''){
   const g = G(), ch = N.fightCh(), cb = g.combat, start = g.msgs.find(m => (m.kind === 'combat' || m.kind === 'fight') && m.cid === cb.id);
   const ms = g.msgs.filter(m => (m.ch === ch || secretEv(m, cb.id)) && (!start || m.t >= start.t));
   const last = ms.findLast(m => m.kind === 'roll'), p = cb.pending;
-  const live = m => isGM(v) && (m === last || (p && (m.id === p.msgId || m.id === p.defMsg)));
+  const live = m => isGM(v) && (!m.roll || N.rollEditable(v, m)) && (m === last || (p && (m.id === p.msgId || m.id === p.defMsg)));
   /* only the fight: its rolls, results, notices and fight chat. Roleplay talk stays in the roleplay chat */
   const rows = ms.filter(m => (m === start || N.isFightAct(m)) && (!m.fc || m.fc === cb.id)).map(m => feedRow(m, live(m))).filter(Boolean).join('');
   return `<div class="ffeed"><span class="eyebrow">Fight log and chat<button type="button" class="lnk" data-a="pane" data-v="chat">Roleplay${IC('right')}</button>${tail}</span>
@@ -387,7 +389,8 @@ N.gearSelect = (id, attrs, val) => `<select class="inp" id="${id}" ${attrs}>${N.
 
 /* whose fate points a fighter has: the PC's character card or a named NPC's card; nameless foes keep none */
 N.tokFpPool = t => {
-  const g = G();
+  const g = G(), trial = N.trialCard(t);
+  if (trial) return {o:trial, name:trial.short || trial.name, pc:t.kind === 'pc', trial:true};
   if (t.kind === 'pc') { const c = g.chars[t.ref]; return c ? {o:c, name:c.short, pc:true} : null; }
   if (t.type === 'nameless') return null;
   const n = g.npcs.find(x => x.id === t.ref); return n ? {o:n, name:n.name} : null;
@@ -431,7 +434,7 @@ N.tokCard = function(v, t){
         /* the same pool an invoke spends (N.invokePayer): the PC's character card or the named NPC's card */
         const pool = N.tokFpPool(t); if (!pool || (!gm && t.kind !== 'pc')) return '';
         const o = pool.o, fp = o.fp || 0, n = Math.max(fp, o.refresh || 0);
-        return `<span>Fate points</span><span class="coins tok-fp">${Array.from({length:n}, (_,i) => `<span class="coin${i<fp?'':' off'}"></span>`).join('')}<b class="fp-n">${fp}</b>${gm ? `<span class="mini"><button type="button" data-a="tokFp" data-t="${t.id}" data-d="-1" aria-label="Take a fate point from ${esc(pool.name)}" ${fp<1?'disabled':''}>−</button><button type="button" data-a="tokFp" data-t="${t.id}" data-d="1" aria-label="Give ${esc(pool.name)} a fate point" ${fp>=10?'disabled':''}>+</button><button type="button" class="xf-mini" data-a="xfer" data-v="${pool.pc ? 'c' : 'n'}:${esc(t.ref)}" data-k="fp" aria-label="Transfer fate points from ${esc(pool.name)}" title="Transfer to another character">${IC('swap')}</button></span>` : ''}</span>`;
+        return `<span>Fate points</span><span class="coins tok-fp">${Array.from({length:n}, (_,i) => `<span class="coin${i<fp?'':' off'}"></span>`).join('')}<b class="fp-n">${fp}</b>${gm ? `<span class="mini"><button type="button" data-a="tokFp" data-t="${t.id}" data-d="-1" aria-label="Take a fate point from ${esc(pool.name)}" ${fp<1?'disabled':''}>−</button><button type="button" data-a="tokFp" data-t="${t.id}" data-d="1" aria-label="Give ${esc(pool.name)} a fate point" ${fp>=10?'disabled':''}>+</button>${pool.trial ? '' : `<button type="button" class="xf-mini" data-a="xfer" data-v="${pool.pc ? 'c' : 'n'}:${esc(t.ref)}" data-k="fp" aria-label="Transfer fate points from ${esc(pool.name)}" title="Transfer to another character">${IC('swap')}</button>`}</span>` : ''}</span>`;
       })()}
       ${(() => {
         const cs = N.tokCons(t); if (N.isCrowd(t) || (!gm && t.kind !== 'pc' && !cs.some(x => x.v))) return '';
@@ -484,7 +487,7 @@ N.kindEye = cb => (N.cbKind(cb) === 'challenge' ? 'Challenge' : `${N.kw(cb).W} �
 
 /* phones, players: just what matters in a fight, your picture and name, stress, consequences and fate points */
 function pcMini(v){
-  const c = N.charOf(v.role); if (!c || !c.built) return '';
+  const c = boardPc(v); if (!c || !c.built) return '';
   const boxes = (k, l) => `<span class="pm-st"><small>${l}</small>${c.stressV[k].map((x,i) => `<span class="sbox${c.stress[k][i]?' on':''}">${x}</span>`).join('')}</span>`;
   const cs = N.consSlots(c.skills).map(sl => Object.assign({v:(c.cons || {})[sl.k] || '', st:N.conSt(c, sl.k)}, sl)), full = cs.filter(x => x.v);
   const marks = `<span class="pm-st"><small>Cons</small>${cs.map(sl => `<span class="cqb${sl.v ? ' on' : ''}" title="${sl.l}${sl.v ? ': ' + esc(sl.v) : ', empty'}">${sl.hi}</span>`).join('')}</span>`;
@@ -562,7 +565,7 @@ N.setupPanel = function(v){
       ${scoring}${rolls}
     </div>
     <div style="display:grid;gap:8px;position:sticky;bottom:0;padding:12px 0 2px;background:linear-gradient(0deg,var(--page-solid) 70%,transparent)">
-      <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="${!!cb.test}">${IC('potion')}<span>Test mode<small>${cb.test ? 'Nothing from it is kept. When it ends, stress, consequences, fate points, gold, items and stats go back to how they were.' : `What happens in this ${K.w} counts.`}</small></span><span class="sw"></span></button>
+      <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="${!!cb.test}">${IC('potion')}<span>Test mode<small>${cb.test ? 'The board and its rolls are temporary. Transfers and changes on campaign cards still count.' : `What happens in this ${K.w} counts.`}</small></span><span class="sw"></span></button>
       <button type="button" class="btn gold lg block" data-a="cbStart" ${startOk ? '' : 'disabled'}>${IC(K.ic)}Start the ${cb.test ? 'test ' : ''}${K.w}</button>
       <button type="button" class="btn sm ghost block" data-a="cbCancelSetup">Cancel this ${K.w}</button>
     </div>
@@ -601,6 +604,7 @@ N.ctBest = () => {
   return Object.values(best).sort((a, b) => b.tot - a.tot);
 };
 N.ctScore = function(){
+  if (N.awaitingFightRoll(G().combat)) return false;
   const g = G(), cb = g.combat, rows = N.ctBest(), n = cb.exchange, goal = cb.goal || 3;
   cb.rnd = {rolls:{}}; cb.score = cb.score || {};
   if (!rows.length) return;
@@ -665,7 +669,7 @@ N.cbSetOrder = function(ids){
   if (live && ord.length) N.push({ch:cb.ch, kind:'sys', by:'gm', text:`${N.gmName()} sets the turn order: ` + ord.map((t,i) => `${i+1}. ${N.tokName(t)}`).join(', ') + '.', res:{k:'order', hand:true, rows:ord.map(t => ({n:N.tokName(t)}))}});
 };
 /* ---------- state changes ---------- */
-const sys = text => Object.assign(N.sys(text, N.fightCh()), {fight:true});
+const sys = text => N.push({ch:N.fightCh(), kind:'sys', by:G().role, text, fight:true});
 /* NPC cards and the enemies built in the old "Add enemies" form, ready to drop into a fight */
 /* While the fight's chat has a scene up, only the NPCs the GM put in that scene (and its one-off NPCs) are listed;
    "Everyone else" opens the rest. No scene up lists every NPC card, as before. */
@@ -743,6 +747,7 @@ N.cbAddFoe = function(i, side, zone){
 /* the GM takes someone out of the fight (a copy added by mistake, say). Only the fight's token goes: an NPC card stays
    on the GM's cards. The turn stays with whoever had it; if it was the removed one's, it passes to the next in line. */
 N.cbRemove = function(id){
+  if (N.awaitingFightRoll(G().combat)) return null;
   const cb = G().combat, i = cb.tokens.findIndex(t => t.id === id); if (i < 0) return null;
   if (cb.state === 'live') N.curTok();
   const ord = N.order(), n = ord.length, oi = ord.findIndex(t => t.id === id), cur = cb.state === 'live' && n ? cb.turn % n : -1; let wrap = false;
@@ -796,7 +801,24 @@ N.cbGo = function(){
 };
 /* someone added once the turn order is rolled rolls Notice right away */
 N.cbLateInit = t => { const cb = G().combat; if (cb.noBoard && !t.zone && cb.zones[0]) t.zone = cb.zones[0].id; if (cb.state !== 'live' || cb.phase === 'notice' || t.init != null || N.cbKind() === 'challenge') return; N.rollInit(t); sys(`${N.tokName(t)} rolls Notice for their turn: ${sgn(t.init)} ${ladderWord(t.init)}.`); };
+N.awaitingFightRoll = cb => {
+  if (cb.state !== 'live') return null;
+  const idx = N.actionMessages();
+  for (const a of idx.asks.values()) {
+    const x = a.roll;
+    if (a.ch !== cb.ch || !x.fight || x.cid !== cb.id || x.round !== cb.exchange ||
+        a.answerId || idx.accepted.has(a.id) || x.cancelled) continue;
+    // An older GM client cleared due without writing a receipt.
+    if (x.done && G().msgs.some(m => m.id === x.done && m.kind === 'roll' && !m.roll?.due)) continue;
+    return a;
+  }
+  return null;
+};
+N.cancelFightRoll = a => {
+  a.answerId = a.roll.done = 'cancelled'; a.roll.cancelled = true;
+};
 N.cbNext = function(){
+  if (N.awaitingFightRoll(G().combat)) return false;
   N.curTok();   /* first settle whose turn it is in the order as it is now */
   const cb = G().combat, n = N.order().length, contest = N.cbKind() === 'contest';
   /* the last turn of a contest round ends it: the round is scored before the next one starts */
@@ -808,6 +830,9 @@ N.cbNext = function(){
 };
 N.cbEnd = function(){
   const g = G();
+  for (const a of N.actionMessages().asks.values()) if (a.roll.fight && a.roll.cid === g.combat.id && !a.roll.done) {
+    N.cancelFightRoll(a);
+  }
   if (g.combat.test) return N.testEnd(g.combat);
   /* the end note stays in the roleplay actions; tapping it opens everything that happened in the fight */
   const cb = g.combat, k = N.cbKind(), c = k === 'challenge' && N.chalCount(), sc = k === 'contest' ? N.ctKeys().map(x => `${N.ctName(x)} ${cb.score?.[x] || 0}`).join(', ') : '';
@@ -824,57 +849,62 @@ N.cbEnd = function(){
   }
   g.combat = N.freshCombat();
 };
-/* ---------- test mode (Jack, 2026-12-08) ----------
-   The GM can mark a fight (or contest, challenge) as a test before starting it (cb.test). It plays exactly like a real one,
-   but nothing from it is kept once it ends:
-   - every character card and named NPC card in it is copied the moment it joins the live test (g.tsnap[fight id], kept
-     GM-only in gm/tests so a reload mid-test still has it) and put back as it was when the test ends: stress, consequences,
-     fate points, gold, inventory, ammo, gear, everything except the card's picture, figure and notes
-   - every message the test makes (N.push tags it m.tf = fight id) is deleted when it ends: the start card, rolls, results,
-     the fight chat, fate point and gold notes. So lifetime stats (fights had, rolls, kills…) never see it
-   - no ammo is used up at the end */
-const KEEP_NOW = ['portrait', 'pics', 'fig', 'figAt', 'look3d', 'look3dAt', 'figShot', 'notes', 'pnotes', 'bio', 'aliases'];
-const deep = o => JSON.parse(JSON.stringify(o));
+/* A test board owns a private copy of just the combat fields. Campaign edits and transfers
+   stay on the real cards even if another chat is using the very same fighters. Discard the
+   old whole-card snapshots on upgrade, since we cannot distinguish concurrent edits in them. */
 N.testLive = () => Object.values(N.allFights()).filter(cb => cb.test && cb.state === 'live');
-/* copy every card in a live test fight that isn't copied yet; runs before each GM action, so a card is copied before it changes */
+const boardFields = ['id','short','name','skills','fp','refresh','cons','conSt','conKind','conDf','afree','sasp','stress','stressV', ...N.TOK_GEAR];
+N.trialCard = (t, cb = G().combat) => {
+  if (!t || !cb?.test || (cb.state !== 'live' && cb.state !== 'setup') || !cb.tokens.includes(t) || t.type === 'nameless') return null;
+  const g = G(), pc = t.kind === 'pc';
+  if (g.role !== 'gm') {
+    const mine = g.pcTrials?.[cb.id];
+    return pc && mine?.id === t.ref ? mine : null;
+  }
+  const c = pc ? g.chars[t.ref] : g.npcs.find(x => x.id === t.ref);
+  if (!c) return null;
+  const tests = g.tsnap = g.tsnap || {};
+  if (!tests[cb.id]?.trial) tests[cb.id] = {trial:true, ch:cb.ch, c:{}, n:{}};
+  const cards = tests[cb.id][pc ? 'c' : 'n'];
+  if (!cards[c.id]) {
+    const o = {cons:{}};
+    for (const k of boardFields) if (c[k] != null) o[k] = c[k];
+    cards[c.id] = JSON.parse(JSON.stringify(o));
+  }
+  return cards[c.id];
+};
 N.testSnap = () => {
-  const g = G(); if (g.role !== 'gm') return;
-  for (const cb of N.testLive()) {
-    const s = (g.tsnap = g.tsnap || {})[cb.id] = g.tsnap[cb.id] || {ch:cb.ch, c:{}, n:{}};
-    for (const t of cb.tokens) {
-      if (t.kind === 'pc') { const c = g.chars[t.ref]; if (c && !s.c[t.ref]) s.c[t.ref] = deep(c); }
-      else if (t.type !== 'nameless') { const n = g.npcs.find(x => x.id === t.ref); if (n && !s.n[n.id]) s.n[n.id] = deep(n); }
-    }
-  }
+  if (G().role !== 'gm') return;
+  for (const cb of N.testLive()) for (const t of cb.tokens) N.trialCard(t, cb);
 };
-/* which live test fight a new message belongs to: anything in the test's own chat, its secret rolls in GM notes, and the
-   automatic notes (rolls, fate points, gold, inventory) for the characters in it */
-N.testOf = m => {
-  if (!m || m.kind === 'scene') return null;
-  for (const cb of N.testLive()) {
-    if (m.ch === cb.ch) return cb.id;
-    if (m.kind === 'roll' && m.roll && m.roll.cid === cb.id) return cb.id;
-    if (m.kind === 'sys' || m.kind === 'roll') {
-      const seats = cb.tokens.filter(t => t.kind === 'pc').map(t => G().chars[t.ref]?.player).filter(Boolean);
-      if (seats.some(st => m.ch === 'dm-' + st)) return cb.id;
-    }
-  }
-  return null;
+const boardPc = v => {
+  const c = N.charOf(v.role), trial = c && N.trialCard(N.myTok(v));
+  return trial ? {...c, ...trial} : c;
 };
-const restore = (cur, was) => { const keep = {}; for (const k of KEEP_NOW) if (k in cur) keep[k] = cur[k];
-  for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, deep(was), keep); };
+/* Older clients marked every message in this chat and in the participants' DMs.
+   Require an actual board action even for messages that already have that tag. */
+const fromBoard = (m, cb) => {
+  const id = m.fc || m.cid || m.roll?.cid || m.roll?.heal?.trial || m.trial;
+  if (id) return id === cb.id;
+  return m.ch === cb.ch && (m.fight || m.roll?.fight || (m.kind === 'sys' && m.res));
+};
+N.testOf = m => m && N.testLive().find(cb => fromBoard(m, cb))?.id;
+N.trialRoll = m => m?.roll?.heal?.trial || (m?.roll?.fight && (m.tf || N.testOf(m)));
+N.rollEditable = (v, m) => {
+  if (!m?.roll || m.roll.unused || m.roll.due) return false;
+  const trial = N.trialRoll(m);
+  return !trial || (isGM(v) && G().combat.test && G().combat.id === trial);
+};
 N.testEnd = cb => {
-  const g = G(); N.testSnap();
-  const s = (g.tsnap || {})[cb.id];
-  if (s) {
-    for (const [id, was] of Object.entries(s.c)) if (g.chars[id]) restore(g.chars[id], was);
-    for (const [id, was] of Object.entries(s.n)) { const n = g.npcs.find(x => x.id === id); if (n) restore(n, was); }
-    delete g.tsnap[cb.id];
+  const g = G();
+  if (g.tsnap) delete g.tsnap[cb.id];
+  for (const m of g.msgs.filter(x => fromBoard(x, cb) && (x.tf === cb.id || x.cid === cb.id || x.fc === cb.id))) {
+    if (g.rnotes) delete g.rnotes[m.id];
+    N.delMsg(m.id);
   }
-  for (const m of g.msgs.filter(x => x.tf === cb.id || (x.cid === cb.id && (x.kind === 'combat' || x.kind === 'fight')))) N.delMsg(m.id);
   const K = N.kw(cb), ch = cb.ch;
   g.combat = N.freshCombat();
-  N.sys(`The test ${K.w} ${cb.title || ''} is over. Nothing from it was kept.`.replace(/  +/g, ' '), ch);
+  N.sys(`The test ${K.w} ${cb.title || ''} is over. Board changes were discarded.`.replace(/  +/g, ' '), ch);
 };
 N.testTag = cb => cb && cb.test ? `<span class="testtag">${IC('potion')}Test</span>` : '';
 
@@ -1009,7 +1039,7 @@ function f3xSetup(v){
       <div class="f3x-r"><button type="button" class="btn sm" data-a="sheet" data-v="addFoe">${IC('person-plus')}Enemy or ally</button><button type="button" class="btn sm ghost" data-a="npcNew">${IC('plus')}New NPC</button><button type="button" class="btn sm ghost" data-a="crowdNew" data-place="1">${IC('users')}Crowd</button><button type="button" class="btn sm ghost" data-a="sheet" data-v="cbTeams">${IC('users')}Teams</button></div>`)}
     ${step(4, 'Name', `<label class="field"><span class="vh">Name of the ${K.w}</span><input class="inp" id="cbt-${v.id}" data-i="cbTitle" value="${esc(cb.title)}" placeholder="Where the fight happens"></label>`)}
     ${step(5, 'Before you start', `<div class="f3x-r"><button type="button" class="btn sm ghost" data-a="sheet" data-v="cbAspect">${IC('cards')}Situation aspect</button></div>
-      <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="true">${IC('potion')}<span>Test mode<small>Nothing from it is kept. Turn it off for a ${K.w} that counts, on the usual board.</small></span><span class="sw"></span></button>`)}
+      <button type="button" class="toggle testtog" data-a="cbTest" aria-pressed="true">${IC('potion')}<span>Test mode<small>Board changes are temporary. Transfers and edits on campaign cards still count.</small></span><span class="sw"></span></button>`)}
     </div>
     <div class="f3x-go"><button type="button" class="btn gold lg block" data-a="cbStart" ${ok ? '' : 'disabled'}>${IC(K.ic)}Start the test ${K.w}</button><button type="button" class="btn sm ghost" data-a="cbCancelSetup">Cancel</button></div>
   </div>
@@ -1242,6 +1272,7 @@ N.cbUndo = function(p){
 };
 /* the consequences a fighter's soak writes to: the player's card, a named NPC's card, or a nameless copy's own */
 N.tokSrcCons = t => {
+  const trial = N.trialCard(t); if (trial) return trial.cons;
   if (t.kind === 'pc') { const c = G().chars[t.ref]; return c ? c.cons : null; }
   const n = t.type !== 'nameless' && G().npcs.find(x => x.id === t.ref);
   if (n) return n.cons = n.cons || {};

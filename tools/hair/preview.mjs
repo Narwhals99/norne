@@ -105,6 +105,7 @@ for (const f of fs.readdirSync('maker/assets')){
  assets[key]=b64('maker/'+key);
 }
 replace('const B64 = false;', 'const B64 = false; const offline='+JSON.stringify(assets)+';');
+replace('const response = await fetch(url);', "const response = new Response(atob(offline[url.split('?')[0]]));");
 replace("  if (!B64) return loader.loadAsync(url);","  if (!B64) return loader.parseAsync(Uint8Array.from(atob(offline[url]),v=>v.charCodeAt(0)).buffer,'');");
 replace("const src = B64 ? 'data:image/webp;base64,' + (await (await fetch(url + '.b64.txt')).text()).trim() : url;", "const src='data:image/webp;base64,'+offline[url];");
 replace("const r = await fetch(B64 ? url + '.b64.txt' : url);","const r=new Response(atob(offline[url]));");

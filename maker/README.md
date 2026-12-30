@@ -1,32 +1,32 @@
 # Character maker
 
-The 3D character maker (body, race, face, hair, beard, outfit, colours, stances and combat moves), opened from the
-Figure button on My character. It is its own page so the rest of Norne never loads its 18 MB of models.
+Open the Figure button on My character or an NPC card to edit the 3D figure. The main app opens the maker in an iframe so it can resume without reloading the campaign. The models, textures and head tables live in `maker/assets/`. The Three.js r160 add-ons live in `maker/lib/` and the main library in `vendor/`.
 
-Do not edit these files by hand. They are built from the maker's working copy in the project files
-(`3d-pieces/maker/`, `build_app.py <repo>`), which also makes the preview. `assets/` holds every model and texture,
-`lib/` the three.js r160 add-ons it imports (three.js itself is `vendor/three.module.min.js`).
+## Editing and rebuilding
 
-It wears the app's look: the colours, fonts, buttons and tab bar of every style in Night and Day are copied in from
-`css/` by the maker's `theme/extract_theme.py`, and it reads the player's saved style and Night/Day from this device.
-When a style changes, rebuild it.
+The maker page and this guide are generated. Keep changes in the build tools. The base generator is the project working copy at `3d-pieces/maker/`. Its `theme/extract_theme.py` copies fonts, colours and controls from the app styles.
 
-Saving (2026-12-05): the Figure button hands the character's saved look to the maker (this device's localStorage
-`norne-maker-in`, js/app.js `makerOpen`), so the maker opens on it. The maker's Save button leaves the new look in
-`norne-maker-out` and closes. Inside Norne the maker opens in a frame on top of the app (js/app.js `N.makerFrame`), so Save
-and Back only close the frame and Norne keeps running; Norne then puts it on the player's card as `look3d` and saves it (js/sync.js
-`takeMakerLook`, once the card has come from the server). Back asks once when the look changed since it was saved.
+The following steps rebuild the checked-in page using its current head models. Use the same order after refreshing the base generator. To resculpt the heads, follow the individual model builders' Blender instructions instead of passing `--heads-from`.
 
-Equipment picture (2026-12-14): Save also takes a full-body picture of the character for the Equipment panel on the
-Inventory screen (`figShot()`, saved with the look as `shot`; the app keeps it on the card as `figShot`). It is added by
-`tools/figshot/build_app.py .`, run after the generator and the Bugfolk, faces and Kenku steps.
+```sh
+python -B tools/bugfolk/build_app.py . --heads-from maker/index.html
+python -B tools/faces/build_app.py .
+python -B tools/kenku/build_app.py . --heads-from maker/index.html
+python -B tools/hair/build_app.py .
+python -B tools/scholar/build_app.py .
+python -B tools/figshot/build_app.py .
+python -B tools/figbake/build_app.py .
+python -B tools/gfx/build_app.py .
+python -B tools/maker/build_app.py .
+```
 
-Human faces (2026-12-21): the 18 faces (`assets/face-*`) are made and put in by `tools/faces/` (see its README).
+Each step supports `--check`. Keep the four `heads-*.json` files alongside a split page when reusing models. The last step also copies this guide from `tools/maker/README.md`. Run `node tools/maker/check.cjs` at the repository root with Playwright installed. The check uses isolated local fixtures. Set `CHROME_PATH` to a system browser or use Playwright's Chromium. Set `MAKER_SCREENSHOTS` to an output directory to capture review images.
 
-Fighters' figures (2026-12-15): the 3D fight page opens this maker hidden, as `index.html?bake=1&lod#{id, look, weapon}`,
-to record a fighter's figure (body, outfit and the combat moves) the way the ready-made fighters were baked, and posts it
-back as `norne-figbake`. Added by `tools/figbake/build_app.py .`, run after the steps above (see its README).
+## Loading and saving
 
-Graphics levels (2026-12-16): Norne opens the maker as `?gfx=<level>&gq=sharp:3,aa:1,shadow:2,models:1` from Settings >
-Graphics (js/gfx.js). The maker reads them for its sharpness, smooth edges, shadows and light models; without them it is as
-it always was. Added by `tools/gfx/build_app.py .`, run LAST, after the figbake step (its own docstring says what it swaps).
+- Each launch takes a snapshot of one card on its own iframe. The parent checks the sending frame, launch ID, account and card before accepting Save. It places a pending record under `norne-maker-out-<launchId>` for `js/sync.js`. The test table updates its in-memory card only.
+- Back asks before discarding edits and can close a failed launch even when 3D is unavailable. If a model fails to load, Save stays disabled while the user retries. An initial retry reloads just this maker with the same input.
+- Player saves include a full-body picture for Inventory. `tools/figshot/` produces the picture. NPC saves omit it.
+- Maker loads specialized head data only once a Lizardfolk, Kenku, Fishfolk or Bugfolk look needs it. The URL includes a content version. Both the normal editor and hidden fighter recordings wait for the selected models.
+- The 3D fight page opens `index.html?bake=1&lod` with the look, weapon and ID in the URL fragment. The maker posts a `norne-figbake` response. See `tools/figbake/` for the format.
+- Settings pass graphics options through `N.gfxQuery` in `js/gfx.js`. Sharpness, antialiasing, shadows, model detail, hair and outfit detail follow those settings. See `docs/graphics-levels.md`.

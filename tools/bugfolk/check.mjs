@@ -16,6 +16,7 @@ const js=read('maker/index.html').split('<script type="module">')[1].split('</sc
 .replace(/^import .*$/gm,'').replace(/new THREE.WebGLRenderer\(.*?\);/,'stub;').replace('new OrbitControls(camera, canvas)','{target:new THREE.Vector3(),update(){},addEventListener(){}}')
 .replace('async function loadGLB(url) {','async function loadGLB(url) {return loader.parseAsync(Uint8Array.from(readFileSync("maker/"+url)).buffer,"");');
 globalThis.document=stub;
+sandbox.fetch=async url=>new Response(readFileSync('maker/'+url.split('?')[0]));
 const execCode=Object.getPrototypeOf(async()=>{}).constructor;
 try {
 const B=await new execCode(...Object.keys(sandbox),js+`

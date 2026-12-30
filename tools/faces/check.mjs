@@ -16,7 +16,7 @@ globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
 const nativeFetch=globalThis.fetch;
 globalThis.fetch=async url=>String(url).startsWith('assets/')
-  ? new Response(readFileSync('maker/'+url)) : nativeFetch(url);
+  ? new Response(readFileSync('maker/'+url.split('?')[0])) : nativeFetch(url);
 globalThis.document=stub;
 globalThis.ProgressEvent=class{};
 

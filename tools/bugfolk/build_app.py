@@ -7,6 +7,8 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from maker.headfiles import inline, split
 VARIANTS = ('strider', 'spined', 'shade', 'longjaw')
 START = '/*BUG HEADS*/'
 END = '/*END BUG HEADS*/'
@@ -76,9 +78,9 @@ def main():
     parser.add_argument('--check', action='store_true', help='Compare without writing')
     args = parser.parse_args()
     path = args.repo / 'maker' / 'index.html'
-    page = path.read_text('utf8')
+    page = inline(path)
     if args.heads_from:
-        saved = args.heads_from.read_text('utf8')
+        saved = inline(args.heads_from)
         heads = json.loads(saved.split(START, 1)[1].split(END, 1)[0])
     else:
         with tempfile.TemporaryDirectory() as directory:
@@ -91,8 +93,9 @@ def main():
         result = attach(apply_models(detach(page), heads))
     else:
         result = apply_models(page, heads)
+    result = split(result, path, args.check)
     if args.check:
-        if page != result:
+        if result != path.read_text('utf8'):
             raise SystemExit('Generated maker differs from the source build')
     else:
         path.write_bytes(result.encode('utf8'))

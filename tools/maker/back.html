@@ -1,0 +1,30 @@
+<!-- Back works even if the module cannot load or the renderer fails to initialize. -->
+<script>
+(() => {
+  const back = document.getElementById('mk-back');
+  if (!back) return;
+  const home = () => {
+    if (window.parent !== window) window.parent.postMessage({maker:'close'}, location.origin);
+    else location.href = '../';
+  };
+  back.addEventListener('click', () => { if (!window.__makerCanLeave || window.__makerCanLeave()) home(); });
+  window.__makerBackReady = true;
+  document.querySelector('.hud').inert = true;
+  if (window.frameElement?.parentElement?.id === 'makerfr') {
+    window.parent.postMessage({maker:'ready'}, location.origin);
+    if (!window.frameElement.norneMaker) {
+      window.__makerMismatch = true;
+      document.getElementById('info').textContent = '';
+      document.getElementById('status').textContent = 'Norne was updated. Go back and reload before editing.';
+      return;
+    }
+  }
+  const unavailable = () => {
+    if (window.__viewer || window.__makerFailure) return;
+    document.getElementById('info').textContent = '';
+    document.getElementById('status').textContent = 'Couldn’t start 3D. Use Back to return.';
+  };
+  window.addEventListener('error', unavailable, {once:true});
+  window.addEventListener('load', () => { if (!window.__makerStarted) unavailable(); });
+})();
+</script>

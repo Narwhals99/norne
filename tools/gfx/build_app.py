@@ -12,7 +12,7 @@ levers from Settings > Graphics, js/gfx.js). This step makes the maker read them
   - Hair detail Coarse..Full (0..3) is read by the procedural hair (tools/hair/women.js portraitHairDetail, GFX.hair).
 The register of what each level turns on is in docs/graphics-levels.md.
 
-It patches the checked-in maker/index.html in place and can be re-run (it swaps its own blocks). Run it LAST, after the
+It patches the checked-in maker/index.html in place and can be re-run (it swaps its own blocks). Run it before tools/maker/build_app.py, after the
 maker generator and the Bugfolk, portrait, Kenku, figshot and figbake steps:
     python3 tools/gfx/build_app.py .          # patch maker/index.html
     python3 tools/gfx/build_app.py . --check  # say whether it is up to date

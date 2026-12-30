@@ -106,9 +106,9 @@ function striderSurface(B,peaks,crow=false) {
       }
       if(sp)k=.024+.26*smooth(.42,.63,a)*(1-smooth(.74,.94,a));
 @@ original
-      const rp = D.pupil === 'round', pr = longjaw ? .385 : id==='shade' ? .53 : id==='strider' ? .44 : D.iris === 'fish' ? 0.4 : 0.46, lx = pp.getX(i) * er * (rp ? pr : 0.16), ly = pp.getY(i) * er * (rp ? pr : 0.72), lz = pp.getZ(i) * er * 0.12;
+      const rp = D.pupil === 'round', pr = longjaw ? .385 : id==='shade' ? .53 : id==='strider' ? .44 : D.iris === 'fish' ? 0.4 : 0.46;
 @@ replacement
-      const rp = D.pupil === 'round', pr = id==='jay'?.477:id==='rook'?.49:crowAsset ? .486 : longjaw ? .385 : id==='shade' ? .53 : id==='strider' ? .44 : D.iris === 'fish' ? 0.4 : 0.46, lx = pp.getX(i) * er * (rp ? pr : 0.16), ly = pp.getY(i) * er * (rp ? pr : 0.72), lz = pp.getZ(i) * er * 0.12;
+      const rp = D.pupil === 'round', pr = id==='jay'?.477:id==='rook'?.49:crowAsset ? .486 : longjaw ? .385 : id==='shade' ? .53 : id==='strider' ? .44 : D.iris === 'fish' ? 0.4 : 0.46;
 @@ original
     out.push(lzMesh(pm, r4.g, id === 'strider' ? striderHorn : bugShell[id] || lzBeakMats[id], 'Race_KenkuBeak'));
 @@ replacement

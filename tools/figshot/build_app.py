@@ -80,7 +80,7 @@ else:
 
 old = "localStorage.setItem('norne-maker-out', JSON.stringify({ cid: LOOK_IN.cid, look, t: Date.now() }));"
 new = "localStorage.setItem('norne-maker-out', JSON.stringify({ cid: LOOK_IN.cid, look, shot: figShot(), t: Date.now() }));"
-if new not in s:
+if new not in s and "const look = lookGet(), shot = LOOK_IN.cid.startsWith('npc:') ? null : figShot();" not in s:
     assert s.count(old) == 1, 'lookSave() changed: update tools/figshot/build_app.py'
     s = s.replace(old, new, 1)
 old = "lookGet, lookSave, lookDirty, get cur()"

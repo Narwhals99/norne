@@ -20,6 +20,10 @@ N.canDel = (v, m) => !!m && (isGM(v) || (m.by === v.role && N.ownDelKinds.includ
 N.voiceFixable = m => ['rp','ooc','meta'].includes(m.kind) && typeof m.text === 'string' && m.ch !== 'gm' && !m.fc && !N.metaOnly(m.ch);
 /* the voice as one value: 'meta', or for the GM's lines who spoke (Narrator or an NPC), or for a player's 'char' */
 N.msgVoice = m => m.kind !== 'rp' ? 'meta' : m.by === 'gm' ? (m.as || 'Narrator') : 'char';
+function messageFields(m){
+  const pc = m.by !== 'gm' && m.kind === 'rp';
+  return {text:m.text, as:N.msgVoice(m), an:pc ? m.as : null, ap:pc ? (m.pt || N.charOf(m.by)?.portrait || null) : null};
+}
 N.charVoiceName = seat => { const c = N.charOf(seat); return c && c.built ? c.short : G().P[seat]?.name || 'Your character'; };
 N.msgWho = m => m.kind === 'roll' ? (m.by !== 'gm' && N.metaOnly(m.ch) ? N.metaName(m.by) : m.roll.who) : m.kind === 'rp' && !N.metaRp(m) ? N.speakerObj(m).name : N.msgPerson(m).name;
 /* messages anyone can react to or reply to: not scene changes, fight cards or small grey lines */
@@ -101,7 +105,7 @@ N.xferInfo = x => {
   return r;
 };
 /* a line about the fight goes to the chat the fight lives in */
-const fsys = text => Object.assign(sys(text, N.fightCh()), {fight:true});
+const fsys = text => push({ch:N.fightCh(), kind:'sys', by:G().role, text, fight:true});
 /* tell the players who can see something: in Everyone when it's for all, otherwise in each one's chat with the GM */
 const tell = (x, kind, text, only) => { const a = N.audOf(x, kind); if (a === 'gm') return; if (a === '*' && !only) { sys(text); return; } for (const s of only || a) if (G().P[s]) sys(text, 'dm-' + s); };
 
@@ -116,17 +120,28 @@ const deskUi = () => { const u = {}; try {
   for (const k of ['railOff','railOffc','shelfOff']) u[k] = localStorage.getItem('norne-' + k.toLowerCase()) === '1';
   for (const k of ['paneA','paneB','paneAc','paneBc']) { const p = localStorage.getItem('norne-' + k.toLowerCase()); if (p) u[k] = p; } } catch(e) {}
   return u; };
-const newUi = N.newUi = role => ({...nlUi(), ...deskUi(), tab:'chat', ch:'table', sheet:null, sheetArg:null, pop:null, toast:null, mode:'ooc', voice:'Narrator', draft:'', sceneMin:false, folded:new Map(), fresh:null,
+/* Composers live only for this signed-in view and seat. All navigation paths (including
+   notifications and temporary column swaps) select them by channel before reading any text. */
+function composer(ui) {
+  if (!ui.composers.has(ui.ch)) ui.composers.set(ui.ch, {draft:'', reply:null, mode:'ooc', voice:'Narrator'});
+  return ui.composers.get(ui.ch);
+}
+const newUi = N.newUi = role => ({...nlUi(), ...deskUi(), tab:'chat', ch:'table', sheet:null, sheetArg:null, pop:null, toast:null, sceneMin:false, folded:new Map(), fresh:null,
+  composers:new Map(), fcDrafts:new Map(),
+  get draft(){ return composer(this).draft; }, set draft(x){ composer(this).draft = x; },
+  get reply(){ return composer(this).reply; }, set reply(x){ composer(this).reply = x; },
+  get mode(){ return composer(this).mode; }, set mode(x){ composer(this).mode = x; },
+  get voice(){ return composer(this).voice; }, set voice(x){ composer(this).voice = x; },
   fightPane:'fight', fightOpen:true, watching:false, cbTool:'move', tokSel:null, targeting:null, placing:null, zoneSel:null,
   mapId:null, mapType:'all', mapQ:'', pinSel:null, mapEdit:false, addPin:false, mapT:null,
   wikiQ:'', wikiCat:null, wikiSel:null, paper:null, newsEdit:null, newsSel:null, charSel:null, castSeg:'players', castSel:null, npcQ:'', npcDir:null,
   roll:null, sd:null, pd:null, nd:null, wd:null, exp:null, cbAsp:'', cbAspFree:0, cbAspOn:null});
 
 /* ---------------- two chats side by side (desktop, Jake 2026-11-23) ----------------
-   ui.s2 holds the other chat's own state (which chat, draft, voice, reply…); ui.side says which column ('L' or 'R') the
+   ui.s2 holds the other column's navigation state. ui.side says which column ('L' or 'R') the
    active chat (ui.ch) sits in. Everything works on the active chat as before. Pressing anywhere in the other column first
    swaps the two (N.splitSwap), so that column's chat becomes ui.ch, and then the tap goes ahead as usual. */
-const SPLIT_K = ['ch', 'draft', 'mode', 'voice', 'reply', 'sceneBig', 'sceneMin', 'stick', 'fresh'];
+const SPLIT_K = ['ch', 'historyAt', 'sceneBig', 'sceneMin', 'stick', 'fresh'];
 N.splitSwap = v => { const ui = v.ui, o = ui.s2 || {}, cur = {}; for (const k of SPLIT_K) { cur[k] = ui[k]; ui[k] = o[k]; } ui.s2 = cur; };
 /* iPhone Duo (Jack, 2026-12-09): a foldable whose cover screen is a short, wide phone (466x678 points) and whose inner
    screen opened sideways is a small tablet (951x669). Judged by size and touch, not by name, so any screen like them
@@ -172,17 +187,24 @@ const duoSet = v => {
     try { if (localStorage.getItem('norne-shelfoff') === null) v.ui.shelfOff = true; if (localStorage.getItem('norne-recent') === null) v.ui.recentOff = true; } catch(e) {} }
 };
 addEventListener('resize', () => { for (const v of views) if (v.root.isConnected && duoOf(v) !== (v._duo || '')) render(v); });
+/* Keep desktop preferences intact when the chat list becomes a tablet drawer. */
+N.chatDrawer = v => v.dev === 'desktop' && (innerWidth < 1160 || v._duo === 'open');
+function updateDrawer(){
+  for (const v of views) if (v.root.isConnected && v._drawer !== N.chatDrawer(v)) render(v);
+}
+addEventListener('resize', updateDrawer);
+addEventListener('pageshow', updateDrawer);
 N.splitOn = v => { const s2 = v.ui.s2; return v.dev !== 'phone' && !!s2 && s2.ch !== v.ui.ch && v.ui.ch !== 'gm' && N.channelsFor(v.role).includes(s2.ch); };
 /* draws the other column: its chat is ui.ch for the moment, with its own ids (v.id + 's') so nothing clashes */
 /* GM notes beside a character sheet (desktop, Jake 2026-12-01): ui.gn is the GM notes chat's own state, ui.gnIn says it is
    swapped into ui for the moment (after a press inside the panel). Drawn swapped out with ids ending in 'g' */
 N.gnCan = v => isGM(v) && v.dev === 'desktop' && !v._pane;
 N.gnOn = v => N.gnCan(v) && !!v.ui.gnSide && v.ui.tab === 'cast' && !!v.ui.castSel;
-const gnState = () => ({ch:'gm', draft:'', mode:'ooc', voice:'Narrator', reply:null, sceneBig:false, sceneMin:false, stick:true, fresh:null});
+const gnState = () => splitNew('gm');
 N.gnSwap = v => { const ui = v.ui, o = ui.gn || gnState(), cur = {}; for (const k of SPLIT_K) { cur[k] = ui[k]; ui[k] = o[k]; } ui.gn = cur; ui.gnIn = !ui.gnIn; };
 N.gnOther = (v, fn) => { const id = v.id; N.gnSwap(v); v.id = id + 'g'; v._sw = true; try { return fn(); } finally { v._sw = false; v.id = id; N.gnSwap(v); } };
 N.splitOther = (v, fn) => { const id = v.id; N.splitSwap(v); v.id = id + 's'; v._sw = true; try { return fn(); } finally { v._sw = false; v.id = id; N.splitSwap(v); } };
-const splitNew = ch => ({ch, draft:'', mode:'ooc', voice:'Narrator', reply:null, sceneBig:false, sceneMin:false, stick:true, fresh:null});
+const splitNew = ch => ({ch, sceneBig:false, sceneMin:false, stick:true, fresh:null});
 
 /* ---------------- mount + render ---------------- */
 N.mount = function(root, o){
@@ -276,6 +298,14 @@ const sameKind = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.
 function morphKids(p, np){
   const keyed = new Map();
   for (let c = p.firstChild; c; c = c.nextSibling) { const k = keyOf(c); if (k && !keyed.has(k)) keyed.set(k, c); }
+  /* Remove expired rows before walking the live window. Otherwise the stale first key
+     makes every surviving row look out of order, moving it and restarting media. */
+  if (keyed.size && p.classList?.contains('msgs')) {
+    const keep = new Set(Array.from(np.children, keyOf));
+    for (const [k, row] of keyed) if (row.hasAttribute('data-mid') && !keep.has(k)) {
+      row.remove(); keyed.delete(k);
+    }
+  }
   const used = new Set();
   let cur = p.firstChild;
   const skip = () => { while (cur && used.has(cur)) cur = cur.nextSibling; };
@@ -332,6 +362,7 @@ function carSync(s){
 }
 function render(v){
   const root = v.root;
+  if (v._archive && (v.ui.sheet !== 'wipe' || v._archive !== v.ui.wipe)) { releaseArchive(v._archive); v._archive = null; }
   if (!root.isConnected) return;
   if (swBusy(v) || N.dragging) { v._later = true; return; }
   if (v._sw) return;
@@ -347,10 +378,12 @@ function render(v){
     if (!gx.shade || nl) delete root.dataset.vg; else root.dataset.vg = k;
     if (!gx.depth || nl) delete root.dataset.depth; else root.dataset.depth = k;
     root.dataset.glass = gx.glass; root.dataset.sky = gx.sky; root.dataset.idle = gx.idle; root.dataset.dice = gx.dice; }
+  if (v._drawer !== N.chatDrawer(v)) { v._drawer = N.chatDrawer(v); v.ui.drawerOpen = false; }
   fzSet(v);
   if (N.gated || !v.role) { root.innerHTML = N.gateHtml(N.gated || '<p>Opening the campaign…</p>'); fzInline(v); return; }
   /* a chat this person can't see (a deleted group, Everyone for someone in a party) falls back to their first chat */
   { const chs = N.channelsFor(v.role); if (v.ui.ch !== 'gm' && !chs.includes(v.ui.ch) && !(v.role === 'gm' && v.ui.ch === N.fightCh())) v.ui.ch = chs[0]; }
+  if (v.ui.historyAt && v.ui.historyAt.ch !== v.ui.ch) v.ui.historyAt = null;
   const sk = {};
   /* a list that sat on its newest line counts as there even if a picture above it has since grown and pushed it up
      (iPhone Safari doesn't hold the scroll still when content above grows), so the next redraw can't freeze the jump in */
@@ -359,7 +392,8 @@ function render(v){
   const hs = [...root.querySelectorAll(HS)].map(e => e.scrollLeft);
   const ae = document.activeElement; let focus = null;
   if (ae && root.contains(ae) && ae.id) focus = {id:ae.id, s:ae.selectionStart, e:ae.selectionEnd};
-  markSeen(v);
+  const checkingHistory = !!v.ui.historyAt;
+  if (!checkingHistory) markSeen(v);
   focusFight(v);
   /* a sheet that was already open stays put instead of sliding in again on every redraw */
   const still = v.ui.sheet && v._sheet === v.ui.sheet + ':' + v.ui.sheetArg;
@@ -369,6 +403,7 @@ function render(v){
   if (!(pk && v._pop === pk)) root.querySelectorAll('.pop,.scrim[data-a="closePop"]').forEach(e => e.remove());
   if (!(v.ui.tokSel && v._tokSel === v.ui.tokSel)) root.querySelectorAll('.tokpanel').forEach(e => e.remove());
   morphHtml(v, N.appHtml(v));
+  if (checkingHistory) markSeen(v);
   v._rn = (v._rn || 0) + 1;
   if (still) root.querySelectorAll('.sheet,.scrim').forEach(e => e.classList.add('still'));
   v._sheet = v.ui.sheet ? v.ui.sheet + ':' + v.ui.sheetArg : null;
@@ -409,10 +444,12 @@ N.render = render;
 const paneShows = N.paneShows = (v, id) => (v.dev === 'desktop' ? v.ui.tab === 'chat' : N.sideOpen(v)) && !!v._panes?.includes(id);
 /* an Attempt to heal roll whose result an invoke or the GM's shifts changed afterwards is settled again (the GM's device) */
 function healCheck(){
-  const g = G(); if (!g || !g.msgs || !views.some(v => isGM(v))) return;
-  for (let i = g.msgs.length - 1, n = 0; i >= 0 && n < 400; i--, n++) { const m = g.msgs[i], h = m.kind === 'roll' && m.roll && m.roll.heal; if (!h || !h.res) continue;
+  const g = G(); if (!g || !g.msgs || !views.some(v => isGM(v)) || (N.campaignReady && !N.campaignReady())) return;
+  const heals = N.actionMessages().heals;
+  for (let i = heals.length - 1; i >= 0; i--) { const m = heals[i], h = m.roll.heal; if (!h || !h.res || m.roll.unused || m.roll.due) continue;
     const oc = N.outcome(m.roll), was = h.ok || {tie:'tie', easier:'fail'}[h.res] || 'ok'; if (N.healKind(oc, h.st) === was) continue;
-    const o = conOwner(h); if (!o) continue; conUnsettle(o, h); if ((o.cons || {})[h.k] === h.v) conSettle(o, h, oc); }
+    const o = conOwner(h); if (!o) continue; conUnsettle(o, h); if ((o.cons || {})[h.k] === h.v) conSettle(o, h, oc);
+    N.queueSync?.(); }
 }
 /* settle a consequence roll (core.js N.healDo) and put its line in GM notes when it has one; undone the same way */
 /* Jake 2026-12-01: Next day's three boxes, for every player character in the chat.
@@ -453,7 +490,7 @@ function nextDayRefresh(d, ch){
   if (d.cc) out.push(nr ? `${nr} consequence roll${nr === 1 ? '' : 's'} in GM notes.${pick ? ` ${pick} need${pick === 1 ? 's' : ''} you to pick a slot.` : ''}` : 'No consequences to roll.');
   return out.join(' ');
 }
-function conSettle(o, h, oc){ N.healDo(o, h, oc); N.autoAspTidy(o); if (h.gn) { const m = sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
+function conSettle(o, h, oc){ N.healDo(o, h, oc); N.autoAspTidy(o); if (h.gn) { const m = h.trial ? push({ch:'gm', kind:'sys', by:'gm', text:h.gn, trial:h.trial}) : sys(h.gn, 'gm'); if (m) h.gnId = m.id; } }
 function conUnsettle(o, h){ if (h.gnId && N.delMsg) N.delMsg(h.gnId); delete h.gnId; N.healUndo(o, h); }
 const renderAll = N.renderAll = () => { try { healCheck(); } catch(e) { console.warn(e); } try { askCheck(); views.forEach(askPop); } catch(e) { console.warn(e); } try { N.mg && N.mg.check(); } catch(e) { console.warn(e); } views.forEach(render); };
 /* Jake 2026-12-04: a drag and drop (js/dnd.js) puts these in the new order: NPC folders (d.o), NPCs in one folder (n.ord),
@@ -541,7 +578,7 @@ function chatVisible(v){
 }
 function markSeen(v){
   const g = G(), seen = g.seen[v.role];
-  if (!seen || !chatVisible(v)) return;
+  if (!seen || !chatVisible(v) || (v.ui.historyAt && !v.ui.historyAt.latest)) return;
   let t = 0; for (const m of g.msgs) if (m.ch === v.ui.ch && m.t > t) t = m.t;
   if (t > (seen[v.ui.ch] || 0)) { seen[v.ui.ch] = t; N.clearNotes && N.clearNotes([v.ui.ch]); }
 }
@@ -617,7 +654,7 @@ function downBtn(el){
   const box = el.parentElement; if (!box || !box.classList.contains('chat')) return;
   let b = box.querySelector(':scope > .tobot');
   const gap = el.scrollHeight - el.scrollTop - el.clientHeight, on = b && b.classList.contains('on');
-  const want = on ? gap > 160 : gap > Math.max(320, el.clientHeight * .9);
+  const want = !!el.querySelector('[data-a="latestMsgs"]') || (on ? gap > 160 : gap > Math.max(320, el.clientHeight * .9));
   if (!want && !b) return;
   if (!b) {
     b = document.createElement('button'); b.type = 'button'; b.className = 'tobot'; b.id = 'tobot-' + (++downBtn.n); b.setAttribute('data-keep', '');
@@ -625,6 +662,7 @@ function downBtn(el){
     /* a straight jump, not a glide: a tap redraws the screen, and a redraw puts a list's scroll back, which stopped a glide dead */
     b.addEventListener('click', () => { const c = b.parentElement, l = c && c.querySelector(':scope > .msgs[data-sk]'); if (!l) return;
       const v = views.find(x => x.root.contains(c)); if (v) { v._jump = null; (v._sb || (v._sb = {}))[l.dataset.sk] = true; }
+      if (v && v.ui.historyAt) { v.ui.historyAt = null; v.ui.stick = true; render(v); }
       l.scrollTop = l.scrollHeight; downBtn(l); });
     box.appendChild(b);
   }
@@ -940,6 +978,14 @@ function bind(v){
     /* lifting the finger after a long-press must not also tap the menu that opened under it
        (the pressed message was redrawn, so its touchend never reaches us) */
     if (v.lpHold) { v.lpHold = false; e.preventDefault(); return; }
+    // Keep the browser's native download gesture. The GM must still confirm the file opened.
+    const archive = e.target.closest('a[download]');
+    if (archive && v.ui.sheet === 'wipe' && archive.href === v.ui.wipe?.url) {
+      v.ui.wipe.requested = true;
+      const ok = root.querySelector('[data-a="wipeOk"]');
+      if (ok) ok.disabled = false;
+      return;
+    }
     /* a web link typed in text opens in a new tab by itself, even inside something tappable */
     if (e.target.closest('a.ul[href]')) { e.stopPropagation(); return; }
     const ha = e.target.closest('[data-hs]');
@@ -949,7 +995,8 @@ function bind(v){
       if (a.disabled) return; e.preventDefault();
       /* phones, GM: picking anything in the pulled-up fight controls drops them back down to the board and results */
       if (v.ui.sheet === 'gmFight' && a.closest('.gmfs')) v.ui.sheet = null;
-      act(v, a.dataset.a, a, e);
+      if (a.closest('.composer, .fc-comp, .msgs')) activateColumn(e);
+      if (a.isConnected) act(v, a.dataset.a, a, e);
       if (v.kb) { v.kb = false; const ta = myBox(v); if (ta && !typing()) ta.focus({preventScroll:true}); }
       return;
     }
@@ -961,25 +1008,39 @@ function bind(v){
     if (e.target.closest('[data-board]') && (v.ui.tokSel || v.ui.zoneSel)) { v.ui.tokSel = null; v.ui.zoneSel = null; render(v); }
   });
   root.addEventListener('input', e => { const el = e.target; if (el.dataset.i) input(v, el, e); });
-  root.addEventListener('focusout', e => { if (e.target.dataset?.i === 'draft') N.typingMark(v.ui.ch, v.role, false); });
+  root.addEventListener('focusout', e => { if (e.target.dataset?.i === 'draft') N.typingMark(e.target.dataset.channel || v.ui.ch, v.role, false); });
+  root.addEventListener('focusin', e => { if (e.target.closest('.composer, .fc-comp')) activateColumn(e); });
   root.addEventListener('focusin', e => { const el = e.target; if (el.id && el.matches('textarea, input.inp:not([type]), input.inp[type=text]') && el.dataset.i !== 'draft' && !el.closest('.pop')) v._fld = el.id; });
   root.addEventListener('change', e => { const el = e.target; if (el.dataset.i) change(v, el); });
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && N.nlOn(v) && isGM(v)) { e.preventDefault(); v.ui.pop = null; v.ui.actSub = null; v.ui.actQ = ''; openSheet(v, 'actions', {}); render(v); const f = v.root.querySelector(`#actq-${v.id}`); if (f) f.focus({preventScroll:true}); return; }
   });
   root.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset.i === 'draft' && N.enterSends()) { e.preventDefault(); send(v); }
-    if (e.key === 'Enter' && !e.isComposing && e.target.dataset.i === 'fcDraft') { e.preventDefault(); fcSend(v); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset.i === 'draft' && N.enterSends()) {
+      e.preventDefault(); activateColumn(e);
+      if (e.target.dataset.channel === v.ui.ch && e.target.isConnected) send(v);
+    }
+    if (e.key === 'Enter' && !e.isComposing && e.target.dataset.i === 'fcDraft') {
+      e.preventDefault(); activateColumn(e);
+      if (e.target.isConnected) fcSend(v, e.target.dataset);
+    }
     if (e.key === 'Enter' && !e.isComposing && e.target.dataset.i === 'dOth') { e.preventDefault(); e.target.parentElement.querySelector('button')?.click(); }
     if (e.key === 'Enter' && !e.isComposing && e.target.dataset.enter) { e.preventDefault(); e.target.parentElement.querySelector(`[data-a="${e.target.dataset.enter}"]`)?.click(); }
     if (e.key === 'Enter' && e.target.dataset.i === 'gold') { e.preventDefault(); e.target.blur(); }
     if (e.key === 'Enter' && !e.isComposing && N.pn && N.pn.enter(v, e.target)) e.preventDefault();
-    if (e.key === 'Escape') { if (v.ui.shelf) v.ui.shelf = false; else if (v.ui.pop) v.ui.pop = null; else if (v.ui.sheet) v.ui.sheet = v.ui.sheet === 'scenePics' ? 'scene' : null; else if (v.ui.reply) v.ui.reply = null; else { v.ui.targeting = null; v.ui.placing = null; v.ui.tokSel = null; } render(v); }
+    if (e.key === 'Escape') { if (v.ui.drawerOpen) v.ui.drawerOpen = false; else if (v.ui.shelf) v.ui.shelf = false; else if (v.ui.pop) v.ui.pop = null; else if (v.ui.sheet) v.ui.sheet = v.ui.sheet === 'scenePics' ? 'scene' : null; else if (v.ui.reply) v.ui.reply = null; else { v.ui.targeting = null; v.ui.placing = null; v.ui.tokSel = null; } render(v); }
   });
   root.addEventListener('pointerdown', e => { hsDrag(v, e); down(v, e); });
   /* two chats side by side: a press in the other column makes that chat the active one before the tap is handled */
-  root.addEventListener('pointerdown', e => { const col = e.target.closest && e.target.closest('.pcol'); if (!col || col.classList.contains('on') || !N.splitOn(v)) return;
-    const typed = e.target.closest('textarea, input');
+  root.addEventListener('pointerdown', activateColumn, true);
+  function activateColumn(e) {
+    if (v._choosingColumn) return;
+    v._choosingColumn = true;
+    try { activateSplit(e); activateNotes(e); } finally { v._choosingColumn = false; }
+  }
+  function activateSplit(e) {
+    const col = e.target.closest && e.target.closest('.pcol'); if (!col || col.classList.contains('on') || !N.splitOn(v)) return;
+    const typed = e.type === 'pointerdown' && e.target.closest('textarea, input');
     /* the pressed column becomes the active one, whose ids and scroll keys are the plain ones (the other's end in "s" and "-2").
        Rename them on the page first, so the redraw keeps every element (the press lands where it was aimed, not on a new list)
        and each column keeps its own scroll place instead of taking the other's */
@@ -990,16 +1051,18 @@ function bind(v){
       oth.querySelectorAll('[data-sk]').forEach(x => { if (!/-2$/.test(x.dataset.sk)) x.dataset.sk += '-2'; }); }
     N.splitSwap(v); v.ui.side = col.dataset.col; v.ui.pop = null; if (v.ui.sheet === 'split2') v.ui.sheet = null; render(v);
     /* the redraw gave the box new ids, so the press would land on a box that's gone: put the cursor in the new one */
-    if (typed) { e.preventDefault(); const t = v.root.querySelector('.pcol.on .composer textarea'); if (t) setTimeout(() => t.focus(), 0); } }, true);
+    if (typed) { e.preventDefault(); const t = v.root.querySelector('.pcol.on .composer textarea'); if (t) setTimeout(() => t.focus(), 0); }
+  }
   /* GM notes beside a sheet: a press in the panel makes GM notes the active chat, a press on the sheet gives the old one back.
      Ids are renamed on the page first (like the two chats above) so the redraw keeps every element */
-  root.addEventListener('pointerdown', e => { if (!N.gnOn(v) || !e.target.closest) return;
+  function activateNotes(e) { if (!N.gnOn(v) || !e.target.closest) return;
     const side = e.target.closest('.gnside'), main = e.target.closest('.gn-main'); if (side ? v.ui.gnIn : !(main && v.ui.gnIn)) return;
     const box = v.root.querySelector('.gnside'), sid = v.id + 'g', typed = side && e.target.closest('textarea, input'); if (!box) return;
     box.querySelectorAll('[id]').forEach(x => { if (side) { if (x.id.includes(sid)) x.id = x.id.replace(sid, v.id); } else if (x.id.includes(v.id) && !x.id.includes(sid)) x.id = x.id.replace(v.id, sid); });
     N.gnSwap(v); v.ui.pop = null; render(v);
     /* the box is normally the same element after the redraw, so the press focuses it as usual; if not, put the cursor in the new one */
-    if (typed && !typed.isConnected) { e.preventDefault(); const t = v.root.querySelector('.gnside .composer textarea'); if (t) setTimeout(() => t.focus(), 0); } }, true);
+    if (typed && !typed.isConnected) { e.preventDefault(); const t = v.root.querySelector('.gnside .composer textarea'); if (t) setTimeout(() => t.focus(), 0); }
+  }
   /* mouse wheel over a sideways row that doesn't fit scrolls it sideways (until its end, then the page scrolls as usual) */
   root.addEventListener('wheel', e => {
     if (e.ctrlKey || TOUCH.matches) return;
@@ -1345,23 +1408,65 @@ let backEntry = false, dropping = false;
    Norne in the tab (maker/ and back to ./), so every return restarted Norne and its database from scratch, and a phone
    could hang there. Now the maker opens on top of Norne in a frame: Norne keeps running underneath, and Save / Back only
    close the frame (the maker posts {maker:'close'}). The look the maker saved goes on the card right away. */
-N.makerFrame = () => {
+/* Each frame owns its input. Keep it out of shared storage so another tab can't
+   replace a card while its models are still loading. */
+N.makerFrame = card => {
   if (document.getElementById('makerfr')) return;
   const w = document.createElement('div'); w.id = 'makerfr';
   w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:inherit;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box';
-  const f = document.createElement('iframe'); f.src = 'maker/?' + N.gfxQuery(N.GFX_MAKER); f.title = 'Character maker'; f.allow = 'fullscreen';
-  f.style.cssText = 'display:block;width:100%;height:100%;border:0;background:transparent';
-  w.appendChild(f); document.body.appendChild(w); f.focus();
+  const f = document.createElement('iframe'); f.src = 'maker/index.html?frame=2&' + N.gfxQuery(N.GFX_MAKER); f.title = 'Character maker'; f.allow = 'fullscreen';
+  const launchId = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+  w._launch = {launchId, cid:card?.cid, owner:N.me?.()?.uid, test:!!N.TEST};
+  if (N.TEST || N.makerHandoffVersion === 2) f.norneMaker = JSON.stringify({...card, launchId});
+  /* Don't expose a stale editor that still uses a shared card slot. The new
+     maker announces its Back control before starting the 3D module. */
+  f.style.cssText = 'visibility:hidden;display:block;width:100%;height:100%;border:0;background:transparent';
+  const escape = document.createElement('button'); escape.type = 'button'; escape.textContent = 'Back'; escape.hidden = true;
+  escape.style.cssText = 'position:absolute;top:calc(10px + env(safe-area-inset-top));right:16px;padding:10px 16px;border-radius:12px';
+  escape.onclick = () => N.makerClose();
+  const note = document.createElement('p'); note.setAttribute('role', 'status');
+  note.textContent = 'Opening the maker…';
+  note.style.cssText = 'position:absolute;top:45%;left:10%;right:10%;text-align:center';
+  const checkBack = () => {
+    try { if (f.contentWindow.__makerBackReady) {
+      clearTimeout(w._timer); escape.hidden = note.hidden = true;
+      if (f.style.visibility === 'hidden') { f.style.visibility = 'visible'; f.focus(); }
+      return;
+    } } catch(e) {}
+    f.style.visibility = 'hidden';
+    note.textContent = 'Couldn’t open the maker. Go back and reload Norne.';
+    note.hidden = false;
+    escape.hidden = false;
+  };
+  w._checkBack = checkBack;
+  w._timer = setTimeout(checkBack, 12000);
+  f.addEventListener('load', checkBack);
+  w.append(f, note, escape); document.body.appendChild(w);
 };
 N.makerClose = () => {
   const w = document.getElementById('makerfr'); if (!w) return;
-  w.remove();
-  if (N.takeMakerLook) N.takeMakerLook();
+  clearTimeout(w._timer); w.remove();
 };
 window.addEventListener('message', e => {
-  if (e.origin !== location.origin || !e.data || e.data.maker !== 'close') return;
+  if (e.origin !== location.origin || !['ready','close','save'].includes(e.data?.maker)) return;
   const w = document.getElementById('makerfr'); if (!w || e.source !== w.firstChild?.contentWindow) return;
-  N.makerClose();
+  if (e.data.maker === 'ready') { w._checkBack(); return; }
+  if (e.data.maker === 'close') { N.makerClose(); return; }
+  const {launchId, cid, owner, test} = w._launch, {look, shot} = e.data;
+  const fail = message => e.source.postMessage({maker:'error', launchId, message}, location.origin);
+  if (!cid || e.data.launchId !== launchId || e.data.cid !== cid || !look || typeof look !== 'object' ||
+      test !== !!N.TEST || owner !== N.me?.()?.uid || (!test && !owner)) return fail('This character changed. Reopen the maker.');
+  const npc = cid.startsWith('npc:'), card = npc ? N.G.npcs.find(n => n.id === cid.slice(4)) : N.G.chars[cid];
+  if (!card) return fail('This character is no longer available.');
+  if (test) {
+    card.look3d = look; card.look3dAt = Date.now();
+    if (!npc && shot) card.figShot = shot;
+    N.makerClose(); N.renderAll(); return;
+  }
+  try {
+    localStorage.setItem('norne-maker-out-' + launchId, JSON.stringify({launchId, cid, owner, look, shot:npc ? null : shot, t:Date.now()}));
+  } catch(e) { return fail('Couldn’t save on this device. Free some space and try again.'); }
+  N.makerClose(); N.takeMakerLook(launchId);
 });
 /* iPhones and iPads have no back button, and their own edge swipe treats a kept entry as a page to leave
    (Jack's swipe in a wiki entry reloaded Norne into Everyone), so they get no history entries: the edge swipe above does it all */
@@ -1384,8 +1489,17 @@ function input(v, el, ev){
   if (N.testSnap) N.testSnap();
   const g = G(), i = el.dataset.i, k = el.dataset.k, val = el.value;
   switch (i) {
-    case 'draft': if (el.id === 'ta-' + v.id + 'g') { if (v.ui.gn) v.ui.gn.draft = val; grow(el); return; } if (el.id === 'ta-' + v.id + 's') { if (v.ui.s2) v.ui.s2.draft = val; grow(el); return; } v.ui.draft = val; grow(el); typed(v, ev); return;
-    case 'fcDraft': v.ui.fcDraft = val; return;
+    case 'draft': {
+      const ch = el.dataset.channel;
+      if (ch === v.ui.ch) { v.ui.draft = val; typed(v, ev); }
+      else if (ch && v.ui.composers.has(ch)) v.ui.composers.get(ch).draft = val;
+      grow(el); return;
+    }
+    case 'fcDraft': {
+      const {channel, fight} = el.dataset;
+      if (fight && N.fightIn(channel)?.id === fight) v.ui.fcDrafts.set(channel, {fight, text:val});
+      return;
+    }
     case 'plName': { if (!isGM(v)) return; const p = g.pics.find(x => x.id === k); if (p) { const n = val.trim().slice(0, 40); if (n) p.name = n; else delete p.name; } return; }
     case 'plDirName': { if (!isGM(v)) return; const d2 = N.plDir(k); if (d2 && val.trim()) d2.name = val.trim().slice(0, 30); return; }
     case 'plQ': v.ui.plQ = val; render(v); return;
@@ -1511,13 +1625,14 @@ function input(v, el, ev){
     case 'md': if (v.ui.md) { v.ui.md[k] = val; if (k === 'name') { const b = v.root.querySelector('[data-a="mdSave"]'); if (b) b.disabled = !val.trim(); } else render(v); } return;
     case 'npcNotes': { const n = g.npcs.find(x => x.id === el.dataset.n); if (n) n[k || 'notes'] = val; return; }
     case 'npcCon': { const n = g.npcs.find(x => x.id === el.dataset.n); if (n) n.cons[k] = val; return; }
-    case 'tokCon': { const t = N.tokById(el.dataset.t); if (t) { t.cons = t.cons || {mild:t.mild || ''}; t.cons[k] = val; } return; }
-    case 'tokGear': { const t = N.tokById(el.dataset.t); if (!t) return; const o = t.kind === 'pc' ? g.chars[t.ref] : t; if (o) { o[k] = +val || 0; renderAll(); } return; }
+    case 'tokCon': { const t = conOwner(el.dataset); if (t) { t.cons = t.cons || {mild:t.mild || ''}; t.cons[k] = val; } return; }
+    case 'tokGear': { const t = N.tokById(el.dataset.t); if (!t) return; const o = t.kind === 'pc' ? N.trialCard(t) || g.chars[t.ref] : t; if (o) { o[k] = +val || 0; renderAll(); } return; }
   }
 }
 function change(v, el){
   if (N.testSnap) N.testSnap();
   const i = el.dataset.i, val = el.value;
+  if (i === 'mgAnte') { N.mg.input(v, el); render(v); return; }
   if (i === 'pnMove') { N.pn.change(v, el, i); return; }
   if (i === 'sa') { N.sa.change(v, el); return; }
   if (i === 'itdWkSel') { if (v.ui.itd) v.ui.itd.wk = val || null; render(v); return; }
@@ -1576,7 +1691,15 @@ function change(v, el){
   if ((i === 'con' || i === 'npcCon' || i === 'tokCon') && isGM(v)) { const o = conOwner(el.dataset); if (o && !val.trim()) N.setConSt(o, el.dataset.k, ''); N.aspFreeTidy(o); N.autoAspTidy(o); renderAll(); }
 }
 /* whose consequences a control points at: data-c a player's card, data-n an NPC card, data-t a nameless fighter */
-function conOwner(d){ const g = G(); return d.c ? g.chars[d.c] : d.n ? g.npcs.find(x => x.id === d.n) : d.t ? N.tokById(d.t) : null; }
+function conOwner(d){
+  const g = G();
+  if (d.trial) {
+    const cb = N.testLive().find(c => c.id === d.trial), t = cb?.tokens.find(x => x.id === d.t);
+    return t && (N.trialCard(t, cb) || t);
+  }
+  if (d.t) { const t = N.tokById(d.t); return t && (N.trialCard(t) || t); }
+  return d.c ? g.chars[d.c] : d.n ? g.npcs.find(x => x.id === d.n) : null;
+}
 N.conOwnerOf = conOwner;
 
 /* ---------------- chat ---------------- */
@@ -1783,28 +1906,40 @@ function send(v, opt = {}){
       if (!ex.some(e => e.name.toLowerCase() === name.toLowerCase())) { ex.push({id:uid('o'), name, skills:{}}); added.push(name); } }
     if (added.length) toast(v, `${added.join(', ')} ${added.length === 1 ? 'is' : 'are'} in the scene now.`);
   }
-  v.ui.draft = ''; v.ui.stick = true; v.ui.reply = null; N.typingMark(ch, v.role, false); N.typingMark(v.ui.ch, v.role, false);
+  v.ui.draft = ''; v.ui.stick = true; v.ui.historyAt = null; v.ui.reply = null; N.typingMark(ch, v.role, false); N.typingMark(v.ui.ch, v.role, false);
+  N.flushMessages?.();
   if (devCommand && v.ui.ch !== 'table') { v.ui.ch = 'table'; toast(v, 'Dev Note sent to Everyone.'); }
   renderAll();
   const ta = myBox(v); if (ta) ta.focus({preventScroll:true});
 }
 N.send = send;
 /* the fight's own chat: table talk that stays with the fight (fc = the fight's id) and out of the roleplay chat and exports */
-function fcSend(v){
-  const text = (v.ui.fcDraft || '').trim(), cb = G().combat; if (!text || cb.state !== 'live' || hushed(v, N.fightCh())) return;
-  push({ch:N.fightCh(), kind:'meta', by:v.role, text, fc:cb.id});
-  v.ui.fcDraft = ''; v.ui.stick = true; renderAll();
+function fcSend(v, {channel:ch, fight}){
+  const cb = N.fightIn(ch), draft = v.ui.fcDrafts.get(ch);
+  if (ch !== v.ui.ch || !fight || cb?.id !== fight || cb.state !== 'live' || draft?.fight !== fight ||
+      !N.channelsFor(v.role).includes(ch) || hushed(v, ch)) return;
+  const text = draft.text.trim(); if (!text) return;
+  push({ch, kind:'meta', by:v.role, text, fc:fight});
+  v.ui.fcDrafts.delete(ch); v.ui.stick = true; N.flushMessages?.(); renderAll();
   const el = v.root.querySelector(`#fc-${v.id}`); if (el) el.focus({preventScroll:true});
 }
 /* a picture from the device, kept in the message itself (players can't write the picture store), so it is scaled to
    at most 1280px and about 260 KB. Whatever is typed in the box goes with it as a caption. Posted as the person, like a GIF. */
 function sendPic(v){
-  if (hushed(v, v.ui.ch)) return;
+  const {ui, role} = v, {ch, draft, reply} = ui;
+  if (hushed(v, ch)) return;
   N.pickImage(img => {
-    const ch = v.ui.ch, u = N.shrink(img, 1280, 260000), k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
-    const m = {kind:'pic', ch, by:v.role, text:(v.ui.draft || '').trim(), pic:{u, w:Math.round(img.naturalWidth * k), h:Math.round(img.naturalHeight * k)}};
-    if (v.ui.reply && G().msgs.some(x => x.id === v.ui.reply && x.ch === ch)) m.re = v.ui.reply;
-    push(m); v.ui.draft = ''; v.ui.reply = null; v.ui.pop = null; v.ui.stick = true; renderAll();
+    if (v.ui !== ui || v.role !== role || N.gated) return;
+    if (ui.ch !== ch || !N.channelsFor(role).includes(ch) || ui.draft !== draft || ui.reply !== reply) {
+      toast(v, 'Picture cancelled because the chat or draft changed.'); render(v); return;
+    }
+    if (hushed(v, ch)) return;
+    const u = N.shrink(img, 1280, 260000), k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const m = {kind:'pic', ch, by:role, text:(draft || '').trim(), pic:{u, w:Math.round(img.naturalWidth * k), h:Math.round(img.naturalHeight * k)}};
+    if (reply && G().msgs.some(x => x.id === reply && x.ch === ch)) m.re = reply;
+    push(m); ui.draft = ''; ui.reply = null; ui.pop = null; ui.historyAt = null; ui.stick = true;
+    if (N.flushMessages) N.flushMessages(); else N.syncNow?.();
+    renderAll();
   });
 }
 function sendGif(v, gif){
@@ -1867,7 +2002,11 @@ function doRoll(v){
      Players' own rolls never move the fight: the GM rolls for everyone in it. */
   const fight = isGM(v) && g.combat.state === 'live' && (r.ctx === 'cb' || (r.action === 'attack' && !!tgt));
   const roll = {who:name, whoKey:who.key, skill, bonus, action:label, target:tgt ? N.tokName(tgt) : null, opp:fight && r.action === 'attack' && tgt ? null : fight && r.contest && r.action === 'overcome' && !r.event ? null : r.opp, dice:N.rollDice(), invokes:[]};
-  if (fight) roll.fight = true;
+  if (fight) {
+    if (N.awaitingFightRoll(g.combat)) { toast(v, 'Finish the requested roll first.'); render(v); return; }
+    if (r.action === 'attack' && g.combat.pending) { toast(v, 'Settle the current hit before rolling another attack.'); render(v); return; }
+    roll.fight = true; roll.cid = g.combat.id;
+  }
   if (r.why && r.who === who.key && r.skill === skill) roll.why = r.why;
   /* the GM can roll it with any skill (2026-11-30: a heal rolled with another skill used to skip the automatic part) */
   if (r.heal && r.why && r.who === who.key && !fight && isGM(v)) roll.heal = {...r.heal};
@@ -1946,6 +2085,11 @@ N.rollAskTo = v => {
 };
 function sendAsk(v, r, roll, ch, seat){
   const g = G(), x = {...roll}; delete x.dice;
+  if (roll.fight) {
+    const cb = g.combat;
+    x.round = cb.exchange; x.turnToken = N.curTok()?.id || null;
+    x.actorToken = N.tokOfKey(x.whoKey)?.id || null;
+  } else if (r.action === 'advantage') x.sceneId = g.scenes[ch]?.msg || null;
   if (x.oppDice) { x.opp = x.oppBase; delete x.oppDice; x.oppRoll = 1; }
   x.ask = seat; x.askR = Object.fromEntries(ASK_KEEP.filter(k => r[k] != null && r[k] !== '' && r[k] !== false).map(k => [k, r[k]]));
   const m = push({ch, kind:'ask', by:'gm', roll:x, text:`${x.who} is asked to roll ${x.skill}.`});
@@ -1958,33 +2102,66 @@ function sendAsk(v, r, roll, ch, seat){
 const who0 = x => { const c = x.whoKey && G().chars[x.whoKey.slice(3)]; return c && c.built ? c.portrait : null; };
 /* the player (or the GM, for a player who's away) rolls an ask */
 function askRoll(v, id){
-  const g = G(), a = g.msgs.find(x => x.id === id); if (!a || a.kind !== 'ask' || !a.roll || a.roll.done) return;
+  const g = G(), a = g.msgs.find(x => x.id === id); if (!a || a.kind !== 'ask' || !a.roll || a.answerId || a.roll.done) return;
   if (!isGM(v) && a.roll.ask !== v.role) return;
   const {ask, askR, oppRoll, done, ...base} = a.roll;
   const roll = {...base, dice:N.rollDice(), invokes:[], due:a.id};
   if (oppRoll && roll.oppBase != null) { roll.oppDice = N.rollDice(); roll.opp = roll.oppBase + roll.oppDice.reduce((p, q) => p + q, 0); }
-  const m = push({ch:a.ch, kind:'roll', by:isGM(v) ? 'gm' : v.role, roll});
+  const m = push({ch:a.ch, kind:'roll', by:isGM(v) ? 'gm' : v.role, roll, ...(a.tf ? {tf:a.tf} : {})});
   a.roll = {...a.roll, done:m.id};
   if (v.dev === 'phone' && !roll.fight) { v._rfx = {id:m.id, at:Date.now(), own:true}; setTimeout(() => render(v), N.RFX_MS + 60); }
   v.ui.fresh = m.id; v.ui.sheet = null; v.ui.stick = true;
   if (isGM(v)) askCheck();
   renderAll();
 }
-/* the GM's device: a roll a player made from an ask gets what the GM's own roll would have had afterwards */
+/* Use the issuing board, even while the GM is reading a different chat.
+   Only a legacy attack can be matched by its unique target token. */
+function applyAskedFight(a, m, gv){
+  const g = G(), prev = g.fch, x = a.roll, r = x.askR || {}, cb = N.fightIn(a.ch);
+  if (!cb || cb.state !== 'live') return g.msgs.some(y => y.fightEnd && y.fightEnd === x.cid) ? 'expired' : 'wait';
+  if (x.cid ? x.cid !== cb.id : !r.target || r.action !== 'attack') return 'expired';
+  try {
+    N.focusFight(a.ch);
+    const actor = N.tokOfKey(x.whoKey), target = r.target && N.tokById(r.target);
+    if ((x.round != null && x.round !== cb.exchange) || (x.turnToken && x.turnToken !== N.curTok()?.id) ||
+        (x.actorToken && x.actorToken !== actor?.id) || actor?.out ||
+        (r.action === 'attack' && (!actor || !target || target.out || !target.zone)) ||
+        (x.chal && !cb.tasks?.some(t => t.id === x.chal))) return 'expired';
+    if (r.action === 'attack' && cb.pending) return cb.pending.msgId === m.id ? 'ok' : 'wait';
+    afterFightRoll(gv, r, m); return 'ok';
+  } finally { N.focusFight(prev); }
+}
+/* A late player write to the request itself must not overrule an already applied reply. */
 function askCheck(){
-  const g = G(); if (!g || !g.msgs) return; const gv = views.find(v => isGM(v)); if (!gv) return; let did = false;
-  for (let i = g.msgs.length - 1, n = 0; i >= 0 && n < 300; i--, n++) {
-    const m = g.msgs[i]; if (m.kind !== 'roll' || !m.roll || !m.roll.due) continue; did = true;
-    const a = g.msgs.find(x => x.id === m.roll.due); delete m.roll.due;
-    if (!a || a.kind !== 'ask') continue;
-    const r = (a.roll && a.roll.askR) || {};
-    if (!a.roll.done) a.roll = {...a.roll, done:m.id};
+  const g = G(); if (!g?.msgs || (N.campaignReady && !N.campaignReady())) return;
+  const gv = views.find(v => isGM(v)); if (!gv) return;
+  const idx = N.actionMessages(); let did = false;
+  for (const m of idx.replies) {
+    const a = idx.asks.get(m.roll.due); if (!a) continue;
+    const x = a.roll, r = x.askR || {}, receipt = a.answerId || idx.accepted.get(a.id), accepted = receipt || x.done;
+    // A stale client can replace the roll field, even on the original reply. Its GM receipt
+    // lives outside that field, so re-delivery cannot apply the same effect again.
+    if (receipt && receipt === m.id) {
+      x.done = receipt; m.roll.replyTo = a.id; delete m.roll.due; idx.replies.delete(m);
+      did = true; continue;
+    }
+    const valid = a.ch === m.ch && (m.by === x.ask || m.by === 'gm') && m.roll.whoKey === x.whoKey;
+    const status = !valid || (accepted && accepted !== m.id) ? 'duplicate'
+      : x.fight ? applyAskedFight(a, m, gv)
+      : 'sceneId' in x && x.sceneId !== (g.scenes[a.ch]?.msg || null) ? 'expired' : 'ok';
+    if (status === 'wait') continue;
+    did = true; idx.replies.delete(m); delete m.roll.due;
+    if (status === 'duplicate') {
+      if (accepted) x.done = accepted;
+      m.roll.unused = true; continue;
+    }
+    a.answerId = x.done = m.id; m.roll.replyTo = a.id; idx.accepted.set(a.id, m.id);
+    if (status === 'expired') { m.roll.unused = true; toast(gv, 'The scene or fight changed. The roll is in chat for review.'); continue; }
     if (a.pt && !m.pt) m.pt = a.pt;
     if (g.rnotes && g.rnotes[a.id]) { g.rnotes[m.id] = g.rnotes[a.id]; delete g.rnotes[a.id]; }
     if (m.roll.heal) { const o = conOwner(m.roll.heal); if (o && (o.cons || {})[m.roll.heal.k] === m.roll.heal.v) conSettle(o, m.roll.heal, N.outcome(m.roll)); else delete m.roll.heal; }
     if (m.roll.heal && m.roll.heal.res === 'pick') { gv.ui.conPick = m.id; gv.ui.sheet = 'conPick'; gv.ui.sheetArg = m.id; }
-    if (m.roll.fight) { if (G().combat.state === 'live') afterFightRoll(gv, r, m); }
-    else if (r.action === 'advantage' && !m.roll.event) sceneAdvantage({...gv, ui:{...gv.ui, ch:m.ch}}, r, m);
+    if (!m.roll.fight && r.action === 'advantage' && !m.roll.event) sceneAdvantage({...gv, ui:{...gv.ui, ch:m.ch}}, r, m);
     if (gv.ui.tab !== 'chat' || gv.ui.ch !== m.ch) toast(gv, `${m.roll.who} rolled ${sgn(N.rollTotal(m.roll))} ${ladderWord(N.rollTotal(m.roll))}.`);
   }
   /* saves usually follow a tap; this came from someone else's device, so save it now */
@@ -1994,7 +2171,7 @@ function askCheck(){
 function askPop(v){
   if (isGM(v) || v.ui.sheet || v.ui.pop) return;
   const seen = v._askSeen || (v._askSeen = new Set());
-  const a = G().msgs.find(m => m.kind === 'ask' && m.roll && !m.roll.done && m.roll.ask === v.role && !seen.has(m.id)); if (!a) return;
+  const a = Array.from(N.actionMessages().asks.values()).find(m => !m.answerId && !m.roll.done && m.roll.ask === v.role && !seen.has(m.id)); if (!a) return;
   seen.add(a.id); v.ui.sheet = 'askRoll'; v.ui.sheetArg = a.id;
 }
 /* Jake: Create an advantage out of a fight makes the aspect in the chat's scene when it works (on someone, if the GM picked
@@ -2053,7 +2230,7 @@ function cbDefend(v, other){
   N.boostTick(d);
   const [skill, x] = N.defSkill(d, other);
   const key = d.kind === 'pc' ? 'pc:' + d.ref : 'tok:' + d.id;
-  const roll = {who:N.tokName(d), whoKey:key, skill, bonus:x, action:'Defend', target:N.tokName(a), opp:p.total, dice:N.rollDice(), invokes:[], fight:true};
+  const roll = {who:N.tokName(d), whoKey:key, skill, bonus:x, action:'Defend', target:N.tokName(a), opp:p.total, dice:N.rollDice(), invokes:[], fight:true, cid:cb.id};
   /* Jake's rule: any shield adds +1 to a Defend roll, whatever its rating */
   if (N.tokGear(d, 'shield')) { roll.bonus += 1; roll.gear = 1; roll.gearL = 'shield'; }
   const m = push({ch:N.fightCh(), kind:'roll', by:v.role, roll});
@@ -2475,6 +2652,13 @@ function act(v, a, el, e){
   focusFight(v); if (N.testSnap) N.testSnap();
   const g = G(), ui = v.ui, d = el.dataset, val = d.v, cb = g.combat, gm = isGM(v);
   const close = () => { ui.sheet = null; ui.pop = null; };
+  if (gm && ['cbNext','tokTurn','tokRemove','tokOut','ordSave','ordNotice'].includes(a)) {
+    const wait = N.awaitingFightRoll(cb);
+    if (wait) {
+      ui.sheet = 'askRoll'; ui.sheetArg = wait.id;
+      toast(v, 'Finish or cancel the requested roll first.'); render(v); return;
+    }
+  }
   /* anything tapped in the phone's chat drawer closes it */
   if (ui.shelf && a !== 'shelf' && a !== 'shFold') ui.shelf = false;
   /* the 3D fight's GM tools pop-up closes once one of them is used */
@@ -2515,11 +2699,9 @@ function act(v, a, el, e){
        (js/figauto.js), and Save puts it on the NPC card as look3d (js/sync.js takeNpcLook) */
     if (gm && String(val).startsWith('npc:')) { const n = g.npcs.find(x => x.id === val.slice(4)); if (!n) return;
       const look = n.look3d || (N.fig3dAuto && N.fig3dAuto(n, null, n.id)) || null;
-      try { localStorage.setItem('norne-maker-in', JSON.stringify({cid:'npc:' + n.id, name:n.name || '', look})); } catch(e) {}
-      N.makerFrame(); return; }
+      N.makerFrame({cid:'npc:' + n.id, name:n.name || '', look}); return; }
     const c = (val && G().chars[val]) || N.charOf(v.role);
-    try { if (c) localStorage.setItem('norne-maker-in', JSON.stringify({cid:c.id, name:c.short || c.name || '', look:c.look3d || null})); else localStorage.removeItem('norne-maker-in'); } catch(e) {}
-    N.makerFrame(); return; }
+    N.makerFrame(c ? {cid:c.id, name:c.short || c.name || '', look:c.look3d || null} : null); return; }
   /* the 3D fight areas, their own page (fight/, built from the fight areas preview, 2026-12-03); GM tools > 3D fight areas */
   /* the 3D fight areas open in the light of this chat's scene: its time of day rides along, and the page's Time row can still change it */
   case 'fightAreas': { const sc = g.scenes[ui.ch === 'gm' ? 'table' : ui.ch], tod = sc && N.todOf(sc.tod) ? sc.tod : ''; location.href = 'fight/?' + (tod ? 'tod=' + encodeURIComponent(tod) + '&' : '') + N.gfxQuery(N.GFX_FIGHT); return; }
@@ -2578,14 +2760,14 @@ function act(v, a, el, e){
   case 'sadjReset': { const c = g.chars[d.c]; if (!gm || !c || !c.sadj) break; const old = c.sadj; delete c.sadj; toast(v, 'Fixes undone.', () => { c.sadj = old; }); renderAll(); return; }
   case 'heroStats': ui.heroStats = val || null; if (!val) ui.statEd = false; v.root.querySelector('[data-sk=hero],[data-sk=herostats]')?.scrollTo?.(0, 0); break;
   /* the chat already open in the other column: just make that column the active one */
-  case 'ch': if (v._duo === 'open' && !ui.shelfOff) ui.shelfOff = true;
-  case 'ch': if (N.splitOn(v) && ui.s2.ch === val) { close(); ui.tab = 'chat'; N.splitSwap(v); ui.side = ui.side === 'R' ? 'L' : 'R'; break; }
-    close(); if (ui.ch !== val) ui.reply = null; ui.tab = 'chat'; ui.ch = val; ui.stick = true; focusFight(v); if (v.dev === 'phone' && N.fightAvail(v)) ui.fightPane = 'chat'; break;
+  case 'ch': ui.drawerOpen = false;
+    if (N.splitOn(v) && ui.s2.ch === val) { close(); ui.tab = 'chat'; N.splitSwap(v); ui.side = ui.side === 'R' ? 'L' : 'R'; break; }
+    close(); ui.tab = 'chat'; ui.ch = val; ui.historyAt = null; ui.stick = true; focusFight(v); if (v.dev === 'phone' && N.fightAvail(v)) ui.fightPane = 'chat'; break;
   case 'shelf': ui.shelf = !ui.shelf; ui.pop = null; break;
   case 'mode': if (val === 'cb') { ui.fightOpen = true; ui.fightPane = 'fight'; } else { ui.fightOpen = false; ui.fightPane = 'chat'; ui.tokSel = null; ui.targeting = null; ui.stick = true; } break;
   case 'railFold': ui[d.v] = !ui[d.v]; try { localStorage.setItem('norne-' + d.v.toLowerCase(), ui[d.v] ? '1' : '0'); } catch(e) {} break;
   case 'shFold': { const f = N.shFolds(); f.has(val) ? f.delete(val) : f.add(val); try { localStorage.setItem('norne-shfold', JSON.stringify([...f])); } catch(e) {} break; }
-  case 'shelfDt': ui.shelfOff = !ui.shelfOff; ui.shelfSplit = false; try { localStorage.setItem('norne-shelfoff', ui.shelfOff ? '1' : '0'); } catch(e) {} break;
+  case 'shelfDt': if (N.chatDrawer(v)) { ui.drawerOpen = !ui.drawerOpen; break; } ui.shelfOff = !ui.shelfOff; ui.shelfSplit = false; try { localStorage.setItem('norne-shelfoff', ui.shelfOff ? '1' : '0'); } catch(e) {} break;
   case 'recentFold': ui.recentOff = !ui.recentOff; try { localStorage.setItem('norne-recent', ui.recentOff ? '0' : '1'); } catch(e) {} break;
   /* desktop side panels: show another page in the top (0) or bottom (1) panel; the page the other panel shows swaps over.
      Remembered on this device, roleplay and combat each their own */
@@ -2679,11 +2861,16 @@ function act(v, a, el, e){
   case 'dtop': if (!N.dtopOk(v)) break; try { localStorage.setItem('norne-dtop', val === 'on' ? '1' : '0'); } catch(e) {} renderAll(); break;
   case 'map3d': if (!N.map3dOk()) break; N.map3dSet(val === 'on'); ui.mapT = null; break;
   case 'gmTest': if (!N.isJack()) break; try { if (val === 'on') localStorage.setItem('norne-gmtest', '1'); else localStorage.removeItem('norne-gmtest'); } catch(e) {} location.reload(); return;
-  case 'sceneLive': { v._jump = null; const ml = v.root.querySelector('.chat > .msgs[data-sk="msgs"]'); if (ml) ml.scrollTo({top:ml.scrollHeight, behavior:'smooth'}); return; }
+  case 'latestMsgs':
+  case 'sceneLive': { v._jump = null; if (ui.historyAt) { ui.historyAt = null; ui.stick = true; render(v); return; } const ml = v.root.querySelector('.chat > .msgs[data-sk="msgs"]'); if (ml) ml.scrollTo({top:ml.scrollHeight, behavior:'smooth'}); return; }
   case 'fold': ui.folded.set(d.id, !d.f); break;
   case 'send': send(v); return;
-  case 'fcSend': fcSend(v); return;
-  case 'roll': openRoll(v, {skill:d.skill, who: d.who || (d.c ? 'pc:' + d.c : d.npc ? 'npc:' + d.npc : null), secret:!!d.secret}); break;
+  case 'fcSend': fcSend(v, d); return;
+  case 'roll': {
+    const trial = cb.test && d.who?.startsWith('tok:');
+    if (trial && cb.state === 'setup') { toast(v, 'Start the test before rolling.'); return; }
+    openRoll(v, {skill:d.skill, who: d.who || (d.c ? 'pc:' + d.c : d.npc ? 'npc:' + d.npc : null), secret:!!d.secret, ctx:trial ? 'cb' : null}); break;
+  }
   case 'voiceAll': ui.voiceAll = !ui.voiceAll; return render(v);
   /* a player picking the name or picture their character speaks with (it stays open so they can pick both) */
   case 'pcAs': { const c = N.charOf(v.role); if (!c || !c.built) break; const l = N.pcLooks(c);
@@ -2691,17 +2878,19 @@ function act(v, a, el, e){
     else if (d.k === 'p' && l.pics[+val]) { N.pcAsSet(c, 'p', l.pics[+val]); ui.mode = 'rp'; }
     renderAll(); return; }
   case 'voice': { ui.voiceQ = ''; ui.voiceAll = false;
+    if (d.go && ui.ch === 'gm') ui.ch = 'table';
     if (val === '__ooc') ui.mode = 'ooc';
     else if (val === '__me') ui.mode = 'rp';
     else if (val === '__flip') ui.mode = ui.mode === 'ooc' ? 'rp' : 'ooc';
     else { ui.mode = 'rp'; ui.voice = val; }
     ui.pop = null;
-    if (d.go) { ui.sheet = null; ui.tab = 'chat'; if (ui.ch === 'gm') ui.ch = 'table'; if (d.go === 'side') { ui.tokSel = null; if (v.dev === 'phone') ui.fightPane = 'chat'; } toast(v, `Speaking as ${val}`); setTimeout(() => { const t = myBox(v); t && t.focus(); }, 20); }
+    if (d.go) { ui.sheet = null; ui.tab = 'chat'; if (d.go === 'side') { ui.tokSel = null; if (v.dev === 'phone') ui.fightPane = 'chat'; } toast(v, `Speaking as ${val}`); setTimeout(() => { const t = myBox(v); t && t.focus(); }, 20); }
     if (ui.sheet === 'gm') ui.sheet = null;
     break;
   }
   case 'newVoice': ui.pop = null; openSheet(v, 'npcNew', {from:'voice'}); break;
-  case 'invoke': ui.sheet = 'invoke'; ui.sheetArg = d.id; ui.invBy = null; ui.invName = ''; ui.invFree = false; break;
+  case 'invoke': if (!N.rollEditable(v, g.msgs.find(m => m.id === d.id))) return;
+    ui.sheet = 'invoke'; ui.sheetArg = d.id; ui.invBy = null; ui.invName = ''; ui.invFree = false; break;
   case 'invFree': if (gm) ui.invFree = d.v === '1'; break;
   case 'invMod': invMod(v, +d.d, d.k); return;
   case 'shifts': ui.pop = null; ui.sheet = 'shifts'; ui.sheetArg = d.id; ui.shDraft = null; break;
@@ -2850,9 +3039,9 @@ function act(v, a, el, e){
     if (!old ? gr.meta : !!old.meta !== !!gr.meta) sys(gr.meta ? `${N.gmName()} made this chat Meta only: everyone shows as themselves, no characters and no fights.` : `${N.gmName()} turned Meta only off: characters can speak here again.`, 'grp-' + gr.id);
     close(); ui.tab = 'chat'; ui.ch = 'grp-' + gr.id; ui.shelf = false; toast(v, old ? 'Saved.' : `Made ${name}. Only ${N.namesOf(seats)} and you can read it.`); renderAll(); return;
   }
-  case 'grpDelGo': { if (!gm) break; const gr = g.groups.find(x => x.id === val); if (!gr) break; N.dropGroup(gr.id); close(); if (ui.ch === 'grp-' + gr.id) ui.ch = 'table'; toast(v, `${gr.name} deleted.`); renderAll(); return; }
   /* several characters per player: the GM adds or removes seats, the player switches (a reload, like signing in as someone else) */
-  case 'seatAdd': { if (!gm) break; const m = N.MEMBERS.find(x => x.uid === val), s = N.addSeat(val); if (s) toast(v, `${m?.name || 'They'} got another character (seat ${s.slice(1)}). Fill in its card in Cast.`); break; }
+  case 'seatAdd': { if (!gm) break; const m = N.MEMBERS.find(x => x.uid === val);
+    N.addSeat(val).then(s => { if (s) toast(v, `${m?.name || 'They'} got another character (seat ${s.slice(1)}). Fill in its card in Cast.`); render(v); }); break; }
   case 'seatDrop': if (gm) { const id = val, seat = d.s; N.dropSeat(id, seat); toast(v, 'Character taken away. Its card stays in Cast.', () => N.undropSeat(id, seat)); } break;
   case 'seatGo': { const c = g.chars[g.P[val]?.char || 'pc' + String(val).slice(1)], k = c?.built ? c : N.seatCard(val); toast(v, `Switching to ${k?.short || 'your other character'}…`); N.switchSeat(val); return; }
   case 'picSend': if (gm) { ui.pop = null; ui.plDir = ui.plDir || ''; openSheet(v, 'piclib', {v:'chat'}); break; } sendPic(v); return;
@@ -2868,19 +3057,21 @@ function act(v, a, el, e){
     ui.pop = null; if (N.saveRx) N.saveRx(m, v.role); renderAll(); return; }
   case 'reply': { const m = g.msgs.find(x => x.id === val); ui.pop = null; if (!m) break; ui.reply = m.id; if (v.dev === 'phone' && N.fightAvail(v)) ui.fightPane = 'chat'; render(v); const ta = myBox(v); if (ta) ta.focus({preventScroll:true}); return; }
   case 'replyOff': ui.reply = null; break;
-  case 'moreMsgs': {
-    /* draw more of the chat's history, keeping the view where it was */
-    const box = el.closest('.msgs'), h0 = box ? box.scrollHeight : 0, t0 = box ? box.scrollTop : 0;
-    (ui.more = ui.more || {})[ui.ch] = N.msgWin(v) + 200; render(v);
-    const nb = v.root.querySelector(`#${CSS.escape(box?.id || 'none')}`); if (nb) nb.scrollTop = t0 + nb.scrollHeight - h0;
-    return; }
+  case 'moreMsgs': case 'newerMsgs': {
+    /* The pages overlap. Hold the adjacent old line in place while paging either way. */
+    const box = el.closest('.msgs'), rows = box.querySelectorAll('[data-mid]');
+    const edge = a === 'moreMsgs' ? rows[0] : rows[rows.length - 1], y = edge?.getBoundingClientRect().top;
+    ui.historyAt = val ? {ch:ui.ch, id:val} : null; v._jump = null; render(v);
+    if (edge?.isConnected) box.scrollTop += edge.getBoundingClientRect().top - y;
+    else box.scrollTop = a === 'moreMsgs' ? box.scrollHeight : 0;
+    downBtn(box); return; }
   case 'cqAll': ui.cqAll = val === '1'; render(v); { const f = v.root.querySelector(`#cq-${v.id}`); if (f && v.dev !== 'phone') f.focus({preventScroll:true}); } return;
   case 'cqGo': {
     /* a search result: open its chat, close the search and land on the message */
     const ch = el.dataset.c; if (!N.channelsFor(v.role).includes(ch)) return;
-    if (ui.ch !== ch) { ui.ch = ch; ui.reply = null; }
+    ui.ch = ch; ui.historyAt = {ch, id:val, center:true};
     close(); ui.tab = 'chat'; ui.shelf = false; focusFight(v); if (v.dev === 'phone' && N.fightAvail(v)) ui.fightPane = 'chat'; renderAll();
-    setTimeout(() => act(v, 'jumpMsg', {dataset:{v:val}}), 60); return;
+    setTimeout(() => { if (v.ui === ui && ui.ch === ch && ui.historyAt?.id === val) act(v, 'jumpMsg', {dataset:{v:val}}); }, 60); return;
   }
   case 'nearMsg': {
     /* a roll or note in Recent actions: land the chat on what was said closest to when it happened */
@@ -2892,8 +3083,11 @@ function act(v, a, el, e){
   case 'jumpMsg': { let w = v.root.querySelector(`.msgs [data-mid="${CSS.escape(val)}"]`);
     /* phones: the side panel is a page of its own, so the chat is not drawn under it. Tapping a roll there goes back to the chat first */
     if (!w && v.dev === 'phone' && ui.sidePane && ui.tab === 'chat') { ui.sidePane = false; render(v); w = v.root.querySelector(`.msgs [data-mid="${CSS.escape(val)}"]`); }
-    /* an answered message older than what is drawn: draw back to it first */
-    if (!w && g.msgs.some(m => m.id === val && m.ch === ui.ch)) { const i = g.msgs.filter(m => m.ch === ui.ch).findIndex(m => m.id === val), n = g.msgs.filter(m => m.ch === ui.ch).length; (ui.more = ui.more || {})[ui.ch] = Math.max(N.msgWin(v), n - i + 20); render(v); w = v.root.querySelector(`.msgs [data-mid="${CSS.escape(val)}"]`); }
+    /* Replies and search both open a bounded page around the requested line. */
+    if (!w && g.msgs.some(m => m.id === val && m.ch === ui.ch)) {
+      ui.historyAt = {ch:ui.ch, id:val, center:true}; render(v);
+      w = v.root.querySelector(`.msgs [data-mid="${CSS.escape(val)}"]`);
+    }
     if (!w) { toast(v, 'That message isn’t in this chat any more.'); break; }
     w.scrollIntoView({block:'center', behavior:'smooth'});
     { const ml = w.closest('.msgs'); v._jump = {id:val, ch:ui.ch, t:performance.now()}; if (ml) pastCheck(v, ml); setTimeout(() => { if (v._jump && v._jump.id === val) { v._jump = null; if (ml && ml.isConnected) pastCheck(v, ml); } }, 1500); }
@@ -2934,11 +3128,29 @@ function act(v, a, el, e){
     let undone = false; if (x.a) setTimeout(() => { if (!undone && !g.emoji.some(y => y.d === x.d)) N.dropImg(x.d); }, 9000);
     toast(v, `Removed :${x.n}:.`, () => { undone = true; if (!g.emoji.some(y => y.n === x.n)) g.emoji.splice(at, 0, x); }); renderAll(); return; }
   /* the GM editing or deleting a chat message */
-  case 'msgEdit': { const m = g.msgs.find(x => x.id === val); ui.pop = null; if (!m || !N.canEdit(v, m)) break; ui.med = {id:m.id, text:m.text, as:N.msgVoice(m), an:m.by !== 'gm' && m.kind === 'rp' ? m.as : null, ap:m.by !== 'gm' && m.kind === 'rp' ? (m.pt || N.charOf(m.by)?.portrait || null) : null}; openSheet(v, 'msgEdit', {v:m.id}); setTimeout(() => { const f = v.root.querySelector(`#med-${v.id}`); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 30); break; }
+  case 'msgEdit': {
+    const m = g.msgs.find(x => x.id === val); ui.pop = null; if (!m || !N.canEdit(v, m)) break;
+    const original = messageFields(m);
+    ui.med = {id:m.id, original, ...original};
+    openSheet(v, 'msgEdit', {v:m.id});
+    setTimeout(() => { const f = v.root.querySelector(`#med-${v.id}`); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 30); break;
+  }
   case 'msgSave': {
     const m = g.msgs.find(x => x.id === ui.med?.id), t = (ui.med?.text || '').trim(); if (!m || !t || !N.canEdit(v, m)) break;
-    const was = N.msgVoice(m), as = ui.med.as || was, newVoice = N.voiceFixable(m) && as !== was;
-    if (t !== m.text) { m.text = t; m.ed = 1; }
+    // Only write what this editor changed. The author or another GM window may
+    // have revised the words, voice or appearance while the sheet was open.
+    const {original, as, an, ap} = ui.med, now = messageFields(m);
+    const newText = t !== original.text.trim() && t !== now.text;
+    const newVoice = N.voiceFixable(m) && as !== original.as && as !== now.as;
+    const nameEdit = gm && as === 'char' && an !== original.an && an !== now.an;
+    const picEdit = gm && as === 'char' && ap !== original.ap && ap !== now.ap;
+    if ((newText && now.text !== original.text) ||
+        (newVoice && (now.as !== original.as || now.an !== original.an || now.ap !== original.ap)) ||
+        (nameEdit && (now.as !== original.as || now.an !== original.an)) ||
+        (picEdit && (now.as !== original.as || now.ap !== original.ap))) {
+      toast(v, 'This message changed elsewhere. Copy your edit and reopen it to compare.'); break;
+    }
+    if (newText) { m.text = t; m.ed = 1; }
     /* a null is written to the saved message (so the old speaker goes) and dropped again when it comes back */
     if (newVoice) {
       /* a player can't take a picture off their own line (the rules let them change only its words and voice) */
@@ -2950,10 +3162,10 @@ function act(v, a, el, e){
     /* the GM changing which of a PC's names and pictures a line went out with */
     let newLook = false;
     if (gm && m.by !== 'gm' && m.kind === 'rp' && !N.metaRp(m)) { const c = N.charOf(m.by), l = N.pcLooks(c);
-      if (ui.med.an && l.names.includes(ui.med.an) && ui.med.an !== m.as) { m.as = ui.med.an; newLook = true; }
-      if (ui.med.ap && l.pics.includes(ui.med.ap)) { const pt = ui.med.ap === c.portrait ? null : ui.med.ap; if ((m.pt || null) !== pt) { if (pt) m.pt = pt; else delete m.pt; newLook = true; } }
+      if (nameEdit && an && l.names.includes(an)) { m.as = an; newLook = true; }
+      if (picEdit && ap && l.pics.includes(ap)) { const pt = ap === c.portrait ? null : ap; if ((m.pt || null) !== pt) { if (pt) m.pt = pt; else delete m.pt; newLook = true; } }
       if (newLook) m.ed = 1; }
-    ui.sheet = null; ui.med = null; toast(v, (newVoice || newLook) && t === m.text ? (newLook && !newVoice ? 'Name and picture changed.' : 'Voice changed.') : 'Message edited.'); renderAll(); return;
+    ui.sheet = null; ui.med = null; toast(v, (newVoice || newLook) && !newText ? (newLook && !newVoice ? 'Name and picture changed.' : 'Voice changed.') : 'Message edited.'); renderAll(); return;
   }
   case 'medAs': if (ui.med) ui.med.as = val; break;
   case 'medLook': if (ui.med) { if (d.k === 'n') ui.med.an = val; else { const m = g.msgs.find(x => x.id === ui.med.id), p = N.pcLooks(N.charOf(m?.by)).pics[+val]; if (p) ui.med.ap = p; } } break;
@@ -2965,13 +3177,29 @@ function act(v, a, el, e){
     renderAll(); return;
   }
   /* the GM wiping a whole chat's history: pick, warning + tick, type the name, then gone for good */
-  case 'wipePick': if (gm && ui.wipe) { ui.wipe.ch = val; ui.wipe.ok = false; ui.wipe.typed = ''; } break;
-  case 'wipeStep': if (gm && ui.wipe && ui.wipe.ch) { ui.wipe.step = +val; if (+val < 3) ui.wipe.typed = ''; if (+val === 3) setTimeout(() => { const f = v.root.querySelector(`#wipe-${v.id}`); f && f.focus(); }, 30); } break;
-  case 'wipeOk': if (ui.wipe) ui.wipe.ok = !ui.wipe.ok; break;
-  case 'wipeExp': { const w = ui.wipe; if (!gm || !w || !w.ch) break; openSheet(v, 'export'); ui.exp.ch = new Set([w.ch]); ui.exp.meta = true; ui.wipe = null; break; }
+  case 'wipePick': if (gm && ui.wipe && !ui.wipe.drop && ui.wipe.step === 1) { releaseArchive(ui.wipe); ui.wipe.report = ''; ui.wipe.busy = false; ui.wipe.ch = val; ui.wipe.ok = false; ui.wipe.typed = ''; } break;
+  case 'wipeStep': if (gm && ui.wipe && ui.wipe.ch && !ui.wipe.busy) {
+    if (+val === 3) {
+      const w = ui.wipe;
+      if (w.step !== 2 || !w.ok || (w.url && !w.requested)) break;
+      if (w.drop && !N.msgCountOf(w.ch) && !w.lines) w.lines = [];
+      if (!archiveCurrent(w)) break;
+    }
+    ui.wipe.step = +val; if (+val < 3) ui.wipe.typed = ''; if (+val === 3) setTimeout(() => { const f = v.root.querySelector(`#wipe-${v.id}`); f && f.focus(); }, 30); } break;
+  case 'wipeOk': if (gm && ui.wipe?.step === 2 && !ui.wipe.busy && ((ui.wipe.url && ui.wipe.requested) || (ui.wipe.drop && !N.msgCountOf(ui.wipe.ch)))) ui.wipe.ok = !ui.wipe.ok; break;
+  case 'wipeExp': { const w = ui.wipe; if (!gm || !w?.ch || w.busy) break; v._archive = w; prepareArchive(v, w); return; }
   case 'wipeGo': {
-    const w = ui.wipe; if (!gm || !w || !N.wipeMatch(w) || N.allFights()[w.ch]) break;
-    const name = N.chName(w.ch, 'gm'), n = N.wipeChat(w.ch);
+    const w = ui.wipe;
+    if (!gm || ui.sheet !== 'wipe' || !w?.ok || (w.url && !w.requested) || w.step !== 3 || !N.wipeMatch(w) || !archiveCurrent(w)) break;
+    const name = N.chName(w.ch, 'gm');
+    if (w.drop) {
+      if (w.ch !== 'grp-' + w.drop || !N.dropGroup(w.drop, w.lines)) break;
+      close(); ui.wipe = null; ui.composers.delete(w.ch);
+      if (ui.ch === w.ch) ui.ch = 'table';
+      toast(v, `${name} deleted.`); renderAll(); return;
+    }
+    const n = N.wipeChat(w.ch, w.lines);
+    if (!n) break;
     ui.sheet = null; ui.wipe = null;
     if (w.ch !== 'gm') sys(`${N.gmName()} wiped this chat’s history.`, w.ch);
     toast(v, `Wiped ${name}: ${n} message${n === 1 ? '' : 's'} deleted for good.`); renderAll(); return;
@@ -2991,9 +3219,11 @@ function act(v, a, el, e){
   /* Jake: Attempt to heal / start recovery / prevent worsening: the roll window opens as an Overcome with Strength,
      the difficulty taken from the one set on that consequence for its state */
   case 'conRoll': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_ROLL[st]) break;
-    const sl = N.consSlots(o.skills || {}).find(x => x.k === d.k), who = d.c ? 'pc:' + d.c : d.n ? 'npc:' + d.n : 'tok:' + d.t;
+    if (d.t && cb.test && cb.state === 'setup') { toast(v, 'Start the test before rolling.'); return; }
+    const t = d.t && N.tokById(d.t), pcId = d.c || (t?.kind === 'pc' && t.ref);
+    const sl = N.consSlots(o.skills || {}).find(x => x.k === d.k), who = pcId ? 'pc:' + pcId : d.n ? 'npc:' + d.n : 'tok:' + d.t;
     /* Jake 2026-11-29: these rolls are the GM's business: they go to GM notes (the Secret switch can still send one to the chat) */
-    openRoll(v, {who, skill:'Strength', action:'overcome', secret:true, con:true, opp:N.conDf(o, d.k, st), heal:{...(d.c ? {c:d.c} : d.n ? {n:d.n} : {t:d.t}), k:d.k, v:(o.cons || {})[d.k], st, who:o.short || o.name || N.tokName(o) || 'They'}, why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
+    openRoll(v, {who, skill:'Strength', action:'overcome', secret:true, con:true, opp:N.conDf(o, d.k, st), heal:{...(d.c ? {c:d.c} : d.n ? {n:d.n} : {t:d.t, ...(cb.test ? {trial:cb.id} : {})}), k:d.k, v:(o.cons || {})[d.k], st, who:o.short || o.name || N.tokName(o) || 'They'}, why:`${N.CON_ROLL[st]} · ${(o.cons || {})[d.k]}${sl ? ` (${sl.l.toLowerCase()} consequence)` : ''}`}); break; }
   case 'conDf': { if (!gm) break; const o = conOwner(d); if (!o) break; const st = N.conSt(o, d.k); if (!N.CON_DF[st]) break; N.setConDf(o, d.k, st, N.conDf(o, d.k, st) + (+d.d || 0)); renderAll(); return; }
   /* Jake 2026-11-29: the GM marks a filled consequence as Physical or Mental harm (tap again to unmark) */
   case 'conKind': { if (!gm) break; const o = conOwner(d); if (!o) break; N.setConKind(o, d.k, N.conKind(o, d.k) === val ? '' : val); renderAll(); return; }
@@ -3327,7 +3557,7 @@ function act(v, a, el, e){
     /* the new chat opens on the right; the one you were in stays on the left and stays active */
     ui.s2 = splitNew(val); ui.side = 'L';
     /* Jake: two chats were crowded. The chat list folds away while both are open (only on this screen, not saved) and comes back on close */
-    if (!ui.shelfOff) { ui.shelfOff = true; ui.shelfSplit = true; } break; }
+    if (!N.chatDrawer(v) && !ui.shelfOff) { ui.shelfOff = true; ui.shelfSplit = true; } break; }
   /* close the column the button is in (a press there already made it the active one): the other chat is left */
   case 'split2Off': if (ui.s2) { N.splitSwap(v); ui.s2 = null; ui.side = 'L'; if (ui.shelfSplit) { ui.shelfOff = false; ui.shelfSplit = false; } } break;
   case 'pinArt': case 'pinArtX': { const m = gm && curMap(v), p = m && m.pins.find(x => x.id === ui.pinSel); if (!p) break; if (a === 'pinArt') p.art = val; else delete p.art; if (ui.sheet === 'pinArt') ui.sheet = null; renderAll(); return; }
@@ -3596,8 +3826,9 @@ function act(v, a, el, e){
     toast(v, `Sent to ${N.gmName()}. The gold goes to ${N.debtTo(x.to, v)?.name || 'them'} once they approve.`); renderAll(); return; }
   case 'debtOk': case 'debtNo': { const m = gm && g.msgs.find(x => x.id === val), p = m && m.dpay; if (!p || p.st !== 'ask') break;
     const c = g.chars[p.c];
-    if (c && c.debtAsk && c.debtAsk.k === p.k) delete c.debtAsk;
-    if (a === 'debtOk') { const r = c ? N.debtPay(c, true, p.k, p.n) : {err:'That character card is gone.'};
+    const q = c?.debtAsk, current = q && q.m === m.id && q.k === p.k && q.to === p.to && q.n === p.n;
+    if (current) delete c.debtAsk;
+    if (a === 'debtOk') { const r = !c ? {err:'That character card is gone.'} : !current ? {err:'This request is no longer current.'} : N.debtPay(c, true, p.k, p.n, p.to);
       if (r.err) { p.st = 'no'; p.why = r.err; m.text = `${p.who}’s payment to ${p.toName} was turned down: ${r.err}`;
         if (c) sys(`${N.gmName()} couldn’t take ${p.who}’s payment of ${N.goldTxt(p.n)} to ${p.toName}: ${r.err}`, 'dm-' + c.player);
         toast(v, `Turned down: ${r.err}`); renderAll(); return; }
@@ -3634,7 +3865,7 @@ function act(v, a, el, e){
   case 'npcStress': { const n = g.npcs.find(x => x.id === d.n); n.stress[d.k][+d.i] = !n.stress[d.k][+d.i]; renderAll(); return; }
   case 'npcToFight': { if (cb.state === 'off') { toast(v, 'Begin a fight first.'); break; } const t = N.cbAddNpc(val, 'foe', cb.zones[0]?.id); toast(v, `${t.name} joins the fight${cb.zones[0] ? ' in ' + cb.zones[0].name : ''}.`); renderAll(); return; }
   /* players and sign-ins */
-  case 'admit': { const n = N.admit(val); if (n) toast(v, `${n} is in. Their seat has an empty card for you to fill.`); break; }
+  case 'admit': { if (gm) N.admit(val).then(n => { if (n) toast(v, `${n} is in. Their seat has an empty card for you to fill.`); render(v); }); break; }
   case 'reject': { const m = N.kick(val); if (m) toast(v, /^p\d+$/.test(m.role) ? `${m.name} no longer has a seat. You can let them back in any time.` : `Turned ${m.name} away.`); ui.sheet = 'players'; break; }
   case 'importLore': {
     N.pickFiles('.json,application/json', false, ([f]) => { toast(v, 'Importing…');
@@ -3705,6 +3936,11 @@ function act(v, a, el, e){
   case 'rollBonus': ui.roll.otherBonus = clamp((+ui.roll.otherBonus || 0) + (+d.d), -4, 10); break;
   case 'doRoll': doRoll(v); return;
   case 'askRoll': askRoll(v, d.id || ui.sheetArg); return;
+  case 'askCancel': {
+    const wait = gm && N.awaitingFightRoll(cb);
+    if (wait && wait.id === d.id) { N.cancelFightRoll(wait); ui.sheet = null; renderAll(); return; }
+    break;
+  }
   case 'askOpen': ui.sheet = 'askRoll'; ui.sheetArg = d.id; break;
   /* scene sheet */
   case 'sdFor': { const sd = ui.sd, autoDay = sd.date === N.sceneDay(sd.ch); sd.ch = val;
@@ -3882,7 +4118,7 @@ function act(v, a, el, e){
   case 'tokClose': ui.tokSel = null; break;
   case 'tokFp': { const t = N.tokById(d.t), pool = t && N.tokFpPool(t); if (!pool) return; const o = pool.o, before = o.fp || 0; o.fp = clamp(before + (+d.d), 0, 10);
     /* PC balance notices belong in that character's solo chat; NPC pools stay secret. */
-    if (o.fp !== before && pool.pc) N.purseNote(o, 'fp', before);
+    if (o.fp !== before && pool.pc && !pool.trial) N.purseNote(o, 'fp', before);
     renderAll(); return; }
   case 'tokStress': { const t = N.tokById(d.t), s = N.tokStress(t); s.s[+d.i] = !s.s[+d.i]; renderAll(); return; }
   case 'tokTurn': { if (cb.pending) { const t = N.tokById(cb.pending.def); toast(v, `Settle the hit on ${t ? N.tokName(t) : 'them'} first, or drop it.`); return; } const o = N.order(), i = o.findIndex(t => t.id === d.t); if (i >= 0) { cb.turn = i; cb.acted = false; cb.moved = false; } ui.tokSel = null; ui.sheet = null; renderAll(); return; }
@@ -3939,7 +4175,9 @@ function act(v, a, el, e){
   case 'f3xSeed': if (!gm || cb.state !== 'setup') break; cb.seed3d = Math.floor(Math.random() * 100000); renderAll(); return;
   case 'f3xPlace': { if (!gm) break; const t = N.tokById(d.t); if (!t || !cb.zones.some(z => z.id === d.z)) break; if (cb.state === 'live') N.cbMove(t, d.z); else t.zone = d.z; if (ui.placing === t.id) ui.placing = null; renderAll(); return; }
   case 'cbArea': if (!gm || cb.state !== 'setup') break; cb.area = val; renderAll(); return;
-  case 'cbTest': if (!gm || cb.state !== 'setup') break; cb.test = !cb.test; if (!cb.test) delete cb.test; else N.f3xPrep(); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
+  case 'cbTest': if (!gm || cb.state !== 'setup') break; cb.test = !cb.test;
+    if (!cb.test) { delete cb.test; if (g.tsnap) delete g.tsnap[cb.id]; } else N.f3xPrep();
+    ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbFlat': if (!gm || cb.state !== 'setup') break; N.cbFlat(!N.noBoard()); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbQuickZones': N.cbQuickZones(); ui.cbTool = 'move'; renderAll(); return;
   case 'cbInvite': { const i = cb.invited.indexOf(val); if (i >= 0) { cb.invited.splice(i, 1); cb.tokens = cb.tokens.filter(t => !(t.kind === 'pc' && t.ref === val)); if (ui.placing && !N.tokById(ui.placing)) ui.placing = null; if (ui.tokSel && !N.tokById(ui.tokSel)) { ui.tokSel = null; ui.sheet = null; } } else { cb.invited.push(val); cb.tokens.push(N.tokFromPc(g.chars[val])); N.cbPlacePcs(); } renderAll(); return; }
@@ -3948,7 +4186,7 @@ function act(v, a, el, e){
   case 'foeAll': ui.foeAll = !ui.foeAll; break;
   case 'cbAddFoe': { const t = N.cbAddFoe(+val, d.side, d.place ? cb.zones[0]?.id : null); if (!t) break; if (d.place) { ui.sheet = null; toast(v, `${t.name} added${t.zone ? ' to ' + N.zoneOf(t).name : ''}.`); } renderAll(); return; }
   case 'cbStart': if (N.fightBlocked && N.fightBlocked(cb.ch)) { toast(v, 'To run a fight in a private chat, publish the new security rules first: paste firestore.rules into Firebase > Firestore > Rules, press Publish, then reload.'); break; } N.cbStart(); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; toast(v, N.cbKind() === 'challenge' ? 'The challenge is on. Roll each part when it comes up.' : `The ${N.kw().w} is on. Roll Notice to see who goes first, or set the order by hand.`); renderAll(); return;
-  case 'cbCancelSetup': g.combat = N.freshCombat(); ui.fightPane = 'chat'; ui.fightOpen = true; ui.zoneSel = null; toast(v, `${N.kw().W} setup thrown away.`); renderAll(); return;
+  case 'cbCancelSetup': if (cb.test && g.tsnap) delete g.tsnap[cb.id]; g.combat = N.freshCombat(); ui.fightPane = 'chat'; ui.fightOpen = true; ui.zoneSel = null; toast(v, `${N.kw().W} setup thrown away.`); renderAll(); return;
   case 'cbEndGo': N.cbEnd(); ui.sheet = null; ui.tokSel = null; ui.targeting = null; ui.watching = false; renderAll(); return;
   case 'cbAspAdd': { const t = (ui.cbAsp || '').trim(); if (t) { const on = ui.cbAspOn && N.tokById(ui.cbAspOn);
     cb.aspects.push(Object.assign({t, free:+ui.cbAspFree || 0}, on ? {onTok:on.id, on:N.tokName(on)} : {}));
@@ -4245,10 +4483,75 @@ function openSheet(v, s, d={}){
   }
   if (s === 'wCats') { ui.cd = N.catNames(g.wiki).map(name => ({from:name, name, ic:N.catIcon(name)})); ui.cdIc = null; }
   if (s === 'wipe') ui.wipe = {ch:null, step:1, ok:false, typed:''};
+  if (s === 'grpDel') {
+    const gr = g.groups.find(x => x.id === d.c);
+    if (!isGM(v) || !gr) { ui.sheet = null; return; }
+    ui.sheet = 'wipe';
+    ui.wipe = {ch:'grp-' + gr.id, drop:gr.id, step:2, ok:false, typed:''};
+  }
   if (s === 'export') ui.exp = {ch:new Set(N.channelsFor('gm').filter(c => c !== 'gm')), rp:true, roll:true, meta:false, when:'all', from:'', to:'',
     what:'log', cats:new Set(N.cats().map(c => c.name)), wgm:true, papers:new Set(N.papers().map(p => p.name))};
 }
 N.openSheet = openSheet;
+/* The log's text filters must never hide records from a pre-wipe download. Capture
+   the selected channel only, serialize each line before any asynchronous reads,
+   and require a fresh confirmation if the chat changes during download. */
+function releaseArchive(w){
+  if (w?.url) { URL.revokeObjectURL(w.url); w.url = null; }
+  if (w) { w.lines = null; w.requested = false; }
+}
+function archiveCurrent(w) {
+  if ((w.url || (w.drop && w.lines?.length === 0)) && N.chatMatches(w.ch, w.lines)) return true;
+  w.step = 2; w.ok = false; w.typed = ''; releaseArchive(w);
+  w.report = N.allFights()[w.ch] ? 'End the fight before deleting this chat.' :
+    'The chat changed or is still syncing. Check it and save a fresh copy.';
+  return false;
+}
+async function prepareArchive(v, w) {
+  const ch = w.ch, rows = G().msgs.filter(m => m.ch === ch);
+  if (!isGM(v) || !N.chatReady() || !rows.length) {
+    w.report = 'Wait for the chat to finish loading before saving it.'; render(v); return;
+  }
+  const current = () => v.ui.sheet === 'wipe' && v.ui.wipe === w && w.ch === ch && isGM(v);
+  releaseArchive(w); w.busy = true; w.ok = false; w.report = ''; render(v);
+  try {
+    const files = new Set(), header = {format:'norne-chat', version:1, exported:new Date().toISOString(),
+      channel:ch, name:N.chName(ch,'gm'), count:rows.length};
+    const parts = [JSON.stringify(header).slice(0,-1), ',"messages":['];
+    const lines = [];
+    let inline = 0, linked = 0;
+    rows.forEach((m, i) => {
+      if (i) parts.push(',');
+      lines.push(JSON.stringify(m)); parts.push(lines[i]);
+      if (m.kind === 'gif') linked++;
+      if (m.kind !== 'pic') return;
+      const src = N.picBase(m.pic?.u);
+      if (src.startsWith('fs:')) files.add(src);
+      else if (src.startsWith('data:image/')) inline++;
+      else if (src) linked++;
+      else throw new Error('Missing picture');
+    });
+    parts.push('],"pictures":{');
+    let saved = 0;
+    for (const src of files) {
+      const image = await N.archiveImage(src.slice(3));
+      if (!current()) return;
+      if (!image.startsWith('data:image/')) throw new Error('Missing stored image');
+      if (saved++) parts.push(',');
+      parts.push(JSON.stringify(src), ':', JSON.stringify(image));
+    }
+    parts.push('}}');
+    if (!current()) return;
+    w.lines = lines;
+    w.url = URL.createObjectURL(new Blob(parts, {type:'application/json'}));
+    if (!archiveCurrent(w)) return;
+    w.report = `${rows.length} messages · ${inline + saved} embedded pictures · ${linked} media links.`;
+  } catch (error) {
+    if (current()) w.report = 'Archive incomplete. Check your connection and try again before wiping.';
+  } finally {
+    if (current()) { w.busy = false; render(v); }
+  }
+}
 /* the typed name has to match the chat's name exactly (any capitals) before a wipe is allowed */
 N.wipeMatch = w => !!(w && w.ch) && (w.typed || '').trim().toLowerCase() === N.chName(w.ch, 'gm').trim().toLowerCase();
 
@@ -4426,8 +4729,9 @@ N.debtCheck = (o, x, n0) => {
   const hb = Math.max(0, parseInt(t.o.gold, 10) || 0); if (hb + n > N.GOLD_MAX) return {err:`${t.label} can’t hold that much gold.`};
   return {n, t, ha, hb};
 };
-N.debtPay = (o, pc, k, n0) => {
+N.debtPay = (o, pc, k, n0, recipient) => {
   const l = Array.isArray(o.debts) ? o.debts : [], i = l.findIndex(y => y.id === k), r = N.debtCheck(o, l[i], n0); if (r.err) return r;
+  if (recipient != null && l[i].to !== recipient) return {err:'The creditor changed. Request payment again.'};
   const {n, t, ha, hb} = r;
   o.gold = ha - n; t.o.gold = hb + n; l.splice(i, 1); if (!l.length) delete o.debts;
   if (o.debtAsk && o.debtAsk.k === k) delete o.debtAsk;
@@ -4609,7 +4913,7 @@ function npcRenamed(a, b){
 /* the GM's buff or debuff on a roll that's already made (a defense, a Notice roll, or one rolled without it): −6..+6,
    the total and any fight result follow it */
 function invMod(v, d, k){
-  const g = G(), m = g.msgs.find(x => x.id === v.ui.sheetArg); if (!isGM(v) || !m || m.kind !== 'roll') return;
+  const g = G(), m = g.msgs.find(x => x.id === v.ui.sheetArg); if (!isGM(v) || !N.rollEditable(v, m) || m.kind !== 'roll') return;
   /* k 'buf' or 'deb': each goes 0..6 on its own (Jake 2026-12-05); the total takes the sum */
   const r = m.roll, was = r.mod || 0; let [b, e] = N.bufDeb(r);
   if (k === 'deb') e = clamp(e + d, 0, 6); else b = clamp(b + d, 0, 6);
@@ -4639,7 +4943,7 @@ function shApply(v){
 }
 function doInvoke(v, i, reroll){
   const g = G(), m = g.msgs.find(x => x.id === v.ui.sheetArg), x = m && N.invokeCtx(v, m), o = x && N.invokeOptions(v, m, x)[i];
-  if (!o || (reroll && x.against)) return;
+  if (!o || !N.rollEditable(v, m) || (reroll && x.against)) return;
   let how = 'gm';
   /* Jake: the GM can make an Unnamed aspect invoke free instead of paying a fate point */
   if (o.unnamed && isGM(v) && v.ui.invFree) how = 'free';
@@ -4647,8 +4951,8 @@ function doInvoke(v, i, reroll){
     how = 'free';
     if (o.kind === 'cb') { const asp = g.combat.aspects[o.i]; asp.free--; if (asp.boost && asp.free <= 0) g.combat.aspects.splice(o.i, 1); }
     if (o.kind === 'zone') g.combat.zones.find(z => z.id === o.z).free--;
-    if (o.kind === 'card') { const ow = o.own && (o.own.c ? g.chars[o.own.c] : o.own.n ? g.npcs.find(y => y.id === o.own.n) : N.tokById(o.own.t)); if (ow) { N.setAspFree(ow, o.t, N.aspFree(ow, o.t) - 1); N.autoAspTidy(ow, true); } }
-  } else if (x.pay) { if ((x.pay.o.fp || 0) < 1) { toast(v, x.pay.o === N.charOf(v.role) ? 'No fate points left.' : `${x.pay.name} has no fate points left.`); return; } x.pay.o.fp--; how = 'fp'; N.purseNote(x.pay.o, 'fp', x.pay.o.fp + 1); }
+    if (o.kind === 'card') { const ow = o.own && conOwner(o.own); if (ow && (!N.trialRoll(m) || o.own.t)) { N.setAspFree(ow, o.t, N.aspFree(ow, o.t) - 1); N.autoAspTidy(ow, true); } }
+  } else if (x.pay) { if ((x.pay.o.fp || 0) < 1) { toast(v, x.pay.o === N.charOf(v.role) ? 'No fate points left.' : `${x.pay.name} has no fate points left.`); return; } x.pay.o.fp--; how = 'fp'; if (!x.pay.trial) N.purseNote(x.pay.o, 'fp', x.pay.o.fp + 1); }
   else if (!isGM(v)) { toast(v, 'No fate points left.'); return; }
   /* the invoke goes on the invoker's own roll (see N.invokeSides); by names them when that roll isn't theirs */
   const t = x.onto, iv = Object.assign({aspect:o.t, how}, o.ref ? {ref:o.ref} : {}, x.by && N.tokName(x.by) !== t.roll.who ? {by:N.tokName(x.by)} : {});

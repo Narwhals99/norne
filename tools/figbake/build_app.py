@@ -83,7 +83,11 @@ if (BAKE) (async () => {
   const yieldNow = () => new Promise((r) => { wake = r; ch.port2.postMessage(0); });
   try {
     const t0 = performance.now();
-    while (!(window.__viewer && window.__viewer.ready)) { if (performance.now() - t0 > 90000) throw new Error('the maker did not load'); await sleep(50); }
+    while (!(window.__viewer && window.__viewer.ready)) {
+      if (window.__makerFailure) throw new Error(window.__makerFailure);
+      if (performance.now() - t0 > 90000) throw new Error('the maker did not load');
+      await sleep(50);
+    }
     if (!window.__mvPlay || !window.__mvMoves) throw new Error('the maker has no moves');
     window.__bakeHold = true; window.__instant = true; window.__time = 1; window.__moveW = 1; window.__moveMs = 0;
     window.__mvWeapon(BAKE.weapon || 'sword', false); window.__mvPlay('guard');

@@ -21,30 +21,83 @@ const local = () => !N.pnWrite;
 function seed(b){ if (!b.dirs.length && !Object.keys(b.notes).length) b.dirs = DEF.map((name, i) => ({id:'d' + i + uid(), name})); }
 
 /* ---------- saving: each note is its own field, written a moment after typing stops ---------- */
-const PEND = {}, TIMERS = {};
+// A change stays dirty until its exact revision is acknowledged. A pending local SDK
+// snapshot is not an acknowledgement and cannot replace a newer draft.
+const PEND = {}, TIMERS = {}, sending = {}, failed = {}, displays = {}, recovered = {};
+const noteKey = s => 'norne-note-drafts-' + N.me?.()?.uid + '-' + s;
+function keep(s){
+  if (!N.me?.()?.uid || N.TEST) return;
+  try {
+    if (PEND[s]) localStorage.setItem(noteKey(s), JSON.stringify(PEND[s]));
+    else localStorage.removeItem(noteKey(s));
+  } catch(e) { N.toastAll?.('There’s no room to keep these notes offline. Keep this tab open until they sync.'); }
+}
+function status(s, n){
+  if (PEND[s] && ('n_' + n.id) in PEND[s]) return failed[s] ? 'Unsaved · Retrying…' : 'Saving…';
+  return n.t ? 'Saved ' + when(n.t) : '';
+}
+function paint(s){
+  const v = displays[s], n = v && book(s).notes[v.ui.pnNote];
+  if (!n || v.role !== s) return;
+  const nodes = v.root.querySelectorAll?.('.pn-st') || [v.root.querySelector('.pn-st')];
+  for (const st of nodes) if (st) st.textContent = status(s, n);
+}
 function put(s, key, val){
   if (local()) return;
   (PEND[s] = PEND[s] || {})[key] = val;
+  failed[s] = false;
   clearTimeout(TIMERS[s]); TIMERS[s] = setTimeout(() => flush(s), 700);
 }
-function flush(s){
-  const p = PEND[s]; if (!p || !N.pnWrite) return; delete PEND[s]; clearTimeout(TIMERS[s]);
-  N.pnWrite(s, p).catch(e => { console.warn('notes', e?.code); N.toastAll && N.toastAll('Your notes could not be saved. Check your connection.'); });
+async function flush(s){
+  clearTimeout(TIMERS[s]);
+  if (!PEND[s] || !N.pnWrite) return true;
+  keep(s);
+  if (sending[s]) return sending[s];
+  const fields = {...PEND[s]};
+  sending[s] = Promise.resolve().then(() => N.pnWrite(s, fields)).then(() => {
+    delete sending[s]; failed[s] = false;
+    const latest = PEND[s]; if (!latest) return true;
+    for (const [k, value] of Object.entries(fields)) if (latest[k] === value) delete latest[k];
+    if (!Object.keys(latest).length) delete PEND[s];
+    keep(s); paint(s);
+    return PEND[s] ? flush(s) : true;
+  }, e => {
+    delete sending[s]; console.warn('notes', e?.code);
+    if (!PEND[s]) return false;
+    if (!failed[s]) N.toastAll?.('Your notes are unsaved. Norne will retry.');
+    failed[s] = true; paint(s);
+    clearTimeout(TIMERS[s]); TIMERS[s] = setTimeout(() => flush(s), 15000);
+    return false;
+  });
+  return sending[s];
 }
-pn.flushAll = () => Object.keys(PEND).forEach(flush);
+pn.flushAll = () => Promise.all(Object.keys(PEND).map(flush)).then(rs => rs.every(Boolean));
+pn.unsaved = () => !!Object.keys(PEND).length;
+pn.discard = () => { for (const s of Object.keys(PEND)) { clearTimeout(TIMERS[s]); delete PEND[s]; keep(s); } };
+addEventListener('online', () => pn.flushAll());
 const saveDirs = s => put(s, 'dirs', JSON.stringify(book(s).dirs));
 const saveNote = (s, n) => put(s, 'n_' + n.id, n ? JSON.stringify(n) : null);
 const dropNote = (s, id) => put(s, 'n_' + id, null);
 
 /* the document came in (or changed on another device). Fields still waiting to be written here win */
 pn.load = (s, data, fromServer) => {
-  const b = book(s), p = PEND[s] || {}, d = data || {};
-  if (!('dirs' in p)) { try { b.dirs = d.dirs ? JSON.parse(d.dirs) : b.dirs; } catch(e) {} }
+  const b = book(s), d = data || {};
+  if (!recovered[s] && !local() && N.me?.()?.uid && !N.TEST) {
+    recovered[s] = true;
+    try { const saved = JSON.parse(localStorage.getItem(noteKey(s)) || 'null');
+      if (saved && Object.keys(saved).length) {
+        PEND[s] = {...saved, ...PEND[s]};
+        TIMERS[s] = setTimeout(() => flush(s), 700);
+      }
+    } catch(e) {}
+  }
+  const p = PEND[s] || {};
+  try { const dirs = p.dirs ?? d.dirs; if (dirs) b.dirs = JSON.parse(dirs); } catch(e) {}
   const notes = {};
   for (const [k, j] of Object.entries(d)) if (k.startsWith('n_') && typeof j === 'string') { try { const n = JSON.parse(j); if (n && n.id) notes[n.id] = n; } catch(e) {} }
-  for (const [k, val] of Object.entries(p)) if (k.startsWith('n_')) { const id = k.slice(2); if (val) notes[id] = b.notes[id]; else delete notes[id]; }
+  for (const [k, val] of Object.entries(p)) if (k.startsWith('n_')) { const id = k.slice(2); if (val) { try { notes[id] = JSON.parse(val); } catch(e) {} } else delete notes[id]; }
   b.notes = notes;
-  if (!('kdirs' in p)) { try { const k = d.kdirs ? JSON.parse(d.kdirs) : null; if (k) b.kdirs = k; } catch(e) {} }
+  try { const dirs = p.kdirs ?? d.kdirs; if (dirs) b.kdirs = JSON.parse(dirs); } catch(e) {}
   /* a brand new notebook gets the three folders Jack named, saved once the server says it is really empty */
   if (fromServer && !data) { seed(b); saveDirs(s); }
   b.ready = true;
@@ -126,7 +179,7 @@ function editor(v, b, n, wide){
   const dirs = [['_', 'No folder'], ...b.dirs.map(d => [d.id, d.name])], cur = n.dir && b.dirs.some(d => d.id === n.dir) ? n.dir : '_';
   return `<div class="pn-bar">${wide ? '' : btn('back', null, IC('left'), 'ibtn', ` aria-label="Back to ${esc(dirName(b, cur))}" title="Back"`)}
       <label class="pn-mv">${IC('folder')}<select class="inp" data-i="pnMove" aria-label="Folder">${dirs.map(([id, l]) => `<option value="${esc(id)}"${id === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-      <small class="pn-st">${n.t ? 'Saved ' + esc(when(n.t)) : ''}</small>
+      <small class="pn-st">${esc(status(v.role, n))}</small>
       ${btn('delNote', n.id, IC('trash'), 'ibtn' + (v.ui.pnArm === 'n' + n.id ? ' on' : ''), ' aria-label="Delete this note" title="Delete note"')}</div>
     ${v.ui.pnArm === 'n' + n.id ? `<div class="pn-warn">${IC('warn')}<span>Delete this note for good?</span>${btn('delNoteGo', n.id, 'Delete', 'btn sm danger')}${btn('disarm', null, 'Keep', 'btn sm ghost')}</div>` : ''}
     <input class="inp pn-title" id="${P}t-${v.id}" data-i="pnTitle" value="${esc(n.title || '')}" placeholder="Title" maxlength="120" autocomplete="off" aria-label="Title">
@@ -163,8 +216,7 @@ pn.input = (v, el, i) => {
   if (i === 'pnTitle') n.title = val.slice(0, 120);
   if (i === 'pnText') { n.text = val; autoGrow(el); }
   n.t = Date.now(); saveNote(s, n);
-  const st = v.root.querySelector('.pn-st'); if (st) st.textContent = 'Saving…';
-  clearTimeout(v._pnT); v._pnT = setTimeout(() => { if (st && st.isConnected) st.textContent = 'Saved ' + when(n.t); }, 900);
+  displays[s] = v; paint(s);
 };
 pn.change = (v, el, i) => {
   if (i !== 'pnMove') return false;

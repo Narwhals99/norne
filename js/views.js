@@ -67,10 +67,11 @@ N.appHtml = function(v){
   /* desktop (old layout): the nav is always the slim icon rail, on every tab, so it never jumps between a labelled list and icons (Jack, 2026-11-28). The chat list sits beside it on the Chat tab only. */
   const dtop = N.dtopOn(v);
   const railOn = v.dev === 'desktop' && !nl && !dtop;
+  const drawer = railOn && N.chatDrawer(v), hideShelf = drawer ? !v.ui.drawerOpen : v.ui.shelfOff;
   const nav = `<nav class="nav" aria-label="Sections">
     <div class="mark">${MARK}<b>N<small>ORNE</small></b></div>
     <div class="navl scroll">
-      ${shelfOn && v.dev === 'desktop' && v.ui.shelfOff ? `<button type="button" class="ni shopen" data-a="shelfDt" title="Show the chat list" aria-label="Show the chat list">${IC('list')}<span>Chats</span></button>` : ''}
+      ${shelfOn && v.dev === 'desktop' && hideShelf ? `<button type="button" class="ni shopen" data-a="shelfDt" title="Show the chat list" aria-label="Show the chat list">${IC('list')}<span>Chats</span></button>` : ''}
       ${tabs.map(([id,l,ic]) => `<button type="button" class="ni" title="${l}" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}>${IC(ic)}<span>${l}</span><span class="end">${id==='chat'&&fightLive?`<span class="tag ember">${IC('swords')}Fight</span>`:''}${id==='chat'&&(shelfOn||gm||railOn)&&!nl&&otherUnread?'<span class="dot"></span>':''}${(id==='news'||(nl&&id==='world'))&&newsNew?`<span class="badge gold">${newsNew}</span>`:''}${id===lvlTab&&lvlN?`<span class="badge gold" title="Level up">${lvlN}</span>`:''}</span></button>
         ${id==='chat' && (!shelfOn && !railOn && (!gm || nl)) ? `<div class="sub" role="group" aria-label="Chats">${N.channelsFor(v.role).filter(c => !N.chArchived(c) || c === v.ui.ch).map(c => chanBtn(v,c)).join('')}</div>` : ''}`).join('')}
     </div>
@@ -98,7 +99,7 @@ N.appHtml = function(v){
   const dtBar = dtop ? `<nav class="topnav" aria-label="Sections">${v.ui.tab === 'chat' && !N.splitOn(v) ? `<div class="tname"><h1>${esc(N.chName(v.ui.ch, v.role))}</h1>${N.chHint(v.ui.ch, v.role) ? `<span class="sub">${esc(N.chHint(v.ui.ch, v.role))}</span>` : ''}</div>` : ''}<div class="tnl">${tabs.filter(([id]) => id !== 'chat').map(([id,l,ic]) => `<button type="button" class="tbi" title="${l}" data-a="tab" data-v="${id}" ${cur(id)?'aria-current="page"':''}>${IC(ic)}<span>${l}</span>${id==='news'&&newsNew?`<span class="badge gold">${newsNew}</span>`:''}${id===lvlTab&&lvlN?`<span class="badge gold" title="Level up">${lvlN}</span>`:''}</button>`).join('')}</div>${dtTools}</nav>` : '';
   const tip = nl ? N.nl.tipHtml(v, page) : '';
   return `<div class="stars" aria-hidden="true"></div>${todGlow(v)}${glintsHtml()}${tip}${N.TEST ? `<div class="testbar" role="status"><b>GM test mode</b><span>A pretend table. Nothing here is saved or sent.</span><button type="button" data-a="gmTest" data-v="off">Leave</button></div>` : ''}
-    ${dtop ? `<div class="shell dtop">${dtNav}${dtBar}${page}</div>` : `<div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${railOn && (!shelfOn || v.ui.shelfOff) ? ' shelf-off' : ''}"${v.ui.shelfW || v.ui.navW ? ` style="${v.ui.shelfW ? `--shelfw:${v.ui.shelfW}px;` : ''}${v.ui.navW ? `--navw:${v.ui.navW}px` : ''}"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !v.ui.shelfOff ? shelfHtml(v) + (v._duo === 'open' ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>`}
+    ${dtop ? `<div class="shell dtop">${dtNav}${dtBar}${page}</div>` : `<div class="shell${v.dev === 'desktop' && v.ui.tab === 'chat' && N.fightAvail(v) && v.ui.fightOpen ? ' compact' : ''}${railOn ? ' shelved' : ''}${drawer ? ' chat-drawer' : ''}${railOn && (!shelfOn || hideShelf) ? ' shelf-off' : ''}"${v.ui.shelfW || v.ui.navW ? ` style="${v.ui.shelfW ? `--shelfw:${v.ui.shelfW}px;` : ''}${v.ui.navW ? `--navw:${v.ui.navW}px` : ''}"` : ''}>${nav}${shelfOn && v.dev === 'desktop' && !hideShelf ? shelfHtml(v) + (drawer ? '<div class="duo-scrim" data-a="shelfDt"></div>' : '') : ''}${page}${tabbar}</div>`}
     ${shelfOn && v.dev === 'phone' && v.ui.shelf ? `<div class="scrim shelf-scrim" data-a="shelf"></div>${shelfHtml(v)}` : ''}
     ${v.ui.sheet ? `<div class="scrim" data-a="closeSheet"></div>${N.sheetHtml(v)}` : ''}
     ${v.ui.pop ? `<div class="scrim" style="background:transparent;backdrop-filter:none" data-a="closePop"></div>${popHtml(v)}` : ''}
@@ -344,7 +345,10 @@ function modeSeg(v){
 }
 /* the chat that belongs to one fight: questions, what you'd like to do next. It stays with the fight, never in the roleplay chat */
 function fightComposer(v){
-  return `<form class="fc-comp" onsubmit="return false"><input class="inp" id="fc-${v.id}" data-i="fcDraft" value="${esc(v.ui.fcDraft || '')}" placeholder="Talk about the fight…" autocomplete="off" enterkeyhint="send"><button type="button" class="ibtn" data-a="fcSend" aria-label="Send to the fight chat">${IC('send')}</button></form>`;
+  const ch = v.ui.ch, cb = N.fightIn(ch); if (!cb?.id || cb.state !== 'live') return '';
+  const draft = v.ui.fcDrafts.get(ch), text = draft?.fight === cb.id ? draft.text : '';
+  const context = `data-channel="${esc(ch)}" data-fight="${esc(cb.id)}"`;
+  return `<form class="fc-comp" onsubmit="return false"><input class="inp" id="fc-${v.id}" data-i="fcDraft" ${context} value="${esc(text)}" placeholder="Talk about the fight…" autocomplete="off" enterkeyhint="send"><button type="button" class="ibtn" data-a="fcSend" ${context} aria-label="Send to the fight chat">${IC('send')}</button></form>`;
 }
 N.deskPage = deskPage; N.modeSeg = modeSeg; N.fightComposer = fightComposer; N.rMsg = rMsg;
 /* the GM screen / character panel beside the chat: on by default when there is room, the viewer can flip it */
@@ -384,9 +388,9 @@ function chatView(v, side){
   const dtFight = fa ? (cb.state === 'setup' ? `<button type="button" class="btn sm" data-a="openFight" style="--h:36px">${IC(N.kw().ic)}Back to ${N.kw().w} setup</button>` : modeSeg(v)) : '';
   const topDt = side ? '' : N.dtopOn(v) ? (dtSplit ? `<header class="top dt"><div style="flex:1;min-width:0"><h1>${esc(N.chName(ch, v.role))}</h1>${N.chHint(ch, v.role) ? `<span class="sub">${esc(N.chHint(ch, v.role))}</span>` : ''}</div>
     <button type="button" class="ibtn" data-a="split2Off" aria-label="Close this chat" title="Close this chat (keep the other one)">${IC('x')}</button>${dtFight}</header>` : dtFight ? `<header class="top dt dtf"><div style="flex:1"></div>${dtFight}</header>` : '') : `<header class="top dt"><div style="flex:1;min-width:0"><h1>${esc(N.chName(ch, v.role))}</h1>${N.chHint(ch, v.role) ? `<span class="sub">${esc(N.chHint(ch, v.role))}</span>` : ''}</div>
-    ${dayBtn && !fa ? `<button type="button" class="btn sm" data-a="sheet" data-v="nextDay" style="--h:36px" title="End the day and start the next one">${IC('sun')}Next day</button>` : ''}
-    ${grpBtn ? `<button type="button" class="btn sm${N.chPaused(ch) ? ' gold' : ''}" data-a="grpPause" data-v="${ch.slice(4)}" style="--h:36px" title="${N.chPaused(ch) ? 'Let the players talk again' : 'Stop the players from sending messages'}">${IC(N.chPaused(ch) ? 'play' : 'lock')}${N.chPaused(ch) ? 'Resume chat' : 'Pause chat'}</button>` : ''}
-    ${grpBtn ? `<button type="button" class="btn sm" data-a="grpEdit" data-v="${ch.slice(4)}" style="--h:36px">${IC('gear')}Edit group</button>` : ''}
+    ${dayBtn && !fa ? `<button type="button" class="btn sm" data-a="sheet" data-v="nextDay" style="--h:36px" aria-label="Next day" title="End the day and start the next one">${IC('sun')}Next day</button>` : ''}
+    ${grpBtn ? `<button type="button" class="btn sm${N.chPaused(ch) ? ' gold' : ''}" data-a="grpPause" data-v="${ch.slice(4)}" style="--h:36px" aria-label="${N.chPaused(ch) ? 'Resume chat' : 'Pause chat'}" title="${N.chPaused(ch) ? 'Let the players talk again' : 'Stop the players from sending messages'}">${IC(N.chPaused(ch) ? 'play' : 'lock')}${N.chPaused(ch) ? 'Resume chat' : 'Pause chat'}</button>` : ''}
+    ${grpBtn ? `<button type="button" class="btn sm" data-a="grpEdit" data-v="${ch.slice(4)}" style="--h:36px" title="Edit group" aria-label="Edit group">${IC('gear')}Edit group</button>` : ''}
     ${N.oh ? N.oh.topBtn(v, true) : ''}${N.mu ? N.mu.topBtn(v) : ''}${N.pn ? N.pn.topBtn(v) : ''}
     <button type="button" class="ibtn" data-a="sheet" data-v="search" aria-label="Search the chats" title="Search the chats">${IC('search')}</button>
     ${N.splitOn(v) ? `<button type="button" class="ibtn" data-a="split2Off" aria-label="Close this chat" title="Close this chat (keep the other one)">${IC('x')}</button>` : `<button type="button" class="ibtn" data-a="split2" aria-label="Open another chat beside this one" title="Open another chat beside this one">${IC('split')}</button>`}
@@ -503,20 +507,25 @@ function inOldFight(m){
 /* on desktop the actions always live in Recent actions, folded or not; they never spill into the chat */
 const actionsOut = (v, side) => !side && v.dev === 'desktop' && v.ui.tab === 'chat' && railShown(v);
 N.isAction = isAction; N.isFightAct = isFightAct; N.hhmm = hhmm; N.timeTag = timeTag; N.dayName = dayName;
-/* how many of a chat's newest messages are drawn; "Show earlier messages" adds more */
+/* Bound the message DOM on every page. An ID anchors a page even as new lines arrive. */
 N.MSGWIN = 150;
-N.msgWin = v => (v.ui.more || {})[v.ui.ch] || N.MSGWIN;
 function renderMsgs(v, side){
-  const g = G(), out1 = actionsOut(v, side), ms = g.msgs.filter(m => m.ch === v.ui.ch && !(m.kind === 'scene' && (m.quiet || !m.scene)) && !(m.kind === 'ask' && (!m.roll || m.roll.done)) && !m.fc && !(out1 && isAction(m)) && !(v.dev === 'phone' && isFightAct(m)));
+  const g = G(), out1 = actionsOut(v, side), page = v.ui.historyAt?.ch === v.ui.ch && v.ui.historyAt;
+  const ms = g.msgs.filter(m => m.ch === v.ui.ch && !(m.kind === 'scene' && (m.quiet || !m.scene)) && !(m.kind === 'ask' && (!m.roll || m.roll.done)) && !m.fc
+    && ((page?.center && page.id === m.id) || (!(out1 && isAction(m)) && !(v.dev === 'phone' && isFightAct(m)))));
   if (!ms.length) return `<div class="quiet"><div class="art"></div><p>${v.ui.ch.startsWith('dm-') ? 'Nothing here yet. Anything said here stays between you two.' : v.ui.ch.startsWith('grp-') ? 'Nothing here yet. Only the people in this group see what’s said here.' : 'Nothing here yet.'}</p></div>`;
   let out = '', prev = null, firstNarr = true;
   /* only the newest roll in a chat starts open; a roll someone opened or closed by hand stays that way */
   v._lastRoll = (ms.findLast(m => m.kind === 'roll') || {}).id;
   const seen = (g.seen[v.role] || {})[v.ui.ch] || 0; let divDone = false;
-  /* a long chat draws only its newest messages (drawing hundreds made every start and every new line slow); older ones on request */
-  const cut = Math.max(0, ms.length - N.msgWin(v));
-  if (cut) out += `<button type="button" class="more-msgs" data-a="moreMsgs">Show earlier messages <small>(${cut})</small></button>`;
-  for (const [i, m] of ms.entries()) {
+  const size = N.MSGWIN, last = Math.max(0, ms.length - size), step = size - 20;
+  const at = page ? ms.findIndex(m => m.id === page.id) : -1;
+  const cut = at < 0 ? last : Math.min(last, Math.max(0, at - (page.center ? Math.floor(size / 2) : 0)));
+  const end = Math.min(ms.length, cut + size);
+  if (page) page.latest = end === ms.length;
+  if (cut) out += `<button type="button" class="more-msgs" data-a="moreMsgs" data-v="${esc(ms[Math.max(0, cut - step)].id)}">Show earlier messages <small>(${cut})</small></button>`;
+  for (let i = 0; i < end; i++) {
+    const m = ms[i];
     if (i < cut) { if (m.kind === 'rp' && m.by === 'gm' && m.as === 'Narrator' && !m.day) firstNarr = false; if (m.kind === 'scene') firstNarr = true; prev = m; continue; }
     /* a new real-world day (and the first message drawn) gets a date line, and starts a fresh speaker group */
     const newDay = m.t && (i === cut || !prev || !prev.t || dayKey(prev.t) !== dayKey(m.t));
@@ -527,6 +536,10 @@ function renderMsgs(v, side){
     if (m.kind === 'rp' && m.by === 'gm' && m.as === 'Narrator' && !m.day) firstNarr = false;
     if (m.kind === 'scene') firstNarr = true;
     prev = m;
+  }
+  if (end < ms.length) {
+    out += `<button type="button" class="more-msgs" data-a="newerMsgs" data-v="${cut + step >= last ? '' : esc(ms[cut + step].id)}">Show newer messages <small>(${ms.length - end})</small></button>`;
+    out += '<button type="button" class="more-msgs" data-a="latestMsgs">Back to latest</button>';
   }
   return out;
 }
@@ -760,14 +773,14 @@ function askCard(v, m){
 function rRoll(v, m){
   const r = m.roll, tot = rollTotal(r), o = outcome(r), fold = v.ui.folded.has(m.id) ? v.ui.folded.get(m.id) : m.id !== v._lastRoll;
   const dice = r.dice.map(d => `<span class="die ${d>0?'p':d<0?'m':'z'}">${d>0?'+':d<0?'−':'·'}</span>`).join('');
-  const canInv = isGM(v) || (r.whoKey === 'pc:' + (G().P[v.role]||{}).char && m.by === v.role);
+  const canInv = N.rollEditable(v, m) && (isGM(v) || (r.whoKey === 'pc:' + (G().P[v.role]||{}).char && m.by === v.role));
   /* GM notes hold secret rolls, unless the fight itself is kept there (then its rolls are the fight's own and can be invoked on) */
   const secret = m.ch === 'gm' && N.fightCh() !== 'gm';
   /* Jake 2026-12-01: the GM can invoke on them too (only the GM sees GM notes), e.g. from GM notes beside a character sheet */
   /* the GM's shifts on the result: roleplay rolls and custom events with a difficulty; an attack's result is changed on its result card */
   const seen = r.skill === 'Bonus' || skSeen(v, r.skill, r.whoKey, r.who), oppSeen = !r.vs?.name || !r.vs.skill || skSeen(v, r.vs.skill, null, r.vs.name);
-  const canShift = isGM(v) && r.opp != null && !(isFightAct(m) && (r.target || r.action === 'Attack' || r.action === 'Defend'));
-  return `<div class="roll${fold?' folded':''}${secret?' secret':''}">
+  const canShift = isGM(v) && canInv && r.opp != null && !(isFightAct(m) && (r.target || r.action === 'Attack' || r.action === 'Defend'));
+  return `<div class="roll${fold?' folded':''}${secret?' secret':''}">${r.unused ? '<span class="tag">Not applied</span>' : ''}
     ${fold ? `<div class="rh"><span class="grow"><b>${esc(r.skill)}</b></span>${r.event ? '<span class="tag gold evtag">Event</span>' : ''}<span class="mini-tot">${sgn(tot)}${o ? ` <small class="mo ${o.k}${o.mis ? ' mis' : ''}">(${o.t.toLowerCase()})</small>` : ''}</span><button type="button" class="ibtn sm" data-a="fold" data-id="${m.id}" data-f="1" aria-label="Expand roll">${IC('caret')}</button></div>` : `<div class="rh"><span class="grow"><b>${esc(r.skill)} ${seen ? sgn(N.skillPart(r)) : skHid}</b>${r.gear?` + ${r.gearL || 'gear'} ${sgn(r.gear)}`:''}${r.dist?` − distance ${r.dist}`:''}${r.mod || r.buf ? ' ' + N.bufDebTxt(r, (w, x) => (w === 'buff' ? '+ buff ' : '− debuff ') + x.slice(1), ' ') : ''} · ${esc(r.action)}${r.target?` ${r.action==='Defend'?'against':'on'} <b>${esc(r.target)}</b>`:''}${vsLabel(r)}</span>${r.event ? '<span class="tag gold evtag">Event</span>' : ''}<button type="button" class="ibtn sm" data-a="fold" data-id="${m.id}" data-f="${fold?1:''}" aria-label="${fold?'Expand':'Collapse'} roll">${IC('caret').replace('<svg',`<svg style="rotate:${fold?0:180}deg"`)}</button></div>`}
     ${evText(r) ? `<div class="evt">${IC('magic')}<span>${esc(evText(r))}</span></div>` : ''}
     ${r.why ? `<div class="evt why">${IC('heart')}<span>${esc(r.why)}</span></div>` : ''}
@@ -861,7 +874,7 @@ function composer(v){
       ${v.ui.ch === 'gm' || meta ? `<span class="voice"${meta ? ' title="This chat is Meta only: you show by your own name"' : ''}>${chip}</span>` : gm ? `<button type="button" class="voice" data-a="pop" data-v="voice" aria-label="Who you speak as">${chip}${IC('caret','car')}</button>`
         : N.charOf(v.role)?.built && N.pcAs(N.charOf(v.role)).many ? `<button type="button" class="voice" data-a="pop" data-v="voice" aria-label="Who you speak as: name, picture or Meta">${ooc ? `<span class="ooc-ic">${IC('chatL')}</span><b>Meta</b>` : chip}${IC('caret','car')}</button>`
         : `<button type="button" class="voice flip" data-a="voice" data-v="__flip" aria-label="${ooc ? 'Speaking Meta (out of character). Tap to speak in character' : 'Speaking in character. Tap to switch to Meta'}" title="Tap to switch">${chip}${IC('swap','car')}</button>`}
-      <textarea id="ta-${v.id}" rows="1" data-i="draft" placeholder="${esc(ph)}" aria-label="Message" enterkeyhint="${N.enterSends() ? 'send' : 'enter'}">${esc(v.ui.draft)}</textarea>
+      <textarea id="ta-${v.id}" rows="1" data-i="draft" data-channel="${esc(v.ui.ch)}" placeholder="${esc(ph)}" aria-label="Message" enterkeyhint="${N.enterSends() ? 'send' : 'enter'}">${esc(v.ui.draft)}</textarea>
       <button type="button" class="emob picb" data-a="picSend" aria-label="Send a picture" title="Send a picture">${IC('image')}</button>
       <button type="button" class="emob" data-a="pop" data-v="emo" aria-label="Emoji" title="Emoji">${IC('smile')}</button>
       ${isGM(v) ? `<button type="button" class="diceb" data-a="roll" aria-label="Roll the dice" title="Roll">${fateDie}</button>` : ''}
@@ -1296,22 +1309,22 @@ function plBtn(v){
 }
 function calHtml(v){
   const g = G(), gm = isGM(v) && !N.seeAs, st = N.seeAs || (gm ? null : v.role), ch = N.calCh(v), today = ch && N.calDayOf(ch);
-  const cv = N.calView(v), m = cv.m, y = String(cv.y || '').trim(), len = N.MONTHS[m][1], first = N.calWd(m, 1), sel = v.ui.calSel && v.ui.calSel <= len ? v.ui.calSel : null;
+  const cv = N.calView(v), m = cv.m, y = String(cv.y || '').trim(), len = N.MONTHS[m][1], anchor = N.calAnchor(), first = N.calWd(m, 1, anchor), sel = v.ui.calSel && v.ui.calSel <= len ? v.ui.calSel : null;
   const evs = N.calEvents(st), on = d => evs.map(e => [e, N.calOn(e, m, d, y)]).filter(x => x[1]);
   const isToday = d => today && today.m === m && today.d === d && String(today.y || '').trim() === y;
   const col = e => N.calColor(e.c) || 'var(--gold-tx)';
   const cells = [...Array(first)].map(() => '<span class="cd blank"></span>').join('') + [...Array(len)].map((_, i) => { const d = i + 1, es = on(d), n = es.length;
-    return `<button type="button" class="cd${isToday(d) ? ' today' : ''}" data-a="calDay" data-v="${d}" aria-pressed="${sel === d}" aria-label="${esc(N.dayLine({w:N.calWd(m, d), d, m, y}))}${isToday(d) ? ', today' : ''}${n ? `, ${n} event${n > 1 ? 's' : ''}` : ''}"><span class="n">${d}</span>${n ? `<span class="dots">${es.slice(0, 3).map(([e]) => `<i style="background:${col(e)}"></i>`).join('')}</span>` : ''}</button>`; }).join('');
+    return `<button type="button" class="cd${isToday(d) ? ' today' : ''}" data-a="calDay" data-v="${d}" aria-pressed="${sel === d}" aria-label="${esc(N.dayLine({w:N.calWd(m, d, anchor), d, m, y}))}${isToday(d) ? ', today' : ''}${n ? `, ${n} event${n > 1 ? 's' : ''}` : ''}"><span class="n">${d}</span>${n ? `<span class="dots">${es.slice(0, 3).map(([e]) => `<i style="background:${col(e)}"></i>`).join('')}</span>` : ''}</button>`; }).join('');
   const chats = gm ? N.calChats() : [];
   const where = gm ? `<div class="cal-gm">${chats.length ? `<label class="cal-ch"><span>Today in</span><select class="inp" data-i="calCh" aria-label="Chat whose date you set">${chats.map(c => `<option value="${c}"${c === ch ? ' selected' : ''}>${esc(N.chName(c, 'gm'))}</option>`).join('')}</select></label>` : `<p class="muted cal-note">Make a party or group chat to give it a date.</p>`}
       <div class="cal-tools"><label class="cal-yr"><span>Year</span><input class="inp" type="number" inputmode="numeric" data-i="calYear" value="${esc(g.calYear || '')}" placeholder="e.g. 1204" aria-label="The calendar’s year"></label><button type="button" class="btn sm ghost" data-a="sheet" data-v="calColors">${IC('pen')}Colour labels</button></div></div>` : '';
   const todayLine = today ? `<div class="cal-today"><button type="button" class="ct-go" data-a="calNow">${IC('sun')}<span><small>Today</small><b>${esc(N.dayLine(today))}</b></span></button>${gm ? `<button type="button" class="btn sm ghost" data-a="calClear" title="Take the date off this chat">${IC('x')}Clear date</button>` : ''}</div>`
     : `<p class="muted cal-note">${gm ? (ch ? `No date in ${esc(N.chName(ch, 'gm'))}. Pick a day, then Make this today.` : '') : `${esc(N.gmName())} hasn’t set today’s date for your party yet.`}</p>`;
   const pinOf = e => { const p = e.pin, mp = p && g.maps.find(x => x.id === p.m && (gm || x.vis !== false)), pn = mp && mp.pins.find(x => x.id === p.p); return pn ? {mp, pn} : null; };
-  const evRow = ([e, k]) => { const a = N.audOf(e, 'wiki'), pp = pinOf(e), L = N.calLen(e), rt = N.calRepText(e), cl = e.c ? N.calColorName(e.c) : '';
+  const evRow = ([e, k]) => { const a = N.audOf(e, 'wiki'), pp = pinOf(e), L = N.calLen(e), rt = N.calRepText(e, anchor), cl = e.c ? N.calColorName(e.c) : '';
     const meta = [e.tod ? `${IC('clock')}${esc(e.tod)}` : '', L > 1 ? `Day ${k} of ${L}` : '', rt, cl].filter(Boolean).join(' · ');
     return `<div class="cal-ev" style="--ec:${col(e)}"><span class="ci">${IC('star')}</span><div><b>${N.emoText(N.marks(esc(e.title)))}${gm ? (a === 'gm' ? ' <span class="tag gold">GM only</span>' : a === '*' ? '' : ` <span class="tag">${esc(N.namesList(a))}</span>`) : ''}</b>${meta ? `<small>${meta}</small>` : ''}${e.note ? `<div class="cal-nb">${N.calNote(e.note)}</div>` : ''}${pp ? `<button type="button" class="cal-pin" data-a="calPin" data-v="${e.pin.m}:${e.pin.p}">${IC('pin')}${esc(pp.pn.label || 'Place')}<small>${esc(pp.mp.name || '')}</small></button>` : ''}</div>${gm ? `<button type="button" class="ibtn" data-a="calEvEdit" data-v="${e.id}" aria-label="Edit ${esc(e.title)}">${IC('pen')}</button>` : ''}</div>`; };
-  const day = sel ? `<div class="cal-day"><h3>${esc(N.dayLine({w:N.calWd(m, sel), d:sel, m, y}))}${isToday(sel) ? ' <span class="tag gold">Today</span>' : ''}</h3>
+  const day = sel ? `<div class="cal-day"><h3>${esc(N.dayLine({w:N.calWd(m, sel, anchor), d:sel, m, y}))}${isToday(sel) ? ' <span class="tag gold">Today</span>' : ''}</h3>
       ${on(sel).map(evRow).join('') || `<p class="muted cal-note">Nothing on this day.</p>`}
       ${gm ? `<div class="cal-act"><button type="button" class="btn sm primary" data-a="calEvNew">${IC('plus')}Add event</button>${ch && !isToday(sel) ? `<button type="button" class="btn sm" data-a="calSet">${IC('sun')}Make this today${chats.length > 1 ? ` in ${esc(N.chName(ch, 'gm'))}` : ''}</button>` : ''}</div>` : ''}</div>`
     : `<div class="cal-day">${gm ? '<p class="muted cal-note">Tap a day to add an event or make it today.</p>' : ''}</div>`;

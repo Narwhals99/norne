@@ -677,6 +677,30 @@ function freshCombat(){
 N.freshCombat = freshCombat; N.npcCard = npcCard; N.blankChar = blankChar;
 N.G.combat = freshCombat();
 
+/* A reply, revised heal or minigame move can arrive well after its message left the visible chat.
+   Build once per history, extend on append, invalidate when sync replaces or removes messages. */
+let actionIndex;
+N.invalidateActions = () => { actionIndex = null; };
+N.actionMessages = () => {
+  const ms = N.G.msgs;
+  if (!actionIndex || actionIndex.ms !== ms || actionIndex.n > ms.length ||
+      (actionIndex.n && actionIndex.last !== ms[actionIndex.n - 1]))
+    actionIndex = {ms, n:0, asks:new Map(), accepted:new Map(), replies:new Set(), games:[], heals:[]};
+  const a = actionIndex;
+  for (; a.n < ms.length; a.n++) {
+    const m = ms[a.n], r = m.roll;
+    if (m.kind === 'ask' && r) a.asks.set(m.id, m);
+    if (m.kind === 'roll' && r) {
+      if (r.replyTo) a.accepted.set(r.replyTo, m.id);
+      if (r.due) a.replies.add(m);
+      if (r.heal) a.heals.push(m);
+    }
+    if (m.kind === 'game' && m.mg && !m.mg.over) a.games.push(m);
+    a.last = m;
+  }
+  return a;
+};
+
 /* scenes live in the chat as "scene" messages; the newest one in a chat is its scene */
 let _scV = null, _scC = {};
 Object.defineProperty(N.G, 'scenes', {get(){
@@ -793,10 +817,10 @@ const myLoc0 = (role, ch) => {
 /* free invokes on a scene aspect are spent by the rolls that used them. An aspect keeps its key (k) when the scene is edited,
    so its spent invokes stay spent; older aspects without one are known by their place in the list */
 N.sceneRef = (sc, i) => `scene:${sc.msg}:${sc.aspects[i]?.k ?? i}`;
-N.sceneFreeLeft = (sc, i) => {
+N.sceneFreeLeft = (sc, i, testId) => {
   const a = sc.aspects[i]; if (!a || !a.free) return 0;
   const ref = N.sceneRef(sc, i);
-  let used = 0; for (const m of N.G.msgs) if (m.kind === 'roll') for (const iv of (m.roll.invokes||[])) if (iv.ref === ref) used++;
+  let used = 0; for (const m of N.G.msgs) if (m.kind === 'roll' && (!m.tf || m.tf === testId)) for (const iv of (m.roll.invokes||[])) if (iv.ref === ref) used++;
   return Math.max(0, a.free - used);
 };
 
@@ -876,7 +900,7 @@ N.sceneDay = ch => { const g = N.G, here = (g.calDates || {})[ch] || g.msgs.some
 /* which day of the week dates fall on: taken from any known date (the newest), else the year starts on First Market */
 N.calAnchor = () => { let best = null; const chs = new Set([...Object.keys(N.G.calDates || {}), ...N.G.msgs.filter(m => m.day).map(m => m.ch)]);
   for (const ch of chs) { const x = N.calDayOf(ch); if (x && (!best || (x.t || 0) > (best.t || 0))) best = x; } return best; };
-N.calWd = (m, d) => { const a = N.calAnchor(); const off = a ? a.w - N.yday(a.m, a.d) : 0; return (((off + N.yday(m, d)) % 7) + 7) % 7; };
+N.calWd = (m, d, a = N.calAnchor()) => { const off = a ? a.w - N.yday(a.m, a.d) : 0; return (((off + N.yday(m, d)) % 7) + 7) % 7; };
 /* the chat whose "today" a player's calendar shows: their party, else a roleplay group chat they are in that has a date */
 N.calChFor = seat => { const pt = N.partyOf(seat); if (pt) return 'grp-' + pt.id;
   const gs = (N.G.groups || []).filter(x => (x.seats || []).includes(seat) && !x.meta).map(x => 'grp-' + x.id);
@@ -902,8 +926,9 @@ N.calRep = e => e.rep && e.rep.k ? {k:e.rep.k, n:Math.max(1, +e.rep.n || 1), by:
 /* Jake: a monthly or yearly event can fall on the same date, or on the nth weekday of the month ("3rd Readyday"); a start in the
    last week of its month means the last such weekday (5 = last) */
 N.calNth = (m, d) => d + 7 > N.MONTHS[m][1] ? 5 : Math.ceil(d / 7);
-N.calNthText = (m, d) => `${N.calNth(m, d) === 5 ? 'last' : N.ordinal(N.calNth(m, d))} ${N.WEEKDAYS[N.calWd(m, d)]}`;
-const nthHit = (e, at) => N.calWd(at.m, at.d) === N.calWd(e.m, e.d) && (N.calNth(e.m, e.d) === 5 ? at.d + 7 > N.MONTHS[at.m][1] : Math.ceil(at.d / 7) === N.calNth(e.m, e.d));
+N.calNthText = (m, d, anchor) => `${N.calNth(m, d) === 5 ? 'last' : N.ordinal(N.calNth(m, d))} ${N.WEEKDAYS[N.calWd(m, d, anchor)]}`;
+/* Both days share one weekday offset. It cancels out when comparing them. */
+const nthHit = (e, at) => N.yday(at.m, at.d) % 7 === N.yday(e.m, e.d) % 7 && (N.calNth(e.m, e.d) === 5 ? at.d + 7 > N.MONTHS[at.m][1] : Math.ceil(at.d / 7) === N.calNth(e.m, e.d));
 N.calLen = e => Math.min(60, Math.max(1, +e.n || 1));
 /* does an occurrence of e begin on day z (an absolute day) */
 const calStarts = (e, z) => {
@@ -920,8 +945,8 @@ const calStarts = (e, z) => {
 /* is e on that day: 0 if not, else which of its days it is (1 = the first) */
 N.calOn = (e, m, d, y) => { const Z = N.calAbs(y, m, d); for (let k = 0; k < N.calLen(e); k++) if (calStarts(e, Z - k)) return k + 1; return 0; };
 /* "Every 2 weeks", "Every year", '' for a one-off */
-N.calRepText = e => { const r = N.calRep(e); if (r.k === 'none') return ''; const u = r.k, t = r.n > 1 ? `Every ${r.n} ${u}s` : `Every ${u}`;
-  return r.k === 'month' || r.k === 'year' ? `${t} on the ${r.by === 'nth' ? N.calNthText(e.m, e.d) + (r.k === 'year' ? ' of ' + N.MONTHS[e.m][0] : '') : N.ordinal(e.d) + (r.k === 'year' ? ' of ' + N.MONTHS[e.m][0] : '')}` : t; };
+N.calRepText = (e, anchor) => { const r = N.calRep(e); if (r.k === 'none') return ''; const u = r.k, t = r.n > 1 ? `Every ${r.n} ${u}s` : `Every ${u}`;
+  return r.k === 'month' || r.k === 'year' ? `${t} on the ${r.by === 'nth' ? N.calNthText(e.m, e.d, anchor) + (r.k === 'year' ? ' of ' + N.MONTHS[e.m][0] : '') : N.ordinal(e.d) + (r.k === 'year' ? ' of ' + N.MONTHS[e.m][0] : '')}` : t; };
 /* event notes: a blank line starts a new paragraph, lines starting with - or * or • are bullet points, other line breaks stay */
 N.calNote = s => String(s || '').replace(/\r/g, '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(par => {
   const out = []; let ul = null;
@@ -1512,7 +1537,7 @@ N.order = (cb = N.G.combat) => {
    Melee weapon (Fighting attacks) and ammo (Shooting attacks) add shifts to a hit, armor takes shifts off it
    (see N.cbResolve). The ranged weapon is the only one that changes a roll: it is added to a Shooting attack roll.
    NPC tokens carry their own; a player's character card holds theirs. */
-N.tokGear = (t, k) => !t ? 0 : t.kind === 'npc' ? (+t[k] || 0) : (+(N.G.chars[t.ref] || {})[k] || 0);
+N.tokGear = (t, k) => !t ? 0 : t.kind === 'npc' ? (+t[k] || 0) : (+(N.trialCard?.(t) || N.G.chars[t.ref] || {})[k] || 0);
 /* what an attacker's gear does for an attack with this skill: roll = added to the attack roll, hit = shifts added to a hit */
 N.atkGear = (t, sk) => sk === 'Fighting' ? {roll:0, hit:N.tokGear(t, 'gearAtk'), hitL:'melee weapon'}
   : sk === 'Shooting' ? {roll:N.tokGear(t, 'gearRng'), rollL:'ranged weapon', hit:N.tokGear(t, 'gearAmmo'), hitL:'ammo'} : {roll:0, hit:0};
@@ -1541,7 +1566,7 @@ N.tokObj = t => { if (t.kind === 'pc') { const c = N.G.chars[t.ref] || {}; const
   const s = N.sideOf(t), tm = s !== 'ally' && s !== 'foe' && N.teams().find(x => x.id === s);
   return {name:t.name, portrait:t.portrait, color:tm ? tm.col : s === 'ally' ? 'var(--c-npc)' : 'var(--c-foe)'}; };
 N.tokName = t => t.kind === 'pc' ? (N.G.chars[t.ref]?.short || 'Someone') : t.name;
-N.tokStress = t => { if (t.kind === 'pc') { const c = N.G.chars[t.ref]; return c ? {v:c.stressV.phys, s:c.stress.phys} : {v:[], s:[]}; } return {v:t.stressV || [], s:t.stress || []}; };
+N.tokStress = t => { if (t.kind === 'pc') { const c = N.trialCard?.(t) || N.G.chars[t.ref]; return c ? {v:c.stressV.phys, s:c.stress.phys} : {v:[], s:[]}; } return {v:t.stressV || [], s:t.stress || []}; };
 N.isMine = (t, role) => !!t && t.kind === 'pc' && role !== 'gm' && N.G.P[role]?.char === t.ref;
 N.ZCOL = ['#f4c46e','#6fd6c0','#ff9a7e','#a99bff','#9cd36b','#f39ad0'];
 N.tokFromNpc = (n, side, label) => {
