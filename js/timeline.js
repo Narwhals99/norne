@@ -4,7 +4,8 @@
    month and day are not). Each entry has a title (up to 50 letters), an optional description (up to 200) and a date: a year
    alone is drawn as a stretch over that year, a year and month as a shorter stretch over that month, a full date as a dot.
    The GM writes entries on any card. A player can draft entries for their own character; the GM approves or turns down
-   each one. The line opens across the whole life; pick a year to zoom in on it. Hover (computer) or press and hold (phone)
+   each one. The line opens across the whole life; zoom in on a century, a decade, a year, a season or a month (Jake 2026-12-30),
+   each inside the one before it. Hover (computer) or press and hold (phone)
    an entry to read it.
 
    o.tl = {b:{y, m?, d?}, ev:[{id, ti, de, y, m?, d?}], ask:[{id, ti, de, y, m?, d?, t, n?}]}
@@ -64,9 +65,41 @@ function lay(items, lo, hi){
 }
 const niceStep = n => { for (const s of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]) if (n / s <= 7) return s; return Math.ceil(n / 7 / 1000) * 1000; };
 const MSHORT = ['Rain', 'Sow', 'Show', 'Heat', 'Shine', 'L. Heat', 'Fall', 'Harvest', 'Leave', 'Frost', 'Hearth', 'L. Frost'];
-/* the range drawn: the whole life (birth to this year or the last entry), or one year (z) */
+/* ---------- zoom levels ----------
+   z = null (the whole life) or {lv, n}: lv 'c' century / 'x' decade (n = first year), 'y' year (n = the year),
+   's' season (n = year * 4 + season), 'm' month (n = year * 12 + month). Each level sits inside the one before it. */
+const LV = ['c', 'x', 'y', 's', 'm'], LVN = {c:'century', x:'decade', y:'year', s:'season', m:'month'};
+const fl = (a, b) => Math.floor(a / b);
+const zLo = z => z.lv === 'c' || z.lv === 'x' || z.lv === 'y' ? z.n * YD : z.lv === 's' ? fl(z.n, 4) * YD + N.yday((z.n % 4) * 3, 1) : fl(z.n, 12) * YD + N.yday(z.n % 12, 1);
+const zHi = z => z.lv === 'c' ? (z.n + 100) * YD : z.lv === 'x' ? (z.n + 10) * YD : z.lv === 'y' ? (z.n + 1) * YD
+  : z.lv === 's' ? (z.n % 4 === 3 ? (fl(z.n, 4) + 1) * YD : fl(z.n, 4) * YD + N.yday((z.n % 4) * 3 + 3, 1)) : zLo(z) + N.MONTHS[z.n % 12][1];
+const zYear = z => z.lv === 's' ? fl(z.n, 4) : z.lv === 'm' ? fl(z.n, 12) : z.n;
+/* the zoom of one level that holds year y (and month m) */
+const zAt = (lv, y, m) => ({lv, n:lv === 'c' ? fl(y, 100) * 100 : lv === 'x' ? fl(y, 10) * 10 : lv === 'y' ? y : lv === 's' ? y * 4 + fl(m || 0, 3) : y * 12 + (m || 0)});
+const zName = z => z.lv === 'c' || z.lv === 'x' ? `${z.n}–${z.n + (z.lv === 'c' ? 99 : 9)}` : z.lv === 'y' ? String(z.n)
+  : z.lv === 's' ? N.SEASONS[z.n % 4] : N.MONTHS[z.n % 12][0];
+const zLong = z => z.lv === 's' || z.lv === 'm' ? `${zName(z)} ${zYear(z)}` : zName(z);
+/* the levels above z, from the century down, then z */
+const zPath = z => z ? LV.slice(0, LV.indexOf(z.lv) + 1).map(lv => lv === z.lv ? z : zAt(lv, zYear(z), z.lv === 'm' ? z.n % 12 : z.lv === 's' ? (z.n % 4) * 3 : 0)) : [];
+/* the zooms one level down inside z (inside the whole life: its centuries), only those the life reaches */
+function zKids(z, R){
+  const lv = z ? LV[LV.indexOf(z.lv) + 1] : 'c'; if (!lv) return [];
+  const out = [], lo = z ? zLo(z) : R.lo, hi = z ? zHi(z) : R.hi;
+  if (lv === 'c' || lv === 'x' || lv === 'y') { const s = lv === 'c' ? 100 : lv === 'x' ? 10 : 1;
+    for (let y = fl(fl(lo, YD), s) * s; y * YD < hi; y += s) out.push({lv, n:y}); }
+  else if (lv === 's') for (let i = 0; i < 4; i++) out.push({lv, n:z.n * 4 + i});
+  else for (let i = 0; i < 3; i++) out.push({lv, n:fl(z.n, 4) * 12 + (z.n % 4) * 3 + i});
+  return out.filter(k => zHi(k) > R.lo && zLo(k) < R.hi);
+}
+const zStep = (z, d) => ({lv:z.lv, n:z.n + d * (z.lv === 'c' ? 100 : z.lv === 'x' ? 10 : 1)});
+const zKey = z => z ? `${z.lv}${z.n}` : '';
+const zParse = s => { const m = /^([cxysm])(-?\d+)$/.exec(String(s || '')); return m ? {lv:m[1], n:+m[2]} : null; };
+const zAttr = z => `data-a="tl" data-v="zoom" data-z="${zKey(z)}"`;
+tl.zoom = {zLo, zHi, zName, zLong, zPath, zKids, zParse};
+
+/* the range drawn: the whole life (birth to this year or the last entry), or one zoom (z) */
 function range(t, z){
-  if (z != null) return {lo:z * YD, hi:(z + 1) * YD, y0:z, y1:z + 1};
+  if (z) { const lo = zLo(z), hi = zHi(z); return {lo, hi, y0:fl(lo, YD), y1:Math.ceil(hi / YD)}; }
   const all = [t.b, ...(t.ev || []), ...(t.ask || [])];
   let y0 = Math.min(...all.map(e => yn(e.y))), y1 = Math.max(...all.map(e => yn(e.y))) + 1;
   const ny = nowYear(); if (ny != null && ny >= y0 && ny + 1 > y1) y1 = ny + 1;
@@ -85,14 +118,22 @@ function lineHtml(v, t, z, compact){
   const it = x => { const mid = (x.l + x.r) / 2;
     return `<span class="tl-it ${x.kind === 'd' ? 'pt' : 'sg ' + x.real}${x.ask ? ' ask' : ''}" data-tlp="1" tabindex="0" style="--l:${x.kind === 'd' ? mid : x.l}%;--w:${x.kind === 'd' ? 0 : x.r - x.l}%;--ln:${x.ln}" aria-label="${esc((x.e.ti || '') + ', ' + dateTxt(x.e))}">${compact ? '' : pop(t, x, side(mid))}</span>`; };
   const born = bIn ? `<span class="tl-it born" data-tlp="1" tabindex="0" style="--l:${bx}%;--ln:-1" aria-label="Born ${esc(dateTxt(t.b))}">${IC('star')}${compact ? '' : pop(t, {e:{...t.b, ti:'Born'}, birth:true}, side(bx))}</span>` : '';
-  /* the ticks: years across a life (each opens that year), months inside one year */
-  let ticks = '';
-  if (z == null) { const n = R.y1 - R.y0, s = niceStep(n), first = Math.ceil(R.y0 / s) * s;
-    for (let y = first; y < R.y1; y += s) { const x = (y - R.y0) / n * 100;
-      ticks += compact ? `<i class="tl-tk" style="--l:${x}%"></i>` : `<button type="button" class="tl-tk" style="--l:${x}%" data-a="tl" data-v="zoom" data-y="${y}" title="Zoom in on ${y}"><span>${y}</span></button>`; } }
-  else for (let m = 0; m < 12; m++) { const x = N.yday(m, 1) / YD * 100; ticks += `<span class="tl-tk mo" style="--l:${x}%" title="${esc(N.MONTHS[m][0])}"><span>${MSHORT[m]}</span></span>`; }
-  const nowY = nowYear(), nx = nowY != null && z == null ? ((nowY + .5) * YD - R.lo) / (R.hi - R.lo) * 100 : null;
-  return `<div class="tl-line${compact ? ' mini' : ''}${z != null ? ' zoomed' : ''}" style="--lanes:${lanes}">
+  /* the ticks: years across a life, decades across a century, years across a decade, months inside a year or a season,
+     days inside a month. A tick that is a place one level down opens it. */
+  let ticks = ''; const W = R.hi - R.lo, px = d => (d - R.lo) / W * 100;
+  const yTick = (y, lv) => { const x = px(y * YD);
+    return compact ? `<i class="tl-tk" style="--l:${x}%"></i>` : `<button type="button" class="tl-tk" style="--l:${x}%" ${zAttr(zAt(lv, y))} title="Zoom in on ${esc(zLong(zAt(lv, y)))}"><span>${y}</span></button>`; };
+  if (!z) { const n = R.y1 - R.y0, s = niceStep(n), first = Math.ceil(R.y0 / s) * s, lv = s >= 100 ? 'c' : s >= 10 ? 'x' : 'y';
+    for (let y = first; y < R.y1; y += s) ticks += yTick(y, lv); }
+  else if (z.lv === 'c') for (let y = z.n; y < z.n + 100; y += 10) ticks += yTick(y, 'x');
+  else if (z.lv === 'x') for (let y = z.n; y < z.n + 10; y++) ticks += yTick(y, 'y');
+  else if (z.lv === 'y' || z.lv === 's') { const y = zYear(z), m0 = z.lv === 's' ? (z.n % 4) * 3 : 0;
+    for (let m = m0; m < m0 + (z.lv === 's' ? 3 : 12); m++) { const mz = zAt('m', y, m);
+      ticks += `<button type="button" class="tl-tk mo" style="--l:${px(zLo(mz))}%" ${zAttr(mz)} title="Zoom in on ${esc(zLong(mz))}"><span>${z.lv === 's' ? esc(N.MONTHS[m][0]) : MSHORT[m]}</span></button>`; } }
+  else { const len = N.MONTHS[z.n % 12][1];
+    for (const d of [1, 5, 10, 15, 20, 25, len]) ticks += `<span class="tl-tk dy" style="--l:${px(zLo(z) + d - 1 + .5)}%"><span>${d}</span></span>`; }
+  const nowY = nowYear(), nx = nowY != null && (!z || z.lv === 'c' || z.lv === 'x') ? px((nowY + .5) * YD) : null;
+  return `<div class="tl-line${compact ? ' mini' : ''}${z ? ' zoomed z-' + z.lv : ''}" style="--lanes:${lanes}">
     <div class="tl-track">${L.out.map(it).join('')}${born}${nx != null && nx > 0 && nx < 100 ? `<i class="tl-now" style="--l:${nx}%" title="This year (${nowY})"></i>` : ''}</div>
     <div class="tl-axis">${ticks}</div></div>`;
 }
@@ -136,12 +177,15 @@ tl.html = v => {
     if (!u.f) u.f = {...blank(), mode:'birth'};
     return formHtml(v, u, o);
   }
-  const z = u.z != null ? u.z : null, R = range(t, null);
-  const yrs = [...new Set([t.b, ...(t.ev || []), ...((ed || mine) ? t.ask || [] : [])].map(e => yn(e.y)))].sort((a, b) => a - b);
-  const nav = z == null
-    ? `<div class="tl-nav"><label class="tl-pick">${IC('search')}<select class="inp" data-i="tlZoom" aria-label="Zoom in on a year"><option value="">Zoom in on a year…</option>${yrs.map(y => `<option value="${y}">${y}</option>`).join('')}</select></label></div>`
-    : `<div class="tl-nav"><button type="button" class="btn sm ghost" data-a="tl" data-v="zoom" data-y="">${IC('fit')}Whole life</button><span class="tl-y"><button type="button" class="ibtn sm" data-a="tl" data-v="zoom" data-y="${z - 1}" aria-label="${z - 1}" ${z - 1 < R.y0 ? 'disabled' : ''}>${IC('left')}</button><b>${z}</b><button type="button" class="ibtn sm" data-a="tl" data-v="zoom" data-y="${z + 1}" aria-label="${z + 1}" ${z + 1 >= R.y1 ? 'disabled' : ''}>${IC('right')}</button></span></div>`;
-  const inZ = e => { if (z == null) return true; const [a, b] = span(e); return b > z * YD && a < (z + 1) * YD; };
+  const z = u.z && typeof u.z === 'object' ? u.z : null, R = range(t, null);
+  /* the levels above where you are (each a button back to it), the next and previous place at this level, and a pick of the places one level down */
+  const kids = zKids(z, R), klv = kids.length ? kids[0].lv : null;
+  const pick = kids.length ? `<label class="tl-pick">${IC('search')}<select class="inp" data-i="tlZoom" aria-label="Zoom in on a ${LVN[klv]}"><option value="">Zoom in on a ${LVN[klv]}…</option>${kids.map(k => `<option value="${zKey(k)}">${esc(zLong(k))}</option>`).join('')}</select></label>` : '';
+  const crumbs = z ? `<nav class="tl-crumbs" aria-label="Zoom"><button type="button" class="tl-cr" ${zAttr(null)}>${IC('fit')}Whole life</button>${zPath(z).slice(0, -1).map(p => `<button type="button" class="tl-cr" ${zAttr(p)}>${esc(zName(p))}</button>`).join('')}</nav>` : '';
+  const pv = z && zStep(z, -1), nx = z && zStep(z, 1);
+  const arrows = z ? `<span class="tl-y"><button type="button" class="ibtn sm" ${zAttr(pv)} aria-label="${esc(zLong(pv))}" title="${esc(zLong(pv))}" ${zHi(pv) <= R.lo ? 'disabled' : ''}>${IC('left')}</button><b>${esc(zLong(z))}</b><button type="button" class="ibtn sm" ${zAttr(nx)} aria-label="${esc(zLong(nx))}" title="${esc(zLong(nx))}" ${zLo(nx) >= R.hi ? 'disabled' : ''}>${IC('right')}</button></span>` : '';
+  const nav = `${crumbs}<div class="tl-nav">${pick}${arrows}</div>`;
+  const inZ = e => { if (!z) return true; const [a, b] = span(e); return b > zLo(z) && a < zHi(z); };
   const row = (e, ask) => { const age = ageAt(t.b, e);
     const btns = ask ? (ed ? `<button type="button" class="btn sm primary" data-a="tl" data-v="ok" data-id="${esc(e.id)}">${IC('check')}Approve</button><button type="button" class="ibtn sm" data-a="tl" data-v="askEd" data-id="${esc(e.id)}" aria-label="Edit before approving" title="Edit before approving">${IC('pen')}</button><button type="button" class="ibtn sm" data-a="tl" data-v="no" data-id="${esc(e.id)}" aria-label="Turn it down" title="Turn it down">${IC('x')}</button>`
         : mine ? `<button type="button" class="btn sm ghost" data-a="tl" data-v="withdraw" data-id="${esc(e.id)}">Withdraw</button>` : '')
@@ -150,7 +194,7 @@ tl.html = v => {
   const ev = sorted(t.ev || []).filter(inZ), ask = (ed || mine) ? sorted(t.ask || []).filter(inZ) : [];
   const born = `<div class="tl-row born"><i class="tl-k b">${IC('star')}</i><span class="tl-rt"><small>${esc(dateTxt(t.b))}</small><b>Born</b></span>${ed ? `<span class="tl-rb"><button type="button" class="ibtn sm" data-a="tl" data-v="birth" aria-label="Edit the birth date" title="Edit the birth date">${IC('pen')}</button></span>` : ''}</div>`;
   const list = `${ask.length ? `<h4 class="tl-h">Waiting for approval</h4>${ask.map(e => row(e, true)).join('')}` : ''}
-    ${z == null || inZ(t.b) ? born : ''}${ev.map(e => row(e)).join('')}${!ev.length && z != null ? `<p class="muted tl-none">Nothing in ${z}.</p>` : ''}`;
+    ${!z || inZ(t.b) ? born : ''}${ev.map(e => row(e)).join('')}${!ev.length && z ? `<p class="muted tl-none">Nothing in ${esc(zLong(z))}.</p>` : ''}`;
   return `<div class="tl-sheet">${nav}${lineHtml(v, t, z)}
     ${u.f ? formHtml(v, u, o) : ((ed || mine) ? `<button type="button" class="btn sm tl-add" data-a="tl" data-v="new">${IC('plus')}${mine ? 'Draft an entry' : 'Add an entry'}</button>` : '')}
     <div class="tl-list">${list}</div></div>`;
@@ -175,9 +219,10 @@ tl.act = (v, el) => {
   const o = objOf(u.k, u.id); if (!o) return;
   const ed = canEdit(v, u.k), mine = mineOf(v, u.k, o), t = o.tl;
   switch (c) {
-    case 'zoom': u.z = el.dataset.y === '' || el.dataset.y == null ? null : yn(el.dataset.y); break;
+    case 'zoom': u.z = zParse(el.dataset.z); break;
     case 'cancel': u.f = null; u.err = ''; if (!tl.has(o)) { v.ui.sheet = null; } break;
-    case 'new': if (ed || mine) { u.f = {...blank(), mode:'new', y:u.z != null ? String(u.z) : ''}; u.err = ''; setTimeout(() => v.root.querySelector(`#tlti-${v.id}`)?.focus(), 30); } break;
+    case 'new': if (ed || mine) { const z = u.z, zy = z && (z.lv === 'y' || z.lv === 's' || z.lv === 'm');
+      u.f = {...blank(), mode:'new', y:zy ? String(zYear(z)) : '', m:z && z.lv === 'm' ? String(z.n % 12) : ''}; u.err = ''; setTimeout(() => v.root.querySelector(`#tlti-${v.id}`)?.focus(), 30); } break;
     case 'birth': if (ed) { u.f = {...fromE(t.b), mode:'birth'}; u.err = ''; } break;
     case 'edit': if (ed) { const e = (t.ev || []).find(x => x.id === id); if (e) { u.f = {...fromE(e), mode:'edit', id}; u.err = ''; } } break;
     case 'askEd': if (ed) { const e = (t.ask || []).find(x => x.id === id); if (e) { u.f = {...fromE(e), mode:'draft', id}; u.err = ''; } } break;
@@ -210,7 +255,7 @@ tl.input = (v, el) => { const u = U(v); if (!u.f) return; const k = el.dataset.k
   /* the letter counts follow the typing without a redraw (which would move the caret) */
   const lab = el.closest('.field')?.querySelector('small'); if (lab && (k === 'ti' || k === 'de')) lab.textContent = `${val.length}/${k === 'ti' ? TI_MAX : DE_MAX}`; };
 tl.change = (v, el, i) => { const u = U(v);
-  if (i === 'tlZoom') { u.z = el.value === '' ? null : yn(el.value); N.render(v); return; }
+  if (i === 'tlZoom') { if (el.value !== '') u.z = zParse(el.value); N.render(v); return; }
   if (el.dataset.k === 'm' || el.dataset.k === 'd') { tl.input(v, el); N.render(v); } };
 
 /* ---------- the GM hears about drafts: a note in GM notes, once per draft ---------- */
