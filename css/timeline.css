@@ -37,7 +37,8 @@
 .app button.tl-tk:hover span{background:color-mix(in srgb,var(--gold) 16%,transparent)}
 .app .tl-tk.mo{transform:none;justify-items:start;font-size:10px}
 .app .tl-tk.mo::before{margin-left:0}
-@container dev (max-width:560px){.app .tl-tk.mo:nth-child(even) span{visibility:hidden}}
+@container dev (max-width:560px){.app .tl-line.z-y .tl-tk.mo:nth-child(even) span{visibility:hidden}}
+.app .tl-tk.dy{font-size:10.5px}
 .app .tl-line.mini{--lh:9px;padding:0}
 .app .tl-line.mini .tl-track{height:calc(var(--lanes) * var(--lh) + 14px)}
 .app .tl-line.mini .tl-it{bottom:calc(var(--ln) * var(--lh) + 6px)}
@@ -64,8 +65,14 @@
 .app .tl-pick svg{width:16px;height:16px}
 .app .tl-pick select{height:36px;min-width:190px}
 .app .tl-y{display:flex;align-items:center;gap:6px;margin-left:auto}
-.app .tl-y b{min-width:56px;text-align:center;font:700 18px/1 var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums}
+.app .tl-y b{min-width:56px;white-space:nowrap;text-align:center;font:700 18px/1 var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums}
 .app .tl-add{justify-self:start}
+/* the levels above the zoom: Whole life > century > decade > year > season */
+.app .tl-crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:2px 0;margin-bottom:-6px}
+.app .tl-cr{display:inline-flex;align-items:center;gap:5px;padding:4px 6px;border:0;border-radius:8px;background:none;color:var(--gold-tx);font:700 12.5px/1.2 var(--f-ui);cursor:pointer;font-variant-numeric:tabular-nums}
+.app .tl-cr svg{width:14px;height:14px}
+.app button.tl-cr:hover{background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.app .tl-cr + .tl-cr::before{content:'›';margin:0 4px 0 -4px;color:var(--ink-3);font-weight:600}
 .app .tl-list{display:grid;gap:6px}
 .app .tl-h{margin:4px 0 0;font:800 11px/1 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
 .app .tl-row{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:12px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
