@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline'; connect-src 'self' data: blob:; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline'; connect-src 'self' data: blob:; img-src 'self' data: blob: https://raw.githubusercontent.com/Narwhals99/norne/; worker-src 'none'">
 <title>Norne • Pretend table</title>
 <base href="../../">
 <style>body{margin:0;background:#0a0d21;color:white;font:16px system-ui}p{margin:2rem}</style>
@@ -18,7 +18,7 @@
   if (at < 0 || at !== shell.lastIndexOf('  N.boot(v);')) throw Error('The app startup code changed.');
   const page = shell.slice(0, at)
     .replace('<head>', '')
-    .replace('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../../"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob: \'unsafe-inline\'; connect-src \'self\' data: blob:; worker-src \'none\'">')
+    .replace('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../../"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob: \'unsafe-inline\'; connect-src \'self\' data: blob:; img-src \'self\' data: blob: https://raw.githubusercontent.com/Narwhals99/norne/; worker-src \'none\'">')
     .replace(/<link[^>]*(?:modulepreload|manifest|https:\/\/fonts)[^>]*>/g, '')
     .replace('<script src="js/notify.js"><\/script>', '<script src="js/testtable.js"><\/script><script src="js/notify.js"><\/script>');
   if (!page.includes('js/testtable.js') || page.includes('N.boot(')) throw Error('Cannot open an isolated preview.');
