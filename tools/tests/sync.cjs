@@ -413,8 +413,20 @@ async function main(){
   {
     const {N,g,writes,tick}=await make('gm');
     N.testLive=()=>['gm','dm-p1','grp-missing'].map(ch=>({id:ch,ch,tokens:[{kind:'pc',ref:'pc1'},{kind:'pc',ref:'pc2'}]}));
-    g.tsnap=Object.fromEntries(N.testLive().map(cb=>[cb.id,{trial:true,c:{pc1:{id:'pc1',fp:1,conDf:'hidden'},pc2:{id:'pc2',fp:2}}}]));
+    g.trialBoards=Object.fromEntries(N.testLive().map(cb=>[cb.id,{trial:true,c:{pc1:{id:'pc1',fp:1,conDf:'hidden'},pc2:{id:'pc2',fp:2}}}]));
     N.syncNow();tick(500);
+    // A legacy GM tab treats each entry in gm/tests as a complete card to restore.
+    // It must never see partial combat records, even while both builds are open.
+    const board=writes.find(w=>w.ref==='gm/trialBoards');
+    assert(board);
+    assert(!writes.some(w=>w.ref==='gm/tests'));
+    const legacy=snapshot({'dm-p1':JSON.stringify({c:{pc1:{id:'pc1',gold:100,inv:['bow']}},n:{}})});
+    const again=await make('gm',{fixtures:{'gm/tests':legacy,'gm/trialBoards':snapshot(board.data)}});
+    assert.equal(again.g.tsnap,undefined);
+    assert.equal(again.g.trialBoards['dm-p1'].c.pc1.fp,1);
+    delete again.g.trialBoards['dm-p1'];again.N.syncNow();
+    assert(again.writes.some(w=>w.ref==='gm/trialBoards'&&w.data['dm-p1']==='[delete]'));
+    assert(!again.writes.some(w=>w.ref==='gm/tests'));
     const published=writes.filter(w=>w.ref?.startsWith('only/')&&w.data.trial);
     assert.equal(published.length,1);assert.equal(published[0].ref,'only/p1');
     assert.deepEqual(JSON.parse(published[0].data.trial),{'dm-p1':{id:'pc1',fp:1}});

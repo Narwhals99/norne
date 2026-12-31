@@ -4176,7 +4176,7 @@ function act(v, a, el, e){
   case 'f3xPlace': { if (!gm) break; const t = N.tokById(d.t); if (!t || !cb.zones.some(z => z.id === d.z)) break; if (cb.state === 'live') N.cbMove(t, d.z); else t.zone = d.z; if (ui.placing === t.id) ui.placing = null; renderAll(); return; }
   case 'cbArea': if (!gm || cb.state !== 'setup') break; cb.area = val; renderAll(); return;
   case 'cbTest': if (!gm || cb.state !== 'setup') break; cb.test = !cb.test;
-    if (!cb.test) { delete cb.test; if (g.tsnap) delete g.tsnap[cb.id]; } else N.f3xPrep();
+    if (!cb.test) { delete cb.test; if (g.trialBoards) delete g.trialBoards[cb.id]; } else N.f3xPrep();
     ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbFlat': if (!gm || cb.state !== 'setup') break; N.cbFlat(!N.noBoard()); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; renderAll(); return;
   case 'cbQuickZones': N.cbQuickZones(); ui.cbTool = 'move'; renderAll(); return;
@@ -4186,7 +4186,7 @@ function act(v, a, el, e){
   case 'foeAll': ui.foeAll = !ui.foeAll; break;
   case 'cbAddFoe': { const t = N.cbAddFoe(+val, d.side, d.place ? cb.zones[0]?.id : null); if (!t) break; if (d.place) { ui.sheet = null; toast(v, `${t.name} added${t.zone ? ' to ' + N.zoneOf(t).name : ''}.`); } renderAll(); return; }
   case 'cbStart': if (N.fightBlocked && N.fightBlocked(cb.ch)) { toast(v, 'To run a fight in a private chat, publish the new security rules first: paste firestore.rules into Firebase > Firestore > Rules, press Publish, then reload.'); break; } N.cbStart(); ui.cbTool = 'move'; ui.zoneSel = null; ui.placing = null; toast(v, N.cbKind() === 'challenge' ? 'The challenge is on. Roll each part when it comes up.' : `The ${N.kw().w} is on. Roll Notice to see who goes first, or set the order by hand.`); renderAll(); return;
-  case 'cbCancelSetup': if (cb.test && g.tsnap) delete g.tsnap[cb.id]; g.combat = N.freshCombat(); ui.fightPane = 'chat'; ui.fightOpen = true; ui.zoneSel = null; toast(v, `${N.kw().W} setup thrown away.`); renderAll(); return;
+  case 'cbCancelSetup': if (cb.test && g.trialBoards) delete g.trialBoards[cb.id]; g.combat = N.freshCombat(); ui.fightPane = 'chat'; ui.fightOpen = true; ui.zoneSel = null; toast(v, `${N.kw().W} setup thrown away.`); renderAll(); return;
   case 'cbEndGo': N.cbEnd(); ui.sheet = null; ui.tokSel = null; ui.targeting = null; ui.watching = false; renderAll(); return;
   case 'cbAspAdd': { const t = (ui.cbAsp || '').trim(); if (t) { const on = ui.cbAspOn && N.tokById(ui.cbAspOn);
     cb.aspects.push(Object.assign({t, free:+ui.cbAspFree || 0}, on ? {onTok:on.id, on:N.tokName(on)} : {}));

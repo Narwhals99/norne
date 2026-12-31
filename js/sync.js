@@ -886,7 +886,7 @@ let rebasingSnapshot = false, draftBefore = {}, heldEdits = [], offeredRecovery 
 const draftKey = () => 'norne-unsynced-' + ME.uid + '-' + G().role;
 const GM_FIELDS = ['quick','casts','extras','foes','recent','pics','picDirs','cats','gifKey','gmPic','mapDirs','npcDirs',
   'rev','wlinks','hlocs','rnotes','shops','shopLib','crafts','calDates','calEv','cpics','sdrafts','dndrafts','calYear','calLabels',
-  'ofh','fow','pcx','wheels','cardPics','tsnap'];
+  'ofh','fow','pcx','wheels','cardPics','trialBoards'];
 const GM_LISTS = ['wiki','maps','npcs','items','states','emoji','issues'];
 const records = key => key === 'issues' ? G().news.issues : G()[key];
 function draftRows(){
@@ -1250,11 +1250,11 @@ function syncNow(){
       if (!LOADED.has('gm/items')) { const was = KNOWN.get('only/' + st)?.units.iv; if (was) only[st].iv = JSON.parse(was); continue; }
       const iv = {}; for (const it of g.items || []) { const l = N.itemPvFor(it, st); if (l.length) iv[N.pvKey(it.name)] = l; }
       if (Object.keys(iv).length) only[st].iv = iv; }
-    /* Test fights keep their own combat fields. Only the character's owner gets the PC's
-       projection, and only in a current fight that player can see. */
-    writeUnits('gm/tests', g.tsnap || {});
+    /* Older tabs restore gm/tests as whole cards. Never publish partial boards there, or
+       into the legacy in-memory slot. Only project to the owner in a visible fight. */
+    writeUnits('gm/trialBoards', g.trialBoards || {});
     for (const cb of N.testLive?.() || []) {
-      const test = g.tsnap?.[cb.id];
+      const test = g.trialBoards?.[cb.id];
       if (!test?.trial || cb.ch === 'gm' || (cb.ch !== 'table' && !N.chKey(cb.ch))) continue;
       for (const pc of N.pcsIn(cb.ch)) {
         const card = test.c?.[pc.id], to = only[pc.player];
@@ -1645,7 +1645,7 @@ async function start(role){
   if (isSeat(role)) keepTabSeat(role);
   loadLocal(); listenSeen();
   const docs = isGM()
-    ? ['game/chars','game/combat','gm/combat','gm/maps','gm/wiki','gm/npcs','gm/misc','gm/items','gm/shops','gm/crafts','gm/states','gm/tests','game/news','gm/news','game/maps','game/wiki','game/meta','game/emoji']
+    ? ['game/chars','game/combat','gm/combat','gm/maps','gm/wiki','gm/npcs','gm/misc','gm/items','gm/shops','gm/crafts','gm/states','gm/trialBoards','game/news','gm/news','game/maps','game/wiki','game/meta','game/emoji']
     : ['game/chars','game/combat','game/maps','game/wiki','game/news','game/meta','game/emoji'];
   requiredDocs = docs;
   const APPLY = {
@@ -1658,7 +1658,7 @@ async function start(role){
     'gm/npcs': u => { g.npcs = vals(u).map(normNpc).sort((a,b) => a.name.localeCompare(b.name)); },
     'gm/crafts': u => { const o = {}; for (const [ch, j] of Object.entries(u)) { const x = JSON.parse(j); if (x && x.id) o[ch] = x; } g.crafts = o; },
     'gm/shops': u => { const o = {}; for (const [ch, j] of Object.entries(u)) { if (ch === '_lib') continue; const x = JSON.parse(j); if (x && x.id) o[ch] = x; } g.shops = o; g.shopLib = u._lib ? JSON.parse(u._lib) : []; },
-    'gm/tests': u => { g.tsnap = Object.fromEntries(Object.entries(u).map(([k, j]) => [k, JSON.parse(j)]).filter(e => e[1])); },
+    'gm/trialBoards': u => { g.trialBoards = Object.fromEntries(Object.entries(u).map(([k, j]) => [k, JSON.parse(j)]).filter(e => e[1])); },
     'gm/states': u => { g.states = vals(u).sort(byO).map(({o, ...x}) => x); },
     'gm/items': u => { g.items = vals(u).map(({o, ...x}) => N.ammoFix(x)).sort((a,b) => a.name.localeCompare(b.name)); },
     'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.dndrafts = u.dndrafts ? JSON.parse(u.dndrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; g.cardPics = u.cardpics ? JSON.parse(u.cardpics) : {}; g.fow = u.fow ? JSON.parse(u.fow) : {}; },

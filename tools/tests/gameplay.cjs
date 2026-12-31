@@ -232,7 +232,7 @@ for (const finish of ["cbCancelSetup","cbTest"]) {
     act(gm,"tokFp",{t:t.id,d:"-1"});act(gm,"tokStress",{t:t.id,i:"0"});
     N.tokSrcCons(t).mild="Trial injury";
     const copy=N.trialCard(t);assert.equal(copy.fp,3);assert(copy.stress.phys[0]);
-    act(gm,finish);assert(!g.tsnap[cb.id]);
+    act(gm,finish);assert(!g.trialBoards[cb.id]);
     assert.equal(pc.fp,4);assert(!pc.stress.phys[0]);assert(!pc.cons.mild);
   });
 }
@@ -242,7 +242,8 @@ run("testFight",s=>{
   pc.fp=3;pc.sasp=["Cover"];N.setAspFree(pc,"Cover",1);pc.hc="Legend";
   const cb=fight("test",true),[a,d]=cb.tokens;
   d.type="supporting";const npc={id:d.ref,name:"Bandit",fp:3,cons:{},skills:{}};g.npcs.push(npc);
-  g.tsnap={[cb.id]:{c:{[pc.id]:{...pc,gold:77}},n:{}}};
+  g.tsnap={[cb.id]:{c:{[pc.id]:structuredClone({...pc,gold:77})},n:{}}};
+  const original=JSON.stringify(g.tsnap);
   N.testSnap();
   const sim=N.trialCard(a);assert(sim!==pc);assert.equal(sim.gold,undefined);
   const m=N.push({ch:"dm-p1",by:"gm",kind:"roll",roll:{who:"PC1",skill:"History",action:"Overcome",dice:[0,1,0,1],bonus:0,invokes:[]}});
@@ -271,7 +272,8 @@ run("testFight",s=>{
   assert.deepEqual([pc.gold,second.gold,pc.fp,npc.fp],[5,15,7,9]);
   assert.equal(pc.notes,"edited");assert.equal(pc.cons.mild,"Real injury");
   assert(g.msgs.includes(m)&&g.msgs.includes(regular)&&g.msgs.includes(legacy));
-  assert(!g.msgs.includes(board)&&!g.msgs.includes(roll));assert(!g.tsnap[cb.id]);
+  assert(!g.msgs.includes(board)&&!g.msgs.includes(roll));assert(!g.trialBoards[cb.id]);
+  assert.equal(JSON.stringify(g.tsnap),original);
 });
 // G5, G6. Explicitly submit the same finished game more than once, including after history rebuild.
 function start(s,kind="gorfog",extra={}){

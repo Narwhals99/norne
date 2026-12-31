@@ -850,8 +850,8 @@ N.cbEnd = function(){
   g.combat = N.freshCombat();
 };
 /* A test board owns a private copy of just the combat fields. Campaign edits and transfers
-   stay on the real cards even if another chat is using the very same fighters. Discard the
-   old whole-card snapshots on upgrade, since we cannot distinguish concurrent edits in them. */
+   stay on the real cards even if another chat is using the very same fighters. Keep these
+   partial cards separate from legacy snapshots, which older GMs restore as whole cards. */
 N.testLive = () => Object.values(N.allFights()).filter(cb => cb.test && cb.state === 'live');
 const boardFields = ['id','short','name','skills','fp','refresh','cons','conSt','conKind','conDf','afree','sasp','stress','stressV', ...N.TOK_GEAR];
 N.trialCard = (t, cb = G().combat) => {
@@ -863,7 +863,7 @@ N.trialCard = (t, cb = G().combat) => {
   }
   const c = pc ? g.chars[t.ref] : g.npcs.find(x => x.id === t.ref);
   if (!c) return null;
-  const tests = g.tsnap = g.tsnap || {};
+  const tests = g.trialBoards = g.trialBoards || {};
   if (!tests[cb.id]?.trial) tests[cb.id] = {trial:true, ch:cb.ch, c:{}, n:{}};
   const cards = tests[cb.id][pc ? 'c' : 'n'];
   if (!cards[c.id]) {
@@ -897,7 +897,7 @@ N.rollEditable = (v, m) => {
 };
 N.testEnd = cb => {
   const g = G();
-  if (g.tsnap) delete g.tsnap[cb.id];
+  if (g.trialBoards) delete g.trialBoards[cb.id];
   for (const m of g.msgs.filter(x => fromBoard(x, cb) && (x.tf === cb.id || x.cid === cb.id || x.fc === cb.id))) {
     if (g.rnotes) delete g.rnotes[m.id];
     N.delMsg(m.id);
