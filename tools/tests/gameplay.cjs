@@ -323,6 +323,20 @@ run("firzhbal",s=>{
   assert(m.mg.paid.h0);assert.deepEqual([pc.gold,second.gold],[20,0]);
   move(s,m,"fzNext");assert.equal(m.mg.h,0);
 });
+// A hand that cannot pay because the campaign database stopped answering says so, and the
+// same game deals its next hand once it has paid.
+run("firzhbalWaiting",s=>{
+  const {N,g,gm,pc,second}=s,m=start(s,"firz");m.mg.hands[0].deck="G7G2S7S2G3";
+  m.mv={p1:JSON.stringify({h:0,s:true}),p2:JSON.stringify({h:0,s:true})};
+  N.campaignReady=()=>false;N.renderAll();assert(!m.mg.paid.h0);
+  assert(N.mg.html(gm,m).includes("Payout waiting"));assert(N.mg.foot(gm,m).includes("appReload"));
+  move(s,m,"fzNext");assert.equal(m.mg.h,0);assert.deepEqual([pc.gold,second.gold],[10,10]);
+  N.campaignReady=()=>true;N.renderAll();
+  assert(m.mg.paid.h0);assert.deepEqual([pc.gold,second.gold],[20,0]);
+  assert(!N.mg.html(gm,m).includes("Payout waiting"));assert(N.mg.foot(gm,m).includes("fzNext"));
+  second.gold=10;const n=g.msgs.length;move(s,m,"fzNext");
+  assert.equal(m.mg.h,1);assert.equal(g.msgs.length,n);assert.equal(N.mg.foot(gm,m).includes("fzNext"),false);
+});
 run("insufficientDouble",s=>{
   const {N,player}=s,m=start(s,"firz");m.mg.hands[0].deck="G7G2S7S2G3";
   N.mg.act(player,{dataset:{id:m.id,v:"fzDbl"}});assert(!m.mv?.p1);

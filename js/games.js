@@ -384,6 +384,7 @@ function summary(m){
   const g = m.mg;
   if (g.voided) return 'Game ended without payout.';
   if (holdOf(m)) return 'Payout on hold. No gold moved.';
+  if (waitOf(m)) return 'Payout waiting. No gold moved yet.';
   if (g.g === 'fanik') { const sp = (g.sp || [])[g.r]; return g.over ? 'Game over' : sp ? `Round ${g.r + 1}: the ball landed on ${sp.n}` : `Round ${g.r + 1}: bets are open`; }
   if (g.g === 'firz') { const S = fzState(m); if (!S) return '';
     if (S.gamb) return S.over ? (S.win.length ? `${S.win.map(s => plName(s.p)).join(' and ')} beat the dealer` : S.st.some(s => s.net < 0) ? 'The dealer won' : 'Every bet went back') : S.turn ? `Hand ${g.h + 1}: ${plName(S.turn.p)}’s turn` : `Hand ${g.h + 1}`;
@@ -403,7 +404,8 @@ mg.html = (v, m) => {
   const as = gm && npcs.length > 1 ? `<div class="mg-row mg-as"><small>Playing as</small><div class="forwho">${npcs.map(x => `<button type="button" data-a="mg" data-v="as" data-k="${esc(x.k)}" aria-pressed="${p === x}">${plAv(x, 24)}${esc(x.n)}</button>`).join('')}</div></div>` : '';
   const body = g.g === 'fanik' ? fkHtml(v, m, p) : g.g === 'firz' ? fzHtml(v, m, p) : gfHtml(v, m, p);
   const hold = g.voided ? '<p class="mg-warn">Game ended without payout. The results below are for reference.</p>'
-    : holdOf(m) ? `<p class="mg-warn">Payout on hold. No gold moved.${gm ? ' ' + esc(holdOf(m)) : ''}</p>` : '';
+    : holdOf(m) ? `<p class="mg-warn">Payout on hold. No gold moved.${gm ? ' ' + esc(holdOf(m)) : ''}</p>`
+    : gm && waitOf(m) ? `<p class="mg-warn">Payout waiting. No gold moved yet. ${esc(waitOf(m))}</p>` : '';
   return `<div class="mg-sheet-in" data-mg="${m.id}">${hold}${as}${body}${rulesHtml(g.g === 'firz' && g.v ? g.v : g.g)}</div>`;
 };
 mg.foot = (v, m) => {
@@ -414,6 +416,7 @@ mg.foot = (v, m) => {
     if (g.g === 'fanik') b = (g.sp || [])[g.r] ? `<button type="button" class="btn primary" data-a="mg" data-v="fkNext" data-id="${m.id}">${IC('next')}Next round</button>` : `<button type="button" class="btn primary" data-a="mg" data-v="fkSpin" data-id="${m.id}">${IC('wheel')}Spin the wheel</button>`;
     if (g.g === 'firz' && (fzState(m) || {}).over) b = `<button type="button" class="btn primary" data-a="mg" data-v="fzNext" data-id="${m.id}">${IC('cards')}Deal the next hand</button>`;
     if (holdOf(m)) b = `<button type="button" class="btn primary" data-a="mg" data-v="retry" data-id="${m.id}">Retry payout</button>`;
+    else if (waitOf(m)) b = `<button type="button" class="btn primary" data-a="appReload">Reload Norne</button>`;
     b += `<button type="button" class="btn ghost" data-a="mg" data-v="end" data-id="${m.id}">${IC('stop')}${holdOf(m) ? 'End without payout' : 'End the game'}</button>`;
   }
   return b || `<button type="button" class="btn" data-a="closeSheet">Close</button>`;
@@ -524,6 +527,15 @@ let paying = null;
 const held = new Map();
 const holdOf = m => m.mg.hold || (held.has(m.id) && !m.mg.paid?.[held.get(m.id)] && !m.mg.over
   ? 'Check your connection, campaign saves and card balances, then retry.' : '');
+/* the result that should pay now: a finished Firzhbal hand, a finished Gorfog game or a Fanik spin */
+const dueKey = m => { const g = m.mg; if (g.over || g.done) return null;
+  if (g.g === 'firz') return !g.paid?.['h' + g.h] && fzState(m)?.over ? 'h' + g.h : null;
+  if (g.g === 'gorfog') return !g.paid?.end && gfState(m).over ? 'end' : null;
+  return g.pendingSpin && !g.paid?.['r' + g.r] ? 'r' + g.r : null; };
+/* A payout only runs once every campaign document has come from the server. When the database
+   stops answering (its daily limit, a lost connection) the GM is told, instead of a hand that never pays
+   and a Deal button that does nothing (2026-12-30). Reloading pays it once the database answers again. */
+const waitOf = m => G().role === 'gm' && paying !== m.id && !holdOf(m) && N.campaignReady && !N.campaignReady() && dueKey(m) ? 'Norne lost touch with the campaign database. Reload Norne to settle this result.' : '';
 function receipt(m, key){
   const g = {...m.mg, paid:{...m.mg.paid, [key]:true}};
   delete g.hold;
@@ -637,7 +649,8 @@ mg.act = (v, el) => {
       if (c === 'fzDbl' && (S.turn.cards.length !== 2 || (g.gold && !p.guest && (goldOf(p) ?? -1) < 2 * g.ante))) return;
       setIntent(v, m, p.k, c === 'fzHit' ? {...cur, h:g.h, x:(cur.x || 0) + 1} : c === 'fzStand' ? {...cur, h:g.h, s:true} : {...cur, h:g.h, d:true}); return; }
     case 'fzForce': if (gm) g.fs = {...(g.fs || {}), [k + ':' + g.h]:true}; break;
-    case 'fzNext': { if (!gm || !g.paid?.['h' + g.h] || !(fzState(m) || {}).over) return;
+    case 'fzNext': { if (!gm || !(fzState(m) || {}).over) return;
+      if (!g.paid?.['h' + g.h]) { N.toast(v, 'This hand hasn’t paid out yet.'); N.render(v); return; }
       if (g.gold && g.pl.some(x => !x.guest && (goldOf(x) ?? -1) < g.ante)) { N.toast(v, 'Everyone needs enough gold to ante again.'); N.render(v); return; }
       g.h++; g.hands = [...(g.hands || []), {deck:shuffle(DECK).join(''), t:N.now()}]; break; }
     case 'gfBet': case 'gfMatch': { const S = gfState(m); if (!p || S.phase === 'roll' || !S.turn.some(s => s.p.k === p.k)) return; const it = intent(m, p.k) || {b:{}}, b = {...(it.b || {})};
