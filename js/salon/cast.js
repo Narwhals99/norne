@@ -43,7 +43,7 @@ function bake(look,query,index,signal){
  });
 }
 
-export function cast(scene,U,angles,data,signal,request){
+export function cast(scene,U,angles,data,signal,request,heads){
  const library=new Map(),actors=[],n=angles.length-1;
  function load(path){
   if(!library.has(path))library.set(path,fetch(path,{signal}).then(async r=>{
@@ -62,6 +62,9 @@ export function cast(scene,U,angles,data,signal,request){
   F.play(drinks?'sitsip':'sit',{fade:0,at:offset});F.update(0);
   F.root.rotation.y=a+pi;
   F.root.position.copy(V(x,y+.10,z)).sub(F.bone('pelvis').applyAxisAngle(axis,a+pi));
+  // Sample the actual seated rig once. Sips and idle sways must not make
+  // text bob up and down while someone is reading a hand.
+  if(i<=n){F.update(0);F.bone('Head',heads[i]);}
   F.objRoot.visible=drinks;
   scene.add(F.root,F.objRoot);
   actors[i]={F,offset,smoke:gesture==='pipe'?pipe(scene,data.gfx.smoke):null};

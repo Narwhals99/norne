@@ -171,11 +171,12 @@ export function furniture(scene,angles,data,request,signal){
  }
  // Times come from the same per-hand cue map as the DOM flips. Render from
  // absolute timestamps rather than accumulating deltas when the tab is hidden.
- function draw(t,now){
-  const a=angles[data.turn]||0;
-  lightTurn.visible=data.turn>=0;
+ function draw(t,now,inspecting){
+  const selected=inspecting>=0?inspecting:data.turn;
+  const a=angles[selected]||0;
+  lightTurn.visible=selected>=0;
   lightTurn.position.set(.674*sin(a),.825,.674*cos(a));
-  lightTurn.material.opacity=.22*(.83+.17*sin(t*4));
+  lightTurn.material.opacity=inspecting>=0?.72:.28*(.83+.17*sin(t*4));
   lamps.forEach(([f,h],i)=>{
    const a=sin(t*12+i*3)+cos(t*16.7-i*2);
    f.scale.y=2.1+.15*a;f.rotation.z=.11*a;h.material.opacity=.59+.05*a;

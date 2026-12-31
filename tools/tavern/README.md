@@ -18,6 +18,10 @@ Use `?tavern=gamb&done` to practice the GM’s late payout decision. Select **3D
 table for the moving camera, **Fix view** for a steady shot, and **2D** for the overhead
 view. These buttons set the Gambler’s Firzhbal lever in this device’s Custom graphics.
 
+In 3D, each public hand follows its seated figure. The local player’s cards stay
+beside the action buttons. In the GM panel, tap, hover or tab to a row to light
+up the corresponding hand. Only **Play as** switches the character you control.
+
 The editable geometry, materials, dealer pose, lighting and camera are in `js/salon/`.
 The GM panel and player controls are in `js/games.js` and `css/salon.css`. The scene
 receives public cards and visual cues. The original game message still contains the
