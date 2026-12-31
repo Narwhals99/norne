@@ -773,7 +773,7 @@ function askCard(v, m){
 function rRoll(v, m){
   const r = m.roll, tot = rollTotal(r), o = outcome(r), fold = v.ui.folded.has(m.id) ? v.ui.folded.get(m.id) : m.id !== v._lastRoll;
   const dice = r.dice.map(d => `<span class="die ${d>0?'p':d<0?'m':'z'}">${d>0?'+':d<0?'−':'·'}</span>`).join('');
-  const canInv = N.rollEditable(v, m) && (isGM(v) || (r.whoKey === 'pc:' + (G().P[v.role]||{}).char && m.by === v.role));
+  const canInv = N.rollEditable?.(v, m) && (isGM(v) || (r.whoKey === 'pc:' + (G().P[v.role]||{}).char && m.by === v.role));
   /* GM notes hold secret rolls, unless the fight itself is kept there (then its rolls are the fight's own and can be invoked on) */
   const secret = m.ch === 'gm' && N.fightCh() !== 'gm';
   /* Jake 2026-12-01: the GM can invoke on them too (only the GM sees GM notes), e.g. from GM notes beside a character sheet */

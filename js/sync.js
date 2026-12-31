@@ -61,7 +61,8 @@ let SWITCHING = false, OUT = false;
 function fail(err){
   if (SWITCHING || OUT) { console.warn('switching', err?.code); return; }
   console.error(err);
-  const why = err?.code === 'permission-denied' ? 'The campaign’s database refused the request. If you set Norne up, check that the security rules are published.' : 'Something went wrong while opening the campaign. Check your connection and reload the page.';
+  const why = err?.code === 'resource-exhausted' ? 'The database reached its limit. Sync may be paused. Keep this tab open if you have unsaved changes.' :
+    err?.code === 'permission-denied' ? 'The campaign’s database refused the request. If you set Norne up, check that the security rules are published.' : 'Something went wrong while opening the campaign. Check your connection and reload the page.';
   if (started) return syncErr(why);
   gate(`<p>${esc(why)}</p>${outBtn}`);
 }
@@ -182,11 +183,12 @@ const DENIED = new Set();
    STALE holds what hasn't heard from the server yet since the page opened; until it is empty the app
    saves nothing but chat messages, so an old copy never overwrites a change made on another device. */
 const STALE = new Set(), MD = {includeMetadataChanges:true};
+function unconfirmed(key){
+  if (live && !deferredBase) deferredBase = draftSnapshot();
+  STALE.add(key);
+}
 function heard(key, fromCache){
-  if (fromCache && !SERVED.has(key)) {
-    if (live && !deferredBase) deferredBase = draftSnapshot();
-    STALE.add(key); return;
-  }
+  if (fromCache && !SERVED.has(key)) return unconfirmed(key);
   SERVED.add(key);
   if (STALE.delete(key) && !STALE.size && live) { queueSync(); changed(); warmed(); if (pendingLooks.size) setTimeout(takeHandoffs, 0); }
 }
@@ -213,7 +215,11 @@ function listenDoc(path, apply, soft){
         if (!first) changed();
       }
       res();
-    }, err => { heard(path, false);
+    }, err => {
+      // A listener can stop after giving us cached data. An error is not a server
+      // snapshot. Keep edits local instead of republishing an outdated campaign.
+      if (!soft || err?.code === 'resource-exhausted') unconfirmed(path);
+      else heard(path, false);
       /* a document that could be read and now can't (a player moved out of a party, a group chat they left): the listener is
          over, so forget it; put back in later, it is listened to afresh instead of staying blank until a reload */
       if (soft) { console.warn(path, err?.code); const had = LOADED.has(path); DENIED.add(path); LOADED.delete(path);
@@ -319,7 +325,7 @@ function listenMsgs(){
     if (ids.length || removed.length) applyMsgDocs(ids, removed);
     if (news.length && N.notifyMsgs) N.notifyMsgs(news.map(id => G().msgs.find(m => m.id === id)).filter(Boolean));
     if (first && (first = false, --waiting === 0)) { LOADED.add('msgs'); res(); } else if (ids.length || removed.length) changed();
-  }, err => { LOADED.delete('msgs'); heard('msgs' + n, false); fail(err); res(); }); }));
+  }, err => { LOADED.delete('msgs'); unconfirmed('msgs' + n); fail(err); res(); }); }));
 }
 /* each person's reactions on a message are their own field (rx.<seat>), so two people reacting at once both count */
 N.saveRx = (m, who) => {
@@ -559,7 +565,7 @@ function listenGroups(){
     let gone = false; for (const id of Object.keys(CH.party)) if (!G().groups.some(x => x.id === id && x.party)) { if (isGM() && G().groups.some(x => x.id === id)) CH.spare[id] = CH.party[id]; delete CH.party[id]; gone = true; }
     if (isGM()) for (const id of Object.keys(CH.spare)) { const gr = G().groups.find(x => x.id === id); if (!gr) { delete CH.spare[id]; continue; } if (gr.party && KNOWN.get('parties/' + id)) { CH.party[id] = {...KNOWN.get('parties/' + id).units}; delete CH.spare[id]; gone = true; } }
     if (gone) mergeChars(); setCombat(); setShops(); if (live) changed(); res();
-  }, err => { heard('groups', false); console.warn('groups', err?.code); GROUPS_DONE = true; res(); }));
+  }, err => { unconfirmed('groups'); GROUPS_OK = false; GROUPS_DONE = true; fail(err); res(); }));
 }
 /* the rules that guard groups/<id> have to be published before the GM can make one */
 N.groupsReady = () => GROUPS_OK;
@@ -1677,7 +1683,7 @@ async function start(role){
     MEMJ = true; applyMembers(snap.docs.map(d => ({uid:d.id, ...d.data()})));
     if (isGM()) N.seats().forEach(listenOnly);
     changed(); res();
-  }, err => { fail(err); res(); }));
+  }, err => { unconfirmed('members'); fail(err); res(); }));
   const privateDocs = members.then(() => Promise.all(isGM()
     ? N.seats().flatMap(st => [listenFight(st), listenOnly(st)]) : [listenFight(role)]));
   await Promise.all([privateDocs, ...docs.map(p => listenDoc(p, APPLY[p])), listenMsgs(), listenGroups(), isGM() ? null : listenDoc('only/' + role, setMine, true)]);

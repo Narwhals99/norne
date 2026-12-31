@@ -78,6 +78,17 @@ async function make(role='p1',opt={}){
 }
 
 async function main(){
+  // A terminal read error after a cached result never counts as server confirmation.
+  for (const path of ['gm/misc','game/meta','groups','members','msgs']) {
+    const cached = path==='groups' ? query({},true) : path==='members' ? query(members,true) :
+      path==='msgs' ? query({m1:msg},true) : snapshot({},true);
+    const s=await make('gm',{warm:true,start:{[path]:(ok,fail)=>{ok(cached);fail({code:'resource-exhausted'});}}});
+    assert(!s.N.campaignReady(),path+' still needs the server');
+    assert(!s.N.chatReady());
+    s.g.calYear='1201';s.N.syncNow();s.tick(500);await pause();
+    assert(!s.writes.some(w=>w.ref?.startsWith('game/') || w.ref?.startsWith('gm/')));
+    assert([...s.storage.keys()].some(k=>k.startsWith('norne-unsynced-')));
+  }
   // Offline replay must not replace a server collection with the older copy that was edited.
   {
     const s=await make('gm',{warm:true,fixtures:{'gm/misc':snapshot({pics:'[]'},true),'gm/wiki':snapshot({},true)}});
