@@ -1,0 +1,272 @@
+/* Gambler’s Firzhbal. The scene is decorative. All hands and actions remain
+   readable and usable on a slow connection or without a WebGL context. */
+.app .sheet.wide.mg-sheet.mg-salon{
+  width:min(97%,1660px);height:min(95%,1040px);max-height:calc(100% - 38px - var(--safe-t,0px) - var(--safe-b,0px));
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);container:table / size
+}
+.app .mg-salon .sal-layout{
+  --panel:linear-gradient(165deg,#222334,#101422 52%,#0e111c);
+  --edge:#9f7d47;--side:0px;
+  height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--side);
+  grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;
+}
+.app .mg-salon .sal-layout:before{height:100%;right:var(--side);background-size:100% 100%,cover;background-position:center,center 35%}
+.app .sal-stage{position:absolute;inset:0 var(--side) 0 0;z-index:-1;overflow:hidden;pointer-events:none}
+.app .sal-stage canvas{width:100%;height:100%;display:block}
+.app .sal-stage:after{content:"";position:absolute;inset:0;background:linear-gradient(#080914e8,transparent 25%,transparent 75%,#0709158c),radial-gradient(ellipse,transparent 55%,#0c091776)}
+.app .sal-stage .sal-tag{position:absolute;z-index:1;transform:translate(-50%,-100%);max-width:29%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--paper);background:#0c0f1dee;border:1px solid var(--edge);border-radius:22px;padding:5px 12px;font:700 15px/1.2 var(--f-ui)}
+.app .sal-tag.current{color:var(--sand);background:#51361ceb;border-color:var(--sand)}
+/* The same live hand in overhead view. No art downloads on Low. */
+.app .sal-flat{position:absolute;inset:17% 6% 6%;display:grid;place-items:center;container:felt / size}
+.app .sal-stage:has(canvas) .sal-flat{display:none}
+.app .sal-player .sal-flat{inset:24% 9% 26%}
+.app .sal-felt{position:relative;width:min(93cqw,146cqh);height:min(83cqw,90cqh);border-radius:50%;
+  background:radial-gradient(ellipse,#236354,#113c36 60%,#0d2a29 78%);
+  box-shadow:0 0 0 2px #e8c880,0 0 0 5px #43291c,0 0 0 10px #78442c,0 0 0 12px #c18b4f,0 0 0 17px #2f1a19,0 20px 52px #0009,inset 0 0 24px #0007;
+  display:grid;place-items:center}
+.app .sal-felt:before,.app .sal-felt:after{content:"";position:absolute;inset:3%;border:1px solid #cfab6b8c;border-radius:50%}
+.app .sal-felt:after{inset:4%;border-style:dashed}
+.app .sal-felt>i{color:#e5c376b3;font:700 min(8cqw,9cqh) Georgia;display:grid;place-items:center;width:min(18cqw,20cqh);aspect-ratio:1;
+  border-radius:50%;border:4px double #e6b16080;box-shadow:0 0 0 4px #154637,0 0 0 5px #c9a66470}
+.app .sal-spot{position:absolute;transform:translate(-50%,-50%);display:grid;grid-template-columns:minmax(0,1fr);gap:5px;justify-items:center;width:32%;z-index:1}
+.app .sal-spot>span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--paper);font:700 clamp(12px,2.4cqh,19px)/1.2 var(--f-ui);
+  border-radius:18px;border:1px solid #ad936288;background:#101522ef;padding:3px 10px}
+.app .sal-spot.current>span{color:#27190e;background:#ffd384}
+.app .sal-spot>div{--card-w:min(7.2cqw,10.5cqh);display:flex;align-items:center;justify-content:center;min-width:0}
+.app .sal-spot>div>:first-child{rotate:-5deg}
+.app .sal-spot>div>:last-child{rotate:6deg}
+.app .sal-spot>div>:not(:first-child){margin-left:calc(var(--card-w)*-.16)}
+.app .sal-spot>div:has(>:nth-child(3))>:not(:first-child){margin-left:calc(var(--card-w)*-.51)}
+.app .mg-salon .sh-h{grid-column:1;display:flex;align-items:center;position:relative;gap:7px;padding:12px 16px;background:linear-gradient(#0a0d18eb,transparent);border:0}
+.app .mg-salon .sh-h h2{font-weight:700;font-size:clamp(18px,2.05cqw,30px);overflow-wrap:anywhere}
+.app .mg-salon .sh-h .sal-tool{display:grid;place-items:center;min-width:40px;min-height:38px;padding:5px 8px;background:#1e2432dc;border:1px solid var(--rule);border-radius:9px;font:700 14px var(--f-ui)}
+.app .sal-tool svg{width:18px;height:18px}
+.app .sal-tool[aria-pressed=true]{color:var(--sand);border-color:var(--edge)}
+.app .mg-salon .mg-help>button{background:#1e2432dc;min-height:38px}
+.app .mg-salon .mg-help section{top:95%;max-height:min(68cqh,460px);box-shadow:0 12px 38px #040617c9}
+.app .sal-meta{grid-column:1;display:flex;position:relative;justify-self:center;align-items:center;max-width:98%;
+  gap:12px;padding:6px 16px;border:1px solid var(--rule);border-radius:16px;background:#0d0f1de8;z-index:1}
+.app .sal-meta .mg-pot{padding:0;max-width:none;gap:5px 16px;background:none;border:none;border-radius:0}
+.app .sal-meta .mg-pot strong{font-size:16px}
+.app .sal-meta .mg-pot small{color:#99e7c5}
+.app .sal-meta .fz-deck,.app .sal-left{position:static;display:flex;align-items:center;gap:6px;font:600 14px/1.3 var(--f-ui);white-space:nowrap}
+.app .sal-left svg{height:18px;width:18px;color:var(--sand)}
+.app .sal-meta .fz-deck .fz-card{width:21px;height:29px;margin-right:4px}
+.app .sal-panel,.app .sal-dock,.app .sal-decide,.app .sal-seat,.app .sal-name,.app .sal-list{min-width:0;min-height:0}
+.app .sal-panel{display:flex;flex-direction:column;grid-area:3/1}
+.app .mg-salon .sal-gm{--side:clamp(382px,31cqw,480px)}
+.app .sal-gm .sal-panel{grid-area:1/2/-1/3;background:var(--panel);border-left:1px solid var(--edge);overflow:hidden}
+.app .sal-title,.app .sal-dock .mg-gm{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:clamp(10px,2cqh,22px) 19px;flex:none}
+.app .sal-title{border-bottom:1px solid var(--rule);font:700 16px var(--f-ui);color:var(--sand)}
+.app .sal-title b{font:700 25px var(--display);color:var(--paper)}
+.app .sal-panel .mg-as{display:flex;gap:8px;flex:none;flex-wrap:nowrap;justify-content:flex-start;padding:11px 15px;overflow:auto;overscroll-behavior:contain}
+.app .sal-panel .mg-as>*{flex:none;white-space:nowrap}
+.app .sal-panel .mg-as button{min-height:41px;max-width:80%;overflow:hidden;text-overflow:ellipsis;display:block}
+.app .sal-panel .mg-as .av{display:inline-flex;margin-right:6px;vertical-align:middle}
+.app .sal-panel .mg-as button[aria-pressed=true]{background:#3d3025}
+.app .mg-salon .sal-panel .sal-list{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;flex:1 1 auto;padding:0 12px}
+.app .sal-seat{--size:clamp(39px,5.4cqh,54px);display:grid;grid-template-columns:minmax(85px,1fr) minmax(116px,1.24fr) minmax(64px,.62fr);
+  align-items:center;justify-items:center;gap:6px;border-bottom:1px solid var(--rule);padding:clamp(8px,1.7cqh,19px) 5px;font:600 14px/1.23 var(--f-ui)}
+.app .sal-seat.current:not(.me){background:linear-gradient(140deg,#453525,#30241e);border-radius:10px;box-shadow:inset 0 0 0 1px #d0a95e}
+.app .sal-name{display:flex;align-items:center;gap:10px;justify-self:stretch;overflow-wrap:anywhere}
+.app .sal-name>div{min-width:0}
+.app .sal-name .av,.app .sal-name>svg{flex:none}
+.app .sal-name>svg{width:32px;height:26px;color:var(--sand)}
+.app .sal-name b{display:block;font:700 17px/1.16 var(--display)}
+.app .sal-name small{display:block;margin-top:4px;color:var(--dim);font:600 13px/1.2 var(--f-ui)}
+.app .sal-value{display:grid;justify-items:center;gap:4px;min-width:0;text-align:center;overflow-wrap:anywhere;color:var(--dim)}
+.app .sal-value strong{font:700 20px/1.12 var(--display);color:var(--paper)}
+.app .sal-seat.current .sal-value strong{color:var(--sand)}
+.app .sal-value em{font-style:normal;font-size:13px}
+.app .sal-value strong.sal-diamond{font:700 13px/1.2 var(--f-ui)}
+.app .sal-value .up{color:#9de7b9}.app .sal-value .dn{color:#ffb2a6}.app .sal-value .turn{color:var(--sand)}
+.app .mg-salon .sal-seat .fz-hand{--card-w:var(--size);gap:4px;padding:0}
+.app .mg-salon .sal-seat:not(.me) .fz-hand:has(>:nth-child(3)){--card-w:min(43px,var(--size))}
+.app .mg-salon .sal-seat:not(.me) .fz-hand:has(>:nth-child(4)){--card-w:min(35px,var(--size))}
+.app .mg-salon .sal-seat .fz-card:not(.hasimg){border-radius:5px;padding:4px 2px;row-gap:0;box-shadow:0 2px 5px #0007,inset 0 0 0 1px #fae8bf,inset 0 0 0 2px var(--suit,#b77734)}
+.app .mg-salon .sal-seat .fz-card:not(.hasimg) b{font-size:clamp(11px,calc(var(--card-w)*.275),24px)}
+.app .mg-salon .sal-seat .fz-card:not(.hasimg)>span{font-size:clamp(10.5px,calc(var(--card-w)*.15),14px);max-width:100%;white-space:normal}
+.app .mg-salon .sal-seat .fz-card:not(.hasimg) small{font-size:10.5px}
+/* Compact cards keep the value, portrait and suit initial. The complete
+   rank and suit are still in the title and accessible text. */
+.app .mg-salon :is(.sal-seat:not(.me),.sal-spot) .fz-card[data-rank]{display:flex;flex-direction:column;padding:3px 1px;
+  justify-content:space-evenly;align-items:center;gap:0;border-radius:5px}
+.app .mg-salon :is(.sal-seat:not(.me),.sal-spot) .fz-card[data-rank]:before{order:2;flex:1 1 0;height:auto;max-width:90%;min-height:0}
+.app .mg-salon :is(.sal-seat:not(.me),.sal-spot) .fz-card[data-rank]>:is(span,small){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.app .mg-salon :is(.sal-seat:not(.me),.sal-spot) .fz-card[data-rank]:after{order:3;font:800 10.5px/1 var(--f-ui);color:#50382b}
+.app .mg-salon .fz-G[data-rank]:after{content:"G"}
+.app .mg-salon .fz-S[data-rank]:after{content:"S"}
+.app .mg-salon .fz-M[data-rank]:after{content:"M"}
+.app .mg-salon .fz-O[data-rank]:after{content:"O"}
+.app .mg-salon .sal-seat.me [data-rank]:after{display:none}
+.app .mg-salon .sal-spot .fz-card b{font-size:clamp(11px,calc(var(--card-w)*.32),23px)}
+.app .mg-salon .sal-seat:not(.me) .fz-val{font-size:11px;min-width:14px;padding:1px 2px}
+.app .sal-dock{display:flex;flex-direction:column;flex:none;max-height:48%;overflow:auto;border-top:1px solid var(--rule)}
+.app .sal-decide{flex:none;display:grid;align-content:center;gap:10px;padding:14px}
+.app .sal-decide:empty{display:none}
+.app .mg-salon .sal-dock .sh-f{padding:0;border:0;background:none;gap:7px;display:flex;align-items:stretch;justify-content:center;flex-wrap:nowrap}
+.app .mg-salon .sal-dock .mg-action{min-width:0;min-height:60px;max-width:none;overflow-wrap:anywhere;padding:8px 4px;flex:1 1 0;background:linear-gradient(#2c3449,#1d2435)}
+.app .mg-salon .sal-dock .mg-action.main{background:linear-gradient(#ffeab2,#f4bc67,#e49a46);box-shadow:inset 0 0 0 3px #a7703140,0 3px 12px #b17a272b}
+.app .mg-salon .sal-dock .mg-action.danger{background:#301e26;border-color:#814e49}
+.app .mg-salon .sal-dock .mg-gm{border-top:1px solid var(--rule);color:var(--dim);font:600 15px var(--f-ui)}
+.app .mg-salon .sal-dock .mg-gm .mg-action{flex:0 1 auto;margin:0;min-height:42px;padding:7px 18px}
+.app .sal-decide .mg-you{padding:0;overflow-wrap:anywhere;font:700 17px/1.3 var(--display);color:var(--sand)}
+.app .sal-decide .mg-result{margin:0 auto;padding:9px 14px;max-width:100%;gap:10px}
+.app .sal-decide .mg-verdict b{font-size:21px}
+.app .sal-decide .mg-result strong{font-size:17px}
+.app .sal-decide .mg-medal{width:30px}
+.app .sal-decide .mg-warn{border-radius:9px;overflow-wrap:anywhere}
+.app .sal-player .sal-panel{justify-content:space-between;gap:12px;padding:12px 2% 2%}
+.app .mg-salon .sal-player .sal-list{display:flex;flex:none;align-items:flex-start;justify-content:center;flex-wrap:wrap;gap:8px;padding:0;max-height:44%}
+.app .sal-player .sal-list .sal-seat{--size:38px;grid-template-columns:minmax(0,1fr) auto;width:clamp(150px,15cqw,235px);padding:10px;background:#101321ed;border:1px solid var(--rule);border-radius:12px}
+.app .sal-player .sal-list .sal-name :is(.av,svg,small){display:none}
+.app .sal-player .sal-list .sal-seat .fz-hand{grid-row:2;grid-column:1/-1}
+.app .sal-player .sal-list .sal-value{display:flex;gap:6px}
+.app .sal-player .sal-list .sal-value strong{font-size:16px}
+.app .sal-player .sal-list .sal-value em{font-size:12px}
+.app .sal-player .sal-dock{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center;padding:9px 16px;background:var(--panel);
+  border:1px solid var(--edge);box-shadow:0 7px 24px #050716aa,inset 0 0 0 4px #111523,inset 0 0 0 5px #544332;border-radius:16px;max-height:53%}
+.app .sal-dock .sal-seat.me{grid-template-columns:minmax(0,1fr) minmax(0,2.15fr) minmax(84px,.66fr);padding:6px 8px;border:0;--size:clamp(65px,min(7.4cqw,10cqh),106px)}
+.app .sal-dock .sal-seat.me .fz-hand{gap:9px}
+.app .sal-dock .sal-seat.me .fz-hand:has(>:nth-child(4)){--card-w:min(67px,var(--size));gap:5px}
+.app .sal-dock .sal-seat.me .sal-name b{font-size:21px}
+.app .sal-dock .sal-seat.me .sal-value strong{font-size:clamp(22px,2.2cqw,36px);color:var(--sand)}
+.app .sal-dock .sal-seat.me .sal-value em{font-size:16px}
+.app .sal-player .sal-decide{border-left:1px solid var(--rule)}
+.app .sal-player .sal-decide:only-child{grid-column:1/-1;border:0}
+.app .sal-player .sal-decide .mg-action{min-height:74px}
+.app .sal-player .sal-dock:empty{display:none}
+@container table (min-width:980px){
+  .app .mg-salon .sal-player .sal-list{justify-content:flex-start}
+  .app .sal-player .sal-list .fz-dealer{order:1;margin-left:auto}
+  .app .sal-player .sal-list .sal-seat{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:5px}
+  .app .sal-player .sal-list .sal-value{display:grid;gap:0}
+  .app .mg-salon .sal-player .sal-list:has(>:nth-child(4)){
+    display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:6px;max-height:57%}
+  .app .sal-player .sal-list:has(>:nth-child(4)) .sal-seat{width:min(24cqw,276px);padding:6px 9px}
+  .app .sal-player .sal-list:has(>:nth-child(4)) .sal-seat:nth-child(even){justify-self:end}
+  .app .sal-player .sal-list:has(>:nth-child(4)) .fz-dealer{order:0;margin:0}
+}
+@container table (max-width:979px){
+  .app .mg-salon .sal-layout{--side:0px}
+  .app .mg-salon .sh-h{padding:7px 10px;gap:5px}
+  .app .mg-salon .sh-h h2{font-size:clamp(17px,4.6cqw,23px);gap:6px}
+  .app .mg-salon .sh-h h2 svg{width:19px}
+  .app .sal-meta{padding:4px 9px;gap:8px}
+  .app .sal-meta .mg-pot{font-size:13px;gap:4px 10px}
+  .app .sal-meta .mg-pot strong{font-size:14px}
+  .app .sal-left{font-size:12px;gap:3px}
+  .app .sal-stage{bottom:40%}
+  .app .sal-gm .sal-stage{bottom:61%}
+  .app .sal-gm .sal-flat{inset:37% 4% 5%}
+  .app .sal-player .sal-flat{inset:25% 4% 17%}
+  .app .sal-felt{width:93cqw}
+  .app .sal-spot{gap:2px}
+  .app .sal-spot>span{font-size:11px;padding:2px 5px}
+  .app .sal-spot>div{--card-w:min(8.6cqw,12.5cqh)}
+  .app .sal-spot .fz-card[data-rank]:after{display:none}
+  .app .sal-stage .sal-tag{font-size:12px;padding:4px 8px}
+  .app .sal-gm .sal-panel,.app .sal-player .sal-panel{grid-area:3/1;align-self:end;height:min(61cqh,calc(100% - 95px));padding:0;border:0;border-top:1px solid var(--rule)}
+  .app .sal-title{padding:7px 14px;font-size:14px}
+  .app .sal-title b{font-size:19px}
+  .app .sal-panel .mg-as{padding:4px 11px 5px;font-size:13px}
+  .app .sal-panel .mg-as button{min-height:36px}
+  .app .sal-gm .sal-seat{--size:clamp(30px,4.4cqh,42px);grid-template-columns:minmax(91px,1fr) minmax(91px,1.23fr) minmax(59px,.58fr);padding:5px 2px}
+  .app .sal-name b{font-size:15px}
+  .app .sal-name small{font-size:12px}
+  .app .sal-value strong{font-size:17px}
+  .app .sal-value em{font-size:12px}
+  .app .sal-panel .sal-dock{max-height:49%;box-shadow:0 -1px 12px #0002}
+  .app .sal-decide{padding:9px 11px;gap:7px}
+  .app .sal-decide .mg-you{font-size:15px}
+  .app .mg-salon .sal-dock .mg-action{min-height:50px}
+  .app .mg-salon .sal-dock .mg-gm{padding:6px 12px}
+  .app .mg-salon .sal-dock .mg-gm .mg-action{min-height:39px}
+  .app .mg-salon .sal-player .sal-panel{height:auto;max-height:100%;justify-content:flex-end;background:linear-gradient(#12121c00,#101422 32%);gap:0;border:0}
+  .app .mg-salon .sal-player .sal-list{padding:16px 6px 10px;max-height:30cqh;flex:0 1 auto;gap:6px}
+  .app .sal-player .sal-list .sal-seat{width:calc(33.33% - 5px);grid-template-columns:minmax(0,1fr);padding:6px 2px;--size:clamp(32px,8.8cqw,46px);gap:4px}
+  .app .sal-player .sal-list .sal-name{justify-self:center}
+  .app .sal-player .sal-list .sal-seat .fz-hand{grid-column:1;gap:3px}
+  .app .sal-player .sal-list .sal-seat .fz-hand:has(>:nth-child(3)){--card-w:min(8.4cqw,40px)}
+  .app .sal-player .sal-list .sal-value{flex-wrap:wrap;justify-content:center}
+  .app .sal-player .sal-dock{display:flex;align-items:stretch;flex:none;max-height:49cqh;padding:0;border-width:1px 0 0;border-radius:0;box-shadow:none}
+  .app .sal-dock .sal-seat.me{--size:clamp(63px,min(22cqw,11.8cqh),103px);grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:11px 16px}
+  .app .sal-dock .me .sal-name{justify-self:start}
+  .app .sal-dock .sal-seat.me .fz-hand{grid-column:1/-1;grid-row:2}
+  .app .sal-dock .sal-seat.me .sal-value{display:flex;gap:9px}
+  .app .sal-dock .sal-seat.me .sal-value strong{font-size:27px}
+  .app .sal-dock .sal-seat.me .sal-value em{font-size:14px}
+  .app .sal-dock .sal-seat.me .sal-name b{font-size:18px}
+  .app .sal-player .sal-decide{border:0;border-top:1px solid var(--rule);min-height:71px}
+  .app .sal-player .sal-decide .mg-action{min-height:57px}
+}
+@container table (max-width:500px){
+  .app .mg-salon .sh-h h2 svg{display:none}
+  .app .mg-salon .sh-h .sal-tool,.app .mg-salon .mg-help>button{min-width:32px;padding:4px 6px;font-size:12px}
+  .app .mg-salon .sh-h .mg-icon{min-width:30px;padding:3px}
+  .app .sal-meta .mg-pot{gap:2px 7px;font-size:12px}
+  .app .sal-meta .mg-pot strong{font-size:13px;gap:3px}
+  .app .sal-meta .mg-pot strong svg{width:14px}
+  .app .sal-meta .mg-pot small{font-size:11px}
+  .app .sal-name{gap:6px}
+  .app .sal-name .av{--s:26px!important}
+  .app .sal-name>svg{width:26px}
+  .app .sal-dock .sal-name .av{--s:38px!important}
+  .app .sal-dock .mg-action b{font-size:16px}
+  .app .sal-dock .mg-action small{font-size:11px}
+  .app .sal-dock .mg-action small,.app .sal-panel .sal-dock .mg-gm{line-height:1.2}
+}
+@container table (max-height:620px) and (min-height:480px) and (max-width:979px){
+  .app .sal-gm .sal-panel{height:62cqh}
+  .app .sal-gm .sal-stage{bottom:62%}
+  .app .sal-gm .sal-flat{inset:51% 6% 5%}
+  .app .sal-player .sal-flat{inset:34% 4% 23%}
+  .app .sal-felt{width:min(90cqw,235cqh)}
+  .app .sal-spot>div{display:none}
+  .app .sal-spot>span{font-size:10.5px;padding:2px 3px}
+  .app .sal-panel .sal-dock{max-height:62%}
+  .app .sal-dock .mg-result .mg-verdict b{font-size:15px}
+  .app .sal-dock .mg-result strong{font-size:14px}
+  .app .sal-dock .mg-result .mg-medal{display:none}
+  .app .sal-dock .mg-result{padding:6px 8px}
+  .app .sal-title{padding:3px 12px}
+  .app .sal-title b{font-size:16px}
+  .app .sal-decide{padding:5px 7px;gap:4px}
+  .app .sal-dock .sal-seat.me{--size:58px;padding:5px 12px}
+  .app .sal-dock .sal-seat.me .fz-card[data-rank] small{letter-spacing:-.045em}
+  .app .mg-salon .sal-player .sal-list{max-height:25cqh;padding:3px}
+  .app .sal-player .sal-list .sal-seat{--size:29px}
+  .app .sal-player .sal-decide{min-height:46px}
+  .app .sal-player .sal-dock{max-height:38cqh}
+  .app .mg-salon .sal-dock .mg-action{min-height:44px;padding-block:5px}
+  .app .sal-dock .sal-name .av{display:none}
+}
+@container table (max-height:479px){
+  .app .sal-gm .sal-panel,.app .sal-player .sal-panel{height:auto;max-height:100%;overflow:auto}
+  .app .sal-gm .sal-panel{height:100%}
+  .app .mg-salon .sal-panel .sal-list{min-height:65px;max-height:none}
+  .app .sal-panel .sal-dock{max-height:none}
+  .app .sal-title{display:none}
+  .app .sal-stage{bottom:0}
+  .app .sal-gm .sal-panel{background:#101522f5}
+  .app .sal-seat{padding-block:5px}
+  .app .sal-dock .sal-seat.me{--size:48px}
+  .app .sal-dock .sal-seat.me .sal-name b{font-size:16px}
+  .app .mg-salon .sal-dock .mg-action{min-height:41px}
+}
+@container table (max-height:479px) and (min-width:655px) and (max-width:979px){
+  .app .mg-salon .sal-layout{--side:46%}
+  .app .sal-gm .sal-stage,.app .sal-player .sal-stage{bottom:0}
+  .app .sal-gm .sal-panel,.app .sal-player .sal-panel{grid-area:1/2/-1/3;height:100%;background:var(--panel)}
+  .app .sal-player .sal-panel .sal-list{max-height:none;flex:1 1 auto;min-height:70px}
+  .app .sal-player .sal-panel .sal-dock{max-height:none}
+  .app .sal-player .sal-flat,.app .sal-gm .sal-flat{inset:34% 5% 6%}
+  .app .sal-player .sal-list .sal-seat{--size:28px}
+  .app .sal-dock .sal-seat.me{padding:3px 9px}
+  .app .sal-dock .sal-name .av{display:none}
+}
+@container table (max-width:360px){
+  .app .sal-gm .sal-name .av,.app .sal-gm .sal-name>svg{display:none}
+  .app .mg-salon .sh-h h2{font-size:16px}
+}

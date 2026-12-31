@@ -6,12 +6,14 @@ Use synthetic data for development. Run these commands from the repository root 
 node tools/tests/sync.cjs
 node tools/tests/gameplay.cjs
 node tools/tests/browser.cjs
+node tools/tests/salon.cjs
 node tools/maker/check.cjs
 ```
 
 - **Sync** runs the app's sync code with an in-memory Firestore substitute. It varies the arrival order of cached, current, denied and failed snapshots, restarts clients, and checks writes and deletions. It also checks cross-document payouts.
 - **Gameplay** exercises roll requests, fight state, debts, minigames and actions in long campaigns.
 - **Browser** starts an ephemeral loopback server, blocks external requests and checks chat input, photo routing, long histories, archive downloads, stale confirmations and tablet controls.
+- **Salon** opens the isolated Gambler’s Firzhbal table in Chrome. It checks both roles, six seats, held payouts, stale actions, custom card masking, saved models, reduced motion, context loss and closing the table. See [practice hands](../tavern/README.md).
 - **Maker** intercepts asset requests locally and checks isolated saves, missing and late assets, graphics levels, Back and hidden figure renders. See [Maker](../maker/README.md) for regeneration.
 
 For manual UI checks, serve the checkout on a separate origin and open `tools/tests/preview.html`. It runs the pretend table without starting sign-in, Firestore, notifications or service worker registration. Use sample content. The preview resets the table when reloaded.

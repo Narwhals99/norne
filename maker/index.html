@@ -12671,6 +12671,9 @@ async function bakeFighter(B, weapon, breathe) {
   const rootInv = B.root.matrixWorld.clone().invert();
   // ---- meshes (once: geometry is in bind space, so the pose does not matter)
   const meshes = []; B.root.traverseVisible((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+  // Seated figures borrow the tavern pose. Keep the full rig ahead of face
+  // subsets so a head cannot precede its parent in the local transform pass.
+  if (BAKE.salon) meshes.sort((a,b) => b.skeleton.bones.length - a.skeleton.bones.length);
   const bones = [], boneIx = new Map();
   for (const m of meshes) for (const bn of m.skeleton.bones) if (!boneIx.has(bn)) { boneIx.set(bn, bones.length); bones.push(bn); }
   const parentOf = bones.map((bn) => (boneIx.has(bn.parent) ? boneIx.get(bn.parent) : -1));
@@ -12705,6 +12708,8 @@ async function bakeFighter(B, weapon, breathe) {
         groups.set(key, { metal, off, dbl, inv, bind: Array.from(o.bindMatrix.elements), p: [], n: [], c: [], si: [], sw: [], i: [], rough: [] });
       }
       const G = groups.get(key), at = mat.userData.bakeColour && mat.userData.bakeColour(g), col = at ? null : colOf(mat), map = new Map();   // a face keeps its brows, lips and irises, point by point
+      const paint = BAKE.salon && !at && mat.vertexColors && g.attributes.color;
+      const rgb = paint && new THREE.Color(); // Kenku feathers and other vertex-painted parts
       for (let q = r.start; q < r.start + Math.min(r.count, (g.index ? g.index.count : P.count) - r.start); q++) {
         const k = idx(q); let to = map.get(k);
         if (to === undefined) {
@@ -12715,7 +12720,9 @@ async function bakeFighter(B, weapon, breathe) {
             if (mN) { nx += mN[t].getX(k) * w; ny += mN[t].getY(k) * w; nz += mN[t].getZ(k) * w; } }
             if (!rel && sum) { x -= P.getX(k) * sum; y -= P.getY(k) * sum; z -= P.getZ(k) * sum; } }
           const nl = Math.hypot(nx, ny, nz) || 1;
-          G.p.push(x, y, z); G.n.push(nx / nl, ny / nl, nz / nl); G.c.push(...(at ? at(k) : col)); G.rough.push(mat.roughness ?? 0.8);
+          const colour = paint ? rgb.fromBufferAttribute(paint,k).multiply(mat.color).convertLinearToSRGB()
+            .toArray().map(x => Math.round(255 * Math.min(1, Math.max(0, x)))) : at ? at(k) : col;
+          G.p.push(x, y, z); G.n.push(nx / nl, ny / nl, nz / nl); G.c.push(...colour); G.rough.push(mat.roughness ?? 0.8);
           for (let j = 0; j < 4; j++) { const w = SW.getComponent(k, j); G.si.push(w ? boneIx.get(o.skeleton.bones[SI.getComponent(k, j)]) : 0); G.sw.push(w); }
         }
         G.i.push(to);
@@ -12741,6 +12748,8 @@ async function bakeFighter(B, weapon, breathe) {
   const clipList = [{ name: 'guard', move: 'guard', dur: 3200, fps: 15, loop: true }, { name: 'run', move: 'run', dur: 660, fps: 30, loop: true }];
   for (const m of [...new Set(window.__mvMoves(weapon))]) clipList.push({ name: m, move: m, dur: window.__mvDur(m), fps: 30, attack: true });
   for (const m of REACT) clipList.push({ name: m, move: m, dur: window.__mvDur(m), fps: 30 });
+  // The table needs limb lengths and scales from just one frame, no attacks or held weapons.
+  if (BAKE.salon) clipList.splice(0,clipList.length,{name:'guard',move:'guard',dur:1000,fps:1,loop:true});
   const clips = {};
   const m4 = new THREE.Matrix4(), pw = new THREE.Matrix4(), Pv = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
   const gl = Array.from({ length: bones.length }, () => new THREE.Matrix4());
@@ -12762,7 +12771,7 @@ async function bakeFighter(B, weapon, breathe) {
         L.decompose(Pv, Q, S);
         bq[i].push(Q.x, Q.y, Q.z, Q.w, Pv.x, Pv.y, Pv.z);
       }
-      for (const o of objKeys()) {
+      for (const o of BAKE.salon ? [] : objKeys()) {
         const key = nameOf(o);
         if (key.startsWith('fx_')) continue;
         if (!ob[key]) ob[key] = [];
