@@ -43,6 +43,8 @@
       if (g === 'firz') {
         const stand = JSON.stringify({h:0,x:0,s:true});
         mv.p1 = mv.p2 = stand;
+        /* ?tavern&done: the hand had already finished, unpaid, when Norne opened */
+        if (query.has('done')) mg.np[k] = stand;
         Object.assign(mg,{v:game === 'gamb' ? 'gamb' : 'bluff', h:0,
           hands:[{deck:'G7M5S6S5G6G3O3O5G1G2G4G5S1S2S3S4S7O1O2O4O6O7M1M2M3M4M6M7',t:Date.now()-60000}]});
       } else if (g === 'fanik') Object.assign(mg,{r:0,sp:[]});
