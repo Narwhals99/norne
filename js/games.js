@@ -204,7 +204,9 @@ function fzState(m){
   }
   /* Bluffer's: the second card stays face down until the hand ends (or the hand is out in the open: bust or a Diamond) */
   st.forEach(s => { s.hid = g.v === 'bluff' && !over && !s.bust && !s.dia && s.cards.length > 1 ? 1 : -1; });
-  return {st, turn, over, pot, win, D, gamb, ptr};
+  const potWinners = win.filter(s => !s.p.guest);
+  const unpaid = over && g.gold && !g.paid?.['h' + g.h];
+  return {st, turn, over, pot, win, potWinners, unpaid, D, gamb, ptr};
 }
 /* a card picture as its own layer (not the app's shared .pic layer, which sits behind its box).
    The card takes the picture's own shape, so the whole picture shows, top to bottom (Jake 2026-12-13); a picture of an
@@ -268,10 +270,12 @@ function fzHtml(v, m, p){
     const H = handOf(s, i, s.hid, g.v === 'bluff' && !s.dia && (S.over || s.bust));
     const mine = s.hid >= 0 && sees(v, s), up = s.cards.filter((c, ci) => ci !== s.hid);
     const lab = !H.all ? (H.shown.length ? `${handVal(H.shown)}…` : '…') : s.hid >= 0 ? (mine ? `${s.v}` : `Up to ${maxWith(up)}`) : s.dia ? 'Diamond!' : s.bust ? `Bust · ${s.v}` : `${s.v}`;
-    const tag = settled ? (S.gamb ? (s.net > 0 ? `<em class="up">Wins ${sg(s.net)}</em>` : s.net < 0 ? `<em class="dn">${sg(s.net)}</em>` : '<em>Push</em>') : S.win.includes(s) ? `<em class="up">Wins ${sg(s.net)}</em>` : S.win.length ? `<em class="dn">${sg(s.net)}</em>` : `<em>Push</em>`)
+    const tag = settled ? (s.p.guest ? '<em class="muted">Guest · no stake</em>'
+      : S.unpaid ? `<em>${S.win.includes(s) ? 'Winning hand' : s.bust ? 'Bust' : 'Stands'}</em>`
+      : s.net > 0 ? `<em class="up">Wins ${sg(s.net)}</em>` : s.net < 0 ? `<em class="dn">${sg(s.net)}</em>` : '<em>Push</em>')
       : tn ? '<em class="turn">Their turn</em>' : s.done ? `<em>${s.dbl ? 'Doubled' : s.bust ? 'Bust' : s.dia ? 'Diamond' : 'Stands'}</em>` : '<em class="muted">Waiting</em>';
     return `<div class="fz-seat${tn ? ' turn' : ''}${p && p.k === s.p.k ? ' me' : ''}${s.bust ? ' bust' : ''}${s.dia ? ' dia' : ''}"><div class="fz-who">${plAv(s.p, 26)}<b>${esc(plName(s.p))}</b><span class="fz-v">${lab}</span></div>
-      <div class="fz-hand">${H.html}</div>${tag}</div>`; }).join('');
+      <div class="fz-hand">${H.html}</div>${tag}${!settled && s.p.guest ? '<em class="muted">Guest · no stake</em>' : ''}</div>`; }).join('');
   if (pend > 0) redrawAt(pend);
   const mine = p && S.st.find(s => s.p.k === p.k), my = mine && S.turn === mine && !g.over;
   const left = p && g.gold && goldOf(p) != null ? goldOf(p) - (g.ante || 0) : Infinity;
@@ -279,11 +283,19 @@ function fzHtml(v, m, p){
   const who = S.turn && !S.over ? `<p class="mg-you">${IC('cards')}<span>${my ? (isGM(v) ? `<b>${esc(plName(p))}</b>’s turn: hit, stand or double.` : '<b>Your turn.</b> Hit, stand or double.') : `Waiting for <b>${esc(plName(S.turn.p))}</b>.`}</span></p>` : '';
   const gmSkip = isGM(v) && S.turn && !S.over && !S.turn.p.k.startsWith('n:') ? `<button type="button" class="btn sm ghost" data-a="mg" data-v="fzForce" data-k="${esc(S.turn.p.k)}">${IC('next')}Stand for ${esc(plName(S.turn.p))}</button>` : '';
   let end = '';
-  if (settled && S.gamb) { const D = S.D, w = S.win, lost = S.st.filter(s => s.net < 0);
+  if (settled && S.unpaid) {
+    if (!holdOf(m) && !g.over) end = `<p class="mg-you">${IC('coins')}<span>${isGM(v) ? paying === m.id ? 'Saving payout…' : 'Waiting for campaign sync to pay out…' : 'Waiting for the GM’s payout…'}</span></p>`;
+  } else if (settled && S.gamb) { const D = S.D, w = S.win, lost = S.st.filter(s => s.net < 0);
     end = `<p class="mg-you won">${IC('crown')}<span>${D.dia ? 'The dealer has a Diamond.' : D.bust ? `The dealer went bust with ${D.v}.` : `The dealer stands on ${D.v}.`} ${w.length ? `${w.map(s => `<b>${esc(plName(s.p))}</b>`).join(' and ')} ${w.length > 1 ? 'win' : 'wins'}.` : lost.length ? 'The house takes every bet.' : 'Every bet goes back.'}</span></p>`; }
-  else if (settled) end = `<p class="mg-you won">${IC('crown')}<span>${S.win.length ? `${S.win.map(s => `<b>${esc(plName(s.p))}</b>`).join(' and ')} ${S.win.length > 1 ? 'split' : 'takes'} the pot of ${gold(S.pot)}${S.win[0].dia ? ' with a Diamond' : ` with ${S.win[0].v}`}.` : `Everyone went bust. The pot of ${gold(S.pot)} goes back.`}</span></p>`;
+  else if (settled) {
+    const w = S.potWinners;
+    const result = w.length ? `${w.map(s => `<b>${esc(plName(s.p))}</b>`).join(' and ')} ${w.length > 1 ? 'split' : 'takes'} the pot of ${gold(S.pot)}${w[0].dia ? ' with a Diamond' : ` with ${w[0].v}`}.`
+      : S.win.length ? 'A guest won without a stake. All bets go back.' : `Everyone went bust. The pot of ${gold(S.pot)} goes back.`;
+    end = `<p class="mg-you won">${IC('crown')}<span>${result}</span></p>`;
+  }
   const inDeck = cardsOf(((g.hands || [])[g.h] || {}).deck || '').length - S.ptr;
-  return `<div class="fz"><div class="fz-top">${(g.pics || {}).back ? `<span class="fz-deck">${backHtml(g, true)}<small>${inDeck} left</small></span>` : ''}<div class="mg-pot">${IC('coins')}<span>${S.gamb ? 'Bets' : 'Pot'} <b>${gold(S.pot)}</b> · hand ${g.h + 1} · ante ${gold(g.ante || 0)}</span></div></div>${end}${who}${acts}${dealer}<div class="fz-seats">${seats}</div>${gmSkip ? `<div class="mg-acts">${gmSkip}</div>` : ''}</div>`;
+  const status = !g.gold ? ' · Just for fun' : settled && !S.unpaid ? (S.st.some(s => s.net) ? ' · Gold transferred' : ' · No gold changed hands') : '';
+  return `<div class="fz"><div class="fz-top">${(g.pics || {}).back ? `<span class="fz-deck">${backHtml(g, true)}<small>${inDeck} left</small></span>` : ''}<div class="mg-pot">${IC('coins')}<span>${S.gamb ? 'Bets' : 'Pot'} <b>${gold(S.pot)}</b> · hand ${g.h + 1} · ante ${gold(g.ante || 0)}${status}</span></div></div>${end}${who}${acts}${dealer}<div class="fz-seats">${seats}</div>${gmSkip ? `<div class="mg-acts">${gmSkip}</div>` : ''}</div>`;
 }
 
 /* ======================= Gorfog (Fate dice) ======================= */
@@ -386,14 +398,18 @@ function summary(m){
   if (holdOf(m)) return 'Payout on hold. No gold moved.';
   if (g.g === 'fanik') { const sp = (g.sp || [])[g.r]; return g.over ? 'Game over' : sp ? `Round ${g.r + 1}: the ball landed on ${sp.n}` : `Round ${g.r + 1}: bets are open`; }
   if (g.g === 'firz') { const S = fzState(m); if (!S) return '';
+    if (S.unpaid) return g.over ? 'Game ended without payout.' : 'Payout pending';
     if (S.gamb) return S.over ? (S.win.length ? `${S.win.map(s => plName(s.p)).join(' and ')} beat the dealer` : S.st.some(s => s.net < 0) ? 'The dealer won' : 'Every bet went back') : S.turn ? `Hand ${g.h + 1}: ${plName(S.turn.p)}’s turn` : `Hand ${g.h + 1}`;
-    return S.over ? (S.win.length ? `${S.win.map(s => plName(s.p)).join(' and ')} won ${gold(S.pot)}` : 'Everyone bust') : S.turn ? `Hand ${g.h + 1}: ${plName(S.turn.p)}’s turn` : `Hand ${g.h + 1}`; }
+    return S.over ? (S.potWinners.length ? `${S.potWinners.map(s => plName(s.p)).join(' and ')} won ${gold(S.pot)}` : S.win.length ? 'Guest won. Bets returned.' : 'Everyone bust') : S.turn ? `Hand ${g.h + 1}: ${plName(S.turn.p)}’s turn` : `Hand ${g.h + 1}`; }
   const S = gfState(m); return S.over ? (S.win.length ? `${S.win.map(s => plName(s.p)).join(' and ')} won ${gold(S.pot)}` : 'No winner') : `Round ${S.round} of 4: ${S.phase === 'roll' ? `${S.turn.map(s => plName(s.p)).join(', ')} to roll` : `waiting for ${S.turn.map(s => plName(s.p)).join(', ')}`}`;
 }
 mg.summary = summary;
 mg.card = (v, m) => { const g = m.mg; if (!g || !mg.GAMES[g.g]) return ''; const G0 = {...mg.GAMES[g.g], n:gName(g)}, p = me(v, m), inIt = !isGM(v) && p;
-  return `<div class="mgm g-${g.g}"><span class="th">${IC(G0.ic)}</span><span class="tx"><span>Minigame${g.gold ? ' · for gold' : ''}</span><b>${G0.n}</b><small>${esc(summary(m))}</small>
-    <span class="mg-avs">${g.pl.map(x => plAv(x, 22)).join('')}</span></span><button type="button" class="btn sm ${inIt ? 'gold' : ''}" data-a="sheet" data-v="game" data-c="${m.id}">${IC('play')}${inIt ? 'Play' : 'Open the table'}</button></div>`; };
+  const firz = g.g === 'firz', ended = firz && g.over;
+  const label = ended ? 'Session ended' : firz && g.paid?.['h' + g.h] ? `Hand ${g.h + 1}` : 'Minigame';
+  const action = ended ? 'View table' : inIt ? 'Play' : firz ? 'Resume table' : 'Open the table';
+  return `<div class="mgm g-${g.g}"><span class="th">${IC(G0.ic)}</span><span class="tx"><span>${label}${g.gold ? ' · for gold' : ''}</span><b>${G0.n}</b><small>${esc(summary(m))}</small>
+    <span class="mg-avs">${g.pl.map(x => plAv(x, 22)).join('')}</span></span><button type="button" class="btn sm ${inIt && !ended ? 'gold' : ''}" data-a="sheet" data-v="game" data-c="${m.id}">${IC('play')}${action}</button></div>`; };
 
 /* ======================= the table (sheet 'game') ======================= */
 mg.title = (v, m) => m && m.mg ? gName(m.mg) : 'Minigame';
@@ -407,14 +423,21 @@ mg.html = (v, m) => {
   return `<div class="mg-sheet-in" data-mg="${m.id}">${hold}${as}${body}${rulesHtml(g.g === 'firz' && g.v ? g.v : g.g)}</div>`;
 };
 mg.foot = (v, m) => {
+  if (!isGM(v) && m?.mg?.g === 'firz' && !m.mg.over) {
+    const g = m.mg;
+    return `${g.paid?.['h' + g.h] ? `<span class="mg-hint">Waiting for the GM to deal hand ${g.h + 2}</span>` : ''}<button type="button" class="btn" data-a="closeSheet">Close</button>`;
+  }
   if (!m || !m.mg || !isGM(v)) return `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`;
   const g = m.mg; let b = '';
   if (paying === m.id) return '<button type="button" class="btn" disabled>Saving payout…</button>';
   if (!g.over) {
     if (g.g === 'fanik') b = (g.sp || [])[g.r] ? `<button type="button" class="btn primary" data-a="mg" data-v="fkNext" data-id="${m.id}">${IC('next')}Next round</button>` : `<button type="button" class="btn primary" data-a="mg" data-v="fkSpin" data-id="${m.id}">${IC('wheel')}Spin the wheel</button>`;
-    if (g.g === 'firz' && (fzState(m) || {}).over) b = `<button type="button" class="btn primary" data-a="mg" data-v="fzNext" data-id="${m.id}">${IC('cards')}Deal the next hand</button>`;
+    if (g.g === 'firz' && fzState(m)?.over) {
+      if (g.gold && !g.paid?.['h' + g.h] && !holdOf(m)) return '<button type="button" class="btn" data-a="closeSheet">Close</button>';
+      b = `<button type="button" class="btn primary" data-a="mg" data-v="fzNext" data-id="${m.id}" data-h="${g.h}">${IC('cards')}Deal hand ${g.h + 2}</button>`;
+    }
     if (holdOf(m)) b = `<button type="button" class="btn primary" data-a="mg" data-v="retry" data-id="${m.id}">Retry payout</button>`;
-    b += `<button type="button" class="btn ghost" data-a="mg" data-v="end" data-id="${m.id}">${IC('stop')}${holdOf(m) ? 'End without payout' : 'End the game'}</button>`;
+    b += `<button type="button" class="btn ghost" data-a="mg" data-v="end" data-id="${m.id}">${IC('stop')}${holdOf(m) ? 'End without payout' : g.g === 'firz' ? 'End session' : 'End the game'}</button>`;
   }
   return b || `<button type="button" class="btn" data-a="closeSheet">Close</button>`;
 };
@@ -448,10 +471,10 @@ const seatList = (u, ch) => { const pcs = ch === 'gm' ? [] : scenePcs(ch), pick 
   const L = [...pcs.filter(c => pick.includes(c.id)).map(c => ({key:'c:' + c.id, c})), ...u.npcs.map(nm => ({key:'n:' + nm, nm}))], o = u.order || [];
   const at = x => { const i = o.indexOf(x.key); return i < 0 ? 1e6 + L.indexOf(x) : i; };
   return L.sort((a, b) => at(a) - at(b)); };
-/* gold under each name in the setup (Jake 2026-12-12): a card's gold, an NPC card's gold, a one-off's scene gold; nothing when there is none */
+/* Show which seats have a purse before the GM deals. */
 const setupGold = (ch, x) => { const n = o => Math.max(0, parseInt(o.gold, 10) || 0); if (x.c) return n(x.c);
   const npc = N.npcByName(x.nm); if (npc) return n(npc); const e = ch !== 'gm' && N.extraByName(ch, x.nm); return e && e.gold != null ? n(e) : null; };
-const nmGold = (nm, n) => `<span class="mg-pn"><span>${esc(nm)}</span>${n != null ? `<small>${IC('coins')}${gold(n)}</small>` : ''}</span>`;
+const nmGold = (nm, n, showGuest) => `<span class="mg-pn"><span>${esc(nm)}</span>${n != null ? `<small>${IC('coins')}${gold(n)}</small>` : showGuest ? '<small>Guest · no stake</small>' : ''}</span>`;
 mg.setupTitle = () => 'Minigames';
 mg.setupHtml = v => {
   const u = su(v), g = G(), ch = chOf(v, u); if (!ch) return '<p class="muted">Make a chat first.</p>';
@@ -466,12 +489,12 @@ mg.setupHtml = v => {
       ${solo ? '<p class="mg-hint">Only you see this table, in GM notes. You play every seat: let NPCs play each other, or try a game out.</p>' : ''}</div>
     <div><h4>Players<small>${G0.max ? `Up to ${G0.max}` : 'As many as you like'}${solo ? '' : ' · from this chat’s scene'}</small></h4>
       ${solo ? '' : pcs.length ? `<div class="forwho">${pcs.map(c => `<button type="button" data-a="mg" data-v="spc" data-k="${esc(c.id)}" aria-pressed="${pick.includes(c.id)}">${N.av(N.personObj(c.player), 24)}${nmGold(c.short || c.name, setupGold(ch, {c}))}</button>`).join('')}</div>` : '<p class="muted mg-none">No player characters in this chat.</p>'}
-      ${npcs.length ? `<div class="forwho mg-npcs">${npcs.map(nm => `<button type="button" data-a="mg" data-v="snpc" data-k="${esc(nm)}" aria-pressed="${u.npcs.includes(nm)}">${N.av({name:nm, portrait:(N.npcByName(nm) || {}).portrait, color:'var(--c-npc)'}, 24)}${nmGold(nm, setupGold(ch, {nm}))}<span class="tag">NPC</span></button>`).join('')}</div>` : solo ? '' : '<p class="muted mg-none">No NPCs in this chat’s scene. Add some with the Scene changer, or add any NPC below.</p>'}
+      ${npcs.length ? `<div class="forwho mg-npcs">${npcs.map(nm => `<button type="button" data-a="mg" data-v="snpc" data-k="${esc(nm)}" aria-pressed="${u.npcs.includes(nm)}">${N.av({name:nm, portrait:(N.npcByName(nm) || {}).portrait, color:'var(--c-npc)'}, 24)}${nmGold(nm, setupGold(ch, {nm}), u.gold && u.g === 'firz')}<span class="tag">NPC</span></button>`).join('')}</div>` : solo ? '' : '<p class="muted mg-none">No NPCs in this chat’s scene. Add some with the Scene changer, or add any NPC below.</p>'}
       <div class="row mg-add"><input class="inp" list="mg-npcl" data-i="mgNpc" value="${esc(u.npcName || '')}" placeholder="${solo ? 'Any NPC, or a test name' : 'Any other NPC'}" aria-label="Add an NPC to the game"><datalist id="mg-npcl">${G().npcs.filter(x => !x.dead).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist><button type="button" class="btn sm" data-a="mg" data-v="addNpc">${IC('plus')}Add</button></div>
       ${tooMany ? `<p class="mg-warn">${IC('warn')}${esc(setupName(u))} seats ${G0.max} at most. Take ${n - G0.max} out.</p>` : ''}</div>
     ${u.g !== 'fanik' && n > 1 ? `<div><h4>Seating<small>Left to right · ${u.g === 'firz' ? 'the order cards are dealt and turns are played' : 'the order of rolling, and who antes first on a tie'}</small></h4>
       <ol class="mg-seats">${seatList(u, ch).map((x, i, L) => { const nm = x.c ? x.c.short || x.c.name : x.nm, av = x.c ? N.av(N.personObj(x.c.player), 24) : N.av({name:nm, portrait:(N.npcByName(nm) || {}).portrait, color:'var(--c-npc)'}, 24);
-        return `<li><span class="mg-sn">${i + 1}</span>${av}<b>${nmGold(nm, setupGold(ch, x))}</b><button type="button" class="ibtn sm" data-a="mg" data-v="seat" data-k="${esc(x.key)}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Move ${esc(nm)} left">${IC('left')}</button><button type="button" class="ibtn sm" data-a="mg" data-v="seat" data-k="${esc(x.key)}" data-d="1" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Move ${esc(nm)} right">${IC('right')}</button></li>`; }).join('')}</ol></div>` : ''}
+        return `<li><span class="mg-sn">${i + 1}</span>${av}<b>${nmGold(nm, setupGold(ch, x), u.gold && u.g === 'firz')}</b><button type="button" class="ibtn sm" data-a="mg" data-v="seat" data-k="${esc(x.key)}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Move ${esc(nm)} left">${IC('left')}</button><button type="button" class="ibtn sm" data-a="mg" data-v="seat" data-k="${esc(x.key)}" data-d="1" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Move ${esc(nm)} right">${IC('right')}</button></li>`; }).join('')}</ol></div>` : ''}
     ${u.g !== 'fanik' ? `<div><h4>Ante</h4><div class="row mg-ante"><button type="button" class="ibtn" data-a="mg" data-v="ante" data-k="-5" aria-label="Less">${IC('minus')}</button><input class="inp" type="number" inputmode="numeric" min="1" data-i="mgAnte" value="${u.ante}" aria-label="Ante in gold"><button type="button" class="ibtn" data-a="mg" data-v="ante" data-k="5" aria-label="More">${IC('plus')}</button><span>gold</span></div></div>` : ''}
     <button type="button" class="revrow" data-a="mg" data-v="sgold" aria-pressed="${u.gold}"><span class="rck">${IC('check')}</span><span><b>Play for the characters’ gold</b><small>${u.gold ? 'Bets come out of each card’s gold and winnings go onto it. One-off NPCs use the gold given to them in the scene; without any they play without gold.' : 'Just for fun: nothing changes on the cards.'}</small></span></button>
     ${pics}`;
@@ -483,8 +506,32 @@ const anteIssue = (u, ch) => {
   const low = seatList(u, ch).find(x => { const bal = setupGold(ch, x); return bal != null && bal < a; });
   return low ? (low.c?.short || low.nm || 'A player') + ' cannot cover this ante.' : '';
 };
-mg.setupFoot = v => { const u = su(v), ch = chOf(v, u), n = ch ? seatList(u, ch).length : 0, G0 = mg.GAMES[u.g];
+function playersFor(u, ch){
+  return seatList(u, ch).map(x => {
+    if (x.c) return {k:x.c.player, n:x.c.short || x.c.name, c:x.c.id};
+    const nm = x.nm, n = N.npcByName(nm), one = !n && ch !== 'gm' && N.extraByName(ch, nm);
+    const p = {k:'n:' + nm, n:nm, ...(n ? {npc:n.id} : one ? {x:one.id, xc:ch} : {})};
+    if (u.gold && !holder(p)) p.guest = true;
+    return p;
+  });
+}
+// Starting the same table again resumes its original chat message. A different
+// variant, wager, seating order or cast is a separate session.
+function existingTable(u, ch, seats){
+  if (u.g !== 'firz') return null;
+  const ante = Math.max(1, parseInt(u.ante, 10) || 1);
+  return N.actionMessages().games.findLast(m => {
+    const g = m.mg;
+    return !g.over && m.ch === ch && g.g === 'firz' && g.v === fv(u) && g.gold === !!u.gold &&
+      g.ante === ante && g.pl.length === seats.length && g.pl.every((p,i) => {
+        const seat = seats[i];
+        return p.k === seat.k && p.c === seat.c && p.npc === seat.npc && p.x === seat.x && !!p.guest === !!seat.guest;
+      });
+  });
+}
+mg.setupFoot = v => { const u = su(v), ch = chOf(v, u), seats = ch ? playersFor(u, ch) : [], n = seats.length, G0 = mg.GAMES[u.g];
   const ok = ch && n >= minPl(u) && !(G0.max && n > G0.max);
+  if (ok && existingTable(u, ch, seats)) return `<button type="button" class="btn primary" data-a="mg" data-v="start">${IC('cards')}Resume ${esc(setupName(u))}</button>`;
   const issue = ok && anteIssue(u, ch);
   return `${issue ? '<span class="mg-warn">' + esc(issue) + '</span>' : ''}<button type="button" class="btn primary" data-a="mg" data-v="start" ${ok && !issue ? '' : 'disabled'}>${IC('play')}Start ${esc(setupName(u))}${ch ? ` in ${esc(N.chName(ch, 'gm'))}` : ''}</button>`; };
 /* Firzhbal card pictures: the GM's own (gm/misc cardpics: {G1:'fs:..', ..., back}), copied onto each game when it starts */
@@ -495,24 +542,25 @@ function picsHtml(v){
     ${open ? `<div class="mg-suit"><h5>Card back</h5><div class="mg-cards"><div class="mg-pc">${backHtml({pics:P}, true)}<span class="mg-pcn">Back</span><span class="mg-pcb"><button type="button" class="ibtn sm" data-a="mg" data-v="picUp" data-k="back" aria-label="Upload the card back" title="Upload">${IC('upload')}</button>${P.back ? `<button type="button" class="ibtn sm" data-a="mg" data-v="picDel" data-k="back" aria-label="Remove the card back" title="Remove">${IC('trash')}</button>` : ''}</span></div></div></div>` : ''}${open ? mg.SUITS.map(([s, sn]) => `<div class="mg-suit"><h5>${sn}</h5><div class="mg-cards">${[1,2,3,4,5,6,7].map(r => { const c = s + r;
       return `<div class="mg-pc">${cardHtml({pics:P}, c, true)}<span class="mg-pcn">${mg.RANKS[r - 1]}</span><span class="mg-pcb"><button type="button" class="ibtn sm" data-a="mg" data-v="picUp" data-k="${c}" aria-label="Upload a picture for the ${esc(cardName(c))}" title="Upload">${IC('upload')}</button>${P[c] ? `<button type="button" class="ibtn sm" data-a="mg" data-v="picDel" data-k="${c}" aria-label="Remove the picture of the ${esc(cardName(c))}" title="Remove">${IC('trash')}</button>` : ''}</span></div>`; }).join('')}</div></div>`).join('') : ''}</div>`;
 }
+function openTable(v, m){
+  v.ui.mgs = null; v.ui.sheet = 'game'; v.ui.sheetArg = m.id; v.ui.mgAs = null; v.ui.mgSel = [];
+  N.renderAll();
+}
 function start(v){
   const u = su(v), g = G(), ch = chOf(v, u); if (!ch) return;
+  const pl = playersFor(u, ch), table = existingTable(u, ch, pl);
+  if (table) return openTable(v, table);
   const issue = anteIssue(u, ch);
   if (issue) { N.toast(v, issue); N.render(v); return; }
-  const pl = seatList(u, ch).map(x => { if (x.c) return {k:x.c.player, n:x.c.short || x.c.name, c:x.c.id};
-    const nm = x.nm, n = N.npcByName(nm), one = !n && ch !== 'gm' && N.extraByName(ch, nm);
-    return {k:'n:' + nm, n:nm, ...(n ? {npc:n.id} : one ? {x:one.id, xc:ch} : {})}; });
   const G0 = {...mg.GAMES[u.g], n:setupName(u)}; if (pl.length < minPl(u) || (G0.max && pl.length > G0.max)) return;
   const ante = Math.max(1, parseInt(u.ante, 10) || 1), o = {g:u.g, id:uid('mg'), pl, gold:!!u.gold, np:{}, fs:{}};
-  if (o.gold) for (const p of pl) if (p.k.startsWith('n:') && !holder(p)) p.guest = true;
   if (u.g === 'fanik') Object.assign(o, {r:0, sp:[]});
   if (u.g === 'firz') { Object.assign(o, {v:fv(u), ante, h:0, hands:[{deck:shuffle(DECK).join(''), t:N.now()}], paid:{}});
     const P = g.cardPics || {}, pics = {}; [...DECK, 'back'].forEach(c => { if (P[c]) pics[c] = P[c]; }); o.pics = pics; }
   if (u.g === 'gorfog') { o.ante = ante; o.seq = 1; o.dice = Object.fromEntries(pl.map(p => [p.k, Array.from({length:24}, () => FACES[Math.floor(rnd() * 3)]).join('')])); o.paid = {}; }
   const m = N.push({ch, kind:'game', by:'gm', text:`Minigame: ${G0.n} (${pl.map(p => p.n).join(', ')})`, mg:o});
-  v.ui.mgs = null; v.ui.sheet = 'game'; v.ui.sheetArg = m.id; v.ui.mgAs = null; v.ui.mgSel = [];
   N.toast(v, `${G0.n} is on the table in ${N.chName(ch, 'gm')}.`);
-  N.renderAll();
+  openTable(v, m);
 }
 
 /* ======================= gold, settled on the GM's screen ======================= */
@@ -620,6 +668,9 @@ mg.act = (v, el) => {
   if (!m || !m.mg) return;
   const g = m.mg, p = me(v, m);
   if (paying === m.id || g.over || (holdOf(m) && c !== 'retry' && c !== 'end')) return;
+  // A stale End button must not discard a completed hand while the GM is
+  // catching up or another table owns the payout transaction.
+  if (c === 'end' && g.g === 'firz' && fzState(m)?.unpaid && !holdOf(m)) { N.renderAll(); return; }
   switch (c) {
     case 'retry': if (!gm || !holdOf(m) || (N.campaignReady && !N.campaignReady())) return; held.delete(m.id); delete g.hold; break;
     case 'as': ui.mgAs = k; ui.mgSel = []; break;
@@ -637,9 +688,12 @@ mg.act = (v, el) => {
       if (c === 'fzDbl' && (S.turn.cards.length !== 2 || (g.gold && !p.guest && (goldOf(p) ?? -1) < 2 * g.ante))) return;
       setIntent(v, m, p.k, c === 'fzHit' ? {...cur, h:g.h, x:(cur.x || 0) + 1} : c === 'fzStand' ? {...cur, h:g.h, s:true} : {...cur, h:g.h, d:true}); return; }
     case 'fzForce': if (gm) g.fs = {...(g.fs || {}), [k + ':' + g.h]:true}; break;
-    case 'fzNext': { if (!gm || !g.paid?.['h' + g.h] || !(fzState(m) || {}).over) return;
+    case 'fzNext': { if (!gm || (el.dataset.h != null && +el.dataset.h !== g.h) || !g.paid?.['h' + g.h] || !fzState(m)?.over) return;
       if (g.gold && g.pl.some(x => !x.guest && (goldOf(x) ?? -1) < g.ante)) { N.toast(v, 'Everyone needs enough gold to ante again.'); N.render(v); return; }
-      g.h++; g.hands = [...(g.hands || []), {deck:shuffle(DECK).join(''), t:N.now()}]; break; }
+      g.h++; g.hands = [...g.hands, {deck:shuffle(DECK).join(''), t:N.now()}];
+      g.np = {}; g.fs = {}; ui.mgAs = null;
+      m.text = `${gName(g)}, hand ${g.h + 1}`;
+      N.flushMessages?.(); break; }
     case 'gfBet': case 'gfMatch': { const S = gfState(m); if (!p || S.phase === 'roll' || !S.turn.some(s => s.p.k === p.k)) return; const it = intent(m, p.k) || {b:{}}, b = {...(it.b || {})};
       if (c === 'gfBet' ? S.phase !== 'ante' : S.phase !== 'match') return;
       const more = k === 'd' || (c === 'gfBet' && S.bet.dbl) ? 2 * g.ante : g.ante;

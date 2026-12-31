@@ -323,6 +323,62 @@ run("firzhbal",s=>{
   assert(m.mg.paid.h0);assert.deepEqual([pc.gold,second.gold],[20,0]);
   move(s,m,"fzNext");assert.equal(m.mg.h,0);
 });
+run("bluffPending",s=>{
+  const {N,g,gm,pc,second}=s;
+  N.campaignReady=()=>false;
+  const m=start(s,"firz",{fv:"bluff",npcs:["Visitor"]});
+  m.mg.hands[0].deck="G7G5G4S7S5S4M2";
+  m.mv={p1:'{"h":0,"s":true}',p2:'{"h":0,"s":true}'};
+  m.mg.np["n:Visitor"]='{"h":0,"s":true}';
+  N.renderAll();assert.equal(N.mg.summary(m),"Payout pending");
+  assert(!N.mg.foot(gm,m).includes('data-v="end"'));
+  move(s,m,"end");move(s,m,"fzNext");assert(!m.mg.over);assert.equal(m.mg.h,0);
+  N.campaignReady=()=>true;N.renderAll();N.renderAll();
+  assert(m.mg.paid.h0);assert.deepEqual([pc.gold,second.gold],[20,0]);
+  assert.equal(N.mg.summary(m),"PC1 won 20 gold");
+});
+run("bluffGuest",s=>{
+  const {N,pc,second}=s;
+  N.campaignReady=()=>false;
+  const m=start(s,"firz",{fv:"bluff",npcs:["Visitor"]});
+  m.mg.hands[0].deck="G4G5G7S4S5S7M2";
+  m.mv={p1:'{"h":0,"s":true}',p2:'{"h":0,"s":true}'};
+  m.mg.np["n:Visitor"]='{"h":0,"s":true}';
+  N.campaignReady=()=>true;N.renderAll();
+  assert.equal(N.mg.summary(m),"Guest won. Bets returned.");
+  assert.deepEqual([pc.gold,second.gold],[10,10]);
+});
+for (const fv of ["bluff","gamb"]) run("session_"+fv,s=>{
+  const {N,g,gm,player,pc,second}=s;
+  const options={fv,npcs:["Visitor"],ante:5};
+  pc.gold=second.gold=100;
+  g.npcs=[N.npcCard({id:"visitor",name:"Visitor",gold:100})];
+  N.campaignReady=()=>false;
+  const m=start(s,"firz",options), game=m.mg;
+  for(let h=0;h<3;h++){
+    assert.equal(game.h,h);assert.equal(game.hands.length,h+1);
+    game.hands[h].deck="G7G5G4S7S5S4M6M7O2";
+    assert.match(N.mg.summary(m),/PC1.*turn/);
+    m.mv={p1:JSON.stringify({h,s:true}),p2:JSON.stringify({h,s:true})};
+    game.np["n:Visitor"]=JSON.stringify({h,s:true});
+    N.campaignReady=()=>true;N.renderAll();N.renderAll();
+    assert.equal(Object.keys(game.paid).length,h+1);
+    assert.deepEqual([pc.gold,second.gold,g.npcs[0].gold],[100+(fv==="bluff"?10:5)*(h+1),100-5*(h+1),100-5*(h+1)]);
+    assert(N.mg.foot(gm,m).includes("Deal hand "+(h+2)));
+    assert(N.mg.foot(player,m).includes("Waiting for the GM"));
+    gm.ui.sheet=null;gm.ui.mgs={g:"firz",ch:s.ch,pcs:[pc.id,second.id],gold:true,...options};
+    assert(N.mg.setupFoot(gm).includes("Resume"));
+    assert.equal(start(s,"firz",options),m);assert.equal(gm.ui.sheetArg,m.id);
+    assert.equal(g.msgs.filter(x=>x.kind==="game").length,1);
+    N.mg.act(player,{dataset:{id:m.id,v:"fzNext",h:String(h)}});assert.equal(game.h,h);
+    if(h<2){
+      N.campaignReady=()=>false;
+      if(h) N.mg.act(gm,{dataset:{id:m.id,v:"fzNext",h:"0"}});
+      assert.equal(game.h,h);move(s,m,"fzNext");
+    }
+  }
+  move(s,m,"end");assert(game.over);assert.notEqual(start(s,"firz",options),m);
+});
 run("insufficientDouble",s=>{
   const {N,player}=s,m=start(s,"firz");m.mg.hands[0].deck="G7G2S7S2G3";
   N.mg.act(player,{dataset:{id:m.id,v:"fzDbl"}});assert(!m.mv?.p1);

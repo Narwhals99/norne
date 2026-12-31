@@ -232,6 +232,13 @@ const asUnits = (arr, pub) => Object.fromEntries(arr.map((x,i) => [x.id, pub ? p
 
 /* ---------- messages: one document each, tagged with who may read them ---------- */
 const MKNOWN = new Map(), MDOCS = new Map();
+const pendingGames = new Map();
+function trackMessage(m, write){
+  const done = track(write);
+  if (!m.mg || !isGM()) return;
+  pendingGames.set(m.id, done);
+  done.then(() => { if (pendingGames.get(m.id) === done) pendingGames.delete(m.id); });
+}
 /* what each message looked like when last saved or loaded, to see which ones changed. A picture sent in a message, or the
    face on a line (pic.u, pt), can be a few hundred KB of text: those are kept aside and compared as they are (the same
    text is found equal at once) instead of being written out again for every message on every save */
@@ -269,10 +276,10 @@ function syncMsgs(){
     if (!fresh && isGM()) {
       let old = {}; try { old = JSON.parse(was) || {}; } catch(e) {}
       for (const k of Object.keys(old)) if (!(k in body) && k !== 'rx' && k !== 'mv') body[k] = F.deleteField();
-      track(F.updateDoc(dref('msgs/' + m.id), body));
+      trackMessage(m, F.updateDoc(dref('msgs/' + m.id), body));
       continue;
     }
-    track(F.setDoc(dref('msgs/' + m.id), {...body, ...(fresh && rx ? {rx} : {})}, {merge:true})
+    trackMessage(m, F.setDoc(dref('msgs/' + m.id), {...body, ...(fresh && rx ? {rx} : {})}, {merge:true})
       .then(() => { if (fresh && N.pushOut) try { N.pushOut(m); } catch(e) { console.warn('push', e); } }));
   }
 }
@@ -1116,7 +1123,11 @@ N.commitPayout = (m, key, changes, receipt) => {
       if (tooBig(path, {...KNOWN.get(path).units, ...row.after})) throw Error('Purse document is too large');
       payingUnits.set(path, row);
     }
-    const pending = await Promise.race([Promise.all([...SAVING]), timeout(5000)]);
+    // Wait for this table's last GM move and participating purse documents.
+    // An unrelated chat save used to put a finished hand on hold after 5s.
+    // The transaction still verifies the full saved game and each source field.
+    const writes = [pendingGames.get(m.id), ...Array.from(docs.keys(), path => pendingUnits.get(path))].filter(Boolean);
+    const pending = await Promise.race([Promise.all(writes), timeout(20000)]);
     if (!pending || !pending.every(Boolean)) throw Error('Waiting for campaign saves');
     await F.runTransaction(db, async tx => {
       const saved = (await tx.get(game)).data();

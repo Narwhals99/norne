@@ -27,6 +27,17 @@
     const me = {name:'Example', role:'gm', uid:'pretend', seats:[]};
     N.TEST = true; N.testTable(me); N.me = () => me; N.G.me = me;
     v.role = 'gm'; v.ui = N.newUi(v.role); v.ui.ch = 'grp-road';
+    if (new URLSearchParams(location.search).has('firzhbal')) {
+      const {chars:{c1,c2},npcs} = N.G, npc = npcs.find(n => n.id === 'n3');
+      c1.gold = c2.gold = npc.gold = 100;
+      const stand = x => JSON.stringify({h:0,x,s:true}), k = 'n:' + npc.name;
+      const m = N.push({ch:v.ui.ch,kind:'game',by:'gm',text:'Bluffer’s Firzhbal',
+        mg:{id:'sample',g:'firz',v:'bluff',h:0,ante:10,gold:true,paid:{},fs:{},
+          pl:[{k:c1.player,c:c1.id,n:c1.short},{k:c2.player,c:c2.id,n:c2.short},{k,npc:npc.id,n:npc.name}],
+          hands:[{deck:'G2G7G1S2S5S1G3S3G4O2M2S4G5O3O4O5O6O7O1M1M3M4M5M6M7S6S7G6',t:Date.now()-60000}],
+          np:{[k]:JSON.stringify({h:0,x:2})}},mv:{p1:stand(3),p2:stand(0)}});
+      v.ui.sheet = 'game'; v.ui.sheetArg = m.id;
+    }
     N.gated = null; N.renderAll();
   })();
   <\/script>`);

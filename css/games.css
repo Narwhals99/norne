@@ -140,8 +140,11 @@
 
 /* ---------- Firzhbal ---------- */
 .app .fz,.app .gf{display:grid;gap:12px}
-.app .fz-seats,.app .gf-seats{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.app .gf-seats{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.app .fz-seats{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
 .app .fz-seat,.app .gf-seat{display:grid;gap:8px;padding:10px 12px;border-radius:14px;background:var(--raise);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent)}
+.app .fz,.app .fz-seat{grid-template-columns:minmax(0,1fr);min-width:0}
+.app .fz-seat{grid-template-rows:auto 1fr auto}
 .app .fz-seat.turn,.app .gf-seat.turn{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 4px color-mix(in srgb,var(--gold) 15%,transparent)}
 .app .fz-seat.me,.app .gf-seat.me{background:color-mix(in srgb,var(--gold) 8%,var(--raise))}
 .app .fz-seat.bust .fz-hand,.app .gf-seat.gone .gf-dice{opacity:.5}
@@ -151,12 +154,14 @@
 .app .fz-who b{flex:1;min-width:0;font:700 14px/1.2 var(--f-ui);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app .fz-v{font:800 13px/1 var(--f-ui);color:var(--ink-2);white-space:nowrap}
 .app .fz-seat.dia .fz-v{color:var(--gold-tx)}
-.app .fz-hand{display:flex;flex-wrap:wrap;gap:6px}
-.app .fz-card{width:60px;height:82px;border-radius:7px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;padding:5px 3px;overflow:hidden;position:relative;
+/* Reserve a full slot for each card, including face-down and flipping cards.
+   The seat grows by whole rows, even with a custom deck or a narrow sheet. */
+.app .fz-hand{--card-w:max(64px,calc(64px * var(--fz,1)));display:grid;grid-template-columns:repeat(auto-fill,var(--card-w));gap:10px 6px;align-content:start;align-items:start}
+.app .fz-card{width:var(--card-w,60px);height:calc(var(--card-w,60px) * 1.37);border-radius:7px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;padding:5px 2px;overflow:hidden;position:relative;
   background:linear-gradient(160deg,#fbf6ea,#e9dfc8);color:#2a2116;box-shadow:0 3px 8px -3px rgba(0,0,0,.5),inset 0 0 0 1.5px var(--suit,#8a7a5a)}
 .app .fz-card b{font:800 15px/1 var(--f-ui)}
-.app .fz-card>span{align-self:center;max-width:100%;font:700 8.5px/1.1 var(--f-ui);text-align:center;letter-spacing:-.03em}
-.app .fz-card small{max-width:100%;overflow:hidden;font:700 6.5px/1 var(--f-ui);letter-spacing:0;text-transform:uppercase;color:var(--suit,#8a7a5a)}
+.app .fz-card>span{align-self:center;max-width:100%;overflow-wrap:anywhere;font:700 8.5px/1.1 var(--f-ui);text-align:center;letter-spacing:-.03em}
+.app .fz-card small{max-width:100%;text-align:center;overflow-wrap:anywhere;font:700 6.5px/1 var(--f-ui);letter-spacing:-.03em;text-transform:uppercase;color:var(--suit,#8a7a5a)}
 .app .fz-card.fz-G{--suit:#b88a1e}.app .fz-card.fz-S{--suit:#7d8792}.app .fz-card.fz-M{--suit:#7a4a9a}.app .fz-card.fz-O{--suit:#1d1d22}
 .app .fz-card.hasimg{padding:0;display:block}
 .app .fz-card.hasimg{isolation:isolate}
@@ -208,7 +213,7 @@
 .app .fz-card.back.deal{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--gold) 55%,#3a2a12) 0 9px,transparent 10px),
   repeating-linear-gradient(45deg,color-mix(in srgb,var(--gold) 42%,#3a2a12) 0 5px,color-mix(in srgb,var(--gold) 24%,#3a2a12) 5px 10px);box-shadow:0 3px 8px -3px rgba(0,0,0,.5),inset 0 0 0 3px #f3e7c6}
 /* a dealt card: lands face down, then turns over */
-.app .fz-flip{position:relative;display:inline-block;width:60px;height:82px;transform-style:preserve-3d;animation:fzflip .62s cubic-bezier(.3,.7,.3,1) both}
+.app .fz-flip{position:relative;display:inline-block;width:var(--card-w,60px);height:calc(var(--card-w,60px) * 1.37);transform-style:preserve-3d;animation:fzflip .62s cubic-bezier(.3,.7,.3,1) both}
 .app .fz-flip>span{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .app .fz-flip>span>.fz-card{width:100%;height:100%}
 .app .fz-flip .fz-fb{transform:rotateY(180deg)}
@@ -237,7 +242,8 @@
 .app .fz-flip:has(>.fz-ff>.fz-card[style*="--ar"]){height:auto}
 .app .fz-flip>.fz-ff:has(>.fz-card[style*="--ar"]){position:relative}
 .app .fz-flip>.fz-ff>.fz-card[style*="--ar"]{height:auto}
-.app .fz-hand{align-items:flex-start}
+.app .fz-flip>.fz-fb>.fz-card.hasimg{height:100%}
+.app .fz-flip>.fz-fb .fz-img{background-size:contain;background-repeat:no-repeat}
 /* Bluffer's: your own face-down card, seen only by you */
 .app .fz-mine{position:relative;display:inline-block;transform:translateY(-4px)}
 .app .fz-mine>.fz-card{outline:2px dashed color-mix(in srgb,var(--gold) 80%,transparent);outline-offset:2px}
@@ -246,3 +252,19 @@
 .app .fz-dealer{background:color-mix(in srgb,var(--ink) 6%,var(--raise))}
 .app .fz-dav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold-tx)}
 .app .fz-dav svg{width:15px;height:15px}
+
+/* Give Firzhbal more room on a PC. Wide touch screens retain the usual sheet. */
+@media (hover:hover) and (pointer:fine){
+  @container dev (min-width:860px){
+    .app .sheet.wide.mg-sheet:has(.fz){width:min(1440px,92%);max-height:92%}
+    .app .fz-seats{gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    /* Four seats use two or four columns. Five or six use two rows of up to three. */
+    .app .fz-seats:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+    .app .fz-seats:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+    .app .fz-seat{padding:14px;gap:12px}
+    .app .fz-hand{--card-w:max(clamp(64px,5cqi,80px),calc(64px * var(--fz,1)))}
+  }
+  @container dev (min-width:1160px){
+    .app .fz-seats:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+}
