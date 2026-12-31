@@ -2937,6 +2937,23 @@ function act(v, a, el, e){
   case 'ndImgDel': { const ne = ui.newsEdit, n = +d.n; if (n < 0) { dropDraftPic(ne, ne.limg); ne.limg = ''; ne.lcap = ''; } else if (ne.stories[n]) { dropDraftPic(ne, ne.stories[n].img); ne.stories[n].img = ''; ne.stories[n].cap = ''; } break; }
   case 'ndPaper': { const p = N.papers().find(x => x.name === val); if (p) Object.assign(ui.newsEdit, nextIssue(p)); break; }
   case 'newsCancel': dropDraftPics(ui.newsEdit); ui.newsEdit = null; break;
+  /* Jake: news drafts. A new edition can be kept as a draft (GM-only, gm/misc ndrafts) and opened again later from the News page */
+  case 'ndSave': { const n = ui.newsEdit; if (!gm || !n || n.edit) break;
+    const body = ndBody(n), x = N.draftIssue(body);
+    if (!x.headline && !x.sub && !x.lead.trim() && !x.stories.length && !x.notices.length && !x.limg) { toast(v, 'Write something first.'); break; }
+    const L = g.ndrafts || (g.ndrafts = []), old = n.ndraft && L.find(y => y.id === n.ndraft);
+    if (old) { const was = ndPics(old); old.d = body; old.t = N.now(); was.forEach(src => dropDraftPic(n, src)); }
+    else L.push({id:uid('nd'), t:N.now(), d:body});
+    ui.newsEdit = null; toast(v, old ? 'Draft updated.' : 'Saved as a draft.'); renderAll(); return; }
+  case 'ndOpen': { const x = (g.ndrafts || []).find(y => y.id === val); if (!gm || !x) break; close(); ui.tab = 'news';
+    if (ui.newsEdit?.ndraft !== x.id) dropDraftPics(ui.newsEdit);
+    ui.newsEdit = Object.assign(blankIssue(), JSON.parse(JSON.stringify(x.d)), {ndraft:x.id});
+    const r = v.root.querySelector('[data-sk="nr"]'); if (r) r.scrollTop = 0; break; }
+  case 'ndDel': { const L = g.ndrafts || [], i = L.findIndex(y => y.id === val); if (!gm || i < 0) break;
+    const [x] = L.splice(i, 1), open = ui.newsEdit?.ndraft === x.id; if (open) ui.newsEdit.ndraft = null;
+    /* its pictures go once the undo has passed, unless the draft came back or is still open in the form */
+    setTimeout(() => { if (!(g.ndrafts || []).includes(x) && !(open && ui.newsEdit)) ndPics(x).forEach(src => dropDraftPic({}, src)); }, 5600);
+    toast(v, 'Draft deleted.', () => { (g.ndrafts || (g.ndrafts = [])).splice(i, 0, x); N.renderAll(); }); renderAll(); return; }
   case 'newsPub': {
     const n = ui.newsEdit; if (!n.headline.trim()) { toast(v, 'Add a headline first.'); break; }
     if (n.edit) {
@@ -2950,6 +2967,8 @@ function act(v, a, el, e){
     const issue = Object.assign({id:uid('ed'), t:N.now()}, N.draftIssue(n));
     if (n.see?.length) issue.see = [...n.see];
     g.news.issues.push(issue); (g.news.seen.gm = g.news.seen.gm || []).push(issue.id);
+    /* published from a draft: the draft is used up */
+    if (n.ndraft) { const L = g.ndrafts || [], k = L.findIndex(y => y.id === n.ndraft); if (k >= 0) { const [x] = L.splice(k, 1); ndPics(x).filter(a => !N.newsPics(issue).some(b => samePic(a, b))).forEach(src => dropDraftPic({}, src)); } }
     const to = N.audOf(issue, 'news');
     /* who has had the "issue delivered" note: later edits or reader changes never ping them again */
     issue.told = N.audSeats(issue, 'news');
@@ -4989,7 +5008,14 @@ N.draftIssue = d => { const o = {paper:d.paper.trim(), no:parseInt(d.no, 10) || 
   if (d.secs) { o.secs = true; o.stories.sort((a, b) => N.NSECS.findIndex(x => x[0] === a.sec) - N.NSECS.findIndex(x => x[0] === b.sec)); }
   return o; };
 /* uploads in a draft that never got saved are deleted; pictures the saved issue still uses stay */
-function dropDraftPic(d, src){ if (!d || !src) return; const old = d.edit && G().news.issues.find(x => x.id === d.edit); if (!(old && N.newsPics(old).some(x => samePic(x, src)))) N.dropImg(src); }
+function dropDraftPic(d, src){ if (!d || !src) return; const old = d.edit && G().news.issues.find(x => x.id === d.edit);
+  if (old && N.newsPics(old).some(x => samePic(x, src))) return;
+  /* a picture a saved news draft or an issue still uses stays */
+  if ((G().ndrafts || []).some(x => ndPics(x).some(y => samePic(y, src))) || G().news.issues.some(i => N.newsPics(i).some(y => samePic(y, src)))) return;
+  N.dropImg(src); }
+/* a news draft keeps the form as it was (no edit or draft id); ndPics = the pictures it holds */
+const ndBody = n => { const {edit, ndraft, ...rest} = n; return JSON.parse(JSON.stringify(rest)); };
+const ndPics = x => N.newsPics(N.draftIssue(Object.assign(blankIssue(), x.d)));
 function dropDraftPics(d){ if (d) N.newsPics(N.draftIssue(d)).forEach(src => dropDraftPic(d, src)); }
 
 /* ---------------- phones: keep the composer on top of the keyboard ----------------

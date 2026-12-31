@@ -80,10 +80,16 @@ const zName = z => z.lv === 'c' || z.lv === 'x' ? `${z.n}–${z.n + (z.lv === 'c
   : z.lv === 's' ? N.SEASONS[z.n % 4] : N.MONTHS[z.n % 12][0];
 const zLong = z => z.lv === 's' || z.lv === 'm' ? `${zName(z)} ${zYear(z)}` : zName(z);
 /* the levels above z, from the century down, then z */
-const zPath = z => z ? LV.slice(0, LV.indexOf(z.lv) + 1).map(lv => lv === z.lv ? z : zAt(lv, zYear(z), z.lv === 'm' ? z.n % 12 : z.lv === 's' ? (z.n % 4) * 3 : 0)) : [];
+const zPath = (z, lvs = LV) => z ? lvs.slice(0, lvs.indexOf(z.lv) + 1).map(lv => lv === z.lv ? z : zAt(lv, zYear(z), z.lv === 'm' ? z.n % 12 : z.lv === 's' ? (z.n % 4) * 3 : 0)) : [];
 /* the zooms one level down inside z (inside the whole life: its centuries), only those the life reaches */
-function zKids(z, R){
-  const lv = z ? LV[LV.indexOf(z.lv) + 1] : 'c'; if (!lv) return [];
+/* Jake: a life under 200 years has no century level, under 30 no decade level either. lvs = the levels this timeline uses */
+function zLevels(t){
+  const ny = nowYear(), last = Math.max(...[t.b, ...(t.ev || []), ...(t.ask || [])].map(e => yn(e.y)).filter(y => y != null));
+  const age = Math.max(ny ?? last, last) - yn(t.b.y);
+  return LV.filter(lv => !(lv === 'c' && age < 200) && !(lv === 'x' && age < 30));
+}
+function zKids(z, R, lvs = LV){
+  const lv = z ? lvs[lvs.indexOf(z.lv) + 1] : lvs[0]; if (!lv) return [];
   const out = [], lo = z ? zLo(z) : R.lo, hi = z ? zHi(z) : R.hi;
   if (lv === 'c' || lv === 'x' || lv === 'y') { const s = lv === 'c' ? 100 : lv === 'x' ? 10 : 1;
     for (let y = fl(fl(lo, YD), s) * s; y * YD < hi; y += s) out.push({lv, n:y}); }
@@ -95,7 +101,7 @@ const zStep = (z, d) => ({lv:z.lv, n:z.n + d * (z.lv === 'c' ? 100 : z.lv === 'x
 const zKey = z => z ? `${z.lv}${z.n}` : '';
 const zParse = s => { const m = /^([cxysm])(-?\d+)$/.exec(String(s || '')); return m ? {lv:m[1], n:+m[2]} : null; };
 const zAttr = z => `data-a="tl" data-v="zoom" data-z="${zKey(z)}"`;
-tl.zoom = {zLo, zHi, zName, zLong, zPath, zKids, zParse};
+tl.zoom = {zLo, zHi, zName, zLong, zPath, zKids, zParse, zLevels};
 
 /* the range drawn: the whole life (birth to this year or the last entry), or one zoom (z) */
 function range(t, z){
@@ -123,7 +129,8 @@ function lineHtml(v, t, z, compact){
   let ticks = ''; const W = R.hi - R.lo, px = d => (d - R.lo) / W * 100;
   const yTick = (y, lv) => { const x = px(y * YD);
     return compact ? `<i class="tl-tk" style="--l:${x}%"></i>` : `<button type="button" class="tl-tk" style="--l:${x}%" ${zAttr(zAt(lv, y))} title="Zoom in on ${esc(zLong(zAt(lv, y)))}"><span>${y}</span></button>`; };
-  if (!z) { const n = R.y1 - R.y0, s = niceStep(n), first = Math.ceil(R.y0 / s) * s, lv = s >= 100 ? 'c' : s >= 10 ? 'x' : 'y';
+  if (!z) { const n = R.y1 - R.y0, s = niceStep(n), first = Math.ceil(R.y0 / s) * s, lvs = zLevels(t);
+    let lv = s >= 100 ? 'c' : s >= 10 ? 'x' : 'y'; if (!lvs.includes(lv)) lv = lvs[0];
     for (let y = first; y < R.y1; y += s) ticks += yTick(y, lv); }
   else if (z.lv === 'c') for (let y = z.n; y < z.n + 100; y += 10) ticks += yTick(y, 'x');
   else if (z.lv === 'x') for (let y = z.n; y < z.n + 10; y++) ticks += yTick(y, 'y');
@@ -177,11 +184,13 @@ tl.html = v => {
     if (!u.f) u.f = {...blank(), mode:'birth'};
     return formHtml(v, u, o);
   }
-  const z = u.z && typeof u.z === 'object' ? u.z : null, R = range(t, null);
+  const lvs = zLevels(t);
+  if (u.z && (typeof u.z !== 'object' || !lvs.includes(u.z.lv))) u.z = null;
+  const z = u.z || null, R = range(t, null);
   /* the levels above where you are (each a button back to it), the next and previous place at this level, and a pick of the places one level down */
-  const kids = zKids(z, R), klv = kids.length ? kids[0].lv : null;
+  const kids = zKids(z, R, lvs), klv = kids.length ? kids[0].lv : null;
   const pick = kids.length ? `<label class="tl-pick">${IC('search')}<select class="inp" data-i="tlZoom" aria-label="Zoom in on a ${LVN[klv]}"><option value="">Zoom in on a ${LVN[klv]}…</option>${kids.map(k => `<option value="${zKey(k)}">${esc(zLong(k))}</option>`).join('')}</select></label>` : '';
-  const crumbs = z ? `<nav class="tl-crumbs" aria-label="Zoom"><button type="button" class="tl-cr" ${zAttr(null)}>${IC('fit')}Whole life</button>${zPath(z).slice(0, -1).map(p => `<button type="button" class="tl-cr" ${zAttr(p)}>${esc(zName(p))}</button>`).join('')}</nav>` : '';
+  const crumbs = z ? `<nav class="tl-crumbs" aria-label="Zoom"><button type="button" class="tl-cr" ${zAttr(null)}>${IC('fit')}Whole life</button>${zPath(z, lvs).slice(0, -1).map(p => `<button type="button" class="tl-cr" ${zAttr(p)}>${esc(zName(p))}</button>`).join('')}</nav>` : '';
   const pv = z && zStep(z, -1), nx = z && zStep(z, 1);
   const arrows = z ? `<span class="tl-y"><button type="button" class="ibtn sm" ${zAttr(pv)} aria-label="${esc(zLong(pv))}" title="${esc(zLong(pv))}" ${zHi(pv) <= R.lo ? 'disabled' : ''}>${IC('left')}</button><b>${esc(zLong(z))}</b><button type="button" class="ibtn sm" ${zAttr(nx)} aria-label="${esc(zLong(nx))}" title="${esc(zLong(nx))}" ${zLo(nx) >= R.hi ? 'disabled' : ''}>${IC('right')}</button></span>` : '';
   const nav = `${crumbs}<div class="tl-nav">${pick}${arrows}</div>`;

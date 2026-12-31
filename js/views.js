@@ -1407,6 +1407,7 @@ function newsPage(v){
   const newBtn = gm ? (ph ? `<button type="button" class="btn sm primary" data-a="writeNews">${IC('plus')}New edition</button>` : `<button type="button" class="btn sm primary spark" data-a="writeNews">${IC('pen')}New edition</button>`) : '';
   const index = `<div class="wi scroll" data-sk="ni">
     ${v._pane ? (gm ? `<div class="top ph" style="padding:0;justify-content:flex-end">${newBtn}</div>` : '') : ph ? `<div class="top ph" style="padding:calc(6px + var(--safe-t,0px)) 0 0">${meBtn(v)}<h1>News</h1>${newBtn}</div>` : `<div style="display:flex;align-items:center;gap:10px"><h1 class="ttl" style="flex:1;font-size:26px">News</h1>${newBtn}</div>`}
+    ${gm ? ndList(v) : ''}
     ${papers.length ? `<p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">${papers.length > 1 ? `${papers.length} papers. ` : ''}Pick a paper to see its issues, oldest first.</p><div class="papers">${papers.map(paperBtn).join('')}</div>` : none}
   </div>`;
   const issue = paper && paper.issues.find(i => i.id === v.ui.newsSel);
@@ -1419,6 +1420,12 @@ function newsPage(v){
     <p class="muted" style="margin:0;font:600 13px/1.4 var(--f-ui)">Oldest first. Tap an issue to read it.</p><div class="ents">${paper.issues.map(issueBtn).join('')}</div>
     ${gm ? `<button type="button" class="btn primary" data-a="writeNews" data-v="${esc(paper.name)}">${IC('pen')}Write the next issue</button>` : ''}</div></div>`;
   return `<div class="world">${index}</div>`;
+}
+/* Jake: the GM's saved news drafts, newest first */
+function ndList(v){
+  const L = [...(G().ndrafts || [])].sort((a, b) => (b.t || 0) - (a.t || 0)); if (!L.length) return '';
+  return `<div class="nddrafts"><h3>Drafts</h3><div class="ents">${L.map(x => { const d = x.d || {}, hl = String(d.headline || '').trim(), pp = String(d.paper || '').trim();
+    return `<div class="ndd"><button type="button" class="ent" data-a="ndOpen" data-v="${esc(x.id)}" aria-current="${v.ui.newsEdit?.ndraft === x.id}"><b>${hl ? N.emoText(N.marks(esc(hl))) : '<i>No headline</i>'}</b><small>${esc([pp, d.no ? 'No. ' + d.no : ''].filter(Boolean).join(' · '))}</small></button><button type="button" class="ibtn sm" data-a="ndDel" data-v="${esc(x.id)}" aria-label="Delete this draft" title="Delete this draft">${IC('trash')}</button></div>`; }).join('')}</div></div>`;
 }
 function issuePane(v, paper, issue){
   const gm = isGM(v), at = paper.issues.indexOf(issue), prev = paper.issues[at - 1], next = paper.issues[at + 1];
@@ -1447,7 +1454,7 @@ function newsForm(v, papers){
       <button type="button" class="btn sm" data-a="ndStoryAdd" data-s="${k}" style="justify-self:start">${IC('plus')}Add ${k === 'intl' ? 'an' : 'a'} ${l.replace(/ news$/, '').toLowerCase()} article</button></div>`; }).join('');
   return `<div class="article" style="max-width:none;grid-template-columns:1fr;gap:18px">
     ${N.textTools(v)}
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="font-size:28px;flex:1">${ed ? `Edit No. ${esc(d.no || '—')}` : 'New edition'}</h1><button type="button" class="btn ghost" data-a="newsCancel">Cancel</button><button type="button" class="btn gold" data-a="newsPub">${ed ? IC('check') + 'Save changes' : IC('send') + 'Publish'}</button></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="font-size:28px;flex:1">${ed ? `Edit No. ${esc(d.no || '—')}` : 'New edition'}</h1><button type="button" class="btn ghost" data-a="newsCancel">Cancel</button>${ed ? '' : `<button type="button" class="btn" data-a="ndSave">${IC('scroll')}${d.ndraft && (G().ndrafts || []).some(x => x.id === d.ndraft) ? 'Update draft' : 'Save draft'}</button>`}<button type="button" class="btn gold" data-a="newsPub">${ed ? IC('check') + 'Save changes' : IC('send') + 'Publish'}</button></div>
     ${ed ? `<div class="note">${IC('info')}Readers see the changes straight away. Nobody gets a new note in chat.</div>` : ''}
     <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
       <div style="display:grid;gap:12px;align-content:start">
