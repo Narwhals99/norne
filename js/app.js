@@ -377,7 +377,7 @@ function render(v){
   { const gx = N.gfx(), k = v.theme === 'day' ? 'soft' : 'strong';
     if (!gx.shade || nl) delete root.dataset.vg; else root.dataset.vg = k;
     if (!gx.depth || nl) delete root.dataset.depth; else root.dataset.depth = k;
-    root.dataset.glass = gx.glass; root.dataset.sky = gx.sky; root.dataset.idle = gx.idle; root.dataset.dice = gx.dice; }
+    root.dataset.glass = gx.glass; root.dataset.sky = gx.sky; root.dataset.tavern = gx.tavern; root.dataset.idle = gx.idle; root.dataset.dice = gx.dice; }
   if (v._drawer !== N.chatDrawer(v)) { v._drawer = N.chatDrawer(v); v.ui.drawerOpen = false; }
   fzSet(v);
   if (N.gated || !v.role) { root.innerHTML = N.gateHtml(N.gated || '<p>Opening the campaign…</p>'); fzInline(v); return; }

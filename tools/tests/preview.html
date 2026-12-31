@@ -27,7 +27,33 @@
     const me = {name:'Example', role:'gm', uid:'pretend', seats:[]};
     N.TEST = true; N.testTable(me); N.me = () => me; N.G.me = me;
     v.role = 'gm'; v.ui = N.newUi(v.role); v.ui.ch = 'grp-road';
-    if (new URLSearchParams(location.search).has('firzhbal')) {
+    const query = new URLSearchParams(location.search);
+    if (query.has('tavern')) {
+      N.newFog = () => false;
+      document.title = 'Norne • Practice table';
+      const style = document.createElement('style');
+      style.textContent = '.app:has(.mg-sheet) .testbar{z-index:39}';
+      document.head.append(style);
+      const {chars:{c1,c2},npcs} = N.G, npc = npcs.find(n => n.id === 'n3'), k = 'n:' + npc.name;
+      c1.gold = c2.gold = npc.gold = 100;
+      const game = query.get('tavern'), g = ['fanik','gorfog'].includes(game) ? game : 'firz';
+      const pl = [{k:c1.player,c:c1.id,n:c1.short},{k:c2.player,c:c2.id,n:c2.short},{k,npc:npc.id,n:npc.name}];
+      const mg = {id:'tavern',g,pl,gold:true,ante:10,paid:{},fs:{},np:{}};
+      const mv = {};
+      if (g === 'firz') {
+        const stand = JSON.stringify({h:0,x:0,s:true});
+        mv.p1 = mv.p2 = stand;
+        Object.assign(mg,{v:game === 'gamb' ? 'gamb' : 'bluff', h:0,
+          hands:[{deck:'G7M5S6S5G6G3O3O5G1G2G4G5S1S2S3S4S7O1O2O4O6O7M1M2M3M4M6M7',t:Date.now()-60000}]});
+      } else if (g === 'fanik') Object.assign(mg,{r:0,sp:[]});
+      else {
+        mg.seq = true;
+        mg.dice = Object.fromEntries(pl.map(p => [p.k,'+-00+0'.repeat(4)]));
+        mv.p1 = mv.p2 = JSON.stringify({rl:{1:true}});
+      }
+      const m = N.push({ch:v.ui.ch,kind:'game',by:'gm',text:N.mg.gName(mg),mg,mv});
+      v.ui.sheet = 'game'; v.ui.sheetArg = m.id;
+    } else if (query.has('firzhbal')) {
       const {chars:{c1,c2},npcs} = N.G, npc = npcs.find(n => n.id === 'n3');
       c1.gold = c2.gold = npc.gold = 100;
       const stand = x => JSON.stringify({h:0,x,s:true}), k = 'n:' + npc.name;

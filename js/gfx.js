@@ -24,6 +24,7 @@ const LEVERS = [
   {id:'glass', g:'app', name:'Frosted glass', opts:[[0, 'Off'], [1, 'Except chat'], [2, 'Everywhere']], at:[0, 1, 2, 2, 2], cost:'heavy', looks:2},
   {id:'depth', g:'app', name:'Raised shadows', opts:OFFON, at:[0, 1, 1, 1, 1], cost:'heavy', looks:2},
   {id:'shade', g:'app', name:'Edge shading', opts:OFFON, at:[0, 1, 1, 1, 1], cost:'light', looks:1},
+  {id:'tavern', g:'app', name:'Tavern illustrations', opts:OFFON, at:[0, 1, 1, 1, 1], cost:'medium', looks:3},
   {id:'sky', g:'app', name:'Night sky doodles', opts:OFFON, at:[0, 1, 1, 1, 1], cost:'light', looks:1},
   {id:'idle', g:'app', name:'Idle movement', opts:[[0, 'Still'], [1, 'Moving']], at:[0, 1, 1, 1, 1], cost:'medium', looks:1},
   {id:'dice', g:'app', name:'Dice rolls', opts:[[0, 'Result only'], [1, 'Rolling dice']], at:[1, 1, 1, 1, 1], cost:'light', looks:3},

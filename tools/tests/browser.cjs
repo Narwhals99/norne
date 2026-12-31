@@ -167,7 +167,7 @@ async function check(engine) {
       await handsFit();
       const sheet=await pg.locator('.mg-sheet').boundingBox();
       assert.ok(sheet.x>=0 && sheet.x+sheet.width<=width && sheet.y>=0 && sheet.y+sheet.height<=881);
-      if(width<760) assert.equal(sheet.width,width);
+      if(width<760) assert.ok(Math.abs(sheet.width-width*.94)<1 && Math.abs(sheet.x-width*.03)<1);
       if(width>=1024) assert.ok(Math.abs(sheet.width-Math.min(1440,width*.92))<2,engine+' table width '+sheet.width);
     }
     assert.equal(await pg.locator('.fz-hand .down').count(),2);
@@ -192,6 +192,32 @@ async function check(engine) {
     const seats=await pg.locator('.fz-seat').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
     assert.equal(seats.length,6);assert.equal(seats[0],seats[2]);assert.ok(seats[3]>seats[2]);assert.equal(seats[3],seats[5]);
     assert.deepEqual(errors,[]);console.log(engine,'Bluffer’s hands and payout OK');
+    for(const game of ['bluff','gamb','fanik','gorfog']){
+      await pg.goto(url+'/tools/tests/preview.html?tavern='+game);
+      await pg.waitForSelector('.mg-sheet');
+      await pg.evaluate(()=>{N.gfxSet('max');N.renderAll()});
+      for(const width of [320,390,768,1360]){
+        await pg.setViewportSize({width,height:844});await pg.waitForTimeout(160);
+        const fits=await pg.locator('.mg-sheet .sh-b').evaluate(e=>e.scrollWidth<=e.clientWidth+1);
+        assert.ok(fits,engine+' '+game+' too wide at '+width);
+        if(game==='bluff')await handsFit();
+      }
+      await pg.setViewportSize({width:390,height:844});
+      if(game==='bluff'||game==='gamb'){
+        assert.equal(await pg.locator('.fz-hand .down').count(),game==='bluff'?2:1);
+        await click(game==='bluff'?'[data-v=fzDbl]':'[data-v=fzStand]');
+        await pg.waitForSelector('[data-v=fzNext]');
+      }else if(game==='fanik'){
+        await click('[data-v=fkTap][data-k="n:7"]');
+        await pg.waitForSelector('.fk-chip');
+        await click('[data-v=fkUndo]');
+        assert.equal(await pg.locator('.fk-chip').count(),0);
+      }else{
+        await click('[data-v=gfRoll]');
+        await pg.waitForSelector('.gf-die.roll');
+      }
+    }
+    assert.deepEqual(errors,[]);console.log(engine,'Tavern tables OK');
   }finally{await br.close()}
 }
 (async()=>{
