@@ -2,7 +2,7 @@
 
 A zoomable 3D map of the world, built from the GM's world map. It runs in two places from the same code:
 
-- **In the app**, as the Map tab's own map for whoever switches it on (Profile > 3D map; Jack and Jake only for now).
+- **In the app**, as everyone's Map tab (on by default; Settings > Graphics > 3D map turns it off on a device).
   `js/map3d.js` in the app is the glue; see "In the app" below.
 - **On its own page** (`index.html` here), for previews.
 
@@ -154,8 +154,8 @@ triangles sent for the last picture.
 
 ## In the app
 
-The switch is `N.map3dOn()` (js/map3d.js): `localStorage` `norne-map3d` on this device, offered to `N.map3dOk()`
-(today the same two people as the new layout). With it on, `mapPage` (js/views.js) draws an empty box
+The switch is `N.map3dOn()` (js/map3d.js): on for everyone unless `localStorage` `norne-map3d` is `0` on this device
+(Settings > Graphics > 3D map). With it on, `mapPage` (js/views.js) draws an empty box
 (`[data-m3d]`) where the map picture would go and keeps everything else: the map picker, search, chips, the place
 card. After each redraw `N.map3dSync` puts the 3D canvas (one element, kept across redraws) into that box.
 
@@ -169,17 +169,20 @@ card. After each redraw `N.map3dSync` puts the 3D canvas (one element, kept acro
   js/map3d.js), so Back, the picker and the GM's Edit map always mean the map in view. A map without a frame, another
   floor of a map, and Edit map show the flat picture exactly as before.
 - **The data is private.** `N.map3dDocs` (js/sync.js) reads it from the database: `mapimgs/map3d` (what there is) and
-  `mapimgs/map3d_<i>` (the files end to end, base64, in pieces). They carry the same `vis` / `aud` fields as a map
+  `mapimgs/map3d_<i>` (the files end to end, base64, in pieces). A seat can have its own copy, `mapimgs/map3d-<seat>`
+  and `map3d-<seat>_<i>`, which leaves out the names of places that seat has not been shown; a player reads it first and
+  falls back to `mapimgs/map3d`. They carry the same `vis` / `aud` fields as a map
   picture, so `firestore.rules` already lets only the GM and the seats it was baked for read them. A copy is kept in
   Cache storage (`norne-map3d`) and reused until `v` changes. `tools/publish.js` in the private repository writes
   the documents; its workflow runs when a new bake is merged there.
 - **It can always step aside.** No data for this person, no WebGL 2, or data in a format this copy of the app does
-  not know (`fmt`): the flat maps show and Profile says why in one line. A mark on the device while the map is on
+  not know (`fmt`): the flat maps show and Settings says why in one line, under the switch. A mark on the device while the map is on
   screen (`norne-map3d-live`) turns the switch off if the page died there, and `#safe` in the address turns it off.
   The drawing stops when the Map tab is left, and the graphics memory is given back a minute later.
 
-To offer it to everyone: widen `N.map3dOk`, and publish the data for more seats. The bake only holds what the seats
-it was made for can see, so either bake once per audience or share one bake only with seats that see the same maps.
+Everyone gets it. The bake holds what the seats it was made from can see; `tools/publish.js` writes one copy per
+other seat with the names of the places that seat has not been shown taken out (a place it is shown later gets its name
+from the pin, with no new bake). A pin a seat sees and the bake does not know is a dot with its name.
 
 Checks: the private repository's `map3d/tools/` has a harness (the app on real maps, the data from a local folder)
 and `app.cjs`, which walks through the switch, place cards, Open map, Back, the picker, chips, search, the party,

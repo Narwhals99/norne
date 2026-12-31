@@ -1179,9 +1179,16 @@ function listenNotes(seat){
   }, e => { console.warn('notes', e?.code); if (N.pn) N.pn.denied(seat); }); } catch(e) { console.warn('notes', e); }
 }
 /* the 3D map's baked data (js/map3d.js): mapimgs/map3d says what there is, mapimgs/map3d_<i> hold it in pieces. It is read
-   like a map picture, so the rules let the GM and the seats it is shared with (aud) load it, and no one else */
-N.map3dDocs = {meta:() => F.getDoc(dref('mapimgs/map3d')).then(s => s.exists() ? s.data() : null),
-  part:i => F.getDoc(dref('mapimgs/map3d_' + i)).then(s => s.exists() ? s.data().d || '' : '')};
+   like a map picture, so the rules let the GM and the seats it is shared with (aud) load it, and no one else.
+   A seat can have its own copy, mapimgs/map3d-<seat> and map3d-<seat>_<i>, without the names of places it hasn't been shown;
+   a player reads that one first, then the shared one (a missing or unshared document is refused, so a refusal means try the next) */
+let M3B = 'map3d';
+N.map3dDocs = {meta:async () => {
+    const seat = ME && ME.role !== 'gm' && /^p\d+$/.test(ME.role || '') ? ME.role : '', tries = seat ? ['map3d-' + seat, 'map3d'] : ['map3d'];
+    let err = null;
+    for (const b of tries) { try { const s = await F.getDoc(dref('mapimgs/' + b)); if (s.exists()) { M3B = b; return s.data(); } } catch(e) { err = e; } }
+    if (err) throw err; return null; },
+  part:i => F.getDoc(dref('mapimgs/' + M3B + '_' + i)).then(s => s.exists() ? s.data().d || '' : '')};
 /* music (js/music.js): music/lib is the GM's song library (folders and song list), songparts/<id>_<i> the song files in
    pieces, music/all the music everyone hears and music/<seat> a player's own. A player listens to all and their seat,
    the GM to all and every seat (the list is handed over on each draw) */
