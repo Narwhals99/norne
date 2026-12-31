@@ -173,50 +173,58 @@ function fkHtml(v,m,p){
   const g=m.mg, ui=v.ui, sp=g.sp?.[g.r], can=!!p && !sp && !g.over;
   const age=fkAge(m,sp), spin=!!sp && age<FK_MS && motion();
   if(sp && age<FK_MS)redrawAt(FK_MS-age);
-  const mode=ui.mgMode||'one', chip=ui.mgChip||5, first=ui.mgSel?.[0];
+  const mode=['one','row','two'].includes(ui.mgMode)?ui.mgMode:'one', chip=ui.mgChip||5, first=ui.mgSel?.[0];
   const all=g.pl.map(x=>[x,sp?.bets?.[x.k]?J(sp.bets[x.k])||[]:fkBets(m,x.k)]);
   const mine=all.find(([x])=>x===p)?.[1]||[];
   const total=b=>b.reduce((n,[,a])=>n+a,0);
   const left=p && g.gold && goldOf(p)!=null?goldOf(p)-total(mine):null;
   const choice=(id,k,text,on)=>`<button type="button" data-a="mg" data-v="${id}" data-k="${k}" aria-pressed="${on}">${text}</button>`;
-  const cell=(key,label,cls='')=>{
-    const n=+key.slice(2);
-    const sum=total(mine.filter(([s])=>mode==='two' ? ['s','c'].includes(spotKind(s)) && spotNums(s).includes(n) : s===key));
-    const marked=mode==='two' && first && (n===first?'pick':pairSpot(first,n)?'possible':'');
-    const desc=spotName(key)+' pays '+SPOT[spotKind(key)].mult+' to 1'+(sum?`, ${stakeText(g,sum)} placed`:'');
-    return `<button class="fk-c ${cls} ${marked||''}" type="button" data-a="mg" data-v="fkTap" data-k="${key}" title="${esc(desc)}" aria-label="${esc(desc)}">${label}${sum?`<i class="fk-chip">${sum}</i>`:''}</button>`;
+  /* Jake's table (2026-12-10): the Oasis on top, the numbers in three columns, each Quarter to the right of its nine numbers,
+     Dune and Moon to the right of those, and the Columns underneath. Every player's chips show on the board; the spots
+     that won light up once the ball lands. The board stays in view for the GM and after the spin, just not tappable. */
+  const tot=s=>all.reduce((n,[,b])=>n+b.filter(x=>x[0]===s).reduce((q,x)=>q+x[1],0),0);
+  const pairTot=n=>all.reduce((q,[,b])=>q+b.filter(([s])=>['s','c'].includes(spotKind(s)) && spotNums(s).includes(n)).reduce((r,x)=>r+x[1],0),0);
+  const settled=sp && !spin;
+  const cell=(key,label,cls,pos)=>{
+    const nums=spotNums(key), n=nums.length===1?nums[0]:null, row=n>0?'r:'+Math.ceil(n/3):null;
+    const t=tot(key), rt=row && (n-1)%3===0 ? tot(row) : 0, pt=n>0 ? pairTot(n) : 0;
+    const on=mine.some(([s])=>s===key), won=settled && spotWins(key,sp.n);
+    const marked=can && mode==='two' && first && n>0 ? (n===first?' pick':pairSpot(first,n)?' possible':'') : '';
+    const desc=spotName(key)+' pays '+SPOT[spotKind(key)].mult+' to 1'+(t?`, ${stakeText(g,t)} on it`:'');
+    return `<button class="fk-c ${cls}${on?' mine':''}${won?' won'+(resultMotion()?' pulse':''):''}${marked}" type="button" style="${pos}" data-a="mg" data-v="fkTap" data-k="${key}" title="${esc(desc)}" aria-label="${esc(desc)}" ${can?'':'disabled'}><span>${label}</span>${t?`<i class="fk-chip">${t}</i>`:''}${rt?`<i class="fk-chip row${mine.some(([s])=>s===row)?' mine':''}" title="${esc(stakeText(g,rt)+' on '+spotName(row))}">${rt}</i>`:''}${pt?`<i class="fk-chip pair">${pt}</i>`:''}</button>`;
   };
-  const list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i+1)).join('');
-  const numbers=list(36,n=>cell('n:'+n,n,colOf(n)));
-  const groups=cell('dune','Dune · 1 to 1','dune')+cell('moon','Moon · 1 to 1','moon')+
-    list(3,i=>cell('col:'+i,`Column ${i}<small>${i}, ${i+3}, … ${i+33}</small>`,'col'))+
-    list(4,i=>cell('q:'+i,`${9*i-8}–${9*i}<small>Quarter ${i}</small>`,'quarter'));
-  const rows=list(12,i=>cell('r:'+i,`${3*i-2}–${3*i}`));
-  const hint={one:'Tap a number or Oasis. Pays 35 to 1.',groups:'Columns pay 2 to 1. Quarters pay 3 to 1.',row:'Choose three consecutive numbers. Pays 11 to 1.',two:first?`From ${first}, pick a lit neighbour or diagonal.`:'Choose a number, then a neighbour or diagonal.'}[mode];
+  let board=cell('n:0','Oasis','oasis','grid-column:1/4;grid-row:1');
+  for(let n=1;n<=36;n++){const [r,c]=rowCol(n); board+=cell('n:'+n,n,colOf(n)+(r%3===0&&r<12?' qe':'')+(c<2?' ce':''),`grid-column:${c+1};grid-row:${r+1}`);}
+  for(let q=1;q<=4;q++)board+=cell('q:'+q,`Quarter ${q}`,'side q'+q,`grid-column:4;grid-row:${(q-1)*3+2}/span 3`);
+  board+=cell('dune','Dune','side dune big','grid-column:5;grid-row:2/span 6')+cell('moon','Moon','side moon big','grid-column:5;grid-row:8/span 6');
+  for(let c=1;c<=3;c++)board+=cell('col:'+c,`Column ${c}`,'bot c'+c,`grid-column:${c};grid-row:14`);
+  const hint={one:'Tap any spot to put a chip on it. Tap again to add another.',row:'Tap a number to bet on its row of three (11 to 1).',
+    two:first?`Picked ${first}. Tap a lit number next to it for a split (17 to 1), or corner to corner for four (8 to 1).`:'Tap two numbers side by side for a split (17 to 1), or corner to corner for the four between them (8 to 1).'}[mode];
   const controls=can ? `<div class="fk-controls">
-    <div class="fk-balance"><b>${esc(plName(p))}</b><span>${stakeText(g,total(mine))} bet</span>${left==null?'':`<span>${gold(left)} left</span>`}</div>
+    <div class="fk-balance"><b>${isGM(v)?'Betting for ':''}${esc(plName(p))}</b><span>${stakeText(g,total(mine))} bet</span>${left==null?'':`<span>${gold(left)} left</span>`}</div>
     <div class="fk-chips" role="group" aria-label="Chip value">${[1,5,10,25,50,100].map(n=>choice('chip',n,n,n===chip)).join('')}</div>
-    <div class="fk-modes" role="group" aria-label="Bet type">${[['one','Numbers'],['groups','Groups'],['row','Rows'],['two','Split / corner']].map(([id,l])=>choice('mode',id,l,id===mode)).join('')}</div>
-    <p class="fk-hint">${hint}</p>
-    <div class="fk-tab mode-${mode}">${mode==='groups'?groups:mode==='row'?rows:(mode==='one'?cell('n:0','0  ·  Oasis','oasis'):'')+numbers}</div></div>`:'';
+    <div class="fk-modes" role="group" aria-label="Bet type">${[['one','Single spots'],['row','Rows'],['two','Split / corner']].map(([id,l])=>choice('mode',id,l,id===mode)).join('')}</div>
+    <p class="fk-hint">${hint}</p></div>`:'';
+  const table=`<div class="fk-board"><div class="fk-tab mode-${mode}">${board}</div></div>`;
   const bets=all.filter(([,b])=>b.length).map(([x,b])=>{
     const sums=new Map(); for(const [s,a] of b)sums.set(s,(sums.get(s)||0)+a);
     const net=sp && !spin && !holdOf(m) && !g.voided && !g.pendingSpin?fkNet(b,sp.n):null;
-    return `<div class="fk-line">${nameplate(x,net===null?stakeText(g,total(b)):delta(g,net))}<span>${[...sums].map(([s,a])=>`${esc(spotName(s))} × ${a}`).join(' · ')}</span></div>`;
+    return `<div class="fk-line">${nameplate(x,net===null?stakeText(g,total(b)):delta(g,net))}<span>${[...sums].map(([s,a])=>`<i class="${net===null?'':spotWins(s,sp.n)?'w':'l'}">${esc(spotName(s))} × ${a}</i>`).join(' · ')}</span></div>`;
   }).join('');
   const result=sp&&!spin?`<div class="fk-result"><span class="fk-ball ${colOf(sp.n)}">${sp.n}</span>${sp.n===0?'Oasis':colOf(sp.n)==='dune'?'Dune':'Moon'}</div>`:'';
-  const wheel=`<div class="fk-host">${fkWheel(sp?sp.rot:null,spin,age)}${result}</div>`;
+  const wheel=`<div class="fk-host">${fkWheel(sp?sp.rot:null,spin,age)}${result}${controls}</div>`;
   const amount=all.reduce((n,[,b])=>n+total(b),0);
   const undo=can && mine.length?action('fkUndo','Undo','Last chip')+action('fkClear','Clear','My bets'):'';
   const book=`<div class="fk-book"><h3>${sp && !spin?'Round results':'Bets on the table'}</h3>${bets||'<p>No bets placed</p>'}</div>`;
   return {body:`<div class="fk"><div class="mg-pot"><span>Round ${g.r+1}</span><strong>${IC('coins')}${stakeText(g,amount)} bet</strong><span>${g.over?'Ended':sp?'Bets closed':'Bets open'}</span></div>
-    <div class="fk-layout">${wheel}${controls||book}</div>${controls && bets?book:''}</div>`,actions:undo, busy:spin?'Spinning…':''};
+    <div class="fk-layout">${wheel}${table}</div>${book}</div>`,actions:undo, busy:spin?'Spinning…':''};
 }
 
 function fkTap(v, m, s){
   const g = m.mg, p = me(v, m); if (!p || (g.sp || [])[g.r] || g.over) return;
   const ui = v.ui, chip = ui.mgChip || 5;
-  if (ui.mgMode === 'two') { const nums = spotNums(s); if (nums.length !== 1 || nums[0] === 0) { N.toast(v, 'Pick numbers from 1 to 36 for a split or corner.'); return; }
+  if (ui.mgMode === 'row') { const nums = spotNums(s); if (spotKind(s) !== 'n' || nums[0] === 0) { N.toast(v, 'Tap a number from 1 to 36 for its row.'); return; } s = 'r:' + Math.ceil(nums[0] / 3); }
+  else if (ui.mgMode === 'two') { const nums = spotNums(s); if (nums.length !== 1 || nums[0] === 0) { N.toast(v, 'Pick numbers from 1 to 36 for a split or corner.'); return; }
     const sel = ui.mgSel || []; if (!sel.length || sel[0] === nums[0]) { ui.mgSel = sel[0] === nums[0] ? [] : [nums[0]]; N.render(v); return; }
     const sp2 = pairSpot(sel[0], nums[0]); if (!sp2) { ui.mgSel = [nums[0]]; N.toast(v, 'Those two aren’t side by side or corner to corner. Picked the new one instead.'); N.render(v); return; }
     ui.mgSel = []; s = sp2; }
@@ -242,6 +250,8 @@ const FZ_NAME = {bluff:'Bluffer’s Firzhbal', gamb:'Gambler’s Firzhbal'};
 const gName = g => g.g === 'firz' ? FZ_NAME[g.v] || 'Firzhbal' : (mg.GAMES[g.g] || {}).n || 'Minigame';
 mg.gName = gName;
 const DEALER = {k:'dealer', n:'Dealer'}, DEALER_STOP = 12;
+/* the most a hand could be worth when one of its cards is unseen (it isn't bust, so it is 15 at most) */
+const maxWith = up => { let b = -1; for (let r = 1; r <= 7; r++) { const x = handVal([...up, 'X' + r]); if (x <= 15 && x > b) b = x; } return b < 0 ? handVal(up) : b; };
 
 
 /* the hand as it stands: each player in order takes their two cards, then on their turn hits, stands or doubles */
@@ -354,7 +364,8 @@ function fzHtml(v,m,p) {
     }).join('');
     const visible=hidden ? s.cards.filter((_,j)=>j!==hole) : s.cards;
     const up=visible.reduce((n,c)=>n+rankOf(c),0), soft=visible.some(c=>rankOf(c)===1)&&up+7<=15;
-    const total=moving?'…':hidden?`${soft?up+'/'+(up+7):up} + ?`:s.dia?'Diamond':String(s.v);
+    /* Bluffer's: the others see the most the hand could be from its face-up cards (Jake 2026-12-13); the dealer shows its face-up card */
+    const total=moving?'…':hidden?(dealer?`${soft?up+'/'+(up+7):up} + ?`:`Up to ${maxWith(visible)}`):s.dia?'Diamond':String(s.v);
     return {s,cards,total,hidden};
   };
   const rows = S.st.map(draw), dealer = S.D && draw(S.D,rows.length);
@@ -403,7 +414,10 @@ function fzHtml(v,m,p) {
   const paid=finished && g.gold && !S.unpaid ? (S.st.some(s=>s.net)?'Gold transferred':'No gold changed hands') : '';
   const wait=S.turn && !turn ? notice(`Waiting for ${esc(plName(S.turn.p))} to draw or stand.`) : '';
   const pot=stakes(g,`Hand ${g.h+1}`,S.pot,S.gamb?'Bets':'Pot',paid);
-  return {body:`<div class="fz">${pot}${end}${opponents}${player}</div>`, actions:acts||wait, manage,
+  /* the deck shows the GM's card back and how many cards are left in it (Jake 2026-12-11) */
+  const inDeck=cardsOf(g.hands[g.h].deck).length-S.ptr;
+  const deck=(g.pics||{}).back?`<div class="fz-deck" title="${inDeck} cards left in the deck">${backHtml(g,true)}<small>${inDeck} left</small></div>`:'';
+  return {body:`<div class="fz">${deck}${pot}${end}${opponents}${player}</div>`, actions:acts||wait, manage,
     busy:delay?(S.over?'Revealing hands…':'Dealing…'):''};
 }
 
@@ -450,8 +464,9 @@ function gfState(m){
   splitPot(st, win, pot);
   return {st, pot, over, round, phase, turn, win, bet};
 }
-/* dice that came up since this screen last looked roll in, once */
-const GF_DONE=920;
+/* dice that came up since this screen last looked roll in, once: they tumble (GF_ROLL), then the victories and defeats
+   slide off to the set-aside pile, leaving the peace dice in play (Jake 2026-12-11) */
+const GF_ROLL=920, GF_DONE=1480;
 function gfHtml(v,m,p) {
   const g=m.mg, S=gfState(m), gm=isGM(v), A=g.ante||0, unpaid=g.gold && S.over && !g.paid?.end;
   const my=S.st.find(s=>s.p===p), active=my && S.turn.includes(my);
@@ -469,14 +484,17 @@ function gfHtml(v,m,p) {
     const face=(f,mini=false,i=0)=>{
       const kind=!vis?'back':f==='+'?'fv':f==='-'?'fd':f==='0'?'fp':'idle';
       const alt=!vis?'Hidden':FACE_W[f] || 'Ready to roll';
-      const moving=rolling && !mini;
-      return `<span class="${mini?'gf-mini':'gf-die'} ${kind}${moving?' roll':''}" title="${alt}" role="img" aria-label="${alt}"${moving?` data-fx-at="${start+i*64}"`:''}>${!vis?'?':ICO[f]||IC('dice')}</span>`;
+      const moving=rolling && !mini, out=moving && (f==='+' || f==='-'), land=mini && i>=0 && animate && age<GF_DONE+500;
+      const at=moving?start+i*64:land?start+GF_DONE+i*50:0;
+      return `<span class="${mini?'gf-mini':'gf-die'} ${kind}${moving?' roll':''}${out?' out':''}${land?' land':''}" title="${alt}" role="img" aria-label="${alt}"${at?` data-fx-at="${at}"`:''}>${!vis?'?':ICO[f]||IC('dice')}</span>`;
     };
     const freshDice=rolling?[...last]:Array(s.left).fill(last?'0':'');
     const tray=freshDice.map((f,i)=>face(f,false,i)).join('');
     const won=s.vic-(rolling?[...last].filter(f=>f==='+').length:0);
     const lost=s.def-(rolling?[...last].filter(f=>f==='-').length:0);
-    const saved=(Array(won).fill('+').concat(Array(lost).fill('-'))).map(f=>face(f,true)).join('');
+    /* the dice set aside by this round's roll land on the pile once they slide off */
+    const fresh=last && !rolling ? [...last].filter(f=>f==='+').length : 0, freshD=last && !rolling ? [...last].filter(f=>f==='-').length : 0;
+    const saved=Array(won).fill('+').map((f,i)=>face(f,true,i>=won-fresh?i-(won-fresh):-1)).join('')+Array(lost).fill('-').map((f,i)=>face(f,true,i>=lost-freshD?fresh+i-(lost-freshD):-1)).join('');
     const result = g.over && !S.over?'Ended':s.out?'Out':s.drop?'Folded':S.over?(unpaid?(S.win.includes(s)?'Winner':'Finished'):delta(g,s.net)):turn?(own?'Your turn':S.phase==='roll'?'To roll':'To bet'):'';
     const who=nameplate(s.p,rolling?'Rolling…':result);
     const count=`${freshDice.length} ${freshDice.length===1?'die':'dice'} left`;
@@ -574,13 +592,15 @@ mg.html = (v,m) => {
     const open = v.ui.mgPanel?.id===m.id && v.ui.mgPanel.label===label;
     return `<div class="mg-help"><button type="button" data-a="mg" data-v="panel" data-k="${label}" aria-expanded="${open}">${label}</button>${open?`<section>${contents}</section>`:''}</div>`;
   };
-  const menu = gm && !g.over && !locked ? panel('GM', picker+(view.manage||'')+action('end',g.g==='firz' ? 'End session' : 'End game','For everyone','danger')) : '';
+  /* The GM's own controls stay in view, as they were before the windowed tables (Jack 2026-12-31): who the GM is playing
+     as, moving a player along who is taking too long, and ending the game. */
+  const gmRow = gm && !g.over && !locked ? `<div class="mg-gm">${view.manage||''}${action('end',g.g==='firz' ? 'End session' : 'End game','','danger small')}</div>` : '';
   const foot=mg.foot(v,m);
   const footer = g.over ? '' : locked ? foot : view.busy ? notice(view.busy) : (view.actions || '')+foot;
   return `<div class="sheet wide mg-sheet mg-${g.g}${revealTable&&!motion()?' no-fx':''}" role="dialog" aria-modal="true" aria-label="${title}">
-    <div class="sh-h"><h2>${IC(mg.GAMES[g.g]?.ic || 'cards')}${title}</h2>${panel('Rules',rulesHtml(g.g==='firz' && g.v ? g.v : g.g))}${menu}${close}</div>
-    <div class="sh-b scroll" data-sk="sheet"><div class="mg-sheet-in" data-mg="${esc(m.id)}">${hold}${view.body}</div></div>
-    ${footer ? `<div class="sh-f">${footer}</div>` : ''}</div>`;
+    <div class="sh-h"><h2>${IC(mg.GAMES[g.g]?.ic || 'cards')}${title}</h2>${panel('Rules',rulesHtml(g.g==='firz' && g.v ? g.v : g.g))}${close}</div>
+    <div class="sh-b scroll" data-sk="sheet"><div class="mg-sheet-in" data-mg="${esc(m.id)}">${hold}${picker && !locked && !g.over ? picker : ''}${view.body}</div></div>
+    ${footer || gmRow ? `<div class="sh-f">${footer}${gmRow}</div>` : ''}</div>`;
 };
 function rulesHtml(k) {
   const ranks = 'A miner counts as 1 or 8. Soldier 2, captain 3, commander 4, prince 5, queen 6, king 7.';
