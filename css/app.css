@@ -2869,7 +2869,7 @@
 .app .scenem.askm .tx > b{display:block;margin-top:2px;font:600 14px/1.2 var(--f-display);letter-spacing:0;text-transform:none;color:var(--ink)}
 
 /* ---------- contests, challenges, teams and hand-set turn order (Jake, Nov 9) ---------- */
-.app .kindrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.app .kindrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:8px;margin-top:8px}
 .app .kindrow .btn{width:100%;justify-content:center}
 /* team chips: a colour dot, the name and (on the setup line) how many are on it */
 .app .teamline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
@@ -4147,13 +4147,31 @@ html.dnd-doc,html.dnd-doc *{cursor:grabbing!important;-webkit-user-select:none!i
    open = the inner screen opened sideways (about 951x669): desktop layout made for fingers.
    cover = the cover screen (about 466x678): phone layout, the scene steps aside while typing. */
 /* the chat list slides over the chat instead of taking a column; a tap beside it closes it */
-.app[data-duo="open"] .shell.shelved:not(.shelf-off){grid-template-columns:auto minmax(0,1fr)}
-.app[data-duo="open"] .shell.shelved:not(.shelf-off)>.shelf,.app[data-duo="open"] .shell.shelved:not(.shelf-off)>.page,.app[data-duo="open"] .shell>.duo-scrim{grid-column:2;grid-row:1}
-.app[data-duo="open"] .shell.shelved:not(.shelf-off)>.shelf{position:relative;z-index:31;justify-self:start;width:min(300px,80%);height:100%;background:var(--page-solid);box-shadow:20px 0 60px -10px rgba(0,0,0,.7),inset -1px 0 0 var(--line-2);animation:duoIn .22s ease-out}
-.app[data-duo="open"] .shell>.duo-scrim{position:relative;z-index:30;background:rgba(0,0,0,.45);animation:duoFade .22s ease-out}
+.app .shell.shelved.chat-drawer:not(.shelf-off){grid-template-columns:auto minmax(0,1fr)}
+.app .shell.shelved.chat-drawer:not(.shelf-off)>.shelf,.app .shell.shelved.chat-drawer:not(.shelf-off)>.page,.app .shell.chat-drawer>.duo-scrim{grid-column:2;grid-row:1}
+.app .shell.shelved.chat-drawer:not(.shelf-off)>.shelf{position:relative;z-index:31;justify-self:start;width:min(300px,80%);height:100%;background:var(--page-solid);box-shadow:20px 0 60px -10px rgba(0,0,0,.7),inset -1px 0 0 var(--line-2);animation:duoIn .22s ease-out}
+.app .shell.chat-drawer>.duo-scrim{position:relative;z-index:30;background:rgba(0,0,0,.45);animation:duoFade .22s ease-out}
+/* Reserve a readable channel name and let actions wrap before they collide with
+   the side panel. The header follows the width of each individual chat. */
+.app[data-dev="desktop"] .chat>.top.dt{flex-wrap:wrap;row-gap:5px}
+.app[data-dev="desktop"] .chat>.top.dt>div:first-child{flex-basis:145px!important;min-width:0}
+.app[data-dev="desktop"] .chat>.top.dt :is(h1,.sub){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.app[data-dev="desktop"] .chat>.top.dt>:is(.ibtn,.btn){flex-shrink:0}
+@container dev (min-width:760px) and (max-width:1159px){
+  .app .shell .page.with-rail:not(.rail-off):not(:has(>.fight.cmd)){grid-template-columns:minmax(0,1fr) min(var(--railw,300px),36%)}
+  .app .chat>.top.dt{padding:10px 12px 4px;column-gap:4px}
+  .app .chat>.top.dt .btn.sm{padding-inline:9px}
+  .app .shell .page.with-rail:has(.chatpair):not(.rail-off){grid-template-columns:minmax(0,1fr) min(var(--railw,300px),28%)}
+}
+@container dev (min-width:760px) and (max-width:929px){
+  .app .chat>.top.dt .btn.sm:has(svg){font-size:0;gap:0;padding-inline:9px}
+  .app .chat>.top.dt .btn.sm svg{margin:0}
+  .app[data-dev="desktop"] .chat>.top.dt>div:first-child{flex-basis:100%!important}
+  .app .chat>.top.dt h1{font-size:22px}
+}
 @keyframes duoIn{from{transform:translateX(-24px);opacity:0}}
 @keyframes duoFade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.app[data-duo="open"] .shell>.shelf,.app[data-duo="open"] .shell>.duo-scrim{animation:none}}
+@media (prefers-reduced-motion:reduce){.app[data-duo="open"] .shell>.shelf,.app .shell.chat-drawer>.duo-scrim{animation:none}}
 /* fight: the controls get room, Next turn sits beside the name, the actions scroll sideways */
 .app[data-duo="open"] .page.with-rail:has(>.fight.cmd):not(.rail-off){grid-template-columns:minmax(0,44%) minmax(0,1fr)}
 .app[data-duo="open"] .fight.cmd .fight-h{flex-wrap:wrap;row-gap:8px}

@@ -480,6 +480,27 @@ with synchronous readback. No physical phone measurements. Mage uses 17,724 outf
 geometry. Scholar adds four draws (38 total vs 34) and about 9.2 KiB to the gzipped maker. The fitted garment
 GLBs are reused. Geometry sizes count attribute, index and morph arrays, excluding texture and driver storage.
 
+### Character maker head loading
+
+All levels load the selected family's models on first use. The **Character models** lever still chooses
+the light or full mesh. Both sets ship together within a family. A default human downloads no special
+head tables. The first selection of Lizardfolk adds 0.22 MB gzip, Fishfolk 0.38 MB, Kenku 2.43 MB and
+Bugfolk 2.83 MB. Each table is reused across variants and bodies. The hidden fighter recorder waits for
+the requested family too. Switching between all four in one session still loads all four tables.
+
+Compared with `0a0bf1c`, a cold default human in Chrome 159 at 390 × 844, DPR 1 on desktop Radeon
+graphics, served locally with gzip and external fonts disabled. The frame times are medians of 11 warm
+frames with synchronous pixel readback. The renderer counts cover geometries and textures, excluding
+browser heap and driver allocation sizes. The new logic adds no meshes or per-frame rendering effects.
+
+| Level | Download MB, before → after | Frame ms, before → after | Draws | Triangles | Geometries / textures |
+|---|---:|---:|---:|---:|---:|
+| Low | 6.71 → 0.85 | 1.1 → 1.1 | 24 | 11,610 | 24 / 36 |
+| Medium | 6.89 → 1.04 | 1.3 → 1.3 | 24 | 25,022 | 24 / 38 |
+| High | 6.89 → 1.04 | 1.3 → 1.3 | 24 | 25,022 | 24 / 38 |
+| Extra | 6.89 → 1.04 | 1.2 → 1.1 | 24 | 25,022 | 24 / 38 |
+| Max | 6.89 → 1.04 | 1.2 → 1.2 | 24 | 25,022 | 24 / 38 |
+
 ## Still to do
 
 - Try each level on a real old phone, a new phone and a computer; the cloud has no graphics chip.

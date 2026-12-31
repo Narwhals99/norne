@@ -110,7 +110,7 @@ function show(title, body, ch){
 function openCh(ch){
   const v = N.views[0]; if (!v || !v.role || !ch) return;
   if (!N.channelsFor(v.role).includes(ch)) return;
-  v.ui.tab = 'chat'; v.ui.ch = ch; v.ui.sheet = null; v.ui.stick = true; N.renderAll();
+  v.ui.tab = 'chat'; v.ui.ch = ch; v.ui.historyAt = null; v.ui.sheet = null; v.ui.stick = true; N.renderAll();
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data?.open) openCh(e.data.open); });
 

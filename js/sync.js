@@ -50,15 +50,8 @@ function opening(step){
   STEP = step; clearTimeout(STEP_T); if (N.gated !== OPENING) gate(OPENING);
   STEP_T = setTimeout(() => { if (STEP === step && N.gated === OPENING) gate(OPENING + `<p>This is taking longer than it should. It stopped while ${STEPS[step]}.</p>${wayOut()}`); }, 12000);
 }
-/* forget everything this device keeps for Norne's database and sign-in, then start again (the campaign itself is online) */
-N.wipeDevice = async () => {
-  OUT = true;
-  const done = new Promise(r => setTimeout(r, 2500));
-  try { const list = indexedDB.databases ? await Promise.race([indexedDB.databases(), done.then(() => [])]) : [];
-    const names = new Set([...(list || []).map(d => d.name), 'firebaseLocalStorageDb', 'firebase-heartbeat-database', 'firebase-installations-database']);
-    for (const n of names) if (n) try { indexedDB.deleteDatabase(n); } catch(e) {} } catch(e) { console.warn('wipe', e); }
-  await done; location.reload();
-};
+/* Never enumerate databases on this origin. Other apps may share the host. */
+N.wipeDevice = () => leave(true);
 N.gateHtml = body => `<div class="stars" aria-hidden="true"></div><div class="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
   <div class="gcard"><div class="gmark">${N.MARK}</div><h1 id="gateT">N<small>ORNE</small></h1>${body}</div></div>`;
 const outBtn = '<button type="button" class="btn ghost" data-a="signOut">Sign out</button>';
@@ -68,7 +61,8 @@ let SWITCHING = false, OUT = false;
 function fail(err){
   if (SWITCHING || OUT) { console.warn('switching', err?.code); return; }
   console.error(err);
-  const why = err?.code === 'permission-denied' ? 'The campaign’s database refused the request. If you set Norne up, check that the security rules are published.' : 'Something went wrong while opening the campaign. Check your connection and reload the page.';
+  const why = err?.code === 'resource-exhausted' ? 'The database reached its limit. Sync may be paused. Keep this tab open if you have unsaved changes.' :
+    err?.code === 'permission-denied' ? 'The campaign’s database refused the request. If you set Norne up, check that the security rules are published.' : 'Something went wrong while opening the campaign. Check your connection and reload the page.';
   if (started) return syncErr(why);
   gate(`<p>${esc(why)}</p>${outBtn}`);
 }
@@ -77,7 +71,77 @@ function syncErr(t){ if (SWITCHING || OUT) return; if (V) N.toast(V, t); N.rende
 /* ---------- documents made of units ---------- */
 const KNOWN = new Map(), LOADED = new Set();
 const dref = path => F.doc(db, ...path.split('/'));
-const track = pr => pr.catch(err => { console.error(err); syncErr(err?.code === 'permission-denied' ? 'A change wasn’t saved: you don’t have permission for it.' : err?.code === 'invalid-argument' ? 'A change wasn’t saved: the database refused it as too big.' : 'A change wasn’t saved. Check your connection.'); });
+const SAVING = new Set();
+let failedWrites = 0, refused = false;
+function track(pr, rejected){
+  const done = pr.then(() => true, err => {
+    failedWrites++; if (rejected) rejected();
+    console.error(err);
+    syncErr(err?.code === 'permission-denied' ? 'A change wasn’t saved: you don’t have permission for it.' : err?.code === 'invalid-argument' ? 'A change wasn’t saved: the database refused it as too big.' : 'A change wasn’t saved. Check your connection and try again.');
+    return false;
+  });
+  SAVING.add(done); done.then(() => SAVING.delete(done));
+  return done;
+}
+/* Stage changes to the GM originals and their player copies. Preflight the whole set before
+   touching the comparison cache, including image visibility that goes with published pages. */
+let publication = null;
+const pendingUnits = new Map(), pendingCardWrites = new Map();
+const payingUnits = new Map();
+// An early watch of just the transaction's gold changes must not replace an
+// unsent NPC or scene edit. PC documents already rebase edits in mergeChars.
+function applyPayoutWatch(path, before, units){
+  const row = payingUnits.get(path);
+  if (!row || !before || isCardDoc(path) || Object.keys(before).length !== Object.keys(units).length ||
+      Object.keys(before).some(k => units[k] !== (row.after[k] ?? before[k]))) return false;
+  for (const purse of row.purses) {
+    const o = purse.find();
+    if (o && purse.net && balance(o) === purse.before) o.gold = purse.before + purse.net;
+  }
+  return true;
+}
+function submitUnits(rows, images = new Map()){
+  if (!rows.length && !images.size) return;
+  const batch = rows.length + images.size > 1 ? F.writeBatch(db) : null;
+  let write;
+  const put = (path, data) => {
+    if (batch) batch.set(dref(path), data, {merge:true});
+    else write = F.setDoc(dref(path), data, {merge:true});
+  };
+  try {
+    for (const r of rows) put(r.path, r.ch);
+    for (const [id, pic] of images) put('mapimgs/' + id, pic.fields);
+    if (batch) write = batch.commit();
+  } catch(e) { write = Promise.reject(e); }
+  const done = track(write, () => {
+    for (const {path, ch, nu, before} of rows) {
+      const u = KNOWN.get(path)?.units;
+      if (!u) continue;
+      // Retain a newer local write or remote value. A rollback snapshot may already have arrived.
+      for (const k of Object.keys(ch)) if (u[k] === nu[k]) {
+        if (k in before) u[k] = before[k]; else delete u[k];
+      }
+    }
+    for (const [id, pic] of images) if (MVIS.get(id) === pic.key) MVIS.delete(id);
+  });
+  for (const r of rows) {
+    KNOWN.get(r.path).units = r.nu;
+    pendingUnits.set(r.path, done);
+    const cards = isCardDoc(r.path) ? Object.keys(r.ch).filter(id => r.nu[id]) : [];
+    for (const id of cards) pendingCardWrites.set(id, done);
+    done.then(ok => {
+      if (pendingUnits.get(r.path) === done) pendingUnits.delete(r.path);
+      for (const id of cards) if (pendingCardWrites.get(id) === done) {
+        pendingCardWrites.delete(id);
+        if (ok) acceptCard(r, id);
+      }
+    });
+  }
+  for (const [id, pic] of images) MVIS.set(id, pic.key);
+}
+function publishPicture(id, key, fields){
+  if (MVIS.get(id) !== key) publication.images.set(id, {key, fields});
+}
 /* write the units that differ from what the server last had; partial leaves other units alone */
 function writeUnits(path, units, partial){
   if (!LOADED.has(path)) return;
@@ -85,11 +149,21 @@ function writeUnits(path, units, partial){
   for (const [key, v] of Object.entries(units)) { const j = JSON.stringify(v); if (nu[key] !== j) { ch[key] = j; nu[key] = j; n++; } }
   if (!partial) for (const key of Object.keys(nu)) if (!(key in units)) { ch[key] = F.deleteField(); delete nu[key]; n++; }
   if (!n) return;
+  // A purse is a field inside a serialized card. Don't send its previous balance
+  // with a local edit while a payout transaction is waiting for confirmation.
+  const held = payingUnits.get(path);
+  if (held && Object.keys(ch).some(key => key in held.before)) {
+    refused = true;
+    if (publication) { publication.blocked = true; return; }
+    for (const key of Object.keys(held.before)) if (key in ch) { delete ch[key]; nu[key] = k.units[key]; n--; }
+    if (!n) return;
+  }
   /* the database keeps at most 1 MiB in one document and refuses the whole save past that. Saying so (and trying again
      on the next change) beats a "check your connection" while the change quietly never arrives */
-  if (tooBig(path, nu)) return;
-  k.units = nu;
-  track(F.setDoc(dref(path), ch, {merge:true}));
+  if (tooBig(path, nu)) { refused = true; if (publication) publication.blocked = true; return; }
+  const row = {path, ch, nu, before:k.units};
+  if (publication) publication.rows.push(row);
+  else submitUnits([row]);
 }
 const BIGW = new Map();
 function tooBig(path, units){
@@ -109,10 +183,14 @@ const DENIED = new Set();
    STALE holds what hasn't heard from the server yet since the page opened; until it is empty the app
    saves nothing but chat messages, so an old copy never overwrites a change made on another device. */
 const STALE = new Set(), MD = {includeMetadataChanges:true};
+function unconfirmed(key){
+  if (live && !deferredBase) deferredBase = draftSnapshot();
+  STALE.add(key);
+}
 function heard(key, fromCache){
-  if (fromCache && !SERVED.has(key)) { STALE.add(key); return; }
+  if (fromCache && !SERVED.has(key)) return unconfirmed(key);
   SERVED.add(key);
-  if (STALE.delete(key) && !STALE.size && live) { queueSync(); changed(); warmed(); }
+  if (STALE.delete(key) && !STALE.size && live) { queueSync(); changed(); warmed(); if (pendingLooks.size) setTimeout(takeHandoffs, 0); }
 }
 function warmed(){ if (live && !STALE.size && CACHED) try { localStorage.setItem(WKEY(), '1'); } catch(e) {} }
 const SERVED = new Set();
@@ -128,10 +206,20 @@ function listenDoc(path, apply, soft){
       const units = {}; for (const [key, j] of Object.entries(snap.data() || {})) if (typeof j === 'string') units[key] = j;
       const prev = KNOWN.get(path), same = prev && Object.keys(prev.units).length === Object.keys(units).length && Object.entries(units).every(([key, j]) => prev.units[key] === j);
       KNOWN.set(path, {units:{...units}});
-      const first = !LOADED.has(path); LOADED.add(path);
-      if (first || !same) { apply(units); if (!first) changed(); }
+      const first = !LOADED.has(path); LOADED.add(path); DENIED.delete(path);
+      if (first || !same) {
+        if (deferredBase) saveDeferred();
+        rebasingSnapshot = !!deferredBase;
+        try { if (!applyPayoutWatch(path, prev?.units, units)) apply(units); } finally { rebasingSnapshot = false; }
+        if (deferredBase) rebaseDeferred();
+        if (!first) changed();
+      }
       res();
-    }, err => { heard(path, false);
+    }, err => {
+      // A listener can stop after giving us cached data. An error is not a server
+      // snapshot. Keep edits local instead of republishing an outdated campaign.
+      if (!soft || err?.code === 'resource-exhausted') unconfirmed(path);
+      else heard(path, false);
       /* a document that could be read and now can't (a player moved out of a party, a group chat they left): the listener is
          over, so forget it; put back in later, it is listened to afresh instead of staying blank until a reload */
       if (soft) { console.warn(path, err?.code); const had = LOADED.has(path); DENIED.add(path); LOADED.delete(path);
@@ -150,7 +238,14 @@ const MKNOWN = new Map(), MDOCS = new Map();
 const MBIG = new Map(), BIG = 1500;
 const bigOf = m => { const u = m.pic && typeof m.pic.u === 'string' && m.pic.u.length > BIG ? m.pic.u : null, pt = typeof m.pt === 'string' && m.pt.length > BIG ? m.pt : null;
   return u || pt ? [u, pt] : null; };
-const mKey = (m, b) => { if (!b) return JSON.stringify(m); const c = {...m}; if (b[0]) c.pic = {...m.pic, u:'\u0001'}; if (b[1]) c.pt = '\u0001'; return JSON.stringify(c); };
+// Independently written reaction and move fields must never mark an unsent text edit as saved.
+const mKey = (m, b) => {
+  if (!b && !m.rx && !m.mv) return JSON.stringify(m);
+  const {rx, mv, ...c} = m;
+  if (b?.[0]) c.pic = {...m.pic, u:'\u0001'};
+  if (b?.[1]) c.pt = '\u0001';
+  return JSON.stringify(c);
+};
 const mSame = (m, b, j) => { if (MKNOWN.get(m.id) !== j) return false; const k = MBIG.get(m.id); return !b ? !k : !!k && k[0] === b[0] && k[1] === b[1]; };
 const mSet = (id, m, b = bigOf(m), j = mKey(m, b)) => { MKNOWN.set(id, j); if (b) MBIG.set(id, b); else MBIG.delete(id); };
 const mDel = id => { MKNOWN.delete(id); MBIG.delete(id); };
@@ -190,18 +285,33 @@ function applyMsgDocs(ids, removed){
     for (const k of Object.keys(m)) if (m[k] === null) delete m[k];
     const j = JSON.stringify(m), old = local.get(id);
     if (old && JSON.stringify(old) === j) { mSet(id, old); continue; }
-    local.set(id, m); mSet(id, m);
+    // Reapply only unsent fields on top of the new snapshot. In particular an incoming reaction
+    // can arrive during the save delay of a text edit.
+    const was = MKNOWN.get(id), big = MBIG.get(id);
+    let pending = null;
+    if (old && was && !mSame(old, bigOf(old), mKey(old, bigOf(old)))) {
+      const original = JSON.parse(was);
+      if (big?.[0]) original.pic.u = big[0];
+      if (big?.[1]) original.pt = big[1];
+      const {rx, mv, ...body} = old;
+      pending = differences(original, body);
+    }
+    mSet(id, m);
+    if (pending) applyFields(m, pending);
+    local.set(id, m);
   }
   G().msgs = [...local.values()].sort((a,b) => a.t - b.t || (a.id < b.id ? -1 : 1));
-  N.invalidateScenes();
+  N.invalidateScenes(); N.invalidateActions?.();
   if (!isGM() && GROUPS_DONE) setGroups();
 }
+let messagesCurrent = false;
 function listenMsgs(){
   const role = G().role;
   const qs = isGM() ? [F.collection(db, 'msgs')] : [F.query(F.collection(db, 'msgs'), F.where('aud', 'array-contains', '*')), F.query(F.collection(db, 'msgs'), F.where('aud', 'array-contains', role))];
   let waiting = qs.length;
   return new Promise(res => qs.forEach((q, n) => { let first = true; F.onSnapshot(q, MD, snap => {
     const key = 'msgs' + n, cached = snap.metadata.fromCache;
+    if (isGM()) messagesCurrent = !cached && !snap.metadata.hasPendingWrites;
     /* messages that arrive with the server's first answer came while this device was away: no pings for them */
     const quiet = !SERVED.has(key);
     heard(key, cached);
@@ -209,23 +319,23 @@ function listenMsgs(){
     if (!first && !snap.docChanges().length) return;
     const ids = [], removed = [];
     const news = LOADED.has('msgs') && !quiet ? snap.docChanges().filter(c => c.type === 'added' && !MKNOWN.has(c.doc.id)).map(c => c.doc.id) : [];
-    snap.docChanges().forEach(c => { if (c.type === 'removed') { MDOCS.delete(c.doc.id); removed.push(c.doc.id); } else { MDOCS.set(c.doc.id, c.doc.data()); ids.push(c.doc.id); } });
+    // A cold start can skip a cached result and then get a metadata-only confirmation.
+    const changes = first ? snap.docs.map(doc => ({type:'added', doc})) : snap.docChanges();
+    changes.forEach(c => { if (c.type === 'removed') { MDOCS.delete(c.doc.id); removed.push(c.doc.id); } else { MDOCS.set(c.doc.id, c.doc.data()); ids.push(c.doc.id); } });
     if (ids.length || removed.length) applyMsgDocs(ids, removed);
     if (news.length && N.notifyMsgs) N.notifyMsgs(news.map(id => G().msgs.find(m => m.id === id)).filter(Boolean));
     if (first && (first = false, --waiting === 0)) { LOADED.add('msgs'); res(); } else if (ids.length || removed.length) changed();
-  }, err => { heard('msgs' + n, false); fail(err); res(); }); }));
+  }, err => { LOADED.delete('msgs'); unconfirmed('msgs' + n); fail(err); res(); }); }));
 }
 /* each person's reactions on a message are their own field (rx.<seat>), so two people reacting at once both count */
 N.saveRx = (m, who) => {
   if (!F || !MKNOWN.has(m.id)) return;
-  mSet(m.id, m);
   const l = (m.rx || {})[who];
   track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('rx', who), l && l.length ? l : F.deleteField()));
 };
 /* Jake 2026-12-10, minigames (js/games.js): what each player does in a game is their own field (mv.<seat>), written alone */
 N.saveMv = (m, who) => {
   if (!F || !MKNOWN.has(m.id)) return;
-  mSet(m.id, m);
   const x = (m.mv || {})[who];
   track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('mv', who), x ? x : F.deleteField()));
 };
@@ -233,20 +343,34 @@ N.saveMv = (m, who) => {
 N.delMsg = id => {
   const g = G(), i = g.msgs.findIndex(m => m.id === id); if (i < 0) return;
   const m = g.msgs[i], own = !isGM() && m.by === g.role && (N.ownDelKinds || []).includes(m.kind);
-  g.msgs.splice(i, 1); N.invalidateScenes();
+  g.msgs.splice(i, 1); N.invalidateScenes(); N.invalidateActions?.();
   if ((isGM() || own) && MKNOWN.has(id)) { mDel(id); MDOCS.delete(id); track(F.deleteDoc(dref('msgs/' + id))); }
 };
 
-/* the GM wiping a whole chat: every message in it is deleted for good, in batches */
-N.wipeChat = ch => {
+/* A bulk delete must still match the exact messages the GM reviewed. A count alone
+   misses in-place edits and a deleted line replaced by a new one. */
+N.chatReady = () => isGM() && N.campaignReady() && (N.TEST || (messagesCurrent && LOADED.has('msgs') && !OUT));
+N.chatMatches = (ch, lines) => {
+  if (!ch || !Array.isArray(lines) || !N.chatReady() || N.allFights()[ch]) return false;
+  let n = 0;
+  for (const m of G().msgs) if (m.ch === ch) {
+    if (JSON.stringify(m) !== lines[n++] || (!N.TEST && MDOCS.get(m.id)?.ch !== ch)) return false;
+  }
+  return lines.length === n;
+};
+N.wipeChat = (ch, lines) => {
+  if (!N.chatMatches(ch, lines)) return false;
+  return deleteChat(ch);
+};
+function deleteChat(ch){
   const g = G(), gone = g.msgs.filter(m => m.ch === ch); if (!gone.length) return 0;
-  g.msgs = g.msgs.filter(m => m.ch !== ch); N.invalidateScenes();
-  if (isGM() && F) {
+  g.msgs = g.msgs.filter(m => m.ch !== ch); N.invalidateScenes(); N.invalidateActions?.();
+  if (!N.TEST) {
     const ids = gone.map(m => m.id); ids.forEach(id => { mDel(id); MDOCS.delete(id); });
     for (let i = 0; i < ids.length; i += 400) { const b = F.writeBatch(db); ids.slice(i, i + 400).forEach(id => b.delete(dref('msgs/' + id))); track(b.commit()); }
   }
   return gone.length;
-};
+}
 
 /* ---------- group chats: one document each (groups/<id>: name, seats). Players see only the groups they are in. ---------- */
 let GROUPS_OK = false, GROUPS_DONE = false;
@@ -254,9 +378,48 @@ let GROUPS_OK = false, GROUPS_DONE = false;
 /* spare (GM only): the parties/<id> documents of group chats that are not parties now (a Solo party whose player moved on,
    a party switched off). The card a player had there stays in that document, so it is never really gone */
 const CH = {base:{}, party:{}, spare:{}};
-let HEALED = new Set();
+const HEALED = new Set();
+// Keep a normalized baseline for each editable card. A snapshot delivers an entire document
+// even when a different character changed. Reapply local edits field by field, including deletions.
+const CARD_BASE = new Map();
+const isCardDoc = path => path === 'game/chars' || path.startsWith('parties/');
+function differences(before, after){
+  const changed = {};
+  for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const j = JSON.stringify(after[k]);
+    if (JSON.stringify(before[k]) !== j) changed[k] = j ?? null;
+  }
+  return changed;
+}
+function applyFields(obj, changes){
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) delete obj[key]; else obj[key] = JSON.parse(value);
+  }
+}
+function acceptCard({nu, path}, id){
+  const c = JSON.parse(nu[id]), party = N.partyOf(c.player);
+  if ((party ? 'parties/' + party.id : 'game/chars') === path) CARD_BASE.set(id, JSON.stringify(N.decorate(c)));
+}
+function pendingCards(){
+  const result = {};
+  for (const [id, before] of CARD_BASE) {
+    const c = G().chars[id];
+    if (c && (isGM() || c.player === G().role) && JSON.stringify(c) !== before) {
+      const changes = differences(JSON.parse(before), c);
+      if (Object.keys(changes).length) result[id] = changes;
+    }
+  }
+  return result;
+}
 function mergeChars(){
-  const all = {...CH.base}; for (const u of Object.values(CH.party)) Object.assign(all, u);
+  // The deferred replay below needs the actual incoming fields for a three-way comparison.
+  const edits = rebasingSnapshot ? {} : pendingCards();
+  const all = {...CH.base};
+  for (const [party, cards] of Object.entries(CH.party)) for (const [key, j] of Object.entries(cards)) {
+    // During a move two copies can briefly exist. Prefer the current seat's party.
+    const seat = /^pc\d+$/.test(key) ? 'p' + key.slice(2) : JSON.parse(j).player;
+    if (N.partyOf(seat)?.id === party) all[key] = j;
+  }
   const g = G(), prev = g.chars || {}, next = Object.fromEntries(Object.entries(all).map(([k, j]) => [k, N.decorate(JSON.parse(j))]));
   /* the GM never loses a seated player's card just because its document moved (party made, changed, deleted or
      switched off): without this the card vanished here, ensureChars made a blank one and the save wrote the blank over it */
@@ -280,52 +443,72 @@ function mergeChars(){
     next[id] = N.decorate(found);
     if (!HEALED.has(id)) { HEALED.add(id); console.warn('card put back', id); setTimeout(() => { if (V) N.toast(V, `${found.short || found.name}’s card was missing and has been put back.`); queueSync(); }, 0); }
   }
+  for (const [id, c] of Object.entries(next)) {
+    if (!pendingCardWrites.has(id) || !CARD_BASE.has(id)) CARD_BASE.set(id, JSON.stringify(c));
+    if (edits[id] && !c.cleared) applyFields(c, edits[id]);
+  }
   g.chars = next;
   nameSeats(); keepSeatCard();
-  if (!isGM()) setTimeout(takeMakerLook, 0);
+  if (pendingLooks.size) setTimeout(takeHandoffs, 0);
   if (isGM() && N.lvlNotes) setTimeout(N.lvlNotes, 0);
   if (isGM() && N.debtNotes) setTimeout(N.debtNotes, 0);
   if (isGM() && N.tl) setTimeout(N.tl.notes, 0);
   if (isGM() && N.loreNotes) setTimeout(N.loreNotes, 0);
 }
-/* 2026-12-05 Jack: a character made in the 3D maker (maker/) is kept. Its Save button leaves the look in this device's
-   norne-maker-out and closes (the maker opens on top of Norne, js/app.js N.makerFrame); once this player's own card is
-   in, the look goes on it (look3d) and is saved. Also checked at start-up, for a look left by an older maker page.
-   The Figure button hands the saved look to the maker the same way (norne-maker-in, js/app.js makerOpen). */
-let MAKER_T = 0;
-function takeMakerLook(tries = 0){
-  let o = null; try { o = JSON.parse(localStorage.getItem('norne-maker-out') || 'null'); } catch(e) {}
-  if (!o || !o.look || !o.cid) return;
-  const g = G(), c = N.charOf(g.role), pt = N.partyOf(g.role);
-  /* only once the card has come from the server and can be written: a card from this device's cache would be rebuilt
-     from the server's copy (without the look) a moment later */
-  if (!c || !c.built || !started || !live || STALE.size || !charsReady() || !LOADED.has(pt ? 'parties/' + pt.id : 'game/chars')) {
-    clearTimeout(MAKER_T); if (tries < 60) MAKER_T = setTimeout(() => takeMakerLook(tries + 1), 1000); return; }
-  const drop = () => { try { localStorage.removeItem('norne-maker-out'); } catch(e) {} };
-  if (!(Date.now() - (o.t || 0) < 864e5)) return drop();
-  if (c.id !== o.cid) return;   /* made for this player's other character: it waits until they switch to it (for a day) */
-  drop();
-  c.look3d = o.look; c.look3dAt = Date.now();
-  /* the full-body still the Equipment panel shows (maker: tools/figshot), kept small enough for the card's document */
-  const sh = o.shot;
+/* Maker leaves each completed launch on this device. Consume only a matching card write,
+   after Firestore confirms it. A blocked, rejected or oversized save remains retryable. */
+const MAKER_OUT = 'norne-maker-out', pendingLooks = new Set(), activeLooks = new Map();
+function takeHandoffs(){
+  if (N.TEST || OUT || !ME) return;
+  const keys = new Set([MAKER_OUT, ...pendingLooks]);
+  try { for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i); if (key?.startsWith(MAKER_OUT + '-')) keys.add(key);
+  } } catch(e) {}
+  for (const key of keys) takeLook(key);
+}
+function takeLook(key){
+  if (N.TEST || OUT || !ME) return;
+  let raw, o;
+  try { raw = localStorage.getItem(key); o = JSON.parse(raw || 'null'); } catch(e) { return; }
+  if (!o?.look || !o.cid || (o.owner && o.owner !== ME.uid)) return;
+  if (key !== MAKER_OUT && (o.owner !== ME.uid || key !== MAKER_OUT + '-' + o.launchId)) return;
+  const g = G(), npc = isGM();
+  if (npc !== String(o.cid).startsWith('npc:')) return;
+  const c = npc ? g.npcs.find(x => x.id === o.cid.slice(4)) : N.charOf(g.role);
+  const pt = !npc && N.partyOf(g.role);
+  const path = npc ? 'gm/npcs' : pt ? 'parties/' + pt.id : 'game/chars';
+  if (!N.campaignReady() || !LOADED.has(path) || !c || (!npc && (!c.built || c.id !== o.cid))) {
+    pendingLooks.add(key); return;
+  }
+  pendingLooks.delete(key);
+  const discard = () => { try { if (localStorage.getItem(key) === raw) localStorage.removeItem(key); } catch(e) {} };
+  if (!o.t || (key === MAKER_OUT && Date.now() - o.t >= 864e5)) { discard(); return; }
+  if (activeLooks.get(key) === raw) return;
+  const persisted = JSON.parse(KNOWN.get(path)?.units[c.id] || 'null');
+  if (!pendingUnits.has(path) && persisted?.look3dAt >= o.t) { discard(); return; }
+  if (c.look3dAt > o.t) return;
+  const {auto, ...look} = o.look;
+  c.look3d = npc ? look : o.look; c.look3dAt = o.t;
+  const sh = !npc && o.shot;
   if (sh && typeof sh.src === 'string' && sh.src.startsWith('data:image/') && sh.src.length + String(sh.m || '').length < 160000 && sh.p && +sh.a > 0)
     c.figShot = {src:sh.src, ...(typeof sh.m === 'string' && sh.m.startsWith('data:image/png') ? {m:sh.m} : {}), a:Math.round(+sh.a * 1e4) / 1e4, p:sh.p};
-  syncNow();
-  if (V) N.toast(V, `${c.short || c.name}’s look is saved.`);
+  syncNow(); N.renderAll();
+  const ack = pendingUnits.get(path), sent = JSON.parse(KNOWN.get(path)?.units[c.id] || 'null');
+  if (!ack || sent?.look3dAt !== o.t) return;
+  activeLooks.set(key, raw);
+  ack.then(ok => {
+    if (activeLooks.get(key) === raw) activeLooks.delete(key);
+    if (!ok) return;
+    discard();
+    if (V && !OUT && c.look3dAt === o.t) N.toast(V, (c.short || c.name) + '’s look is saved.');
+  });
 }
-N.takeMakerLook = () => { if (!isGM()) takeMakerLook(); else takeNpcLook(); };
-/* the GM's 3D figure for an NPC (the 3D figure button on its card, js/app.js makerOpen): the look goes on the card, and the
-   3D fights dress the NPC in it instead of the one they make from the card (js/figauto.js). No picture: NPC cards share one document */
-function takeNpcLook(){
-  let o = null; try { o = JSON.parse(localStorage.getItem('norne-maker-out') || 'null'); } catch(e) {}
-  if (!o || !o.look || !String(o.cid || '').startsWith('npc:')) return;
-  try { localStorage.removeItem('norne-maker-out'); } catch(e) {}
-  const n = (G().npcs || []).find(x => x.id === o.cid.slice(4)); if (!n || !(Date.now() - (o.t || 0) < 864e5)) return;
-  const {auto, ...look} = o.look;
-  n.look3d = look; n.look3dAt = Date.now();
-  N.renderAll ? N.renderAll() : null; syncNow();
-  if (V) N.toast(V, `${n.name}’s 3D figure is saved.`);
-}
+N.takeMakerLook = id => {
+  const key = id ? MAKER_OUT + '-' + id : MAKER_OUT;
+  takeLook(key);
+  if (pendingLooks.has(key) && V) N.toast(V, 'The look is waiting on this device for the campaign to sync.');
+};
+N.makerHandoffVersion = 2;
 /* a player's other characters can sit in a party this seat can't read, so this device remembers the name and face
    of each character it has played; the character picker shows them instead of "New character" */
 const SCKEY = s => 'norne-seatcard-' + ME?.uid + '-' + s;
@@ -344,7 +527,10 @@ function listenParty(id){
   if (PARTY_ON.has(path)) return; PARTY_ON.add(path);
   listenDoc(path, u => {
     if (!G().groups.some(x => x.id === id && x.party)) { if (!isGM()) return; CH.spare[id] = u; mergeChars(); changed(); return; }
-    delete CH.spare[id]; CH.party[id] = u; mergeChars(); ensureChars(); changed(); }, true).then(() => { if (isGM()) queueSync(); });
+    delete CH.spare[id]; CH.party[id] = u; mergeChars(); ensureChars(); changed(); }, true).then(() => {
+      // No earlier cache event means heard() has no stale marker to clear. Retry the player's draft too.
+      if (LOADED.has(path)) queueSync(); else changed();
+    });
 }
 const PARTY_ON = new Set();
 /* the GM writes character cards only once it knows every party and has read every party's document,
@@ -379,7 +565,7 @@ function listenGroups(){
     let gone = false; for (const id of Object.keys(CH.party)) if (!G().groups.some(x => x.id === id && x.party)) { if (isGM() && G().groups.some(x => x.id === id)) CH.spare[id] = CH.party[id]; delete CH.party[id]; gone = true; }
     if (isGM()) for (const id of Object.keys(CH.spare)) { const gr = G().groups.find(x => x.id === id); if (!gr) { delete CH.spare[id]; continue; } if (gr.party && KNOWN.get('parties/' + id)) { CH.party[id] = {...KNOWN.get('parties/' + id).units}; delete CH.spare[id]; gone = true; } }
     if (gone) mergeChars(); setCombat(); setShops(); if (live) changed(); res();
-  }, err => { heard('groups', false); console.warn('groups', err?.code); GROUPS_DONE = true; res(); }));
+  }, err => { unconfirmed('groups'); GROUPS_OK = false; GROUPS_DONE = true; fail(err); res(); }));
 }
 /* the rules that guard groups/<id> have to be published before the GM can make one */
 N.groupsReady = () => GROUPS_OK;
@@ -447,17 +633,29 @@ N.wasInGroup = (id, seat) => G().msgs.some(m => m.ch === 'grp-' + id && (m.by ==
 N.gdHistOf = (d, add) => { const back = !!d.id && add.some(s => N.wasInGroup(d.id, s)); return back ? (d.hist === true ? true : 'back') : d.hist === false ? false : true; };
 N.msgCountOf = ch => { let n = 0; for (const m of G().msgs) if (m.ch === ch) n++; return n; };
 /* deleting a group deletes its messages and its fight document too */
-N.dropGroup = id => {
-  if (!isGM()) return;
-  const g = G(); g.groups = g.groups.filter(x => x.id !== id);
-  for (const m of [...g.msgs]) if (m.ch === 'grp-' + id) N.delMsg(m.id);
-  /* a deleted party's filled-in cards go back to game/chars in the same save that deletes it, so none is lost in between */
-  const was = CH.party[id] || CH.spare[id]; delete CH.party[id]; delete CH.spare[id]; if (was) { KNOWN.delete('parties/' + id); LOADED.delete('parties/' + id); }
-  const b = F.writeBatch(db), back = {};
-  for (const [k, j] of Object.entries(was || {})) { try { if (JSON.parse(j).built) back[k] = j; } catch(e) {} }
+N.dropGroup = (id, lines) => {
+  if (!id || !N.chatMatches('grp-' + id, lines)) return false;
+  const g = G(), group = g.groups.find(x => x.id === id);
+  if (!group) return false;
+  if (!N.TEST && !GROUPS_OK) return false;
+  // A disbanded party has only a historical backup. Only move current cards of seats
+  // leaving an active party, using the edited card on screen, including explicit clears.
+  const back = {};
+  if (group.party) for (const seat of group.seats) {
+    if (g.groups.some(x => x.id !== id && x.party && x.seats.includes(seat))) continue;
+    const key = 'pc' + seat.slice(1), c = g.chars[key];
+    if (c?.player === seat && (c.built || c.cleared)) back[key] = JSON.stringify(c);
+  }
+  if (Object.keys(back).length && tooBig('game/chars', {...KNOWN.get('game/chars')?.units, ...back})) return false;
+  g.groups = g.groups.filter(x => x.id !== id);
+  deleteChat('grp-' + id);
+  if (N.TEST) return true;
+  delete CH.party[id]; delete CH.spare[id];
+  const b = F.writeBatch(db);
   b.delete(dref('groups/' + id)); b.delete(dref('fights/' + id)); b.delete(dref('parties/' + id));
   if (Object.keys(back).length && LOADED.has('game/chars')) { b.set(dref('game/chars'), back, {merge:true}); const k = KNOWN.get('game/chars'); Object.assign(k.units, back); CH.base = {...k.units}; }
   track(b.commit());
+  return true;
 };
 
 /* ---------- push addresses: one document per phone or computer that has notifications on ---------- */
@@ -570,6 +768,14 @@ N.loadImg = id => {
   }
   return e.url;
 };
+/* The GM can explicitly download original chat pictures before wiping a chat. */
+N.archiveImage = async id => {
+  if (!isGM() || !id) return '';
+  const cached = N.loadImg(id);
+  if (cached) return cached;
+  await MIMG.get(id)?.p;
+  return MIMG.get(id)?.url || '';
+};
 /* a Firestore document holds at most 1 MB, so pictures are scaled down to fit */
 N.shrink = (img, max, limit=900000) => {
   let w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h)), q = .85, out = '';
@@ -643,23 +849,315 @@ N.pickFiles = (accept, multiple, cb) => {
 };
 N.storeImg = (data, vis) => {
   const id = uid('img'); MIMG.set(id, {url:data, p:null}); MVIS.set(id, visKey(vis));
-  track(F.setDoc(dref('mapimgs/' + id), {data, vis}));
+  if (!N.TEST) track(F.setDoc(dref('mapimgs/' + id), {data, vis}));
   return 'fs:' + id;
 };
-/* a deleted map takes its picture with it */
+/* Editors can retire a picture before the parent edit is even queued. Never remove
+   its bytes if the save failed, the campaign is incomplete, or a reference remains. */
+const retiring = new Set();
+let retireTimer;
 N.dropImg = src => {
   src = N.picBase(src);
-  if (!F || !src.startsWith('fs:')) return;
-  const id = src.slice(3); MIMG.delete(id); MVIS.delete(id);
-  track(F.deleteDoc(dref('mapimgs/' + id)));
+  if (N.TEST || !F || !isGM() || !/^fs:img[a-z0-9]+$/i.test(src)) return;
+  retiring.add(src);
+  clearTimeout(retireTimer);
+  retireTimer = setTimeout(retireImages, 0);
 };
+async function retireImages(){
+  const candidates = [...retiring]; retiring.clear();
+  const ready = () => N.chatReady() && !failedWrites && !refused && !hasDeferred() && !DENIED.size;
+  if (!ready()) return;
+  syncNow();
+  if (!ready() || !(await Promise.all([...SAVING])).every(Boolean)) return;
+  if (!ready() || SAVING.size) return;
+  const mentions = (obj, src) => typeof obj === 'string' ? obj.startsWith(src)
+    : !!obj && typeof obj === 'object' && Object.values(obj).some(x => mentions(x, src));
+  for (const src of candidates) {
+    if ([...KNOWN.values()].some(k => Object.values(k.units).some(j => j.includes(src)))) continue;
+    if (G().msgs.some(m => mentions(m, src))) continue;
+    const id = src.slice(3);
+    track(F.deleteDoc(dref('mapimgs/' + id))).then(ok => {
+      if (ok) { MIMG.delete(id); MVIS.delete(id); }
+    });
+  }
+}
 
 /* ---------- what each person writes ---------- */
 const pinOut = (m, p) => ({...p, x:Math.round((p.rx ?? 0) * m.w), y:Math.round((p.ry ?? 0) * m.h)});
+/* A warm start allows edits before the last server response. Save only fields touched
+   on this device, scoped to the account and seat. Rebase them onto each fresh snapshot.
+   Chat and personal notes have independent queues. */
+let deferredBase = null, deferred = null, storedDraft = '';
+let rebasingSnapshot = false, draftBefore = {}, heldEdits = [], offeredRecovery = false;
+const draftKey = () => 'norne-unsynced-' + ME.uid + '-' + G().role;
+const GM_FIELDS = ['quick','casts','extras','foes','recent','pics','picDirs','cats','gifKey','gmPic','mapDirs','npcDirs',
+  'rev','wlinks','hlocs','rnotes','shops','shopLib','crafts','calDates','calEv','cpics','sdrafts','dndrafts','calYear','calLabels',
+  'ofh','fow','pcx','wheels','cardPics','trialBoards'];
+const GM_LISTS = ['wiki','maps','npcs','items','states','emoji','issues'];
+const records = key => key === 'issues' ? G().news.issues : G()[key];
+function draftRows(){
+  const g = G(), rows = {};
+  for (const [id,c] of Object.entries(g.chars)) if (isGM() || c.player === g.role) rows['card/' + id] = c;
+  for (const [ch, fight] of Object.entries(N.allFights())) rows['fight/' + ch] = fight;
+  if (isGM()) {
+    rows.gm = Object.fromEntries(GM_FIELDS.map(k => [k, g[k]]));
+    for (const key of GM_LISTS) for (const r of records(key) || []) if (r.id) rows[key + '/' + r.id] = r;
+  }
+  return rows;
+}
+const draftSnapshot = () => JSON.parse(JSON.stringify(draftRows()));
+const hasDeferred = () => !!heldEdits.length || !!deferred && !!Object.keys(deferred).length;
+function clearDeferred(){
+  if (storedDraft) try { if (localStorage.getItem(draftKey()) === storedDraft) localStorage.removeItem(draftKey()); } catch(e) {}
+  storedDraft = ''; deferred = null; deferredBase = null; draftBefore = {}; heldEdits = [];
+}
+function beginDeferred(){
+  try {
+    storedDraft = localStorage.getItem(draftKey()) || '';
+    if (storedDraft) {
+      const {$before = {}, $held = [], ...changes} = JSON.parse(storedDraft);
+      draftBefore = $before; heldEdits = $held; deferred = changes;
+    }
+  } catch(e) {}
+  if (!N.campaignReady() || hasDeferred()) rebaseDeferred();
+}
+function storeDeferred(){
+  if (!hasDeferred() && !storedDraft) return;
+  try {
+    const j = JSON.stringify({...deferred, $before:draftBefore, ...(heldEdits.length ? {$held:heldEdits} : {})});
+    if (j !== storedDraft) { localStorage.setItem(draftKey(), j); storedDraft = j; }
+  } catch(e) { syncErr('There’s no room to keep these edits offline. Keep this tab open until it syncs.'); }
+}
+function holdEdits(record, fields){
+  const entry = {record};
+  if (fields) {
+    entry.set = {}; applyFields(entry.set, fields);
+    entry.remove = Object.keys(fields).filter(k => fields[k] === null);
+  } else entry.removeRecord = true;
+  heldEdits.push(entry);
+}
+// Never apply conflicting edits over a server copy or silently discard them. A download
+// is optional. The drafts stay on this device until the user explicitly discards them.
+function offerRecovery(){
+  if (!heldEdits.length || offeredRecovery || document.hidden || SWITCHING || OUT) return;
+  offeredRecovery = true;
+  const msg = 'Offline edits conflict with newer campaign data. Norne kept the campaign version and held your edits on this device.';
+  syncErr(msg);
+  if (!window.confirm?.(msg + '\n\nDownload a private JSON copy of your offline edits for review?')) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(heldEdits, null, 2)], {type:'application/json'}));
+  const a = document.createElement('a'); a.href = url; a.download = 'norne-offline-edits.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function saveDeferred(final = false){
+  if (!deferredBase) return;
+  const rows = draftRows(), changes = {}, before = {};
+  for (const key of new Set([...Object.keys(deferredBase), ...Object.keys(rows)])) {
+    const old = deferredBase[key];
+    if (!rows[key]) { changes[key] = null; before[key] = old; continue; }
+    const d = differences(old || {}, rows[key]);
+    if (Object.keys(d).length) {
+      if (key.startsWith('fight/')) d.id = JSON.stringify(rows[key].id);
+      changes[key] = d;
+      // Keep just the original fields needed for comparison on a later reload.
+      before[key] = old ? Object.fromEntries(Object.keys(d).map(k => [k, old[k]])) : null;
+    }
+  }
+  // A party card can be missing from both snapshots while its first read is pending.
+  for (const [key, fields] of Object.entries(deferred || {})) {
+    if (!fields || deferredBase[key] || rows[key]) continue;
+    if (final) holdEdits(key, fields);
+    else { changes[key] = fields; before[key] = draftBefore[key]; }
+  }
+  deferred = changes; draftBefore = before; storeDeferred();
+}
+const conflict = Symbol('conflict');
+const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+const record = x => x && typeof x === 'object' && !Array.isArray(x);
+// A map is a collection of independent keys. In ordered lists only a unique stable
+// ID is evidence that two entries are the same. Never match pictures or sections by index.
+function mergeDraft(old, local, remote){
+  if (equal(local, remote) || equal(old, local)) return remote;
+  if (equal(old, remote)) return local;
+  if ([old,local,remote].every(record)) {
+    if (old.id !== local.id || old.id !== remote.id) return conflict;
+    const merged = {...remote};
+    for (const k of new Set([...Object.keys(old), ...Object.keys(local)])) {
+      const v = mergeDraft(old[k], local[k], remote[k]);
+      if (v === conflict) return conflict;
+      if (v === undefined) delete merged[k]; else merged[k] = v;
+    }
+    return merged;
+  }
+  if (![old,local,remote].every(Array.isArray)) return conflict;
+  const byId = list => new Map(list.map(x => [x?.id,x]));
+  const [base,here,there] = [old,local,remote].map(byId);
+  if (base.size !== old.length || here.size !== local.length || there.size !== remote.length ||
+      [...old,...local,...remote].some(x => !x?.id)) return conflict;
+  const merged = new Map(there);
+  for (const id of new Set([...base.keys(), ...here.keys()])) {
+    const v = mergeDraft(base.get(id), here.get(id), there.get(id));
+    if (v === conflict) return conflict;
+    if (v === undefined) merged.delete(id); else merged.set(id,v);
+  }
+  // Keep the existing order, including a one-sided reorder. Insert new items next
+  // to their nearest surviving neighbour from the other list.
+  const common = list => [...list.keys()].filter(id => base.has(id) && here.has(id) && there.has(id));
+  const [b,h,t] = [base,here,there].map(common);
+  if (!equal(b,h) && !equal(b,t) && !equal(h,t)) return conflict;
+  const [primary,other] = equal(b,h) ? [there,here] : [here,there];
+  const after = new Map();
+  let anchor = null;
+  for (const id of other.keys()) if (merged.has(id)) {
+    if (primary.has(id)) anchor = id;
+    else {
+      if (!after.has(anchor)) after.set(anchor, []);
+      after.get(anchor).push(merged.get(id));
+    }
+  }
+  const result = after.get(null) || [];
+  for (const id of primary.keys()) if (merged.has(id)) result.push(merged.get(id), ...(after.get(id) || []));
+  return result;
+}
+function rebaseDeferred(){
+  const g = G(), previous = deferredBase;
+  deferredBase = draftSnapshot();
+  if (!deferred || !Object.keys(deferred).length) return;
+  const rows = draftRows();
+  for (const [key, fields] of Object.entries(deferred)) {
+    const [kind,id] = key.split('/'), old = draftBefore[key], row = rows[key];
+    const list = isGM() && GM_LISTS.includes(kind) && records(kind);
+    // An unrelated snapshot leaves edited fields already present in G. They still
+    // differ from the original and must survive another close before reconnection.
+    if (previous && fields && deferredBase[key]) {
+      if (!previous[key] && fields.id && old === null &&
+          Object.entries(fields).every(([k,v]) => JSON.stringify(row[k]) === v)) delete deferredBase[key];
+      else for (const [field,value] of Object.entries(fields)) {
+        if ((JSON.stringify(deferredBase[key][field]) ?? null) !== value) continue;
+        if (previous[key] && field in previous[key]) deferredBase[key][field] = previous[key][field];
+        else delete deferredBase[key][field];
+      }
+    } else if (previous?.[key] && !fields && !row) deferredBase[key] = previous[key];
+    if (!fields) {
+      if (row && list && equal(old,row)) list.splice(list.indexOf(row),1);
+      else if (row) holdEdits(key, null);
+      continue;
+    }
+    if (!row) {
+      if (list && fields.id && !old) { const r = {}; applyFields(r, fields); list.push(r); }
+      continue; // Absent rows are retained by saveDeferred until the final snapshot.
+    }
+    if ((kind === 'card' && row.cleared) || (kind === 'fight' && row.id !== JSON.parse(fields.id || 'null'))) {
+      holdEdits(key, fields); continue;
+    }
+    const target = kind === 'gm' ? g : row;
+    for (const [field,value] of Object.entries(fields)) {
+      if (kind === 'gm' && !GM_FIELDS.includes(field)) continue;
+      const local = value === null ? undefined : JSON.parse(value), remote = row[field];
+      // Old drafts had no baseline. Replacing an existing different value is unsafe.
+      const merged = old ? mergeDraft(old[field], local, remote)
+        : equal(local,remote) ? remote : conflict;
+      if (merged === conflict) { holdEdits(key, {[field]:value}); continue; }
+      if (merged === undefined) delete target[field]; else target[field] = merged;
+    }
+  }
+}
+function restoreDeferred(){
+  if (!deferredBase) return;
+  saveDeferred(true);
+  deferredBase = null;
+}
+function finishDeferred(){
+  if (heldEdits.length && !offeredRecovery) setTimeout(offerRecovery, 0);
+  if (refused || !deferred) return;
+  const latest = storedDraft;
+  Promise.all([...SAVING]).then(done => {
+    if (latest !== storedDraft || !done.every(Boolean)) return;
+    if (heldEdits.length) { deferred = {}; draftBefore = {}; storeDeferred(); }
+    else clearDeferred();
+  });
+}
+let requiredDocs = [];
+N.campaignReady = () => !!N.TEST || (live && !STALE.size && MEMJ && GROUPS_OK && charsReady() && requiredDocs.every(p => LOADED.has(p)));
+N.flushMessages = () => { if (live && !N.TEST && !OUT) syncMsgs(); };
+/* A minigame may pay PCs in different parties, named NPCs and scene extras in a
+   single hand. The receipt belongs to the same commit as every changed balance.
+   Store only the gold on each private source, never any card data in chat. */
+const payoutState = m => JSON.stringify([m.mg, m.mv || {}], (_, x) =>
+  x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+const balance = o => Math.max(0, parseInt(o.gold, 10) || 0);
+N.commitPayout = (m, key, changes, receipt) => {
+  async function commit(){
+    if (!isGM() || N.TEST || OUT || !N.campaignReady() || !LOADED.has('msgs')) throw Error('Campaign is not ready');
+    // Persist the last move (including a new game or spin), but no speculative payout.
+    syncNow();
+    if (refused || !MKNOWN.has(m.id)) throw Error('Campaign changes are still pending');
+    const g = G(), state = payoutState(m), game = dref('msgs/' + m.id);
+    const docs = new Map(), purses = [];
+    for (const [o, x] of changes) {
+      const pc = g.chars[o.id] === o, npc = !pc && g.npcs.includes(o);
+      const ch = !pc && !npc && Object.keys(g.extras || {}).find(c => g.extras[c].includes(o));
+      const pt = pc && N.partyOf(o.player);
+      const path = pc ? (pt ? 'parties/' + pt.id : 'game/chars') : npc ? 'gm/npcs' : 'gm/misc';
+      const id = pc || npc ? o.id : 'extras';
+      if ((!pc && !npc && !ch) || !LOADED.has(path)) throw Error('Missing purse');
+      if (!docs.has(path)) docs.set(path, {ref:dref(path), before:{}, after:{}, purses:[]});
+      const row = docs.get(path);
+      row.before[id] = KNOWN.get(path).units[id];
+      const unit = JSON.parse(row.after[id] || row.before[id]);
+      const card = ch ? unit[ch]?.find(y => y.id === o.id) : unit;
+      if (!card || card.id !== o.id || balance(card) !== x.before) throw Error('Purse changed');
+      if (x.net) { card.gold = x.before + x.net; row.after[id] = JSON.stringify(unit); }
+      const find = () => pc ? N.partyOf(o.player)?.id === pt?.id && g.chars[o.id]
+        : npc ? g.npcs.find(y => y.id === o.id) : g.extras[ch]?.find(y => y.id === o.id);
+      const purse = {find, ...x};
+      purses.push(purse); row.purses.push(purse);
+    }
+    for (const [path, row] of docs) {
+      if (tooBig(path, {...KNOWN.get(path).units, ...row.after})) throw Error('Purse document is too large');
+      payingUnits.set(path, row);
+    }
+    const pending = await Promise.race([Promise.all([...SAVING]), timeout(5000)]);
+    if (!pending || !pending.every(Boolean)) throw Error('Waiting for campaign saves');
+    await F.runTransaction(db, async tx => {
+      const saved = (await tx.get(game)).data();
+      if (!saved?.mg || saved.mg.paid?.[key] || payoutState(saved) !== state) throw Error('Game changed');
+      for (const row of docs.values()) {
+        const data = (await tx.get(row.ref)).data();
+        if (Object.keys(row.before).some(k => data?.[k] !== row.before[k])) throw Error('Purse changed');
+      }
+      if (OUT || !N.campaignReady() || !g.msgs.some(x => x.id === m.id && payoutState(x) === state) ||
+          purses.some(p => !p.find() || balance(p.find()) !== p.before)) throw Error('Campaign changed');
+      for (const row of docs.values()) if (Object.keys(row.after).length) tx.set(row.ref, row.after, {merge:true});
+      tx.update(game, receipt);
+    });
+    // A transaction can resolve before the watch callback. Advance both comparison
+    // caches and live cards now, preserving newer snapshots and other edits.
+    for (const [path, row] of docs) for (const [id, j] of Object.entries(row.after)) {
+      const u = KNOWN.get(path)?.units;
+      if (!u || u[id] !== row.before[id]) continue;
+      u[id] = j;
+      if (isCardDoc(path)) {
+        const source = path === 'game/chars' ? CH.base : CH.party[path.slice(8)];
+        if (source) source[id] = j;
+        acceptCard({nu:u, path}, id);
+      }
+    }
+    const current = g.msgs.find(x => x.id === m.id);
+    if (current && payoutState(current) === state) { Object.assign(current, receipt); mSet(m.id, current); }
+    for (const p of purses) {
+      const o = p.find(); if (!o || !p.net) continue;
+      if (balance(o) === p.before) o.gold = p.before + p.net;
+      if (o.player && balance(o) === p.before + p.net) N.purseNote?.(o, 'gold', p.before);
+    }
+  }
+  return track(commit()).finally(() => { payingUnits.clear(); queueSync(); });
+};
 function syncNow(){
-  clearTimeout(_sq); if (!started || N.TEST) return;
+  clearTimeout(_sq); if (!live || N.TEST || OUT) return;
   saveLocal();
-  if (STALE.size) { syncMsgs(); return; }
+  if (!N.campaignReady()) { saveDeferred(); syncMsgs(); return; }
+  restoreDeferred();
+  refused = false;
   const g = G();
   if (isGM()) {
     /* characters of players in a party live in that party's document (parties/<id>), so other parties never receive them */
@@ -690,7 +1188,14 @@ function syncNow(){
     }
     for (const [ch, cb] of Object.entries(mine)) SRC[ch] = cb;
     if (tbl) SRC.table = tbl;
+    /* These have no per-seat projection. A missing private document must not stop them. */
+    writeUnits('gm/shops', {...(g.shops || {}), _lib:g.shopLib || []});
+    writeUnits('gm/crafts', {...(g.crafts || {})});
+    writeUnits('gm/states', asUnits(g.states || []));
+    writeUnits('game/emoji', asUnits(g.emoji));
     /* things shared with only some players go to each of those players' own only/<seat> document */
+    publication = {rows:[], images:new Map(), blocked:false};
+    try {
     const only = Object.fromEntries(N.seats().map(st => [st, {}]));
     const share = (x, kind, key, pub) => { const a = N.audOf(x, kind); if (a === '*') return pub; if (a !== 'gm') for (const st of a) if (only[st]) only[st][key] = pub; return null; };
     /* the GM's links (N.xl) in what players get: a link to a hidden wiki entry goes out as its plain name; a player's own copies
@@ -705,7 +1210,7 @@ function syncNow(){
       for (const m of g.maps) for (const src of [m.src, ...(m.fl || []).map(f => f.src)]) {
         if (!src?.startsWith('fs:')) continue;
         const id = N.picBase(src).slice(3), a = N.audOf(m, 'map'), vis = a === '*', aud = Array.isArray(a) ? a : [], k = visKey(vis, aud);
-        if (MVIS.get(id) !== k) { MVIS.set(id, k); track(F.setDoc(dref('mapimgs/' + id), {vis, aud}, {merge:true})); }
+        publishPicture(id, k, {vis, aud});
       }
       writeUnits('gm/maps', asUnits(g.maps, (m,i) => ({...m, pins:m.pins.map(p => pinOut(m, p)), o:i})));
       /* places shown to some players only: a map everyone sees carries the public places, and each of those players gets
@@ -725,7 +1230,7 @@ function syncNow(){
       const picAud = (src, a) => {
         if (!src?.startsWith('fs:')) return;
         const id = N.picBase(src).slice(3), vis = a === '*', aud = Array.isArray(a) ? a : [], k = visKey(vis, aud);
-        if (MVIS.get(id) !== k) { MVIS.set(id, k); track(F.setDoc(dref('mapimgs/' + id), {vis, aud}, {merge:true})); }
+        publishPicture(id, k, {vis, aud});
       };
       for (const e of g.wiki) {
         const a = N.audOf(e, 'wiki');
@@ -751,11 +1256,19 @@ function syncNow(){
       if (!LOADED.has('gm/items')) { const was = KNOWN.get('only/' + st)?.units.iv; if (was) only[st].iv = JSON.parse(was); continue; }
       const iv = {}; for (const it of g.items || []) { const l = N.itemPvFor(it, st); if (l.length) iv[N.pvKey(it.name)] = l; }
       if (Object.keys(iv).length) only[st].iv = iv; }
-    writeUnits('gm/shops', {...(g.shops || {}), _lib:g.shopLib || []});
-    writeUnits('gm/crafts', {...(g.crafts || {})});
-    writeUnits('gm/states', asUnits(g.states || []));
-    /* test fights: each card as it was before the test, put back when it ends (GM only) */
-    writeUnits('gm/tests', g.tsnap || {});
+    /* Older tabs restore gm/tests as whole cards. Never publish partial boards there, or
+       into the legacy in-memory slot. Only project to the owner in a visible fight. */
+    writeUnits('gm/trialBoards', g.trialBoards || {});
+    for (const cb of N.testLive?.() || []) {
+      const test = g.trialBoards?.[cb.id];
+      if (!test?.trial || cb.ch === 'gm' || (cb.ch !== 'table' && !N.chKey(cb.ch))) continue;
+      for (const pc of N.pcsIn(cb.ch)) {
+        const card = test.c?.[pc.id], to = only[pc.player];
+        if (!to || !card || !cb.tokens.some(t => t.kind === 'pc' && t.ref === pc.id)) continue;
+        const {conDf, ...board} = card;
+        (to.trial = to.trial || {})[cb.id] = board;
+      }
+    }
     writeUnits('gm/misc', {npcs:g.quick, foes:g.foes, recent:g.recent, pics:g.pics, picdirs:g.picDirs || [], casts:g.casts, extras:g.extras, rev2:g.rev || {}, wl:g.wlinks || {}, hlocs:g.hlocs || {}, rnotes:g.rnotes || {}, npcdirs:g.npcDirs || [], cal:g.calEv || [], cpics:g.cpics || {}, sdrafts:g.sdrafts || [], dndrafts:g.dndrafts || [], pcx:g.pcx || {}, wheels:g.wheels || [], cardpics:g.cardPics || {}, fow:g.fow || {}});
     /* Jake 2026-12-09: the picture library pictures and folders the GM showed a player (N.plFor), in their only/<seat> (pl).
        Until gm/misc has loaded, each player keeps the ones they have */
@@ -787,7 +1300,7 @@ function syncNow(){
       for (const i of g.news.issues) for (const src of N.newsPics(i)) {
         if (!src.startsWith('fs:')) continue;
         const id = N.picBase(src).slice(3), a = N.audOf(i, 'news'), vis = a === '*', aud = Array.isArray(a) ? a : [], k = visKey(vis, aud);
-        if (MVIS.get(id) !== k) { MVIS.set(id, k); track(F.setDoc(dref('mapimgs/' + id), {vis, aud}, {merge:true})); }
+        publishPicture(id, k, {vis, aud});
       }
       writeUnits('gm/news', Object.fromEntries(g.news.issues.map(i => [i.id, i])));
       writeUnits('game/news', Object.fromEntries(g.news.issues.map(i => [i.id, share(i, 'news', 'n:' + i.id, i)]).filter(e => e[1])));
@@ -804,12 +1317,24 @@ function syncNow(){
       const pub = (g.calEv || []).filter(e => N.audOf(e, 'wiki') === '*').map(evOut); if (pub.length) meta.cale = pub;
       for (const e of g.calEv || []) { const a = N.audOf(e, 'wiki'); if (Array.isArray(a)) for (const st of a) if (only[st]) (only[st].ce = only[st].ce || []).push(evOut(e)); }
       writeUnits('game/meta', meta); }
-    writeUnits('game/emoji', asUnits(g.emoji));
     for (const [st, units] of Object.entries(only)) {
       const path = 'only/' + st;
-      if (!LOADED.has(path)) { listenOnly(st); if (DENIED.has(path) && Object.keys(units).length && !RULES_WARNED) { RULES_WARNED = true; syncErr('To share things with single players, publish the new security rules: paste firestore.rules into Firebase > Firestore > Rules and press Publish, then reload.'); } continue; }
+      if (!LOADED.has(path)) {
+        /* An empty projection can be a revocation. Until we know the previous contents
+           we cannot validate the size or stage all the required deletions. */
+        listenOnly(st);
+        publication.blocked = true;
+        if (DENIED.has(path) && !RULES_WARNED) {
+          RULES_WARNED = true;
+          syncErr('Shared campaign changes are on hold. Norne couldn’t read a player’s private copy. Check the database rules and reload.');
+        }
+        continue;
+      }
       writeUnits(path, units);
     }
+    if (!publication.blocked) submitUnits(publication.rows, publication.images);
+    else if (publication.rows.length || publication.images.size || hasDeferred()) refused = true;
+    } finally { publication = null; }
   } else {
     const mine = g.P[g.role]?.char;
     const pt = N.partyOf(g.role);
@@ -821,15 +1346,16 @@ function syncNow(){
     for (const [ch, cb] of Object.entries(N.allFights())) if (cb.state === 'live') { const s = N.chKey(ch); writeUnits(s ? 'fights/' + s : 'game/combat', {c:combatOut(cb)}, true); }
   }
   syncMsgs();
+  finishDeferred();
 }
 let _sq = 0, RULES_WARNED = false;
 /* the GM keeps each player's only/<seat> document in step */
 function listenOnly(st){
   const path = 'only/' + st;
-  if (ONLY_ON.has(path)) return; ONLY_ON.add(path);
-  listenDoc(path, () => {}, true).then(() => { if (LOADED.has(path)) queueSync(); });
+  if (!ONLY_ON.has(path)) ONLY_ON.set(path, listenDoc(path, () => {}, true).then(queueSync));
+  return ONLY_ON.get(path);
 }
-const ONLY_ON = new Set();
+const ONLY_ON = new Map();
 /* the GM follows every seat's private fight document, so a player's moves in a private fight come back */
 function listenFight(st){
   const path = 'fights/' + st;
@@ -859,14 +1385,14 @@ const gmKept = (ch, cb) => cb.state === 'setup' || (cb.state === 'live' && (ch =
 const OLDBG = {forest:'dark-forest', tavern:'town-alley', street:'town-alley', cave:'cave-temple-deep', castle:'castle-ramparts', swamp:'dark-forest', snow:'mountain-pass-raid', ship:'harbor-ship'};
 /* Fights are also written in the old app's shape (bg key, scene, zone color), so rolling the site back keeps them working. */
 const oldBg = src => ({'dark-forest':'forest', 'town-alley':'tavern', 'cave-temple-deep':'cave', 'castle-ramparts':'castle', 'mountain-pass-raid':'snow', 'harbor-ship':'ship'})[(String(src).match(/^art\/bg\/([\w-]+)\.jpg$/) || [])[1]] || 'forest';
-const combatOut = ({_tid, _tsig, _tturn, ...c}) => ({...c, art:c.bg, bg:oldBg(c.bg), scene:c.aspects, zones:c.zones.map(z => ({...z, color:z.col})), tokens:c.tokens.map(t => figTokOut(c, npcTokOut(t)))});
+const combatOut = ({_tid, _tsig, _tturn, ...c}) => ({...c, art:c.bg, bg:oldBg(c.bg), scene:c.aspects, zones:c.zones.map(z => ({...z, color:z.col})), tokens:c.tokens.map(t => figTokOut(c, npcTokOut(t, c)))});
 /* the 3D fight's look for each fighter (js/figauto.js), worked out where the cards are and carried on the token, because
    players can't read NPC cards (and not always other players' cards) */
 const figTokOut = (c, t) => { if (!N.fig3d || (N.cbKind && N.cbKind(c) !== 'fight')) return t;
   const sp = N.fig3d(t); return sp && sp.k ? {...t, l3:{k:sp.k, l:sp.l, w:sp.w, b:sp.b}} : t; };
 /* a named NPC's token carries a copy of its card's consequences, so players (who can't read NPC cards) see them in the fight */
 /* players don't get the GM's NPC cards, so a card NPC's figure goes out on its token (figures for everyone, 2026-11-11) */
-const npcTokOut = t => { if (t.kind !== 'npc') return t; const card = G().npcs.find(x => x.id === t.ref), n = t.type !== 'nameless' && card;
+const npcTokOut = (t, cb) => { if (t.kind !== 'npc') return t; const card = G().npcs.find(x => x.id === t.ref), n = t.type !== 'nameless' && (N.trialCard?.(t, cb) || card);
   return {...t, ...(t.label == null ? {label:''} : {}), ...(n ? {cons:{...(n.cons || {})}, conSt:n.conSt ? {...n.conSt} : null, conKind:n.conKind ? {...n.conKind} : null} : {}), ...(card && card.fig ? {fig:card.fig} : card && card.race && N.figRace && N.figRace(card.race) ? {frace:N.figRace(card.race)} : {})}; };
 function normCombat(c){
   if (!c) return N.freshCombat();
@@ -942,6 +1468,7 @@ function setMine(u){
   MINEP = {}; MINEQ = {};
   for (const [key, j] of Object.entries(u)) if (key.startsWith('p:')) MINEP[key.slice(2)] = j; else if (key.startsWith('q:')) MINEQ[key.slice(2)] = j;
   G().known = {}; for (const [key, j] of Object.entries(u)) if (key.startsWith('r:')) { try { G().known[key.slice(2)] = JSON.parse(j); } catch(e) {} }
+  try { G().pcTrials = u.trial ? JSON.parse(u.trial) : {}; } catch(e) { G().pcTrials = {}; }
   try { G().ivMine = u.iv ? JSON.parse(u.iv) : {}; } catch(e) { G().ivMine = {}; }
   try { G().rnMine = u.rn ? JSON.parse(u.rn) : {}; } catch(e) { G().rnMine = {}; }
   try { G().pxMine = u.px ? JSON.parse(u.px) : {}; } catch(e) { G().pxMine = {}; }
@@ -1124,8 +1651,9 @@ async function start(role){
   if (isSeat(role)) keepTabSeat(role);
   loadLocal(); listenSeen();
   const docs = isGM()
-    ? ['game/chars','game/combat','gm/combat','gm/maps','gm/wiki','gm/npcs','gm/misc','gm/items','gm/shops','gm/crafts','gm/states','gm/tests','game/news','gm/news','game/maps','game/wiki','game/meta','game/emoji']
+    ? ['game/chars','game/combat','gm/combat','gm/maps','gm/wiki','gm/npcs','gm/misc','gm/items','gm/shops','gm/crafts','gm/states','gm/trialBoards','game/news','gm/news','game/maps','game/wiki','game/meta','game/emoji']
     : ['game/chars','game/combat','game/maps','game/wiki','game/news','game/meta','game/emoji'];
+  requiredDocs = docs;
   const APPLY = {
     'game/chars': u => { CH.base = u; mergeChars(); ensureChars(); },
     'game/combat': u => { GC = u.c ? JSON.parse(u.c) : null; setCombat(); },
@@ -1136,7 +1664,7 @@ async function start(role){
     'gm/npcs': u => { g.npcs = vals(u).map(normNpc).sort((a,b) => a.name.localeCompare(b.name)); },
     'gm/crafts': u => { const o = {}; for (const [ch, j] of Object.entries(u)) { const x = JSON.parse(j); if (x && x.id) o[ch] = x; } g.crafts = o; },
     'gm/shops': u => { const o = {}; for (const [ch, j] of Object.entries(u)) { if (ch === '_lib') continue; const x = JSON.parse(j); if (x && x.id) o[ch] = x; } g.shops = o; g.shopLib = u._lib ? JSON.parse(u._lib) : []; },
-    'gm/tests': u => { g.tsnap = Object.fromEntries(Object.entries(u).map(([k, j]) => [k, JSON.parse(j)]).filter(e => e[1])); },
+    'gm/trialBoards': u => { g.trialBoards = Object.fromEntries(Object.entries(u).map(([k, j]) => [k, JSON.parse(j)]).filter(e => e[1])); },
     'gm/states': u => { g.states = vals(u).sort(byO).map(({o, ...x}) => x); },
     'gm/items': u => { g.items = vals(u).map(({o, ...x}) => N.ammoFix(x)).sort((a,b) => a.name.localeCompare(b.name)); },
     'gm/misc': u => { g.quick = u.npcs ? JSON.parse(u.npcs) : []; g.foes = u.foes ? JSON.parse(u.foes) : []; g.recent = u.recent ? JSON.parse(u.recent) : []; g.pics = u.pics ? JSON.parse(u.pics) : []; g.picDirs = u.picdirs ? JSON.parse(u.picdirs) : []; g.casts = u.casts ? JSON.parse(u.casts) : {}; g.extras = u.extras ? JSON.parse(u.extras) : {}; g.rev = u.rev2 ? JSON.parse(u.rev2) : revFrom1(u.rev); g.wlinks = u.wl ? JSON.parse(u.wl) : {}; g.hlocs = u.hlocs ? JSON.parse(u.hlocs) : {}; g.rnotes = u.rnotes ? JSON.parse(u.rnotes) : {}; g.npcDirs = u.npcdirs ? JSON.parse(u.npcdirs) : []; g.calEv = u.cal ? JSON.parse(u.cal) : []; g.cpics = u.cpics ? JSON.parse(u.cpics) : {}; g.sdrafts = u.sdrafts ? JSON.parse(u.sdrafts) : []; g.dndrafts = u.dndrafts ? JSON.parse(u.dndrafts) : []; g.pcx = u.pcx ? JSON.parse(u.pcx) : {}; g.wheels = u.wheels ? JSON.parse(u.wheels) : []; g.cardPics = u.cardpics ? JSON.parse(u.cardpics) : {}; g.fow = u.fow ? JSON.parse(u.fow) : {}; },
@@ -1147,14 +1675,18 @@ async function start(role){
     'game/meta': u => { g.cats = u.cats ? JSON.parse(u.cats) : null; g.gifKey = u.gif ? JSON.parse(u.gif) : ''; g.gmPic = u.gmpic ? JSON.parse(u.gmpic) : null; g.mapDirs = u.mapdirs ? JSON.parse(u.mapdirs) : []; g.calDates = u.cald ? JSON.parse(u.cald) : {}; g.calPub = u.cale ? JSON.parse(u.cale) : []; g.calYear = u.caly ? JSON.parse(u.caly) : ''; g.calLabels = u.call ? JSON.parse(u.call) : {}; g.ofh = u.ofh ? JSON.parse(u.ofh) : []; },
     'game/emoji': u => { g.emoji = vals(u).sort(byO); },
   };
-  /* everything is asked for at once; the GM's private fights need the seat list from members first */
+  /* The GM needs the seat list before requesting private fights and per-seat projections. */
   const members = new Promise(res => F.onSnapshot(F.collection(db, 'members'), MD, snap => {
     heard('members', snap.metadata.fromCache);
     if (snap.metadata.fromCache && !WARM && !SERVED.has('members')) return;
     if (MEMJ && !snap.docChanges().length) { res(); return; }
-    MEMJ = true; applyMembers(snap.docs.map(d => ({uid:d.id, ...d.data()}))); changed(); res();
-  }, err => { fail(err); res(); }));
-  await Promise.all([members.then(() => Promise.all((isGM() ? N.seats() : [role]).map(listenFight))), ...docs.map(p => listenDoc(p, APPLY[p])), listenMsgs(), listenGroups(), isGM() ? null : listenDoc('only/' + role, setMine, true)]);
+    MEMJ = true; applyMembers(snap.docs.map(d => ({uid:d.id, ...d.data()})));
+    if (isGM()) N.seats().forEach(listenOnly);
+    changed(); res();
+  }, err => { unconfirmed('members'); fail(err); res(); }));
+  const privateDocs = members.then(() => Promise.all(isGM()
+    ? N.seats().flatMap(st => [listenFight(st), listenOnly(st)]) : [listenFight(role)]));
+  await Promise.all([privateDocs, ...docs.map(p => listenDoc(p, APPLY[p])), listenMsgs(), listenGroups(), isGM() ? null : listenDoc('only/' + role, setMine, true)]);
   if (!isGM()) listenNotes(role);
   listenMusic();
   ensureChars();
@@ -1162,6 +1694,7 @@ async function start(role){
   window.addEventListener('pagehide', syncNow);
   document.addEventListener('visibilitychange', () => { if (document.hidden) syncNow(); });
   live = true; warmed();
+  beginDeferred(); queueSync(); takeHandoffs();
   if (N.notifyStart) N.notifyStart();
   if (g.maps[0]) V.ui.mapId = (N.defMap(isGM()) || g.maps[0]).id;
   if (readyCheck()) N.renderAll();
@@ -1211,43 +1744,92 @@ function listenMusic(){
 function readyCheck(){
   const g = G();
   if (isGM() || g.chars[g.P[g.role]?.char]) { if (N.gated) gate(null); return true; }
-  if (STALE.size && !SLOW_T) SLOW_T = setTimeout(() => { SLOW = true; if (N.gated && STALE.size) readyCheck(); }, 15000);
-  gate(STALE.size ? '<p class="fine">Opening the campaign book…</p>' + (SLOW ? slowHtml() : '') : `<p>You’re in. Your character card appears as soon as the GM has Norne open.</p>${outBtn}`); return false;
+  const waiting = new Set(STALE), party = N.partyOf(g.role);
+  if (party && !LOADED.has('parties/' + party.id)) waiting.add('parties/' + party.id);
+  if (waiting.size && !SLOW_T) SLOW_T = setTimeout(() => { SLOW = true; if (N.gated === OPENING) readyCheck(); }, 15000);
+  gate(waiting.size ? OPENING + (SLOW ? slowHtml(waiting) : '') : `<p>You’re in. Your character card appears as soon as the GM has Norne open.</p>${outBtn}`); return false;
 }
 /* a phone that waits on the server for good gets a way out: reload, or sign out (which also clears this device's
    saved copy, so the next sign-in loads everything fresh). The small line says what it is still waiting for. */
 let SLOW_T = 0, SLOW = false;
-const slowHtml = () => `<p>This is taking longer than it should. Try reloading. If it still stops here, sign out and sign in again: that clears the copy of the campaign saved on this device.</p>
+const slowHtml = waiting => `<p>This is taking longer than it should. Try reloading. If it still stops here, sign out and sign in again: that clears the copy of the campaign saved on this device.</p>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn gold" data-a="appReload">Reload</button>${outBtn}</div>
-  <p class="fine">Waiting on: ${esc([...STALE].join(', '))}</p>`;
+  <p class="fine">Waiting on: ${esc([...waiting].join(', '))}</p>`;
 
 /* ---------- account actions ---------- */
 N.signIn = () => F.signInWithPopup(auth, new F.GoogleAuthProvider()).catch(e => { if (!/popup-closed|cancelled-popup/.test(e?.code || '')) signInGate(e?.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups for this page and try again.' : 'Sign-in didn’t work. Try again.'); });
-/* signing out also forgets this device's copy of the campaign */
-N.signOut = () => {
-  syncNow(); OUT = true;
-  try { localStorage.removeItem('norne-gmtest'); } catch(e) {}
-  try { localStorage.removeItem(WKEY()); } catch(e) {}
-  /* no more pings for the person signing out (at most 2 seconds, so an offline device still signs out) */
-  Promise.race([Promise.resolve(N.notifyOff && N.notifyOff()).catch(() => {}), new Promise(r => setTimeout(r, 2000))])
-    .then(() => F.signOut(auth)).then(() => F.terminate(db)).then(() => F.clearIndexedDbPersistence(db)).catch(e => console.warn('clear copy', e)).then(() => location.reload());
-};
-N.admit = id => {
-  const m = N.MEMBERS.find(x => x.uid === id); if (!m) return;
-  const used = [...N.MEMBERS.map(x => +(x.seat || x.role).slice(1) || 0), ...Object.keys(G().chars).map(k => +k.slice(2) || 0)];
-  const seat = m.seat || 'p' + (Math.max(0, ...used) + 1);
-  /* someone new starts with only Everyone; the GM opens a private chat or adds them to group chats */
-  track(F.updateDoc(dref('members/' + m.uid), {role:seat, seat, ...(Array.isArray(m.dmOpen) || m.seat ? {} : {dmOpen:[]})}));
-  return m.name;
-};
-/* the GM gives a player another character: a new seat of its own (own card, own private chat, own party) */
-N.addSeat = id => {
-  const m = N.MEMBERS.find(x => x.uid === id); if (!m || !isSeat(m.role)) return null;
-  const used = [...N.MEMBERS.flatMap(x => [x.seat || x.role, ...(x.seats || [])]).map(s => +String(s).slice(1) || 0), ...Object.keys(G().chars).map(k => +k.slice(2) || 0)];
-  const seat = 'p' + (Math.max(0, ...used) + 1);
-  track(F.updateDoc(dref('members/' + m.uid), {seats:[...N.seatsOf(m), seat], dmOpen:dmOpenOf(m)}));
-  return seat;
-};
+/* Wait for the SDK queue as well as the app's debounced edits. Timing out never implies
+   permission to discard them. Recovery before boot can only remove this project's database. */
+const timeout = ms => new Promise(resolve => setTimeout(() => resolve(false), ms));
+function removeDatabase(name){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(name);
+    req.onsuccess = () => resolve(true);
+    req.onerror = req.onblocked = () => reject(new Error('Close other Norne tabs and retry.'));
+  });
+}
+let leaving = false;
+async function leave(wipe){
+  if (leaving || OUT) return;
+  leaving = true;
+  const prev = N.gated, failures = failedWrites;
+  try {
+    syncNow();
+    const notes = N.pn?.flushAll();
+    gate('<p>Finishing saves…</p>');
+    const drained = Promise.all([...SAVING, notes, db && !N.TEST ? F.waitForPendingWrites?.(db) ?? false : true])
+      .then(results => results.every(x => x !== false) && failedWrites === failures && !refused && !hasDeferred() && !N.pn?.unsaved?.())
+      .catch(() => false);
+    if (!await Promise.race([drained, timeout(5000)])) {
+      if (!window.confirm?.('Some changes have not been saved. Discard unsaved changes and sign out?')) {
+        gate(prev); syncErr('Still signed in. Check your connection and try saving again.'); return;
+      }
+      clearDeferred(); N.pn?.discard?.();
+    }
+    OUT = true;
+    if (auth?.currentUser && N.notifyOff) await Promise.race([N.notifyOff().catch(() => {}), timeout(2000)]);
+    if (auth && !await Promise.race([F.signOut(auth).then(() => true), timeout(5000)])) throw new Error('Sign out is still pending');
+    try { localStorage.removeItem('norne-gmtest'); if (ME) localStorage.removeItem(WKEY()); } catch(e) {}
+    const clearing = db ? F.terminate(db).then(() => F.clearIndexedDbPersistence(db)).then(() => true)
+      : wipe ? removeDatabase('firestore/[DEFAULT]/' + FB.projectId + '/main') : true;
+    if (!await Promise.race([clearing, timeout(4500)])) throw new Error('Local copy is still open');
+    location.reload();
+  } catch(e) {
+    console.warn('clear copy', e);
+    gate('<p>Couldn’t finish clearing Norne. Close other Norne tabs, reload and try again.</p>' + wayOut());
+    OUT = false;
+  } finally { leaving = false; }
+}
+N.signOut = () => leave(false);
+/* A single GM-only counter serializes admissions and extra seats across tabs and devices.
+   Bootstrap above legacy seat reservations (including removed players) and orphan cards. */
+const assigning = new Set();
+async function assignSeat(id, extra){
+  if (!isGM() || N.TEST || assigning.has(id)) return null;
+  if (!F.runTransaction) { syncErr('Reload Norne before assigning a new seat.'); return null; }
+  if (!N.campaignReady()) { syncErr('Wait for the campaign to finish syncing before assigning a seat.'); return null; }
+  assigning.add(id);
+  const counter = dref('gm/seatCounter'), person = dref('members/' + id);
+  let result = null;
+  try {
+    const success = await track(F.runTransaction(db, async tx => {
+      const count = (await tx.get(counter)).data()?.last || 0, m = (await tx.get(person)).data();
+      result = null;
+      if (!m || (extra ? !isSeat(m.role) : !['pending','removed'].includes(m.role))) return;
+      const used = [...N.MEMBERS.flatMap(x => [x.seat, x.role, ...(x.seats || [])]).filter(isSeat).map(s => +s.slice(1)),
+        ...Object.keys(G().chars).map(k => +k.slice(2) || 0)];
+      const last = Math.max(count, ...used), returning = !extra && isSeat(m.seat);
+      const seat = returning ? m.seat : 'p' + (last + 1);
+      tx.set(counter, {last:Math.max(last, +seat.slice(1))});
+      if (extra) tx.update(person, {seats:[...N.seatsOf(m), seat], dmOpen:dmOpenOf(m)});
+      else tx.update(person, {role:seat, seat, ...(Array.isArray(m.dmOpen) || returning ? {} : {dmOpen:[]})});
+      result = extra ? seat : m.name;
+    }));
+    return success ? result : null;
+  } finally { assigning.delete(id); }
+}
+N.admit = id => assignSeat(id, false);
+N.addSeat = id => assignSeat(id, true);
 /* the GM takes an extra character away (not the one being played); its card stays, like a former player's */
 N.dropSeat = (id, seat) => {
   const m = N.MEMBERS.find(x => x.uid === id); if (!m || m.role === seat) return;

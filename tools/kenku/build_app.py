@@ -7,6 +7,8 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from maker.headfiles import inline, split
 VARIANTS = ('crow', 'rook', 'jay')
 SOURCES = ('body.js', 'feathers.js', 'rook.js', 'jay.js')
 START = '/*KENKU HEADS*/'
@@ -96,15 +98,16 @@ def main():
     parser.add_argument('--check', action='store_true', help='Compare without writing')
     args = parser.parse_args()
     path = args.repo / 'maker' / 'index.html'
-    page = path.read_text('utf8')
+    page = inline(path)
     if args.heads_from:
-        heads = head_table(args.heads_from.read_text('utf8'))
+        heads = head_table(inline(args.heads_from))
     else:
         with tempfile.TemporaryDirectory() as directory:
             heads = make_heads(args.blender, Path(directory))
     result = apply_models(page, heads)
+    result = split(result, path, args.check)
     if args.check:
-        if result != page:
+        if result != path.read_text('utf8'):
             raise SystemExit('Generated maker differs from the Kenku source build')
         print('Kenku build matches')
     else:
