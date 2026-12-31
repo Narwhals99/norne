@@ -2780,7 +2780,7 @@ function act(v, a, el, e){
     if (id === 'map' && !gm && !ui.mapId) { const dm = N.defMap(false); if (dm) Object.assign(ui, {mapId:dm.id, mapBack:[], mapDir:null, pinSel:null, mapT:null, mapType:'all'}); }
     break; }
   case 'rail': ui.rail = !v.root.querySelector('.page .rail'); try { localStorage.setItem('norne-rail', ui.rail ? '1' : '0'); } catch(e) {} break;
-  case 'sheet': ui.pop = null; ui.invBack = null; openSheet(v, val, d); if (val === 'search') { render(v); const f = v.root.querySelector(`#cq-${v.id}`); if (f) { f.focus({preventScroll:true}); f.select(); } return; } break;
+  case 'sheet': ui.pop = null; ui.invBack = null; ui.mgPanel = null; openSheet(v, val, d); if (val === 'search') { render(v); const f = v.root.querySelector(`#cq-${v.id}`); if (f) { f.focus({preventScroll:true}); f.select(); } return; } break;
   case 'pn': N.pn.act(v, el); return;
   case 'sa': N.sa.act(v, el); return;
   case 'mu': N.mu.act(v, el); return;

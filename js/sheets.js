@@ -480,7 +480,7 @@ N.sheetHtml = function(v){
   case 'dram': return N.dn ? sheet(N.dn.title(v), N.dn.html(v), N.dn.foot(v), {cls:'dn-sheet', wide:true}) : '';
   /* Jake 2026-12-10: minigames (js/games.js): the GM's setup, and the table of one game (arg = its message) */
   case 'games': return N.mg && gm ? sheet(N.mg.setupTitle(v), N.mg.setupHtml(v), N.mg.setupFoot(v), {wide:true, cls:'mg-setup'}) : '';
-  case 'game': { const m = N.mg && g.msgs.find(x => x.id === arg && x.kind === 'game'); return N.mg ? sheet(N.mg.title(v, m), N.mg.html(v, m), N.mg.foot(v, m), {wide:true, cls:'mg-sheet'}) : ''; }
+  case 'game': { const m = N.mg && g.msgs.find(x => x.id === arg && x.kind === 'game'); return N.mg ? N.mg.html(v,m) : ''; }
   case 'music': return N.mu ? sheet(N.mu.title(v), N.mu.html(v), '', {cls:'mu-sheet'}) : '';
   /* State Affairs (js/statecraft.js): the GM's political and nation tool */
   case 'state': return N.sa && gm ? sheet(N.sa.title(v), N.sa.html(v), `<button type="button" class="btn primary" data-a="closeSheet">Done</button>`, {wide:true, cls:'sa-sheet'}) : '';

@@ -536,3 +536,23 @@ The baseline used the shared card-table illustration at Max. Timings vary with m
 | --- | --- | --- | --- | --- |
 | Fanik | 21.4 ms | 14.2 ms | 16.2 ms | 16.7 ms |
 | Gorfog | 14.3 ms | 12.1 ms | 14.6 ms | 16.7 ms |
+
+#### Windowed tables
+
+Each scene now stays inside the game window. The layout works at every level.
+Low keeps named cards and a plain wheel. Medium through Max reuse the same
+Tavern illustrations and decoded image memory listed above. The change adds
+no image downloads, WebGL draws, triangles or continuous animation loops.
+Card deals, reveals and wheel spins use Idle movement. Dice also respect
+Dice rolls. Reduced motion skips these effects and shows the result immediately.
+
+Desktop Chrome at 1440 × 900, median over 85 warm frames with a forced full
+app redraw each frame. Previous Max used c83d367. The largest render and layout
+increase was 1.7 ms for Gorfog in this run. Ordinary idle tables do not redraw
+on every frame.
+
+| Game | Previous Max | Low | Window at Max | Frame interval at Max, previous → window |
+| --- | --- | --- | --- | --- |
+| Firzhbal | 14.4 ms | 11.4 ms | 15.0 ms | 16.7 → 16.7 ms |
+| Fanik | 16.6 ms | 12.7 ms | 16.6 ms | 16.7 → 16.7 ms |
+| Gorfog | 16.3 ms | 11.9 ms | 18.0 ms | 16.7 → 20.8 ms |
