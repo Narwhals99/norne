@@ -75,12 +75,17 @@ function skinMaterial(mt, map, relief) {
   mt.map = map; mt.normalMap = relief || null; mt.vertexColors = true;
   mt.transparent = false; mt.alphaTest = 0;
   mt.userData.portrait = true;
+  mt.userData.humanWeight = { value: 0 };
   mt.onBeforeCompile = (sh) => {
     sh.uniforms.portraitBrow = portraitBrow;
-    let f = 'uniform vec3 portraitBrow;\n' + sh.fragmentShader;
+    sh.uniforms.humanWeight = mt.userData.humanWeight;
+    let f = 'uniform vec3 portraitBrow;\nuniform float humanWeight;\n' + sh.fragmentShader;
     f = f.replace('#include <map_fragment>', `
       vec4 pigmentFace = texture2D(map, vMapUv);
-      diffuseColor.rgb *= pigmentFace.rgb * 1.25;`);
+      vec3 tone = pigmentFace.rgb * 1.25;
+      vec3 richer = max(tone * .66, 1. + (tone - 1.) * vec3(1.58, 1.37, 1.34));
+      diffuseColor.rgb *= mix(tone, richer, humanWeight);
+      pigmentFace.a *= 1. - humanWeight * .52 * (1. - pigmentFace.a);`);
     // shadow in the folds of the face is warm: light that gets through skin comes out red
     f = f.replace('#include <color_fragment>', `
       vec3 fold = pow(vColor, vec3(.62, .95, 1.05));
@@ -95,9 +100,10 @@ function skinMaterial(mt, map, relief) {
       f = f.replace('#include <normal_fragment_maps>', `
         vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2. - 1., 0.);
         mapN.z = sqrt(max(0., 1. - dot(mapN.xy, mapN.xy)));
-        mapN.xy *= normalScale;
+        mapN.xy *= normalScale * (1. - .24 * humanWeight);
         normal = normalize(tbn * mapN);`);
     }
+    f = f.replace('#include <lights_physical_fragment>', 'roughnessFactor *= 1. - .27 * humanWeight;\n#include <lights_physical_fragment>');
     sh.fragmentShader = f;
   };
   mt.customProgramCacheKey = () => 'norneFace' + (mt.normalMap ? 'R' : '') + (mt.alphaMap ? 'W' : '');
@@ -137,7 +143,10 @@ async function sculptPortrait(B, ms, fd) {
       m.morphTargetInfluences = Object.keys(m.morphTargetDictionary).map(() => 0);
       if (!g.morphAttributes.position.length) { delete g.morphAttributes.position; delete g.morphAttributes.normal; }
     }
-    if (mt.name === 'Skin') { skinMaterial(mt, map, relief); bakeColours(mt, map); }
+    if (mt.name === 'Skin') {
+      m.userData.humanProfile = HUMAN_PROFILES[fd.id];
+      skinMaterial(mt, map, relief); bakeColours(mt, map);
+    }
     else if (mt.name === 'PortraitEye') { eyeMaterial(mt); bakeColours(mt); }
     else if (mt.name === 'Lash') {
       mt.map = lashTexture(); mt.side = THREE.DoubleSide; mt.roughness = .8;
@@ -190,10 +199,20 @@ function beardCage(B, m, id) {
     return new THREE.BufferAttribute(r, 3);
   };
   // a hair's breadth off the skin, so no face pokes through its beard
+  const point = new THREE.Vector3(), rest = floatMesh(B, old).M;
   const lift = b64arr(CAGE_UV[B.lod ? 'lodLift' : 'fullLift'], Uint8Array), raise = (r) => {
     const N = mix(g.attributes.normal, 0).array;
-    for (let i = 0; i < n; i++) if (lift[i]) {
-      const l = Math.hypot(N[3 * i], N[3 * i + 1], N[3 * i + 2]) || 1, h = lift[i] / 60000 * e0;
+    const weight = m.userData.own.userData.humanWeight.value;
+    for (let i = 0; i < n; i++) {
+      // The coarser cage bridges the stronger chin planes. Give it up to
+      // 2.2 mm extra clearance there, fading out before the mouth and neck.
+      let gap = lift[i] / 60000;
+      if (weight) {
+        const p = point.fromBufferAttribute(r,i).applyMatrix4(rest);
+        gap += .0022 * weight * smooth(1.624,1.609,p.y) * smooth(.05,.084,p.z) * smooth(.048,.024,Math.abs(p.x));
+      }
+      if (!gap) continue;
+      const l = Math.hypot(N[3 * i], N[3 * i + 1], N[3 * i + 2]) || 1, h = gap * e0;
       for (let c = 0; c < 3; c++) r.array[3 * i + c] += N[3 * i + c] / l * h;
     }
     return r;

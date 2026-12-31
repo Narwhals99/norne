@@ -423,6 +423,28 @@ Against the faces they replace, software rendering at 390 x 700, Hero in Travell
 | The head in memory | 236 KB | 213 KB | 1,053 KB | 528 KB |
 | Download for one face | 123 KB | 108 KB | 140 KB | 235 KB |
 
+#### Human face study 01
+
+Light cost under Character models. The Light setting (Low) keeps the original
+heads. Full (Medium through Max) adds a per-preset sculpt and skin tones for
+humans. The ten other races with shared face files retain their own shapes.
+The Maker page grows by about 4 KiB gzipped. Face assets, texture count,
+draw calls and triangle counts are unchanged. Only the comparison page loads
+the review controls and draws both versions.
+
+Chromium software rendering at 390 × 700 and pixel ratio 1, Hero in Traveller
+with Side Swept hair. Times are medians of five alternating six-frame batches
+with pixel readback. They measure a settled portrait, excluding first-load
+sculpt time. Small timing differences are within run-to-run variation.
+Memory counts distinct typed array buffers on this head including cached
+rest shapes and offsets, excluding textures and driver allocations.
+
+| Level | Original | Study 01 | Draws | Triangles | Head buffers before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Low | 9.9 ms | 10.1 ms | 15 | 10,777 | 251 → 251 KiB |
+| Medium | 29.2 ms | 27.4 ms | 15 | 26,021 | 608 → 813 KiB |
+| Max | 34.0 ms | 33.1 ms | 15 | 26,021 | 608 → 813 KiB |
+
 ### Character maker hair (`tools/hair/women.js`, Hair detail lever)
 
 | Feature | Cost at full detail | Coarse (Low) | Medium (Medium) | Fine (High) | Full (Extra) | Full (Max) |
