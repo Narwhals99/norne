@@ -24,7 +24,7 @@ function game(){
   const gm=v("gm"), player=v("p1"), player2=v("p2"); N.views.push(gm); N.focusFight(ch);
   const act=(actor,a,d={})=>N.audit.act(actor,a,{dataset:d},{});
   const fight=(id,test=false)=>Object.assign(g.combat,{id,state:"live",test,ch:g.fch,zones:[{id:"z",name:"Zone"}],tokens:[{...N.tokFromPc(g.chars.c1),id:"a"+id,zone:"z"},{...N.tokFromNpc(N.npcCard({id:"npc",name:"Bandit"}),"foe"),id:"b"+id,zone:"z"}]});
-  return {N,g,ch,gm,player,player2,act,fight,pc:g.chars.c1,second:g.chars.c2,third:g.chars.c3};
+  return {env,N,g,ch,gm,player,player2,act,fight,pc:g.chars.c1,second:g.chars.c2,third:g.chars.c3};
 }
 let count=0;
 function run(name,cb){
@@ -308,12 +308,32 @@ for(const variant of ["short","limit","missing","end","overlap"]){
     else second.gold=1;
     const before=earlier?[20,0]:[pc.gold,second.gold];
     N.renderAll();assert(m.mg.hold);assert(!m.mg.paid.end);assert.deepEqual([pc.gold,second.gold],before);
-    if(variant==="end") {move(s,m,"end");N.renderAll();assert(m.mg.voided);assert(!m.mg.paid.end);return;}
+    if(variant==="end") {
+      let prompts=0;
+      s.env.confirm=()=>++prompts===2;
+      move(s,m,"end");assert(!m.mg.over);assert.equal(prompts,0);
+      N.mg.act(s.player,{dataset:{id:m.id,v:"void"}});assert.equal(prompts,0);
+      move(s,m,"void");assert(!m.mg.over);assert(m.mg.hold);
+      move(s,m,"void");N.renderAll();assert(m.mg.voided);assert(!m.mg.paid.end);
+      second.gold=10;move(s,m,"retry");N.renderAll();assert.deepEqual([pc.gold,second.gold],[10,10]);return;
+    }
     pc.gold=10;second.gold=10;g.chars[second.id]=second;
     N.renderAll();assert(m.mg.hold);move(s,m,"retry");N.invalidateActions();N.renderAll();
     assert(m.mg.paid.end);assert.deepEqual([pc.gold,second.gold],[20,0]);
   });
 }
+run("gorfogRoundTwoPending",s=>{
+  const {N,gm,pc,second}=s,m=start(s,"gorfog",{ante:2});
+  const play=JSON.stringify({rl:{1:1,2:1},b:{1:{c:"a"}}});
+  m.mg.dice={p1:"++--00++",p2:"+---00+-"};m.mv={p1:play,p2:play};
+  N.campaignReady=()=>false;N.renderAll();
+  assert.equal(N.mg.summary(m),"Payout pending");
+  assert(!N.mg.foot(gm,m).includes('data-v="end"'));
+  move(s,m,"end");assert(!m.mg.over);assert(!m.mg.paid.end);
+  N.campaignReady=()=>true;N.renderAll();N.renderAll();
+  assert(m.mg.paid.end);assert.equal(N.mg.summary(m),"PC1 won 8 gold");
+  assert.deepEqual([pc.gold,second.gold],[14,6]);
+});
 run("firzhbal",s=>{
   const {N,pc,second}=s,m=start(s,"firz");m.mg.hands[0].deck="G7G2S7S2G3";
   m.mv={p1:JSON.stringify({h:0,s:true}),p2:JSON.stringify({h:0,s:true})};

@@ -473,7 +473,7 @@ async function main(){
   }
   // A gold game must pay both sides and mark the receipt in one commit, even when
   // sources live in different documents. Emulate delayed snapshots and failed commits.
-  for(const scenario of ['blocked','reject','changed','party','extra','pending','early']){
+  for(const scenario of ['unrelated','blocked','reject','denied','changed','party','extra','pending','early']){
     const player=scenario==='party', one=scenario==='extra', foe=player?'p2':'n:Visitor';
     const roll=JSON.stringify({rl:{1:1}});
     const game={id:'gx',t:2,by:'gm',ch:'table',kind:'game',text:'Game',aud:['*'],roll:null,
@@ -507,6 +507,7 @@ async function main(){
       const stage=(path,patch)=>{staged[path]={...server[path],...structuredClone(patch)};};
       await run({get:async path=>snapshot(server[path]),set:stage,update:stage});
       if(scenario==='reject')throw Error('Simulated rejection');
+      if(scenario==='denied')throw Object.assign(Error('Private database details'),{code:'permission-denied'});
       if(scenario==='pending') await new Promise(resolve=>release=resolve);
       assert.deepEqual(Object.keys(staged).sort(),['game/chars',other,'msgs/gx'].sort());
       assert.deepEqual(staged['msgs/gx'].mv,game.mv);
@@ -518,7 +519,14 @@ async function main(){
         recv('msgs',query({gx:server['msgs/gx']}));
       }
     };
-    if(scenario==='blocked')g.wiki=[{id:'w',gm:true,title:'Too large',text:'a'.repeat(1050000)}];
+    if(scenario==='unrelated'||scenario==='blocked'){
+      // The wiki and NPCs are staged in the same campaign batch. The wiki
+      // stays unsaved, but it must only prevent payment if the purse itself
+      // differs from its saved copy.
+      g.wiki=[{id:'w',gm:true,title:'Too large',text:'a'.repeat(1050000)}];
+      if(scenario==='blocked')winner().gold=15;
+      N.syncNow();await pause();assert(!writes.some(w=>w.ref==='gm/wiki'||w.ref===other));
+    }
     if(scenario==='changed')server['game/chars'].pc1=JSON.stringify({...g.chars.pc1,gold:8});
     N.mg.check();N.mg.check();N.flushMessages();await pause();
     if(scenario==='pending'){
@@ -528,13 +536,19 @@ async function main(){
       assert(writes.some(w=>w.ref==='game/chars'&&w.data.pc2&&!w.data.pc1));
       assert(!writes.some(w=>w.ref==='msgs/gx'));release();await pause();
     }
-    if(['blocked','reject','changed'].includes(scenario)){
+    if(['blocked','reject','denied','changed'].includes(scenario)){
       N.syncNow();assert.equal(commits,0);assert.equal(notes.length,0);
       assert(!writes.some(w=>w.ref==='msgs/gx'||w.ref===other||w.ref==='game/chars'));
-      assert.equal(g.chars.pc1.gold,10);assert.equal(winner().gold,10);
+      assert.equal(g.chars.pc1.gold,10);assert.equal(winner().gold,scenario==='blocked'?15:10);
       assert(N.mg.summary(g.msgs[0]).includes('on hold'));
+      const reason={blocked:'card changed',reject:'Could not confirm the payout',denied:'database denied',changed:'card changed'}[scenario];
+      const table=role=>N.mg.html({role,ui:{}},g.msgs[0]);
+      assert(table('gm').includes(reason),scenario);
+      assert(!table('gm').includes('Private database details'));
+      assert(!table('p1').includes(reason));assert(!JSON.stringify(g.msgs[0]).includes(reason));
+      assert(!table('p1').includes('class="mg-you won"'));assert(!table('gm').includes('Wins +'));
       if(scenario!=='blocked')continue;
-      g.wiki=[];N.mg.act({role:'gm',ui:{}},{dataset:{id:'gx',v:'retry'}});N.mg.check();await pause();
+      winner().gold=10;g.wiki=[];N.mg.act({role:'gm',ui:{}},{dataset:{id:'gx',v:'retry'}});N.mg.check();await pause();
     }
     assert.equal(commits,1,scenario);assert(server['msgs/gx'].mg.paid.end);
     assert.equal(JSON.parse(server['game/chars'].pc1).gold,0);
@@ -543,6 +557,9 @@ async function main(){
     assert.equal(notes.length,player?2:1);assert(g.msgs[0].mg.paid.end);
     if(scenario==='early'||scenario==='extra')assert.equal(winner().notes,'Edited before the watch');
     N.syncNow();N.mg.check();await pause();assert.equal(commits,1);
+    if(scenario==='unrelated'){
+      assert.equal(g.wiki[0].text.length,1050000);assert(!writes.some(w=>w.ref==='gm/wiki'));
+    }
     assert(!writes.some(w=>w.ref==='msgs/gx'||(w.ref==='game/chars'&&w.data.pc1&&JSON.parse(w.data.pc1).gold!==0)));
     if(scenario==='pending')assert(writes.some(w=>w.data?.pc1&&JSON.parse(w.data.pc1).short==='Edited'));
   }
@@ -568,7 +585,10 @@ async function main(){
       Object.assign(server,staged);commits++;
     };
     g.chars.pc1.gold=g.chars.pc2.gold=100;g.npcs=[{id:'n1',name:'Visitor',gold:100}];
+    N.syncNow();await pause();
+    g.wiki=[{id:'w',gm:true,title:'Too large',text:'a'.repeat(1050000)}];
     g.msgs.push({id:'other',ch:'table',kind:'meta',by:'gm',text:'Other chat',t:2});
+    N.syncNow();await pause();
     g.msgs[0].mg.np['n:Visitor']='{"h":0,"s":true}';
     N.mg.check();await pause();tick(6000);await pause();
     assert.equal(commits,0);assert.equal(N.mg.summary(g.msgs[0]),'Payout pending');

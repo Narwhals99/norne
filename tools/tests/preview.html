@@ -53,6 +53,16 @@
       }
       const m = N.push({ch:v.ui.ch,kind:'game',by:'gm',text:N.mg.gName(mg),mg,mv});
       v.ui.sheet = 'game'; v.ui.sheetArg = m.id;
+    } else if (query.has('gorfog')) {
+      const c = N.G.chars.c1, npc = N.G.npcs.find(n => n.id === 'n3'), k = 'n:' + npc.name;
+      const play = JSON.stringify({rl:{1:1,2:1},b:{1:{c:'a'}}});
+      c.gold = npc.gold = 100;
+      const m = N.push({ch:v.ui.ch,kind:'game',by:'gm',text:'Gorfog',
+        mg:{id:'sample',g:'gorfog',seq:1,ante:2,gold:true,paid:{},fs:{},
+          pl:[{k:c.player,c:c.id,n:c.short},{k,npc:npc.id,n:npc.name}],
+          dice:{p1:'++--00++',[k]:'+---00+-'},np:{[k]:play},
+          hold:'The last move or a card save is still pending. Wait for sync and retry.'},mv:{p1:play}});
+      v.ui.sheet = 'game'; v.ui.sheetArg = m.id;
     } else if (query.has('firzhbal')) {
       const {chars:{c1,c2},npcs} = N.G, npc = npcs.find(n => n.id === 'n3');
       c1.gold = c2.gold = npc.gold = 100;
