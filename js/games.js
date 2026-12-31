@@ -121,6 +121,20 @@ function fkSpin(){ const i = Math.floor(rnd() * WHEEL.length), step = 360 / WHEE
 /* Wheel spins, card deals and dice throws are the game itself, so they play at every graphics level (they spun on Low before
    the windowed tables); only the device's reduced-motion setting skips them. Gorfog's dice also follow the Dice rolls lever. */
 const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const resultMotion = () => motion() && N.gfx?.().tableFx !== 0;
+
+/* Align newly mounted animations with the round clock. Rewriting a negative
+   CSS delay during a sync advances the same animation twice. */
+mg.syncMotion = root => {
+  const now=Date.now(), frame=document.timeline?.currentTime;
+  if (frame == null) return;
+  for (const el of root.querySelectorAll('.mg-sheet [data-fx-at]')) {
+    const at=+el.dataset.fxAt;
+    if (el._fxAt===at) continue;
+    el._fxAt=at;
+    for (const anim of el.getAnimations?.() || []) anim.startTime=frame+(at-now);
+  }
+};
 const action = (id, label, hint = '', style = '', extra = '') =>
   `<button type="button" class="mg-action ${style}" data-a="mg" data-v="${id}" ${extra}><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</button>`;
 const stakeText = (g, amount) => g.gold ? gold(amount) : `${amount} ${amount === 1 ? 'chip' : 'chips'}`;
@@ -130,6 +144,31 @@ const nameplate = (p, label = '') => `<div class="mg-person">${plAv(p,28)}<b>${e
 const notice = (text, cls = '') => `<p class="mg-you ${cls}" role="status">${text}</p>`;
 const delta = (g,n) => n === 0 ? 'Even' : `${sg(n)} ${g.gold ? 'gold' : 'chips'}`;
 
+const cues = new WeakMap();
+function roundCues(v,m) {
+  const g=m.mg, key=m.id+'|'+(g.h ?? 0);
+  let cue=cues.get(v);
+  if (cue?.key!==key) {
+    cue={key, cards:new Map(), rolls:new Map(), seen:false, outcomes:new Map()};
+    cues.set(v,cue);
+  }
+  return cue;
+}
+function outcome(v,m,title,detail,net,tone) {
+  const g=m.mg, cue=roundCues(v,m);
+  if (g.voided || holdOf(m) || paying===m.id || awaitingPayout(m)) return '';
+  const type=tone || (net>0?'win':net<0?'loss':'even');
+  if (!cue.outcomes.has(type)) cue.outcomes.set(type, cue.seen && resultMotion()?Date.now():0);
+  const play=resultMotion() && Date.now()-cue.outcomes.get(type)<1600;
+  const amount=net==null?'':`<strong>${net?IC('coins'):''}${delta(g,net)}</strong>`;
+  const glyph=type==='win' ? '<path d="M4 23 1 7l9 7 6-12 6 12 9-7-3 16H4Zm1 3h22v4H5Z"/>' :
+    type==='bust' || type==='loss' ? '<path d="M4 2h15l-8 13 6 2-9 13H4Zm24 0v28H12l11-15-6-2 7-11Z"/>' :
+    '<path d="M16 1 29 16 16 31 3 16Zm0 6-8 9 8 9 8-9Z" fill-rule="evenodd"/>';
+  const sparks=type==='win' && play && N.gfx?.().tableFx===2 ? '<i class="mg-rays"></i><i class="mg-stars"></i>' : '';
+  return `<div class="mg-result ${type}${play?' enter':''}" role="status" aria-atomic="true">
+    <div class="mg-medal" aria-hidden="true">${sparks}<svg viewBox="0 0 32 32" fill="currentColor">${glyph}</svg></div>
+    <div class="mg-verdict"><b>${esc(title)}</b><span>${detail}</span></div>${amount}</div>`;
+}
 function fkHtml(v,m,p){
   const g=m.mg, ui=v.ui, sp=g.sp?.[g.r], can=!!p && !sp && !g.over;
   const age=fkAge(m,sp), spin=!!sp && age<FK_MS && motion();
@@ -262,15 +301,27 @@ const backHtml = (g, sm, cls = '') => { const pic = (g.pics || {}).back, bg = pi
 const dealtBack = (g, cls = '') => { const pic = (g.pics || {}).back, bg = pic ? cardPic(pic) : ''; return bg ? `<span class="fz-card hasimg back${cls}"${arStyle(pic)}>${bg}</span>` : `<span class="fz-card back deal${cls}"></span>`; };
 /* Deal one card to each seat in turn, then repeat. A later draw or reveal
    gets its own start time so syncing a move never restarts the whole deal. */
-const FZ_SEEN = new Map(), FLIP_MS = 370, DEAL_GAP = 118;
-function flipAt(m, s, ci, i, gap = 0){
-  const g = m.mg, h = (g.hands || [])[g.h] || {}, key = m.id + ':' + g.h, now = Date.now();
-  let base = FZ_SEEN.get(key);
-  if (base == null) { const age = h.t ? now - (+h.t || now) : 0; base = {t:now, old:age > 45000}; FZ_SEEN.set(key, base); }
-  if (typeof ci === 'number' && ci < 2) return base.old ? 0 : base.t + 40 + (ci * (g.pl.length + (g.v === 'gamb' ? 1 : 0)) + i) * DEAL_GAP;
-  const ck = key + ':' + s.p.k + ':' + ci; let t = FZ_SEEN.get(ck);
-  if (t == null) { t = base.old && now - base.t < 100 ? 0 : now + 30 + gap; FZ_SEEN.set(ck, t); }
-  return t;
+const FLIP_MS=620, DEAL_GAP=125, REVEAL_GAP=390;
+function dealTimes(v,m,S,now) {
+  const cue=roundCues(v,m), g=m.mg, t=g.hands[g.h].t;
+  const seats=S.D?[...S.st,S.D]:S.st;
+  const old=!cue.seen && (S.over || (t && now-t>45000));
+  // Deal the opening cards, then any new draws, then turn over the
+  // opponents' hidden cards. The dealer takes extra cards last.
+  let at=now+45;
+  const queue=(id,gap)=>{
+    if (cue.cards.has(id)) return;
+    cue.cards.set(id,old?0:at);
+    at+=gap;
+  };
+  for (let j=0;j<2;j++) seats.forEach((s,i)=>queue(i+':'+j,DEAL_GAP));
+  S.st.forEach((s,i)=>{for(let j=2;j<s.cards.length;j++)queue(i+':'+j,REVEAL_GAP);});
+  seats.forEach((s,i)=>{
+    const show=s===S.D ? s.open && !s.dia : g.v==='bluff' && !s.dia && !sees(v,s) && (S.over || s.bust);
+    if(show)queue(i+':show',REVEAL_GAP);
+  });
+  if(S.D) for(let j=2;j<S.D.cards.length;j++)queue(S.st.length+':'+j,REVEAL_GAP);
+  return cue.cards;
 }
 /* who may look at a face-down card: its own player; the GM for the NPCs they play; no one for the dealer's */
 const sees = (v, s) => s.p.k !== 'dealer' && (v.role === s.p.k || (isGM(v) && s.p.k.startsWith('n:')));
@@ -278,14 +329,15 @@ function fzHtml(v,m,p) {
   const g=m.mg, S=fzState(m);
   if (!S) return {body:notice('Waiting for the deal.')};
   const now=Date.now(), animate=motion(), my = S.st.find(s=>s.p===p), turn=my && my===S.turn;
+  const times=dealTimes(v,m,S,now);
   let delay=0;
   const draw = (s,i) => {
     const dealer = s === S.D, hole = dealer ? (s.open ? -1 : 1) : s.hid;
     const privateCard = hole >= 0 && sees(v,s), hidden = hole >= 0 && !privateCard;
     let moving=false;
     const cards=s.cards.map((c,j)=>{
-      const reveal=dealer ? s.open && !s.dia && j>0 : g.v==='bluff' && !s.dia && j===1 && (S.over || s.bust);
-      const at=flipAt(m,s,reveal?'r'+j:j,i,dealer && j>0 ? (j-1)*DEAL_GAP : 0);
+      const reveal=j===1 && times.has(i+':show');
+      const at=times.get(i+':'+(reveal?'show':j));
       const ms=at-now;
       const inFlight = animate && ms+FLIP_MS>0;
       if (inFlight) {
@@ -294,10 +346,10 @@ function fzHtml(v,m,p) {
       }
       if (j===hole && hidden) {
         const back=dealtBack(g,' down');
-        return inFlight ? `<span class="fz-slide" style="animation-delay:${ms}ms">${back}</span>` : back;
+        return inFlight ? `<span class="fz-slide" data-fx-at="${at}" style="--flip-ms:${FLIP_MS}ms">${back}</span>` : back;
       }
       const front=cardHtml(g,c);
-      const card=inFlight ? `<span class="fz-flip${reveal?' showing':''}" style="animation-delay:${ms}ms"><span class="fz-fb">${dealtBack(g)}</span><span class="fz-ff">${front}</span></span>` : front;
+      const card=inFlight ? `<span class="fz-flip${reveal?' showing':''}" data-fx-at="${at}" style="--flip-ms:${FLIP_MS}ms"><span class="fz-fb">${dealtBack(g)}</span><span class="fz-ff">${front}</span></span>` : front;
       return j===hole && privateCard ? `<span class="fz-mine" title="Hidden from other players">${card}<small>${IC('eye')}Private</small></span>` : card;
     }).join('');
     const visible=hidden ? s.cards.filter((_,j)=>j!==hole) : s.cards;
@@ -318,9 +370,9 @@ function fzHtml(v,m,p) {
     const value = `<strong class="fz-v">${total}</strong>`;
     const hand = `<div class="fz-hand">${cards}</div>`;
     const note = `<em class="${result ? (s.net>0?'up':s.net<0?'dn':'') : s===S.turn?'turn':''}">${label}${s.p.guest?' · Guest':''}</em>`;
-    const content = own ? `<div class="fz-owner">${who}${note}</div>${hand}<div class="fz-total">${value}<span>${s.bust?'Bust':s.dia?'Best hand':'Target 15'}</span></div>`
+    const content = own ? `<div class="fz-owner">${who}${note}</div>${hand}<div class="fz-total">${value}<span>${delay?'Target 15':s.bust?'Bust':s.dia?'Best hand':'Target 15'}</span></div>`
       : `${who}${hand}<div class="fz-caption">${value}${house && hidden?'':note}</div>`;
-    return `<div class="fz-seat${own?' me':''}${s===S.turn?' turn':''}${house?' fz-dealer':''}${s.bust?' bust':''}${s.dia?' dia':''}">${content}</div>`;
+    return `<div class="fz-seat${own?' me':''}${s===S.turn?' turn':''}${house?' fz-dealer':''}${s.bust&&!delay?' bust':''}${s.dia&&!delay?' dia':''}">${content}</div>`;
   };
   const others = [...(dealer?[dealer]:[]),...rows.filter(r=>r.s!==my)];
   const opponents = `<div class="fz-seats">${others.map(seat).join('')}</div>`;
@@ -333,14 +385,19 @@ function fzHtml(v,m,p) {
   const manage = isGM(v) && S.turn && !S.turn.p.k.startsWith('n:') ? action('fzForce','Stand for '+esc(plName(S.turn.p)),'','',`data-k="${esc(S.turn.p.k)}"`) : '';
   let end='';
   if (finished && S.unpaid && !holdOf(m) && !g.over) end=notice('Waiting for payout…');
+  if (!delay && my?.bust && !S.over && !g.over) end=outcome(v,m,'Bust!',`${my.v} is over 15`,null,'bust');
   if (finished && !S.unpaid) {
     const names = list=>list.map(s=>esc(plName(s.p))).join(' & ');
-    if(S.gamb) {
-      const d=S.D, lead=d.bust?'Dealer busts.':d.dia?'Dealer has a Diamond.':`Dealer stands on ${d.v}.`;
-      end=notice(`${lead} ${S.win.length?names(S.win)+(S.win.length>1?' win.':' wins.'):S.st.some(s=>s.net<0)?'The house wins.':'All bets returned.'}`,'won');
+    const w=S.potWinners, d=S.D;
+    const detail=S.gamb ? (d.bust?`Dealer busts on ${d.v}`:d.dia?'Dealer has a Diamond':`Dealer stands on ${d.v}`) :
+      w.length ? `${names(w)} ${w.length>1?'split':'wins'} ${stakeText(g,S.pot)} with ${w[0].dia?'a Diamond':w[0].v}` :
+      S.win.length?'A guest won. Stakes returned.':'Everyone went bust. Stakes returned.';
+    if (my && !my.p.guest) {
+      const title=my.bust?'Bust!':my.net>0?(my.dia?'Diamond!':w.length>1?'Split pot!':'You won!'):my.net<0?'You lost':S.gamb?'Push':'Stakes returned';
+      end=outcome(v,m,title,my.bust?`${my.v} is over 15. ${detail}`:detail,my.net,my.bust?'bust':'');
     } else {
-      const w=S.potWinners;
-      end=notice(w.length?`${names(w)} ${w.length>1?'split':'wins'} ${stakeText(g,S.pot)} with ${w[0].dia?'a Diamond':w[0].v}.`:S.win.length?'A guest won. Stakes returned.':'Everyone went bust. Stakes returned.','won');
+      const headline=S.gamb?(S.win.length?`${S.win.map(s=>plName(s.p)).join(' & ')} ${S.win.length>1?'win':'wins'}`:S.st.some(s=>s.net<0)?'Dealer wins':'Push'):'Hand complete';
+      end=outcome(v,m,headline,detail,null,'even');
     }
   }
   const paid=finished && g.gold && !S.unpaid ? (S.st.some(s=>s.net)?'Gold transferred':'No gold changed hands') : '';
@@ -394,28 +451,26 @@ function gfState(m){
   return {st, pot, over, round, phase, turn, win, bet};
 }
 /* dice that came up since this screen last looked roll in, once */
-const SEEN = new Map();
-function rollAge(key, settled) {
-  if (settled) SEEN.set(key, -Infinity);
-  if (!SEEN.has(key)) SEEN.set(key, Date.now());
-  return Date.now() - SEEN.get(key);
-}
 const GF_DONE=920;
 function gfHtml(v,m,p) {
   const g=m.mg, S=gfState(m), gm=isGM(v), A=g.ante||0, unpaid=g.gold && S.over && !g.paid?.end;
   const my=S.st.find(s=>s.p===p), active=my && S.turn.includes(my);
   const animate=motion() && N.gfx?.().dice!==0;
+  const cue=roundCues(v,m), now=Date.now();
   let delay=0;
   const seat=s=>{
     const own=s===my, vis=S.over || sees(v,s), turn=S.turn.includes(s);
-    const last=s.rolls[S.round-1] || '', age=last?rollAge(m.id+'|'+s.p.k+'|'+S.round, holdOf(m) || g.voided):Infinity;
+    const last=s.rolls[S.round-1], key=s.i+':'+S.round;
+    if (last && !cue.rolls.has(key)) cue.rolls.set(key,animate && (cue.seen || !S.over) ? now : 0);
+    const start=cue.rolls.get(key) || 0;
+    const age=last && !holdOf(m) && !g.voided ? now-start : Infinity;
     const rolling=animate && age<GF_DONE;
     if(rolling) delay=Math.max(delay,GF_DONE-age);
     const face=(f,mini=false,i=0)=>{
       const kind=!vis?'back':f==='+'?'fv':f==='-'?'fd':f==='0'?'fp':'idle';
       const alt=!vis?'Hidden':FACE_W[f] || 'Ready to roll';
       const moving=rolling && !mini;
-      return `<span class="${mini?'gf-mini':'gf-die'} ${kind}${moving?' roll':''}" title="${alt}" role="img" aria-label="${alt}"${moving?` style="animation-delay:${i*64-age}ms"`:''}>${!vis?'?':ICO[f]||IC('dice')}</span>`;
+      return `<span class="${mini?'gf-mini':'gf-die'} ${kind}${moving?' roll':''}" title="${alt}" role="img" aria-label="${alt}"${moving?` data-fx-at="${start+i*64}"`:''}>${!vis?'?':ICO[f]||IC('dice')}</span>`;
     };
     const freshDice=rolling?[...last]:Array(s.left).fill(last?'0':'');
     const tray=freshDice.map((f,i)=>face(f,false,i)).join('');
@@ -439,7 +494,10 @@ function gfHtml(v,m,p) {
   if(S.over && !unpaid && !delay) {
     const winners=S.win.filter(s=>!s.p.guest);
     const returned=S.win.length?'A guest won. Stakes returned.':'No one left. Stakes returned.';
-    message=notice(winners.length?`${names(winners)} ${winners.length===1?'wins':'split'} ${stakeText(g,S.pot)} with ${winners[0].vic} ${winners[0].vic===1?'victory':'victories'}.`:returned,'won');
+    const summary=winners.length?`${names(winners)} ${winners.length===1?'wins':'split'} ${stakeText(g,S.pot)} with ${winners[0].vic} ${winners[0].vic===1?'victory':'victories'}.`:returned;
+    const personal=my&&!my.p.guest;
+    const title=!personal?'Game over':my.out?'Knocked out!':my.drop?'You folded':my.net>0?(winners.length>1?'Split pot!':'You won!'):my.net<0?'You lost':'Stakes returned';
+    message=outcome(v,m,title,summary,personal?my.net:null,my?.out?'bust':'');
   }
   else if(unpaid && !holdOf(m) && !g.over)message=notice('Waiting for payout…');
   else if(active && S.phase==='roll') {
@@ -452,6 +510,7 @@ function gfHtml(v,m,p) {
     actions=(match?wager('m','Match',A,'main'):dbl?wager('d','Match',2*A,'main'):wager('a','Ante',A,'main')+wager('d','Double',2*A))+
       action(match?'gfMatch':'gfBet','Fold','Leave this game','', 'data-k="x"');
   } else if(S.turn.length)actions=notice(`Waiting for ${names(S.turn)} to ${S.phase==='roll'?'roll':'bet'}.`);
+  if(!S.over && !delay && my?.out && !g.over)message=outcome(v,m,'Knocked out!','Six defeats',null,'bust');
   if(gm && !S.over)manage=S.turn.filter(s=>!s.p.k.startsWith('n:')).map(s=>action(S.phase==='roll'?'gfForceRoll':'gfForce',(S.phase==='roll'?'Roll for ':'Fold for ')+esc(plName(s.p)),'','',`data-k="${esc(s.p.k)}"`)).join('');
   const key=`<div class="gf-key"><span>${ICO['+']}Keep victories</span><span>${ICO['-']}Six defeats eliminate you</span><span>${ICO['0']}Reroll peace</span></div>`;
   return {body:`<div class="gf">${stakes(g,`Round ${S.round} of 4`,S.pot)}${message}${table}${key}</div>`,actions,manage,busy:delay?'Rolling dice…':''};
@@ -508,6 +567,8 @@ mg.html = (v,m) => {
   const hold = g.voided ? '<p class="mg-warn">Game ended without payout. No gold moved.</p>'
     : holdOf(m) ? `<p class="mg-warn">Payout on hold. No gold moved.${gm ? ' ' + esc(holdOf(m)) : ''}</p>` : '';
   const view = g.g === 'fanik' ? fkHtml(v,m,p) : g.g === 'firz' ? fzHtml(v,m,p) : gfHtml(v,m,p);
+  const revealTable=g.g==='firz' || g.g==='gorfog';
+  if (revealTable) roundCues(v,m).seen=true;
   const locked = !!hold || paying === m.id || awaitingPayout(m);
   const panel = (label,contents)=>{
     const open = v.ui.mgPanel?.id===m.id && v.ui.mgPanel.label===label;
@@ -516,7 +577,7 @@ mg.html = (v,m) => {
   const menu = gm && !g.over && !locked ? panel('GM', picker+(view.manage||'')+action('end',g.g==='firz' ? 'End session' : 'End game','For everyone','danger')) : '';
   const foot=mg.foot(v,m);
   const footer = g.over ? '' : locked ? foot : view.busy ? notice(view.busy) : (view.actions || '')+foot;
-  return `<div class="sheet wide mg-sheet mg-${g.g}" role="dialog" aria-modal="true" aria-label="${title}">
+  return `<div class="sheet wide mg-sheet mg-${g.g}${revealTable&&!motion()?' no-fx':''}" role="dialog" aria-modal="true" aria-label="${title}">
     <div class="sh-h"><h2>${IC(mg.GAMES[g.g]?.ic || 'cards')}${title}</h2>${panel('Rules',rulesHtml(g.g==='firz' && g.v ? g.v : g.g))}${menu}${close}</div>
     <div class="sh-b scroll" data-sk="sheet"><div class="mg-sheet-in" data-mg="${esc(m.id)}">${hold}${view.body}</div></div>
     ${footer ? `<div class="sh-f">${footer}</div>` : ''}</div>`;

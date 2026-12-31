@@ -172,7 +172,11 @@ async function check(engine) {
     }
     assert.equal(await pg.locator('.fz-hand .down').count(),2);
     await click('[data-v=fzHit]');await click('[data-v=fzHit]');
+    await pg.waitForSelector('.fz-flip.showing');
+    assert.equal(await pg.locator('.mg-result').count(),0);
     await pg.waitForSelector('.fz-flip',{state:'detached'});
+    await pg.waitForSelector('.mg-result.win');
+    assert.match(await pg.locator('.mg-result').innerText(),/You won!/);
     await handsFit();
     assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('.fz-hand')].map(h=>h.children.length)),[5,2,6]);
     assert.equal(await pg.locator('.fz-hand .down').count(),0);
@@ -280,25 +284,40 @@ async function check(engine) {
     assert.equal(await pg.locator('.fz-flip').count(),0);
     await pg.emulateMedia({reducedMotion:'no-preference'});
     assert.deepEqual(errors,[]);console.log(engine,'Minigame windows OK');
+    await pg.goto(url+'/tools/tests/preview.html?tavern=gamb&deal');
+    await pg.waitForSelector('.fz-flip');
+    await click('[data-v=fzHit]');
+    await pg.waitForSelector('.fz-dealer .fz-flip.showing');
+    assert.equal(await pg.locator('.mg-result').count(),0);
+    await pg.waitForSelector('.mg-result.win');
+    assert.match(await pg.locator('.mg-result').innerText(),/\+10 gold/);
+    await pg.goto(url+'/tools/tests/preview.html?tavern=bluff');
+    await click('[data-v=fzHit]');await click('[data-v=fzHit]');
+    await pg.waitForSelector('.mg-result.bust');
+    assert.match(await pg.locator('.mg-result').innerText(),/Bust!/);
+    await pg.goto(url+'/tools/tests/preview.html?tavern=gorfog&finish');
+    await click('[data-v=gfRoll]');
+    await pg.waitForSelector('.mg-result.win');
+    assert.match(await pg.locator('.mg-result').innerText(),/\+20 gold/);
     await pg.goto(url+'/tools/tests/preview.html?gorfog');
     await pg.waitForSelector('.gf-seat');
     const purses=()=>pg.evaluate(()=>[N.G.chars.c1.gold,N.G.npcs[2].gold]);
     const stake=await pg.locator('.mg-pot').innerText();
     assert.equal(await pg.locator('.gf-die.roll').count(),0);
     assert.match(stake,/8 gold/);assert.match(stake,/Round 2 of 4/);assert.match(stake,/Ante 2 gold/);
-    assert.equal(await pg.locator('.mg-you.won').count(),0);
+    assert.equal(await pg.locator('.mg-result').count(),0);
     pg.once('dialog',dialog=>dialog.dismiss());
     await click('[data-v=void]');
     assert.deepEqual(await purses(),[100,100]);
     await click('[data-v=retry]');
     assert.deepEqual(await purses(),[104,96]);
-    assert.equal(await pg.locator('.mg-you.won').count(),1);
+    assert.equal(await pg.locator('.mg-result').count(),1);
     await pg.reload();await pg.waitForSelector('.gf-seat');
     pg.once('dialog',dialog=>dialog.accept());
     await click('[data-v=void]');
     assert.deepEqual(await purses(),[100,100]);
     assert.match(await pg.locator('.mg-warn').innerText(),/ended without payout/);
-    assert.equal(await pg.locator('[data-v=retry],.mg-you.won').count(),0);
+    assert.equal(await pg.locator('[data-v=retry],.mg-result').count(),0);
     assert.deepEqual(errors,[]);console.log(engine,'Gorfog hold, confirmation and retry OK');
   }finally{await br.close()}
 }

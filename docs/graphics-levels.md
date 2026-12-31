@@ -557,3 +557,22 @@ on every frame.
 | Firzhbal | 14.4 ms | 11.4 ms | 15.0 ms | 16.7 → 16.7 ms |
 | Fanik | 16.6 ms | 12.7 ms | 16.6 ms | 16.7 → 16.7 ms |
 | Gorfog | 16.3 ms | 11.9 ms | 18.0 ms | 16.7 → 20.8 ms |
+
+#### Firzhbal and Gorfog reveals
+
+Card and dice results are Still on Low, Simple on Medium and Full on High through Max.
+Simple animates result banners. Full adds a brief burst of stars behind the crown.
+Cards still turn over in sequence on Low. The system reduced motion preference
+skips animations. Dice rolls set to Result only skips the throw.
+All levels show the same final hand, dice and net result.
+
+The effects are short CSS animations with inline vector symbols. No new images,
+textures, WebGL calls, triangles or continuous frame loop. The light effects use the
+existing illustration memory budget. Measured in desktop Chrome at 1440 × 900
+over 30 warm frames with a forced app redraw per frame after a winning hand or
+roll, compared with aa513ca. Results include the whole campaign UI and vary with load.
+
+| Game | Previous Max | Low | New Max | Median frame interval at Max, previous → new |
+| --- | --- | --- | --- | --- |
+| Gambler’s Firzhbal | 18.9 ms | 12.0 ms | 18.0 ms | 20.8 → 20.8 ms |
+| Gorfog | 15.7 ms | 12.4 ms | 21.7 ms | 16.7 → 24.9 ms |

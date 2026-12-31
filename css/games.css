@@ -91,7 +91,7 @@
   background:rgba(251,246,234,.92);color:#2a2116;box-shadow:inset 0 0 0 1.5px var(--suit,#8a7a5a)}
 .app .fz-card.sm.hasimg .fz-val{font-size:10px;min-width:18px}
 /* a dealt card: lands face down, then turns over */
-.app .fz-flip{position:relative;display:inline-block;width:var(--card-w,60px);height:calc(var(--card-w,60px) * 1.37);transform-style:preserve-3d;animation:fzflip .37s cubic-bezier(.3,.7,.3,1) both}
+.app .fz-flip{position:relative;display:inline-block;width:var(--card-w,60px);height:calc(var(--card-w,60px) * 1.37);transform-style:preserve-3d;animation:fzflip var(--flip-ms) cubic-bezier(.3,.7,.3,1) both}
 .app .fz-flip>span{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .app .fz-flip>span>.fz-card{width:100%;height:100%}
 .app .fz-flip .fz-fb{transform:rotateY(180deg)}
@@ -172,7 +172,46 @@
 .app .mg-as,.app .mg-as button{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .app .mg-sheet .mg-warn{margin:0;background:#472620;color:#ffdebc;padding:12px;text-align:center;display:block}
 .app .mg-you{font:600 16px/1.35 var(--f-ui);text-align:center;margin:0;color:var(--paper);align-self:center;padding:10px}
-.app .mg-you.won{color:var(--sand);font:600 20px/1.25 var(--display);animation:mgSettle .27s ease-out}
+.app .mg-result{
+  --glow:#ffd778;--velvet:#18463c;--edge:#b18b47;
+  display:flex;align-items:center;justify-content:center;gap:15px;position:relative;isolation:isolate;
+  width:fit-content;max-width:94%;margin:12px auto 0;padding:10px 24px;overflow:hidden;
+  background:radial-gradient(ellipse at 26% 100%,var(--velvet),transparent 90%),#0b111d;
+  color:var(--glow);border:1px solid var(--edge);border-radius:14px;
+  box-shadow:inset 0 0 0 3px #090b1399,inset 0 0 0 4px #fff1b229,0 5px 18px #0007
+}
+.app .mg-result:is(.bust,.loss){--glow:#ffb19c;--velvet:#792536;--edge:#ba735d}
+.app .mg-result.even{--glow:#d6e6ff;--velvet:#293d63;--edge:#829bc1}
+.app .mg-medal{width:42px;aspect-ratio:1;display:grid;place-items:center;position:relative;flex:none}
+.app .mg-medal svg{width:85%;height:85%;filter:drop-shadow(0 2px 1px #0006)}
+.app .mg-verdict{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.app .mg-verdict b{font:700 29px/1.05 var(--display)}
+.app .mg-verdict span{font:500 14px/1.25 var(--f-ui);color:#fff3db}
+.app .mg-result strong{display:flex;gap:7px;align-items:center;flex:none;font:700 22px/1.1 var(--display);border-left:1px solid #ffefbc50;padding-left:15px}
+.app .mg-result strong svg{height:21px;width:21px}
+.app .mg-result.enter{animation:mgLand .4s ease-out both}
+.app .mg-result.enter.bust{animation:mgBust .58s ease-out both}
+.app .mg-result.enter.win .mg-medal svg{animation:mgCrown .72s ease-out both}
+.app .mg-result.enter.win:after{content:"";position:absolute;pointer-events:none;inset:0;background:linear-gradient(110deg,transparent 34%,#fff3ba52 50%,transparent 66%);animation:mgShine .9s .18s both}
+.app .mg-result.enter strong{animation:mgLand .35s .32s ease-out both}
+.app .mg-rays,.app .mg-stars{position:absolute;pointer-events:none;z-index:-1;inset:-100%;border-radius:50%;animation:mgRays 1.45s both}
+.app .mg-rays{background:repeating-conic-gradient(#ffe19a7a 0deg 5deg,transparent 7deg 30deg);mask-image:radial-gradient(transparent 19%,black 27%,transparent 66%)}
+.app .mg-stars{inset:46%;background:#fff9b0;box-shadow:24px 14px white,-15px -23px #fee283,22px -15px white,-21px 12px #ffd269,7px 20px #ffd269,-24px -7px white;animation-name:mgStars}
+@keyframes mgRays{from{opacity:0;transform:scale(.1) rotate(-30deg)}38%{opacity:1}to{opacity:0;transform:scale(1.28) rotate(20deg)}}
+@keyframes mgStars{from{opacity:0;transform:scale(.2)}35%,60%{opacity:1}to{opacity:0;transform:scale(1.65)}}
+@keyframes mgShine{from{transform:translateX(-80%)}to{transform:translateX(80%)}}
+@keyframes mgCrown{from{transform:translateY(20px) rotate(-30deg) scale(.12)}48%{transform:translateY(-3px) rotate(10deg) scale(1.22)}75%{transform:rotate(-5deg)}to{transform:none}}
+@keyframes mgBust{from{transform:scale(1.36) rotate(-6deg);opacity:0}30%{opacity:1;transform:scale(.94) rotate(2deg)}46%,74%{transform:translateX(-5px)}60%,86%{transform:translateX(3px)}to{transform:none}}
+@container table (max-width:699px){
+  .app .mg-result{margin-top:8px;padding:9px 13px;gap:9px}
+  .app .mg-medal{width:28px}
+  .app .mg-sheet-in .fz:has(.mg-result){padding-top:18cqi}
+  .app .mg-verdict b{font-size:22px}
+  .app .mg-verdict span{font-size:12px}
+  .app .mg-result strong{font-size:16px;padding-left:9px;max-width:38%;overflow-wrap:anywhere}
+  .app .mg-result strong svg{display:none}
+}
+.app .mg-sheet.no-fx *,.app .mg-sheet.no-fx *:after{animation:none!important;transition:none!important}
 .app .mg-sheet-in{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 33%,#332333,transparent 78%),var(--base)}
 .app[data-tavern="1"] .mg-firz{--scene:url(../art/ui/tavern/table.webp)}
 .app[data-tavern="1"] .mg-fanik{--scene:url(../art/ui/tavern/fanik.webp)}
@@ -200,6 +239,7 @@
 .app .fz-seats,.app .gf-seats{display:flex;justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:14px 28px;margin:18px auto 0;max-width:96%}
 .app .fz-seat,.app .gf-seat{display:grid;gap:10px;justify-items:center;align-items:center;min-width:0;max-width:100%;color:var(--paper)}
 .app .fz-seats .fz-seat{max-width:min(100%,295px);grid-template-columns:minmax(0,1fr);padding:4px 6px}
+.app .fz-seats .fz-dealer{max-width:min(100%,345px)}
 .app .fz-seats .mg-person,.app .fz-caption,.app .gf-seats .mg-person{background:#0b0c13b8;padding:3px 10px;border-radius:18px;text-shadow:0 1px 3px #000}
 .app .fz-caption{display:flex;align-items:center;gap:8px}
 .app .fz-caption strong{font:600 17px var(--display)}
@@ -226,7 +266,7 @@
 .app .fz-seat.bust .fz-hand{opacity:.62}
 .app .fz-seat.me:has(.fz-hand>:nth-child(4)){grid-template-columns:1fr minmax(0,3fr) 1fr}
 .app .mg-sheet .fz-flip.showing{animation-name:fzReveal}
-.app .fz-slide{display:inline-flex;animation:fzSlide .37s ease-out both}
+.app .fz-slide{display:inline-flex;animation:fzSlide var(--flip-ms) ease-out both}
 @keyframes fzSlide{from{opacity:0;transform:translate(48px,-40px) rotate(9deg)}}
 @keyframes fzflip{
   from{opacity:0;transform:perspective(540px) translate(48px,-40px) rotate(9deg) rotateY(175deg)}
@@ -234,7 +274,15 @@
   85%{transform:perspective(540px) translateY(2px) rotateY(-3deg)}
   to{transform:perspective(540px) rotateY(0)}
 }
-@keyframes fzReveal{from{transform:perspective(500px) rotateY(180deg)}50%{transform:perspective(500px) translateY(-10px) rotateY(90deg)}to{transform:perspective(500px) rotateY(0)}}
+@keyframes fzReveal{
+  from{transform:perspective(580px) rotateY(180deg)}
+  35%{transform:perspective(580px) translateY(-13px) rotate(-4deg) rotateY(132deg) scale(1.11)}
+  75%{transform:perspective(580px) translateY(-8px) rotate(2deg) rotateY(-8deg) scale(1.08)}
+  to{transform:perspective(580px) rotateY(0)}
+}
+.app .fz-flip.showing{z-index:1}
+.app .fz-flip.showing .fz-ff:after{content:"";position:absolute;inset:0;border-radius:8px;box-shadow:0 0 0 2px #fff1a6,0 0 17px #ffc857;opacity:0;animation:fzGleam var(--flip-ms) both}
+@keyframes fzGleam{0%,45%,100%{opacity:0}70%{opacity:1}}
 
 /* Gorfog. Rolls stop in the tray before scoring dice are banked. */
 .app .gf-seats .gf-seat{min-width:160px;gap:7px;padding:6px 10px 12px;border-radius:15px;background:#0d111a99}
@@ -366,6 +414,8 @@
   .app .fz-caption em{font-size:12px}
   .app .fz-seat.me,.app .fz-seat.me:has(.fz-hand>:nth-child(4)){grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:11px 15px 28px;margin-top:12px}
   .app .fz-seats:has(.fz-dealer) .fz-dealer{display:flex;max-width:100%;width:100%;justify-content:center;gap:10px}
+  .app .fz-seats:has(.fz-dealer) .fz-dealer:has(.fz-hand>:nth-child(4)){display:grid;grid-template-columns:auto auto;gap:5px 15px}
+  .app .fz-dealer:has(.fz-hand>:nth-child(4)) .fz-hand{grid-column:1/-1;grid-row:2}
   .app .fz-seats:has(.fz-dealer) .fz-dealer .fz-hand{--card-w:max(51px,calc(51px * var(--fz,1)))}
   .app .mg-sheet .fz-dealer .fz-card:not(.hasimg)>span{font-size:calc(8px * var(--fz,1))}
   .app .mg-sheet .fz-dealer .fz-card small{font-size:calc(7px * var(--fz,1))}

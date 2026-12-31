@@ -403,6 +403,7 @@ function render(v){
   if (!(pk && v._pop === pk)) root.querySelectorAll('.pop,.scrim[data-a="closePop"]').forEach(e => e.remove());
   if (!(v.ui.tokSel && v._tokSel === v.ui.tokSel)) root.querySelectorAll('.tokpanel').forEach(e => e.remove());
   morphHtml(v, N.appHtml(v));
+  if (v.ui.sheet === 'game') N.mg?.syncMotion?.(root);
   if (checkingHistory) markSeen(v);
   v._rn = (v._rn || 0) + 1;
   if (still) root.querySelectorAll('.sheet,.scrim').forEach(e => e.classList.add('still'));

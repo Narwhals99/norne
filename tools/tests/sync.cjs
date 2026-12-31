@@ -551,7 +551,7 @@ async function main(){
       assert(table('gm').includes(reason),scenario);
       assert(!table('gm').includes('Private database details'));
       assert(!table('p1').includes(reason));assert(!JSON.stringify(g.msgs[0]).includes(reason));
-      assert(!table('p1').includes('class="mg-you won"'));assert(!table('gm').includes('Wins +'));
+      assert(!table('p1').includes('class="mg-result'));assert(!table('gm').includes('class="mg-result'));
       if(scenario!=='blocked')continue;
       winner().gold=10;g.wiki=[];N.mg.act({role:'gm',ui:{}},{dataset:{id:'gx',v:'retry'}});N.mg.check();await pause();
     }
