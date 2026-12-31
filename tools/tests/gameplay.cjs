@@ -343,6 +343,20 @@ run("firzhbal",s=>{
   assert(m.mg.paid.h0);assert.deepEqual([pc.gold,second.gold],[20,0]);
   move(s,m,"fzNext");assert.equal(m.mg.h,0);
 });
+// A result found finished on opening Norne, or left waiting past two minutes, may have been settled by hand: it holds.
+run("lateResultHolds",s=>{
+  const {N,env,gm,pc,second}=s,D=vm.runInContext("Date",env),m=start(s,"firz");m.mg.hands[0].deck="G7G2S7S2G3";
+  N.campaignReady=()=>false;N.renderAll();
+  m.mv={p1:JSON.stringify({h:0,s:true}),p2:JSON.stringify({h:0,s:true})};
+  N.renderAll();const now=D.now;D.now=()=>now()+180000;
+  pc.gold=second.gold=15;// the GM fixed the gold by hand meanwhile
+  N.campaignReady=()=>true;N.renderAll();N.renderAll();
+  assert(!m.mg.paid.h0);assert.deepEqual([pc.gold,second.gold],[15,15]);
+  assert(N.mg.summary(m).includes("on hold"));assert(N.mg.foot(gm,m).includes("Pay out now"));
+  env.window.confirm=()=>true;move(s,m,"void");N.renderAll();
+  assert(m.mg.over&&m.mg.voided);assert.deepEqual([pc.gold,second.gold],[15,15]);
+  D.now=now;
+});
 run("bluffPending",s=>{
   const {N,g,gm,pc,second}=s;
   N.campaignReady=()=>false;

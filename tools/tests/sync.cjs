@@ -528,6 +528,10 @@ async function main(){
       N.syncNow();await pause();assert(!writes.some(w=>w.ref==='gm/wiki'||w.ref===other));
     }
     if(scenario==='changed')server['game/chars'].pc1=JSON.stringify({...g.chars.pc1,gold:8});
+    // A result already finished when the GM opens Norne waits for the GM's choice (it may have been settled by hand).
+    N.mg.check();assert.equal(commits,0);assert(N.mg.summary(g.msgs[0]).includes('on hold'));
+    assert(N.mg.foot({role:'gm',ui:{}},g.msgs[0]).includes('Pay out now'));
+    N.mg.act({role:'gm',ui:{}},{dataset:{id:'gx',v:'retry'}});
     N.mg.check();N.mg.check();N.flushMessages();await pause();
     if(scenario==='pending'){
       g.chars.pc1.short='Edited';g.chars.pc2.short='Independent';
@@ -589,6 +593,7 @@ async function main(){
     g.wiki=[{id:'w',gm:true,title:'Too large',text:'a'.repeat(1050000)}];
     g.msgs.push({id:'other',ch:'table',kind:'meta',by:'gm',text:'Other chat',t:2});
     N.syncNow();await pause();
+    N.mg.check();// the GM's screen sees the hand being played
     g.msgs[0].mg.np['n:Visitor']='{"h":0,"s":true}';
     N.mg.check();await pause();tick(6000);await pause();
     assert.equal(commits,0);assert.equal(N.mg.summary(g.msgs[0]),'Payout pending');

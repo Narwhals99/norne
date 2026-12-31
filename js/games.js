@@ -437,7 +437,7 @@ mg.foot = (v, m) => {
   const g = m.mg; let b = '';
   if (paying === m.id) return '<button type="button" class="btn" disabled>Saving payout…</button>';
   if (!g.over) {
-    if (holdOf(m)) return `<button type="button" class="btn primary" data-a="mg" data-v="retry" data-id="${m.id}">Retry payout</button>
+    if (holdOf(m)) return `<button type="button" class="btn primary" data-a="mg" data-v="retry" data-id="${m.id}">${held.get(m.id)?.late ? 'Pay out now' : 'Retry payout'}</button>
       <button type="button" class="btn ghost" data-a="mg" data-v="void" data-id="${m.id}">End without payout</button>`;
     if (awaitingPayout(m)) return '<button type="button" class="btn" data-a="closeSheet">Close</button>';
     if (g.g === 'fanik') b = (g.sp || [])[g.r] ? `<button type="button" class="btn primary" data-a="mg" data-v="fkNext" data-id="${m.id}">${IC('next')}Next round</button>` : `<button type="button" class="btn primary" data-a="mg" data-v="fkSpin" data-id="${m.id}">${IC('wheel')}Spin the wheel</button>`;
@@ -631,12 +631,31 @@ function pay(m, seats, key){
   for (const [o, x] of changes) if (x.net && o.player) N.purseNote(o, 'gold', x.before);
   return true;
 }
+/* A result pays out by itself only when this GM screen watched it being played and pays it within a couple of minutes. One found already finished on opening Norne, or left waiting (the database at its daily
+   limit), may have been settled by hand since, so it goes on hold and the GM chooses Pay out now or End without payout. */
+const watched = new Set(), doneAt = new Map(), LATE_MS = 120000;
+const payKey = x => x.g === 'firz' ? 'h' + x.h : x.g === 'gorfog' ? 'end' : 'r' + x.r;
+const LATE = 'It was not paid while it was played. If the gold was already fixed by hand, end it without payout.';
+function lateHold(m){
+  const id = m.id + '|' + payKey(m.mg), at = doneAt.get(id);
+  if (watched.has(id) && at != null && Date.now() - at <= LATE_MS) return false;
+  held.set(m.id, {key:payKey(m.mg), reason:LATE, late:true}); return true;
+}
 /* run on the GM's screen with every redraw: a hand or game that has just ended pays out once, and its card says who won */
 mg.check = () => {
-  const g = G(); if (paying || !g?.msgs || g.role !== 'gm' || (N.campaignReady && !N.campaignReady())) return;
+  const g = G(); if (paying || !g?.msgs || g.role !== 'gm') return;
+  const ready = !N.campaignReady || N.campaignReady();
+  for (const m of N.actionMessages().games) {
+    const x = m.mg; if (!x || x.over || x.done) continue;
+    const id = m.id + '|' + payKey(x);
+    if (!awaitingPayout(m)) { watched.add(id); doneAt.delete(id); }
+    else if (!doneAt.has(id)) doneAt.set(id, Date.now());
+  }
+  if (!ready) return;
   let any = false;
   for (const m of N.actionMessages().games) {
     const x = m.mg; if (x.over || x.done || holdOf(m)) continue;
+    if (awaitingPayout(m) && lateHold(m)) { any = true; continue; }
     if (x.g === 'firz' && !x.paid?.['h' + x.h]) {
       const S = fzState(m); if (!S?.over) continue;
       if (pay(m, S.st, 'h' + x.h) == null) return;
@@ -693,6 +712,7 @@ mg.act = (v, el) => {
     case 'retry':
       if (!gm || !holdOf(m)) return;
       if (N.campaignReady && !N.campaignReady()) { N.toast(v, 'Wait for campaign sync before retrying.'); N.render(v); return; }
+      { const id = m.id + '|' + payKey(g); watched.add(id); doneAt.set(id, Date.now()); }
       held.delete(m.id); delete g.hold; break;
     case 'as': ui.mgAs = k; ui.mgSel = []; break;
     case 'chip': ui.mgChip = +k || 5; break;
