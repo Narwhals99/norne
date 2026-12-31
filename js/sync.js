@@ -277,6 +277,7 @@ function syncMsgs(messages = G().msgs){
       let old = {}; try { old = JSON.parse(was) || {}; } catch(e) {}
       for (const k of Object.keys(old)) if (!(k in body) && k !== 'rx' && k !== 'mv') body[k] = F.deleteField();
       trackMessage(m, F.updateDoc(dref('msgs/' + m.id), body));
+      if (oldMsg(m.t)) N.histNote('i', m.id);
       continue;
     }
     trackMessage(m, F.setDoc(dref('msgs/' + m.id), {...body, ...(fresh && rx ? {rx} : {})}, {merge:true})
@@ -312,16 +313,41 @@ function applyMsgDocs(ids, removed){
   if (!isGM() && GROUPS_DONE) setGroups();
 }
 let messagesCurrent = false;
-function listenMsgs(){
-  const role = G().role;
-  const qs = isGM() ? [F.collection(db, 'msgs')] : [F.query(F.collection(db, 'msgs'), F.where('aud', 'array-contains', '*')), F.query(F.collection(db, 'msgs'), F.where('aud', 'array-contains', role))];
-  let waiting = qs.length;
-  return new Promise(res => qs.forEach((q, n) => { let first = true; F.onSnapshot(q, MD, snap => {
+/* ---------- reading the chat without re-reading all of it ----------
+   The database's free plan allows 50,000 document reads a day, and it counts a listener that comes back after more than
+   30 minutes away (a phone woken up, a laptop opened) as reading every document it covers again. Listening to the whole
+   chat history (7,000+ messages for the GM) used the day up after a handful of wake-ups.
+   So a device with a copy of the chat listens live only to messages from the last two days (WIN) or since it last heard
+   from the server, whichever is earlier, and takes the older ones from its own copy. It reads the whole history from the
+   server once a week, on its first visit, or when its copy is missing messages.
+   Old messages that change (the GM edits or deletes one, wipes a chat, gives a player a chat's history) are announced in
+   game/hist: l is a list of [time, 'i', message id] (fetch that message again) and [time, 'c', chat] (that chat was
+   wiped before time), cut the time of the newest entry dropped from the list, full the time everyone must re-read
+   everything, ff.<seat> the same for one seat. A device keeps in localStorage (HREC) when it last read everything (full),
+   last heard from its live listener (seen), the newest game/hist entry it has applied (hx), how many messages it had (n),
+   and the messages it knows are gone (gone) so its own copy can't bring them back. */
+const WIN = 2 * 864e5, WEEK = 7 * 864e5, HOUR = 36e5;
+let HREC = null, HIST = null, HIST_BUSY = false, MSG_CUT = 0;
+const HKEY = () => 'norne-hist-' + ME.uid + '-' + G().role;
+function histSave(){ if (HREC) try { localStorage.setItem(HKEY(), JSON.stringify(HREC)); } catch(e) {} }
+const goneOf = () => { const ids = new Set(), chats = []; for (const x of HREC?.gone || []) { if (Array.isArray(x)) chats.push(x); else ids.add(x); } return {ids, chats}; };
+function isGone(id, d, G0 = goneOf()){ return G0.ids.has(id) || G0.chats.some(([ch, t]) => d.ch === ch && (d.t || 0) < t); }
+function addGone(x){ if (!HREC) return; HREC.gone = [...(HREC.gone || []).filter(y => JSON.stringify(y) !== JSON.stringify(x)), x].slice(-1000); }
+function msgQueries(){
+  const col = F.collection(db, 'msgs');
+  return isGM() ? [col] : [F.query(col, F.where('aud', 'array-contains', '*')), F.query(col, F.where('aud', 'array-contains', G().role))];
+}
+/* one live query: the GM's whole list or a player's '*' or seat list, from cut on (cut 0: everything) */
+function watchMsgs(q, n, cut, onFirst, onRefused){
+  let first = true;
+  const live = cut ? F.query(q, F.where('t', '>=', cut)) : q;
+  return F.onSnapshot(live, MD, snap => {
     const key = 'msgs' + n, cached = snap.metadata.fromCache;
     if (isGM()) messagesCurrent = !cached && !snap.metadata.hasPendingWrites;
     /* messages that arrive with the server's first answer came while this device was away: no pings for them */
     const quiet = !SERVED.has(key);
     heard(key, cached);
+    if (!cached && HREC) { const now = Date.now(); if (now - (HREC._w || 0) > 60000) { HREC.seen = now; HREC.n = MDOCS.size; HREC._w = now; histSave(); } }
     if (cached && !WARM && quiet) return;
     if (!first && !snap.docChanges().length) return;
     const ids = [], removed = [];
@@ -331,27 +357,122 @@ function listenMsgs(){
     changes.forEach(c => { if (c.type === 'removed') { MDOCS.delete(c.doc.id); removed.push(c.doc.id); } else { MDOCS.set(c.doc.id, c.doc.data()); ids.push(c.doc.id); } });
     if (ids.length || removed.length) applyMsgDocs(ids, removed);
     if (news.length && N.notifyMsgs) N.notifyMsgs(news.map(id => G().msgs.find(m => m.id === id)).filter(Boolean));
-    if (first && (first = false, --waiting === 0)) { LOADED.add('msgs'); res(); } else if (ids.length || removed.length) changed();
-  }, err => { LOADED.delete('msgs'); unconfirmed('msgs' + n); fail(err); res(); }); }));
+    if (first) { first = false; onFirst(); } else if (ids.length || removed.length) changed();
+  }, err => {
+    /* a player's live list needs a database index (aud + t); until it exists, listen to everything as before */
+    if (cut && err?.code === 'failed-precondition' && onRefused) { console.warn('msgs index', err?.message); onRefused(); return; }
+    LOADED.delete('msgs'); unconfirmed('msgs' + n); fail(err); if (first) { first = false; onFirst(); }
+  });
+}
+/* the older messages, from this device's copy or (everything) from the server; true when it worked */
+async function loadHistory(server, any){
+  const qs = msgQueries(), got = new Map();
+  for (const q of qs) for (const d of (await (server ? F.getDocsFromServer(q) : F.getDocsFromCache(q))).docs) got.set(d.id, d.data());
+  const G0 = goneOf(), ids = [], removed = [];
+  if (!server) for (const [id, d] of [...got]) if (isGone(id, d, G0)) got.delete(id);
+  if (!server && !any && HREC?.n && got.size < HREC.n - Math.max(1, Math.floor(HREC.n / 100))) return false; // the device's copy lost messages: read everything
+  /* a full read is the truth: what this device had from before the live window and the server no longer has is gone */
+  if (server) for (const [id, d] of MDOCS) if (!got.has(id) && (d.t || 0) < MSG_CUT) removed.push(id);
+  for (const [id, d] of got) { MDOCS.set(id, d); ids.push(id); }
+  for (const id of removed) MDOCS.delete(id);
+  if (ids.length || removed.length) applyMsgDocs(ids, removed);
+  if (server) { const now = Date.now(); HREC = {full:now, seen:HREC?.seen || now, hx:histTop(), n:MDOCS.size, gone:[]}; histSave(); }
+  return true;
+}
+const histTop = () => Math.max(HIST?.cut || 0, ...(HIST?.l || []).map(e => e[0]));
+async function fullRefresh(){
+  if (HIST_BUSY) return; HIST_BUSY = true;
+  try { await loadHistory(true); changed(); } catch(e) { console.warn('msgs history', e?.code); } finally { HIST_BUSY = false; }
+}
+/* game/hist changed: re-fetch the old messages it names, or read everything again when told to */
+async function applyHist(){
+  if (!HREC || !HIST || HIST_BUSY || !LOADED.has('msgs')) return;
+  const ff = HIST.ff?.[G().role] || 0;
+  if ((HIST.full || 0) > HREC.full || ff > HREC.full || (HIST.cut || 0) > HREC.hx) return fullRefresh();
+  const todo = (HIST.l || []).filter(e => e[0] > HREC.hx);
+  if (!todo.length) return;
+  HIST_BUSY = true;
+  try {
+    const ids = [], removed = [];
+    for (const [, kind, key] of todo) {
+      if (kind === 'c') { const at = todo.find(e => e[1] === 'c' && e[2] === key)[0]; addGone([key, at]); for (const [id, d] of MDOCS) if (d.ch === key && (d.t || 0) < at) { MDOCS.delete(id); removed.push(id); } continue; }
+      let d = null;
+      try { const s = await F.getDoc(dref('msgs/' + key)); d = s.exists() ? s.data() : null; } catch(e) { if (e?.code !== 'permission-denied') throw e; }
+      if (d) { MDOCS.set(key, d); ids.push(key); } else if (MDOCS.has(key)) { MDOCS.delete(key); removed.push(key); addGone(key); } else addGone(key);
+    }
+    if (ids.length || removed.length) { applyMsgDocs(ids, removed); changed(); }
+    HREC.hx = Math.max(HREC.hx, ...todo.map(e => e[0])); histSave();
+  } catch(e) { console.warn('msgs hist', e?.code); } finally { HIST_BUSY = false; }
+}
+/* the GM's devices announce changes to messages older than the live window (with a few hours to spare for clocks) */
+let HNOTE = [], HFF = {}, HNOTE_T = 0;
+const oldMsg = t => (t || 0) < Date.now() - WIN + 6 * HOUR;
+N.histNote = (kind, key) => {
+  if (!isGM() || N.TEST || !F || !CACHED) return;
+  HNOTE.push([Date.now(), kind, key]);
+  clearTimeout(HNOTE_T); HNOTE_T = setTimeout(histFlush, 1500);
+};
+N.histFull = seats => { if (!isGM() || N.TEST || !F || !CACHED) return; for (const s of seats) HFF[s] = Date.now(); clearTimeout(HNOTE_T); HNOTE_T = setTimeout(histFlush, 1500); };
+function histFlush(){
+  const add = HNOTE, ff = HFF; HNOTE = []; HFF = {};
+  if (!add.length && !Object.keys(ff).length) return;
+  let l = [...(HIST?.l || []), ...add], cut = HIST?.cut || 0;
+  if (l.length > 300) { cut = Math.max(cut, l[l.length - 301][0]); l = l.slice(-300); }
+  const body = {l, cut, ff:{...(HIST?.ff || {}), ...ff}};
+  HIST = {...(HIST || {}), ...body};
+  track(F.setDoc(dref('game/hist'), body, {merge:true}));
+}
+function listenHist(){
+  try { F.onSnapshot(dref('game/hist'), snap => {
+    if (snap.metadata.fromCache) return;
+    const d = snap.exists() ? snap.data() : {};
+    HIST = {l:Array.isArray(d.l) ? d.l : [], cut:d.cut || 0, full:d.full || 0, ff:d.ff || {}};
+    applyHist();
+  }, e => console.warn('hist', e?.code)); } catch(e) { console.warn('hist', e); }
+}
+function listenMsgs(){
+  const qs = msgQueries();
+  const delta = CACHED && !!F.getDocsFromCache && !!F.getDocsFromServer;
+  /* no device copy (private browsing): listen to everything, as before */
+  if (!delta) return new Promise(res => { let waiting = qs.length; qs.forEach((q, n) => watchMsgs(q, n, 0, () => { if (--waiting === 0) { LOADED.add('msgs'); res(); } else changed(); })); });
+  try { HREC = JSON.parse(localStorage.getItem(HKEY()) || 'null'); } catch(e) { HREC = null; }
+  const now = Date.now();
+  const fresh = WARM && HREC && now - HREC.full < WEEK && now - HREC.seen < WEEK;
+  MSG_CUT = Math.min(now - WIN, (fresh ? HREC.seen : now) - HOUR);
+  listenHist();
+  return (async () => {
+    let ok = false;
+    if (fresh) try { ok = await loadHistory(false); } catch(e) { console.warn('msgs copy', e?.code); }
+    /* offline, or the day's reads used up: show whatever this device kept */
+    if (!ok) try { await loadHistory(true); } catch(e) { console.warn('msgs history', e?.code); if (WARM) try { await loadHistory(false, true); } catch(e2) {} }
+    await new Promise(res => {
+      let waiting = qs.length;
+      const done = () => { if (--waiting === 0) { LOADED.add('msgs'); res(); applyHist(); } else changed(); };
+      qs.forEach((q, n) => { let off = null, fell = false;
+        off = watchMsgs(q, n, MSG_CUT, done, () => { if (fell) return; fell = true; try { off && off(); } catch(e) {} watchMsgs(q, n, 0, done); }); });
+    });
+  })();
 }
 /* each person's reactions on a message are their own field (rx.<seat>), so two people reacting at once both count */
 N.saveRx = (m, who) => {
   if (!F || !MKNOWN.has(m.id)) return;
   const l = (m.rx || {})[who];
   track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('rx', who), l && l.length ? l : F.deleteField()));
+  if (oldMsg(m.t)) N.histNote('i', m.id);
 };
 /* Jake 2026-12-10, minigames (js/games.js): what each player does in a game is their own field (mv.<seat>), written alone */
 N.saveMv = (m, who) => {
   if (!F || !MKNOWN.has(m.id)) return;
   const x = (m.mv || {})[who];
   track(F.updateDoc(dref('msgs/' + m.id), new F.FieldPath('mv', who), x ? x : F.deleteField()));
+  if (oldMsg(m.t)) N.histNote('i', m.id);
 };
 /* the GM can take any message back (an undone scene change); a player only their own typed words, pictures and GIFs */
 N.delMsg = id => {
   const g = G(), i = g.msgs.findIndex(m => m.id === id); if (i < 0) return;
   const m = g.msgs[i], own = !isGM() && m.by === g.role && (N.ownDelKinds || []).includes(m.kind);
   g.msgs.splice(i, 1); N.invalidateScenes(); N.invalidateActions?.();
-  if ((isGM() || own) && MKNOWN.has(id)) { mDel(id); MDOCS.delete(id); track(F.deleteDoc(dref('msgs/' + id))); }
+  if ((isGM() || own) && MKNOWN.has(id)) { mDel(id); MDOCS.delete(id); track(F.deleteDoc(dref('msgs/' + id))); if (oldMsg(m.t)) N.histNote('i', id); }
 };
 
 /* A bulk delete must still match the exact messages the GM reviewed. A count alone
@@ -375,6 +496,7 @@ function deleteChat(ch){
   if (!N.TEST) {
     const ids = gone.map(m => m.id); ids.forEach(id => { mDel(id); MDOCS.delete(id); });
     for (let i = 0; i < ids.length; i += 400) { const b = F.writeBatch(db); ids.slice(i, i + 400).forEach(id => b.delete(dref('msgs/' + id))); track(b.commit()); }
+    if (gone.some(m => oldMsg(m.t))) N.histNote('c', ch);
   }
   return gone.length;
 }
@@ -620,7 +742,7 @@ N.saveGroup = (gr, before, hist = true) => {
   }
   /* someone put back sees the scene the chat is in */
   const sc = added.length && hist === 'back' ? sceneMsgOf(ch) : null, sd = sc && MKNOWN.has(sc) && MDOCS.get(sc);
-  if (sd) { const aud = [...new Set([...(sd.aud || []).filter(s => s !== 'gm'), ...added])]; if (aud.join() !== (sd.aud || []).join()) { sd.aud = aud; b.update(dref('msgs/' + sc), {aud}); } }
+  if (sd) { const aud = [...new Set([...(sd.aud || []).filter(s => s !== 'gm'), ...added])]; if (aud.join() !== (sd.aud || []).join()) { sd.aud = aud; b.update(dref('msgs/' + sc), {aud}); if (oldMsg(sd.t)) N.histNote('i', sc); } }
   track(b.commit());
   if (gr.party || isGM()) listenParty(gr.id);
   if (added.length && hist === true) {
@@ -631,6 +753,8 @@ N.saveGroup = (gr, before, hist = true) => {
       if (d) d.aud = now; ups.push([m.id, now]);
     }
     for (let n = 0; n < ups.length; n += 400) { const wb = F.writeBatch(db); for (const [id, aud] of ups.slice(n, n + 400)) wb.update(dref('msgs/' + id), {aud}); track(wb.commit()); }
+    /* the players let in read the chat's history from the server once; nobody else re-reads anything */
+    if (ups.some(([id]) => oldMsg(MDOCS.get(id)?.t))) N.histFull(added);
   }
 };
 /* someone who was in this chat before: they wrote in it, or can still read some of it */
@@ -1621,7 +1745,7 @@ async function boot(view){
   try { F = await import('../vendor/firebase.js'); } catch(e) { gate('<p>Norne couldn’t load. Check your connection, then reload the page.</p>'); return; }
   const app = F.initializeApp(FB); auth = F.getAuth(app);
   /* keep a copy of the campaign on this device, so the next start shows it at once and only fetches what changed */
-  try { db = F.initializeFirestore(app, {ignoreUndefinedProperties:true, localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}); CACHED = true; }
+  try { db = F.initializeFirestore(app, {ignoreUndefinedProperties:true, localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager(), cacheSizeBytes:200 * 1048576})}); CACHED = true; }
   catch(e) { console.warn('no device copy', e); db = F.initializeFirestore(app, {ignoreUndefinedProperties:true}); }
   if (EMU) {
     F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings:true}); F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
