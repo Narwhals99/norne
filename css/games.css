@@ -252,3 +252,19 @@
 .app .fz-dealer{background:color-mix(in srgb,var(--ink) 6%,var(--raise))}
 .app .fz-dav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold-tx)}
 .app .fz-dav svg{width:15px;height:15px}
+
+/* Give Firzhbal more room on a PC. Wide touch screens retain the usual sheet. */
+@media (hover:hover) and (pointer:fine){
+  @container dev (min-width:860px){
+    .app .sheet.wide.mg-sheet:has(.fz){width:min(1440px,92%);max-height:92%}
+    .app .fz-seats{gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    /* Four seats use two or four columns. Five or six use two rows of up to three. */
+    .app .fz-seats:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+    .app .fz-seats:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+    .app .fz-seat{padding:14px;gap:12px}
+    .app .fz-hand{--card-w:max(clamp(64px,5cqi,80px),calc(64px * var(--fz,1)))}
+  }
+  @container dev (min-width:1160px){
+    .app .fz-seats:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+}

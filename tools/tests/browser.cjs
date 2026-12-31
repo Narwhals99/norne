@@ -162,9 +162,13 @@ async function check(engine) {
         });
       });
     }),engine+' hand overflow at '+pg.viewportSize().width);
-    for(const width of [320,390,768,1360]){
+    for(const width of [320,390,768,1024,1920,1360]){
       await pg.setViewportSize({width,height:880});await pg.waitForTimeout(350);
       await handsFit();
+      const sheet=await pg.locator('.mg-sheet').boundingBox();
+      assert.ok(sheet.x>=0 && sheet.x+sheet.width<=width && sheet.y>=0 && sheet.y+sheet.height<=881);
+      if(width<760) assert.equal(sheet.width,width);
+      if(width>=1024) assert.ok(Math.abs(sheet.width-Math.min(1440,width*.92))<2,engine+' table width '+sheet.width);
     }
     assert.equal(await pg.locator('.fz-hand .down').count(),2);
     await click('[data-v=fzHit]');await click('[data-v=fzHit]');
@@ -174,6 +178,19 @@ async function check(engine) {
     assert.equal(await pg.locator('.fz-hand .down').count(),0);
     assert.match(await pg.locator('.mg-pot').innerText(),/Gold transferred/);
     assert.deepEqual(await pg.evaluate(()=>{N.renderAll();return [N.G.chars.c1.gold,N.G.chars.c2.gold,N.G.npcs[2].gold]}),[90,90,120]);
+    const table=await pg.locator('.mg-sheet-in').getAttribute('data-mg');
+    await click('[data-v=fzNext]');
+    assert.equal(await pg.locator('.mg-sheet-in').getAttribute('data-mg'),table);
+    assert.match(await pg.locator('.mg-pot').innerText(),/hand 2/);
+    assert.equal(await pg.locator('.mgm.g-firz').count(),1);
+    // A six-seat table should use two rows of three on a PC.
+    await pg.evaluate(()=>{
+      const game=N.G.msgs.find(m=>m.mg?.id==='sample').mg;
+      for(const npc of N.G.npcs.slice(3,6)) game.pl.push({k:'n:'+npc.name,n:npc.name,npc:npc.id,guest:true});
+      N.renderAll();
+    });
+    const seats=await pg.locator('.fz-seat').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+    assert.equal(seats.length,6);assert.equal(seats[0],seats[2]);assert.ok(seats[3]>seats[2]);assert.equal(seats[3],seats[5]);
     assert.deepEqual(errors,[]);console.log(engine,'Bluffer’s hands and payout OK');
   }finally{await br.close()}
 }
