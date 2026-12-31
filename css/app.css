@@ -4432,3 +4432,10 @@ html.duo-full .app[data-duo="cover"] .scene .ctl{right:calc(var(--sar) + 8px)}
   .app .sheetv.invv .inv-cats:not(.none){columns:1}
 }
 .app .doll .dfig.mk{-webkit-mask-image:var(--fm);mask-image:var(--fm);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+
+/* news drafts (GM) on the News page */
+.app .nddrafts{display:grid;gap:8px}
+.app .nddrafts h3{margin:0;font:600 15px/1.2 var(--f-ui);color:var(--ink-2)}
+.app .ndd{display:flex;gap:6px;align-items:center}
+.app .ndd .ent{flex:1;min-width:0}
+.app .ndd .ent small:empty{display:none}
