@@ -316,6 +316,15 @@
 .app .gf-seat.me .gf-aside{border-left:1px solid var(--rule);padding-left:20px}
 .app .gf-die.roll{animation:gfThrow .58s cubic-bezier(.19,.55,.35,1) both}
 .app .gf-die.roll:nth-child(even){--twist:-1}
+.app .gf-die.roll.out{animation:gfThrow .58s cubic-bezier(.19,.55,.35,1) both,gfAside .5s ease-in .92s both}
+@keyframes gfAside{to{opacity:0;transform:translate(34px,-8px) scale(.55);width:0;margin-inline:-3px}}
+.app .gf-mini.land{animation:gfLand .4s cubic-bezier(.2,.8,.3,1.3) both}
+@keyframes gfLand{from{opacity:0;transform:translateX(-28px) scale(.55)}}
+/* the deck, with the GM's card back, and how many cards are left */
+.app .fz{position:relative}
+.app .fz-deck{position:absolute;left:16px;top:12px;z-index:1;display:grid;justify-items:center;gap:4px}
+.app .fz-deck small{font:700 11px/1 var(--f-ui);color:var(--paper);background:#0b0c13b8;padding:3px 7px;border-radius:9px}
+.app .fz-deck .fz-card{box-shadow:2px 2px 0 #3a2a1e,4px 4px 0 #2a1d15,0 6px 10px #0008}
 @keyframes gfThrow{
   0%{opacity:0;transform:perspective(320px) translateY(-36px) rotateX(210deg) rotateZ(calc(90deg * var(--twist,1)))}
   45%{opacity:1;transform:perspective(320px) translateY(2px) rotateX(30deg)}
@@ -358,27 +367,9 @@
 .app .fk-modes button{padding:8px 3px;font-weight:700;font-size:14px;background:none;border-bottom:2px solid transparent}
 .app .fk-modes button[aria-pressed=true]{border-color:var(--sand);color:var(--sand)}
 .app .fk-hint,.app .fk-book p{font-size:13px;line-height:1.35;color:var(--dim);margin:0}
-.app .fk-tab{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-.app .fk-tab.mode-row,.app .fk-tab.mode-two{grid-template-columns:repeat(3,minmax(0,1fr))}
-.app .fk-tab.mode-groups{grid-template-columns:repeat(12,minmax(0,1fr))}
-.app .mode-groups .fk-c{grid-column:span 6;min-height:54px}
-.app .mode-groups .fk-c.col{grid-column:span 4}
-.app .fk-c{position:relative;min-height:36px;padding:4px 2px;background:#2b3248;border-radius:6px;border:1px solid #78809955}
-.app .mg-sheet .fk-c{font:700 16px var(--display)}
-.app .fk-c small{display:block;font:600 12px var(--f-ui)}
-.app .fk-c.oasis{grid-column:1/-1;background:#146558}
-.app .fk-c.dune{background:#f2c181;color:#271a26}
-.app .fk-c.pick{outline:2px solid #fff;outline-offset:-4px}
-.app .fk-c.possible{box-shadow:inset 0 0 0 3px #34d3b9}
-.app .fk-chip{position:absolute;right:-2px;top:-3px;font:700 11px/1 var(--f-ui);min-width:18px;padding:3px;color:#fff;background:#b33d39;border-radius:20px;animation:mgSettle .2s ease-out}
 .app .fk-book{margin:0 22px 20px;gap:10px}
 .app .fk-controls{border:0;border-radius:0;border-top:1px solid var(--rule);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:13px 22px;gap:9px 18px}
-.app .fk-controls .fk-tab{grid-column:1/-1}
 .app .fk-controls .fk-hint{text-align:center}
-.app .fk-tab.mode-one,.app .fk-tab.mode-two{grid-template-columns:repeat(12,minmax(0,1fr))}
-.app .fk-tab.mode-two{grid-template-rows:repeat(3,auto);grid-auto-flow:column}
-.app .fk-tab.mode-row{grid-template-columns:repeat(6,minmax(0,1fr))}
-.app .fk-controls .fk-tab .fk-c{min-height:38px}
 .app .fk-layout:has(.fk-book) .fk-wheel{width:245px}
 .app .fk-layout:has(.fk-book) .fk-host{padding-top:12px}
 .app .fk-layout:has(.fk-book) .fk-book{padding:18px 24px;border-radius:0;border:none;border-top:1px solid var(--rule)}
@@ -387,6 +378,54 @@
 .app .fk-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:14px}
 .app .fk-line>span{color:var(--dim);overflow-wrap:anywhere}
 
+/* Jake's Fanik table (2026-12-10), back after the windowed redesign: Oasis on top, numbers in three columns, Quarters to the
+   right of their nine numbers, Dune and Moon beside those, Columns underneath, red lines between quarters and columns.
+   On a wide table the wheel sits to the left of the board. */
+.app .fk-board{display:grid;gap:12px;align-content:start;min-width:0;padding:0 22px 16px}
+.app .fk-host .fk-controls{width:100%;padding:12px 22px 0;border:0;border-radius:0;background:linear-gradient(#10162400,#101624 40px);grid-template-columns:minmax(0,1fr);gap:9px}
+.app .fk-tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.95fr) minmax(0,.8fr);grid-template-rows:auto repeat(12,30px) auto;
+  border-radius:10px;overflow:hidden;border:2px solid #d4a35b;box-shadow:0 8px 24px #0008;background:#0c1220}
+.app .mg-sheet .fk-c{position:relative;display:grid;place-items:center;min-height:30px;padding:2px;border:0;border-radius:0;font:700 15px/1 var(--display);color:#fff;
+  background:#131931;box-shadow:inset 0 0 0 .5px #ffffff40}
+.app .mg-sheet .fk-c:disabled{opacity:1;cursor:default}
+.app .mg-sheet .fk-c.dune{background:#f6c377;color:#201328}
+.app .mg-sheet .fk-c.moon{background:#131931;color:#fff}
+.app .mg-sheet .fk-c.oasis{background:#0d7163;min-height:34px;font:700 13px/1 var(--f-ui);letter-spacing:.12em;text-transform:uppercase}
+.app .mg-sheet .fk-c.qe{box-shadow:inset 0 0 0 .5px #ffffff40,inset 0 -3px 0 #d0302a}
+.app .mg-sheet .fk-c.ce{box-shadow:inset 0 0 0 .5px #ffffff40,inset -3px 0 0 #d0302a}
+.app .mg-sheet .fk-c.qe.ce{box-shadow:inset 0 0 0 .5px #ffffff40,inset 0 -3px 0 #d0302a,inset -3px 0 0 #d0302a}
+.app .mg-sheet .fk-c:is(.side,.bot){color:#111;font:800 11px/1.15 var(--f-ui);text-align:center}
+.app .mg-sheet .fk-c.side span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.app .mg-sheet .fk-c.big span{font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.app .mg-sheet .fk-c.q1{background:#5fc6a6}.app .mg-sheet .fk-c.q2{background:#5aa9c8}.app .mg-sheet .fk-c.q3{background:#3f7fd8}.app .mg-sheet .fk-c.q4{background:#9a6ad6}
+.app .mg-sheet .fk-c.c1{background:#ef9a3c}.app .mg-sheet .fk-c.c2{background:#e0443a}.app .mg-sheet .fk-c.c3{background:#f08cc0}
+.app .mg-sheet .fk-c.side.dune{background:#f6c377;color:#201328}
+.app .mg-sheet .fk-c.side.moon{background:#131931;color:#fff}
+.app .mg-sheet .fk-c.bot{min-height:34px}
+.app .mg-sheet .fk-c.mine:after{content:"";position:absolute;inset:2px;border-radius:4px;box-shadow:inset 0 0 0 2px #ffdc89}
+.app .mg-sheet .fk-c.pick{outline:3px solid #fff;outline-offset:-4px}
+.app .mg-sheet .fk-c.possible{box-shadow:inset 0 0 0 3px #34d3b9}
+.app .mg-sheet .fk-c.won{z-index:1;outline:3px solid #fff1a6;outline-offset:-3px}
+.app .mg-sheet .fk-c.won.pulse{animation:fkWon 1.2s ease-in-out 3}
+@keyframes fkWon{50%{filter:brightness(1.55)}}
+.app .fk-chip{position:absolute;right:2px;top:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;display:grid;place-items:center;font:800 10px/1 var(--f-ui);font-style:normal;
+  color:#fff;background:radial-gradient(circle at 35% 30%,#ff8a7a,#b33d39 70%);box-shadow:0 1px 3px #0009;animation:mgSettle .2s ease-out}
+.app .fk-c:is(.side,.bot) .fk-chip{top:4px;right:50%;transform:translateX(50%)}
+.app .fk-chip.row{left:2px;right:auto;background:radial-gradient(circle at 35% 30%,#e6f2ff,#5b8fd6 70%);color:#0b1d36}
+.app .fk-chip.row.mine{box-shadow:0 0 0 2px #ffdc89,0 1px 3px #0009}
+.app .fk-chip.pair{top:auto;bottom:2px;background:radial-gradient(circle at 35% 30%,#b9fff0,#27a78f 70%);color:#06241e}
+.app .fk-line i{font-style:normal}.app .fk-line i.w{color:#93e1b6}.app .fk-line i.l{color:#ffac9d;text-decoration:line-through}
+@container table (min-width:700px){
+  .app .fk-layout:has(.fk-board){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;padding:14px 22px 0;gap:22px}
+  .app .fk-layout .fk-board{padding:0 0 16px}
+  .app .fk-host .fk-controls{padding:14px;border-radius:14px;background:#101624ee;border:1px solid var(--rule)}
+  .app .fk-layout:has(.fk-board) .fk-wheel{width:230px}
+}
+.app .mg-gm{flex-basis:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.app .mg-sheet .mg-gm .mg-action{min-height:36px;flex:0 1 auto;padding:6px 14px}
+.app .mg-sheet .mg-gm .mg-action b{font:700 14px/1.1 var(--f-ui)}
+.app .mg-sheet-in>.mg-as{position:relative;z-index:2;justify-content:center;padding:10px 12px 0;font:700 13px/1 var(--f-ui);color:var(--dim)}
+.app .mg-sheet-in>.mg-as+:is(.fz,.gf,.fk){padding-top:clamp(24px,6cqi,60px)}
 @container dev (max-width:720px){
   .app .sheet.wide.mg-sheet{width:94%;border-radius:15px;max-height:min(87%,calc(100% - 34px - var(--safe-b,0px) - var(--safe-t,0px)))}
 }
@@ -450,18 +489,12 @@
   .app .fk-layout .fk-wheel{width:109px}
   .app .fk-layout:has(.fk-book) .fk-wheel{width:177px}
   .app .fk-controls{grid-template-columns:minmax(0,1fr)}
-  .app .fk-tab.mode-one{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .app .fk-tab.mode-two{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;grid-auto-flow:row}
-  .app .fk-tab.mode-row{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .app .fk-controls .fk-tab .fk-c{min-height:34px}
-  .app .fk-controls .fk-tab{gap:3px}
   .app .fk-controls .fk-hint{text-align:left}
   .app .fk-host{padding:6px 0}
   .app .fk-controls{padding:9px 12px;gap:6px}
   .app .fk-chips button{width:36px;height:36px;font-size:13px}
   .app .fk-modes button{font-size:12px}
   .app .fk-hint{font-size:12px}
-  .app .mg-sheet .fk-c{font-size:14px;min-height:38px}
   .app .fk-balance{font-size:13px;gap:6px}
 }
 @container table (max-width:355px){

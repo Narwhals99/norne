@@ -576,3 +576,19 @@ roll, compared with aa513ca. Results include the whole campaign UI and vary with
 | --- | --- | --- | --- | --- |
 | Gambler’s Firzhbal | 18.9 ms | 12.0 ms | 18.0 ms | 20.8 → 20.8 ms |
 | Gorfog | 15.7 ms | 12.4 ms | 21.7 ms | 16.7 → 24.9 ms |
+
+#### Minigame audit (2026-12-31)
+
+Jake's original pieces came back inside the windowed tables: the full Fanik board with every player's chips, the Gorfog
+set-aside slide, and the Firzhbal deck pile. Costs, measured in headless Chrome at 1440 × 900 as the median of 80 forced
+full app redraws against 07f7701/3ebe5eb:
+
+| Change | Lever | Low | Max | Cost |
+| --- | --- | --- | --- | --- |
+| Fanik board (59 more buttons than the split tabs) | none, it is the game | 20.3 → 21.5 ms | 27.6 → 30.0 ms | Free |
+| Winning spots pulse after the spin | Card and dice results | Outline only | Pulses three times | Free |
+| Gorfog victories and defeats slide aside, then land on the pile | Dice rolls | Slides | Slides | Free |
+| Firzhbal deck pile (only with a GM card back) | none | Same picture as the back | Same | Free |
+
+No new images, WebGL, triangles or frame loops. Result only on Dice rolls, Still on Card and dice results, and the
+system reduced motion setting all show the end state straight away.

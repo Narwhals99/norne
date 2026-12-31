@@ -208,7 +208,8 @@ async function check(engine) {
       await click('[data-v=panel][data-k=Rules]');await pg.waitForSelector('.mg-help section p');
       await pg.evaluate(()=>N.renderAll());
       await click('[data-v=panel][data-k=Rules]');await pg.waitForSelector('.mg-help section',{state:'detached'});
-      assert.equal(await pg.locator('[data-v=end]:visible').count(),0);
+      // the GM's End button stays in view, not tucked away in a menu
+      assert.equal(await pg.locator('.mg-gm [data-v=end]:visible').count(),1);
       assert.ok((await background()).includes('/tavern/'+scene+'.webp'));
       await pg.evaluate(()=>{N.gfxSet('low');N.renderAll()});
       assert.ok(!(await background()).includes('/tavern/'));
@@ -233,8 +234,9 @@ async function check(engine) {
         await pg.waitForSelector('.fk-chip');
         await click('[data-v=fkUndo]');
         assert.equal(await pg.locator('.fk-chip').count(),0);
-        await click('[data-v=mode][data-k=groups]');await click('[data-v=fkTap][data-k=moon]');
-        await click('[data-v=mode][data-k=row]');await click('[data-v=fkTap][data-k="r:3"]');
+        await click('[data-v=mode][data-k=one]');await click('[data-v=fkTap][data-k=moon]');
+        assert.equal(await pg.locator('.fk-c.mine[data-k=moon] .fk-chip').count(),1);
+        await click('[data-v=mode][data-k=row]');await click('[data-v=fkTap][data-k="n:8"]');
         assert.match(await pg.locator('.fk-book').innerText(),/Row 7, 8, 9/);
         await click('[data-v=mode][data-k=two]');await click('[data-v=fkTap][data-k="n:4"]');await click('[data-v=fkTap][data-k="n:8"]');
         assert.match(await pg.locator('.fk-book').innerText(),/Corner 4, 5, 7, 8/);
@@ -264,7 +266,7 @@ async function check(engine) {
     await pg.waitForSelector('.mg-sheet',{state:'detached'});
     await click('.mgm.g-gorfog [data-v=game]');await pg.waitForSelector('.mg-sheet');
     assert.match(await pg.locator('.mg-pot').innerText(),/40 gold/);
-    await click('[data-v=panel][data-k=GM]');await click('[data-v=end]');
+    await click('.mg-gm [data-v=end]');
     assert.equal(await pg.locator('.mg-sheet .sh-f').count(),0);
     assert.doesNotMatch(await pg.locator('.mg-sheet').innerText(),/Your turn/);
     // A player at the table can see their own private card and no GM actions.
@@ -278,7 +280,7 @@ async function check(engine) {
     assert.match(await pg.locator('.fz-seat.me').innerText(),/Brann/);
     assert.equal(await pg.locator('.fz-seat.me .fz-mine').count(),1);
     assert.equal(await pg.locator('.fz-hand .down').count(),2);
-    assert.equal(await pg.locator('.mg-help [data-k=GM],.fz-flip,.fz-slide').count(),0);
+    assert.equal(await pg.locator('.mg-gm,.fz-flip,.fz-slide').count(),0);
     await click('[data-v=fzHit]');
     assert.equal(await pg.locator('.fz-seat.me .fz-hand>*').count(),3);
     assert.equal(await pg.locator('.fz-flip').count(),0);
