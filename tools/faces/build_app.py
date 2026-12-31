@@ -20,6 +20,21 @@ SWAPS = [  # (what the maker has, what it becomes)
     ('    const bi = m.userData.bind, g = bi && bi.head.geometry;\n', '    const bi = m.userData.bind, g = bi && bi.head.geometry;\n    if (bi && bi.head.follow) bi.head.follow();   /*faces*/\n'),
     ("'diffuseColor.rgb = mix(uSkin, bh, bcov);'].join", "'if (bcov < 0.42) discard;', 'diffuseColor.rgb = mix(uSkin * 0.8, bh, smoothstep(0.3, 0.75, bcov));'].join"),
 ]
+HUMAN = [
+    ('get cur() { return cur; }, ready: true };',
+     "get cur() { return cur; }, ready: true };\n  if (params.has('faceReview') && !LOOK_IN) await startFaceReview();"),
+    ('goal = shapeOf(r);', "goal = r.id === 'human' && humanPortraits ? HUMAN_SHAPE : shapeOf(r);"),
+    ("if (!B.raceNow) B.raceNow = { prop: raceProp('human'), shape: null, amt: 0 };",
+     "if (!B.raceNow) B.raceNow = { prop: raceProp('human'), shape: goal?.human ? goal : null, amt: goal?.human ? 1 : 0 };"),
+    ('    if (g.userData.shapeKey === shapeKey) continue;',
+     "    if (g.userData.shapeKey === shapeKey) continue;\n"
+     "    if (R.shape?.human && !m.userData.humanProfile && (R.amt || g.userData.shapeKey === undefined)) continue;"),
+    ("const fade = kind === 'head' ? seamFade(R) : null;", "const fade = face.length && kind === 'head' ? seamFade(R) : null;"),
+    ('  if (elf) elvenInto(B, m, elf, dw, weld);   /*faces*/',
+     '  if (elf) elvenInto(B, m, elf, dw, weld);   /*faces*/\n  if (shape.human && m.userData.humanProfile) humanSculpt(B, m, R, dw);'),
+    ('    setShapeOn(B, m, R.shape, kind, R.amt, grp);',
+     '    setShapeOn(B, m, R.shape, kind, R.amt, grp);\n    if (m.userData.humanProfile) humanTint(m, R.shape?.human ? R.amt : 0);'),
+]
 OLD_HOOKS = [
     ('  await sculptPortrait(B,ms,fd);\n', ''),
     ("    case 'PortraitEye': mt.map=portraitIris(mt.userData.eyeId,EYES[state.eye][1]); break;\n", ''),
@@ -38,12 +53,16 @@ def integrate(page, cage):
         page = page.replace(old, new)
     if A in page:                                    # our own earlier build
         while A in page: i = page.index(A); page = page[:i] + page[page.index(Z, i) + len(Z):]
+        if HUMAN[1][1] in page:
+            for old, new in HUMAN:
+                once(new, old)
         for old, new in SWAPS: once(new, old)
     elif OLD in page:                                # the portrait step this one replaces
         page = cut(page, OLD, END); page = cut(page, OLD_STUBBLE, STUBBLE_END)
         for old, new in OLD_HOOKS: once(old, new)
     js = (HERE / 'face.js').read_text('utf8').replace('/*CAGE*/{}', '/*CAGE*/' + json.dumps(cage, separators=(',', ':')))
-    for old, new in SWAPS: once(old, new)
+    js = (HERE / 'human.js').read_text('utf8') + '\n' + js
+    for old, new in SWAPS + HUMAN: once(old, new)
     once(END, A + js + Z + END)
     once(STUBBLE_END, A + (HERE / 'stubble.js').read_text('utf8') + Z + STUBBLE_END)
     # the face lists
