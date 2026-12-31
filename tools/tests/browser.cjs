@@ -150,6 +150,31 @@ async function check(engine) {
       if(width===768){await click('[data-a=shelfDt]');await chat('table');assert.equal(await pg.locator('.duo-scrim').count(),0);await click('[data-a=shelfDt]');await chat('grp-road')}
     }
     assert.deepEqual(errors,[]);console.log(engine,'tablet and desktop OK');
+    await pg.goto(url+'/tools/tests/preview.html?firzhbal');
+    await pg.waitForSelector('.fz-hand');
+    const handsFit=async()=>assert.ok(await pg.evaluate(()=>{
+      const seats=[...document.querySelectorAll('.fz-seat')];
+      return seats.length===3 && seats.every(s=>{
+        const box=s.getBoundingClientRect(), cards=[...s.querySelector('.fz-hand').children];
+        return box.left>=0 && box.right<=innerWidth && cards.every(c=>{
+          const r=c.getBoundingClientRect();
+          return r.width>0 && r.height>0 && r.left>=box.left && r.right<=box.right && r.top>=box.top && r.bottom<=box.bottom;
+        });
+      });
+    }),engine+' hand overflow at '+pg.viewportSize().width);
+    for(const width of [320,390,768,1360]){
+      await pg.setViewportSize({width,height:880});await pg.waitForTimeout(350);
+      await handsFit();
+    }
+    assert.equal(await pg.locator('.fz-hand .down').count(),2);
+    await click('[data-v=fzHit]');await click('[data-v=fzHit]');
+    await pg.waitForSelector('.fz-flip',{state:'detached'});
+    await handsFit();
+    assert.deepEqual(await pg.evaluate(()=>[...document.querySelectorAll('.fz-hand')].map(h=>h.children.length)),[5,2,6]);
+    assert.equal(await pg.locator('.fz-hand .down').count(),0);
+    assert.match(await pg.locator('.mg-pot').innerText(),/Gold transferred/);
+    assert.deepEqual(await pg.evaluate(()=>{N.renderAll();return [N.G.chars.c1.gold,N.G.chars.c2.gold,N.G.npcs[2].gold]}),[90,90,120]);
+    assert.deepEqual(errors,[]);console.log(engine,'Bluffer’s hands and payout OK');
   }finally{await br.close()}
 }
 (async()=>{

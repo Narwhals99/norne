@@ -546,6 +546,38 @@ async function main(){
     assert(!writes.some(w=>w.ref==='msgs/gx'||(w.ref==='game/chars'&&w.data.pc1&&JSON.parse(w.data.pc1).gold!==0)));
     if(scenario==='pending')assert(writes.some(w=>w.data?.pc1&&JSON.parse(w.data.pc1).short==='Edited'));
   }
+  // A finished Bluffer's hand waits for the final NPC move, even if it takes
+  // more than five seconds. An independent chat save must not gate payment.
+  {
+    const game={id:'bluff',kind:'game',ch:'table',by:'gm',t:1,aud:['*'],text:'Cards',roll:null,
+      mg:{id:'cards',g:'firz',v:'bluff',gold:true,ante:10,h:0,paid:{},np:{},
+        pl:[{k:'p1',n:'A',c:'pc1'},{k:'p2',n:'B',c:'pc2'},{k:'n:Visitor',n:'Visitor',npc:'n1'}],
+        hands:[{deck:'G7G5G4S7S5S4M2'}]},
+      mv:{p1:'{"h":0,"s":true}',p2:'{"h":0,"s":true}'}};
+    const {N,g,world,F,recv,tick}=await make('gm',{fixtures:{msgs:query({bluff:game})}});
+    vm.runInContext(read('games'),world);
+    const server={'msgs/bluff':game};
+    let saveMove,saveChat,commits=0;
+    F.setDoc=(ref,data)=>ref==='msgs/other' ? new Promise(resolve=>saveChat=resolve)
+      : Promise.resolve(server[ref]=structuredClone(data));
+    F.updateDoc=(ref,data)=>new Promise(resolve=>saveMove=()=>{Object.assign(server[ref],structuredClone(data));resolve();});
+    F.runTransaction=async(db,run)=>{
+      const staged={};
+      const stage=(ref,data)=>{staged[ref]={...server[ref],...structuredClone(data)};};
+      await run({get:async ref=>snapshot(server[ref]),set:stage,update:stage});
+      Object.assign(server,staged);commits++;
+    };
+    g.chars.pc1.gold=g.chars.pc2.gold=100;g.npcs=[{id:'n1',name:'Visitor',gold:100}];
+    g.msgs.push({id:'other',ch:'table',kind:'meta',by:'gm',text:'Other chat',t:2});
+    g.msgs[0].mg.np['n:Visitor']='{"h":0,"s":true}';
+    N.mg.check();await pause();tick(6000);await pause();
+    assert.equal(commits,0);assert.equal(N.mg.summary(g.msgs[0]),'Payout pending');
+    saveMove();await pause();
+    assert.equal(commits,1);assert(server['msgs/bluff'].mg.paid.h0);
+    assert.deepEqual([g.chars.pc1.gold,g.chars.pc2.gold,g.npcs[0].gold],[120,90,90]);
+    assert.deepEqual([JSON.parse(server['game/chars'].pc1).gold,JSON.parse(server['game/chars'].pc2).gold,JSON.parse(server['gm/npcs'].n1).gold],[120,90,90]);
+    saveChat();recv('msgs',query({bluff:server['msgs/bluff']}));N.mg.check();await pause();assert.equal(commits,1);
+  }
   console.log('Sync regression checks passed');
 }
 main().catch(e=>{console.error(e.stack);process.exitCode=1;});
