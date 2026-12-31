@@ -167,8 +167,8 @@ async function check(engine) {
       await handsFit();
       const sheet=await pg.locator('.mg-sheet').boundingBox();
       assert.ok(sheet.x>=0 && sheet.x+sheet.width<=width && sheet.y>=0 && sheet.y+sheet.height<=881);
-      if(width<760) assert.ok(Math.abs(sheet.width-width*.94)<1 && Math.abs(sheet.x-width*.03)<1);
-      if(width>=1024) assert.ok(Math.abs(sheet.width-Math.min(1440,width*.92))<2,engine+' table width '+sheet.width);
+      if(width<=720) assert.ok(Math.abs(sheet.width-width*.94)<1 && Math.abs(sheet.x-width*.03)<1);
+      if(width>=1024) assert.ok(Math.abs(sheet.width-Math.min(860,width*.9))<2,engine+' table width '+sheet.width);
     }
     assert.equal(await pg.locator('.fz-hand .down').count(),2);
     await click('[data-v=fzHit]');await click('[data-v=fzHit]');
@@ -181,30 +181,41 @@ async function check(engine) {
     const table=await pg.locator('.mg-sheet-in').getAttribute('data-mg');
     await click('[data-v=fzNext]');
     assert.equal(await pg.locator('.mg-sheet-in').getAttribute('data-mg'),table);
-    assert.match(await pg.locator('.mg-pot').innerText(),/hand 2/);
+    assert.match(await pg.locator('.mg-pot').innerText(),/Hand 2/);
     assert.equal(await pg.locator('.mgm.g-firz').count(),1);
-    // A six-seat table should use two rows of three on a PC.
+    // Keep the local seat below every opponent, including six-person games.
     await pg.evaluate(()=>{
       const game=N.G.msgs.find(m=>m.mg?.id==='sample').mg;
       for(const npc of N.G.npcs.slice(3,6)) game.pl.push({k:'n:'+npc.name,n:npc.name,npc:npc.id,guest:true});
       N.renderAll();
     });
     const seats=await pg.locator('.fz-seat').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
-    assert.equal(seats.length,6);assert.equal(seats[0],seats[2]);assert.ok(seats[3]>seats[2]);assert.equal(seats[3],seats[5]);
+    assert.equal(seats.length,6);assert.equal(seats[0],seats[2]);assert.ok(seats.slice(0,5).every(top=>top<seats[5]));
     assert.deepEqual(errors,[]);console.log(engine,'Bluffer’s hands and payout OK');
     for(const game of ['bluff','gamb','fanik','gorfog']){
       await pg.goto(url+'/tools/tests/preview.html?tavern='+game);
       await pg.waitForSelector('.mg-sheet');
       await pg.evaluate(()=>{N.gfxSet('max');N.renderAll()});
       const scene=game==='bluff'||game==='gamb'?'table':game;
-      const background=()=>pg.locator('.scrim:has(+ .mg-sheet)').evaluate(el=>getComputedStyle(el).backgroundImage);
+      const scrim=await pg.locator('.scrim:has(+ .mg-sheet)').evaluate(el=>getComputedStyle(el).backgroundImage);
+      assert.equal(scrim,'none');
+      const background=()=>pg.locator('.mg-sheet-in').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+      await pg.waitForSelector('.gf-die.roll',{state:'detached'});
+      await click('[data-v=panel][data-k=Rules]');await pg.waitForSelector('.mg-help section p');
+      await pg.evaluate(()=>N.renderAll());
+      await click('[data-v=panel][data-k=Rules]');await pg.waitForSelector('.mg-help section',{state:'detached'});
+      assert.equal(await pg.locator('[data-v=end]:visible').count(),0);
       assert.ok((await background()).includes('/tavern/'+scene+'.webp'));
       await pg.evaluate(()=>{N.gfxSet('low');N.renderAll()});
       assert.ok(!(await background()).includes('/tavern/'));
       await pg.evaluate(()=>{N.gfxSet('max');N.renderAll()});
       for(const width of [320,390,768,1360]){
         await pg.setViewportSize({width,height:844});await pg.waitForTimeout(160);
-        const fits=await pg.locator('.mg-sheet .sh-b').evaluate(e=>e.scrollWidth<=e.clientWidth+1);
+        const fits=await pg.locator('.mg-sheet').evaluate(e=>{
+          const r=e.getBoundingClientRect();
+          return r.x>0 && r.y>0 && r.right<innerWidth && r.bottom<innerHeight &&
+            [...e.querySelectorAll('.sh-b,.sh-h,.sh-f')].every(el=>el.scrollWidth<=el.clientWidth+1);
+        });
         assert.ok(fits,engine+' '+game+' too wide at '+width);
         if(game==='bluff')await handsFit();
       }
@@ -218,6 +229,11 @@ async function check(engine) {
         await pg.waitForSelector('.fk-chip');
         await click('[data-v=fkUndo]');
         assert.equal(await pg.locator('.fk-chip').count(),0);
+        await click('[data-v=mode][data-k=groups]');await click('[data-v=fkTap][data-k=moon]');
+        await click('[data-v=mode][data-k=row]');await click('[data-v=fkTap][data-k="r:3"]');
+        assert.match(await pg.locator('.fk-book').innerText(),/Row 7, 8, 9/);
+        await click('[data-v=mode][data-k=two]');await click('[data-v=fkTap][data-k="n:4"]');await click('[data-v=fkTap][data-k="n:8"]');
+        assert.match(await pg.locator('.fk-book').innerText(),/Corner 4, 5, 7, 8/);
         await click('[data-v=fkSpin]');
         await pg.waitForSelector('.fk-wheel.spin');
         await pg.waitForSelector('.fk-wheel.spin',{state:'detached',timeout:8500});
@@ -240,11 +256,36 @@ async function check(engine) {
         assert.match(await pg.locator('.mg-pot').innerText(),/40 gold/);
       }
     }
-    assert.deepEqual(errors,[]);console.log(engine,'Tavern tables OK');
+    await click('.mg-icon[aria-label="Close table"]');
+    await pg.waitForSelector('.mg-sheet',{state:'detached'});
+    await click('.mgm.g-gorfog [data-v=game]');await pg.waitForSelector('.mg-sheet');
+    assert.match(await pg.locator('.mg-pot').innerText(),/40 gold/);
+    await click('[data-v=panel][data-k=GM]');await click('[data-v=end]');
+    assert.equal(await pg.locator('.mg-sheet .sh-f').count(),0);
+    assert.doesNotMatch(await pg.locator('.mg-sheet').innerText(),/Your turn/);
+    // A player at the table can see their own private card and no GM actions.
+    await pg.emulateMedia({reducedMotion:'reduce'});
+    await pg.goto(url+'/tools/tests/preview.html?tavern=bluff');
+    await pg.waitForSelector('.fz-hand');
+    await pg.evaluate(()=>{
+      const v=N.views[0], m=N.G.msgs.find(m=>m.mg?.id==='tavern');
+      v.role='p1';delete m.mv.p1;m.mg.hands[0].t=Date.now();N.renderAll();
+    });
+    assert.match(await pg.locator('.fz-seat.me').innerText(),/Brann/);
+    assert.equal(await pg.locator('.fz-seat.me .fz-mine').count(),1);
+    assert.equal(await pg.locator('.fz-hand .down').count(),2);
+    assert.equal(await pg.locator('.mg-help [data-k=GM],.fz-flip,.fz-slide').count(),0);
+    await click('[data-v=fzHit]');
+    assert.equal(await pg.locator('.fz-seat.me .fz-hand>*').count(),3);
+    assert.equal(await pg.locator('.fz-flip').count(),0);
+    await pg.emulateMedia({reducedMotion:'no-preference'});
+    assert.deepEqual(errors,[]);console.log(engine,'Minigame windows OK');
     await pg.goto(url+'/tools/tests/preview.html?gorfog');
     await pg.waitForSelector('.gf-seat');
     const purses=()=>pg.evaluate(()=>[N.G.chars.c1.gold,N.G.npcs[2].gold]);
-    assert.match(await pg.locator('.mg-pot').innerText(),/8 gold · round 2 of 4 · ante 2 gold/);
+    const stake=await pg.locator('.mg-pot').innerText();
+    assert.equal(await pg.locator('.gf-die.roll').count(),0);
+    assert.match(stake,/8 gold/);assert.match(stake,/Round 2 of 4/);assert.match(stake,/Ante 2 gold/);
     assert.equal(await pg.locator('.mg-you.won').count(),0);
     pg.once('dialog',dialog=>dialog.dismiss());
     await click('[data-v=void]');
