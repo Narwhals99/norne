@@ -35,7 +35,7 @@ async function make(role='p1',opt={}){
   const run = (src,filename)=>vm.runInContext(src,ctx,{filename});
   run(core,'core.js'); run(notes,'notes.js');
   const end = sync.lastIndexOf('})();');assert(end>0);
-  run(sync.slice(0,end)+'N.__start = (backend,role,warm)=>{F=backend;WARM=warm;db={};V={ui:{}};ME={uid:role==="gm"?"leader":"a",role,seats:[]};return start(role);};'+sync.slice(end),'sync.js');
+  run(sync.slice(0,end)+'N.__start = (backend,role,warm)=>{F=backend;WARM=warm;CACHED=!!backend.getDocsFromCache;db={};V={ui:{}};ME={uid:role==="gm"?"leader":"a",role,seats:[]};return start(role);};'+sync.slice(end),'sync.js');
   const N = world.N, g = N.G;
   Object.assign(N,{render:no,renderAll:no,newUi:()=>({}),toast:(_,t)=>warnings.push(t),toastAll:t=>warnings.push(t),plFor:()=>({p:[]})});
   const card=(id,player,fields)=>({...N.blankChar(id,player),name:id,short:id,built:true,...fields});
@@ -58,7 +58,7 @@ async function make(role='p1',opt={}){
       const ok=args.find(f=>typeof f==='function'),bad=args.at(-1);
       listeners.set(ref,{ok,bad});
       if(opt.start?.[ref])opt.start[ref](ok,bad);
-      else ok(fixtures[ref]||snapshot(null));
+      else ok(fixtures[ref]||opt.snap?.(ref)||snapshot(null));
       return no;
     },
     getDoc:async()=>snapshot(null),
@@ -66,6 +66,7 @@ async function make(role='p1',opt={}){
     deleteField:()=>'[delete]', FieldPath:class {constructor(...parts){this.parts=parts;}},
     signOut:()=>write('signOut'),terminate:()=>write('terminate'),clearIndexedDbPersistence:()=>write('clear'),
     writeBatch:()=>({set:(p,d,e)=>write('batchSet',p,d,e),delete:p=>write('batchDelete',p),update:(p,d)=>write('batchUpdate',p,d),commit:()=>write('batchCommit')}),
+    ...opt.F,
   };
   const pending=N.__start(F,role,!!opt.warm);
   await pause();
@@ -603,6 +604,62 @@ async function main(){
     assert.deepEqual([JSON.parse(server['game/chars'].pc1).gold,JSON.parse(server['game/chars'].pc2).gold,JSON.parse(server['gm/npcs'].n1).gold],[120,90,90]);
     saveChat();recv('msgs',query({bluff:server['msgs/bluff']}));N.mg.check();await pause();assert.equal(commits,1);
   }
+  await historyChecks();
   console.log('Sync regression checks passed');
+}
+/* The chat is read without re-reading its whole history on every visit (the database's daily read limit). */
+async function historyChecks(){
+  const DAY=864e5, now=Date.now();
+  const rows={old1:{id:'old1',by:'gm',kind:'meta',text:'old one',ch:'table',t:now-10*DAY,aud:['*'],roll:null},
+    old2:{id:'old2',by:'gm',kind:'meta',text:'old two',ch:'grp-x',t:now-9*DAY,aud:['p1'],roll:null},
+    recent:{id:'recent',by:'gm',kind:'meta',text:'recent',ch:'table',t:now-3600e3,aud:['*'],roll:null}};
+  const backend=(server,cache,log)=>({
+    getDocsFromServer:async q=>{log.push('server:'+q);return query(Object.fromEntries(Object.entries(server).filter(([,d])=>q==='msgs'||d.aud.includes(q.split(':')[1]))));},
+    getDocsFromCache:async q=>{log.push('cache:'+q);return query(Object.fromEntries(Object.entries(cache).filter(([,d])=>q==='msgs'||d.aud.includes(q.split(':')[1]))),true);},
+    getDoc:async ref=>{if(ref.startsWith('msgs/'))log.push('get:'+ref);const id=ref.split('/')[1];return snapshot(ref.startsWith('msgs/')?server[id]??null:null);},
+  });
+  const live=(rows,cutOf)=>ref=>{const m=/^msgs(?::([^:]+))?:(\d+)$/.exec(ref);if(!m)return null;cutOf.push(+m[2]);
+    return query(Object.fromEntries(Object.entries(rows).filter(([,d])=>d.t>=+m[2]&&(!m[1]||d.aud.includes(m[1])))));};
+  // First visit: everything once from the server, then only the last two days live.
+  let log=[],cuts=[];
+  const first=await make('gm',{warm:true,F:backend(rows,{},log),snap:live(rows,cuts),fixtures:{msgs:undefined}});
+  assert.deepEqual(log,['server:msgs']);assert.equal(cuts.length,1);
+  assert(cuts[0]<=Date.now()-2*DAY&&cuts[0]>now-3*DAY,'live window two days '+(now-cuts[0])/DAY);
+  assert.deepEqual(Array.from(first.g.msgs,m=>m.id),['old1','old2','recent']);
+  const rec=JSON.parse(first.storage.get('norne-hist-leader-gm'));assert(rec.full>=now&&rec.n===3);
+  // Next visit: the older messages come from the device's copy; nothing is read from the server but the live window.
+  log=[];cuts=[];
+  const again=await make('gm',{warm:true,storage:first.storage,F:backend(rows,rows,log),snap:live(rows,cuts),fixtures:{msgs:undefined}});
+  assert.deepEqual(log,['cache:msgs']);assert.deepEqual(Array.from(again.g.msgs,m=>m.id),['old1','old2','recent']);
+  // A copy that lost messages reads everything again.
+  log=[];
+  await make('gm',{warm:true,storage:new Map(first.storage),F:backend(rows,{recent:rows.recent},log),snap:live(rows,[]),fixtures:{msgs:undefined}});
+  assert.deepEqual(log,['cache:msgs','server:msgs']);
+  // A week later: everything once more.
+  const stale=new Map(first.storage),r=JSON.parse(stale.get('norne-hist-leader-gm'));r.full-=8*DAY;stale.set('norne-hist-leader-gm',JSON.stringify(r));
+  log=[];await make('gm',{warm:true,storage:stale,F:backend(rows,rows,log),snap:live(rows,[]),fixtures:{msgs:undefined}});
+  assert.deepEqual(log,['server:msgs']);
+  // The GM fixing an old message announces it; a deleted old message announced in game/hist goes, and stays gone.
+  again.g.msgs[0].text='fixed';again.N.syncNow();again.tick(2000);await pause();
+  const note=again.writes.find(w=>w.ref==='game/hist');assert(note&&note.data.l.some(e=>e[1]==='i'&&e[2]==='old1'),'old edit announced');
+  const server2={...rows};delete server2.old2;log=[];
+  const p=await make('p1',{warm:true,storage:new Map(),F:backend(rows,{},log),snap:live(rows,[]),fixtures:{'msgs:*':undefined,'msgs:p1':undefined}});
+  assert.deepEqual(Array.from(p.g.msgs,m=>m.id),['old1','old2','recent']);
+  const prec=JSON.parse(p.storage.get('norne-hist-a-p1'));
+  log=[];const p2=await make('p1',{warm:true,storage:p.storage,F:backend(server2,rows,log),snap:live(server2,[]),
+    fixtures:{'msgs:*':undefined,'msgs:p1':undefined,'game/hist':snapshot({l:[[prec.hx+5,'i','old2']],cut:0})}});
+  await pause();await pause();
+  assert(log.includes('get:msgs/old2'));assert.deepEqual(Array.from(p2.g.msgs,m=>m.id),['old1','recent']);
+  log=[];const p3=await make('p1',{warm:true,storage:p2.storage,F:backend(server2,rows,log),snap:live(server2,[]),fixtures:{'msgs:*':undefined,'msgs:p1':undefined}});
+  assert.deepEqual(Array.from(p3.g.msgs,m=>m.id),['old1','recent'],'gone stays gone');
+  // A player given a chat's history by the GM reads everything once.
+  log=[];await make('p1',{warm:true,storage:new Map(p2.storage),F:backend(rows,rows,log),snap:live(rows,[]),
+    fixtures:{'msgs:*':undefined,'msgs:p1':undefined,'game/hist':snapshot({l:[],cut:0,ff:{p1:now+DAY}})}});
+  await pause();await pause();assert(log.includes('server:msgs:p1'),'full read for the seat');
+  // Without the player index, the live list falls back to everything.
+  const refs=[];
+  const fb=await make('p1',{warm:true,storage:new Map(p2.storage),F:backend(rows,rows,[]),start:new Proxy({},{get:(_,ref)=>typeof ref==='string'&&/^msgs:[^:]+:\d+$/.test(ref)?(ok,bad)=>{refs.push(ref);bad({code:'failed-precondition'});}:undefined}),
+    snap:ref=>{refs.push(ref);return null;},fixtures:{'msgs:*':query({fallback:{...rows.recent,id:'fallback',t:now-5*DAY}}),'msgs:p1':query({})}});
+  assert(refs.some(r=>/^msgs:\*:\d+$/.test(r)));assert(fb.g.msgs.some(m=>m.id==='fallback'),'listens to everything instead');assert(fb.N.campaignReady!==undefined);
 }
 main().catch(e=>{console.error(e.stack);process.exitCode=1;});
