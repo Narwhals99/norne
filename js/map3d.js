@@ -1,5 +1,5 @@
 /* The 3D map: the Map tab as one zoomable 3D world (the map3d/ folder) in place of the flat map pictures.
-   A switch in Profile, kept on this device, for Jack and Jake while it is tried out (N.map3dOk).
+   It is everyone's map: on unless this device turned it off (Settings > Graphics, the 3D map switch, kept on the device).
 
    What stays the app's own: the maps, their pins and who sees them. The 3D picture is baked ahead of time from the maps
    (map3d/README.md), and every name on it is tied to its pin by "map id|pin id". So a tap on a name is a tap on that pin:
@@ -8,7 +8,7 @@
    over is the open map: its name is on the picker, Back goes up from it, the GM's Edit map opens it.
 
    What keeps the flat picture: a map with no place on the world, another floor of a map, and the GM's Edit map. And if
-   the baked data or WebGL 2 is missing, every map does, with a line in Profile saying why.
+   the baked data or WebGL 2 is missing, every map does, with a line under the switch saying why.
 
    The baked data (heights, ground, names) stays out of this public repo, like the map pictures: it is in the database
    beside them, in pieces (mapimgs/map3d says what there is, mapimgs/map3d_<i> hold it), shared with the seats it was
@@ -16,10 +16,12 @@
 (function(){
   const N = window.N, {esc, IC, clamp} = N;
   const KEY = 'norne-map3d', LIVE = 'norne-map3d-live', FMT = 1, STORE = 'norne-map3d', KEPT = '/_norne-map3d/pack';
-  let pref = false; try { pref = localStorage.getItem(KEY) === '1'; } catch(e) {}
+  /* on by default: KEY holds '0' once this device turned it off */
+  let pref = true; try { pref = localStorage.getItem(KEY) !== '0'; } catch(e) {}
+  const off = () => { pref = false; try { localStorage.setItem(KEY, '0'); } catch(e) {} };
   /* a safety catch: a phone that runs out of memory kills the page without a word, so a
      mark sits on the device while the 3D map is on screen. Finding it at start means the page died there: the switch
-     turns itself off and Profile says so */
+     turns itself off and Settings says so */
   /* The mark holds the graphics setting and the level the map was drawing at. A page that died there comes back one level
      lower on this device (CAP: {from: the setting, at: the level}), for as long as the setting stays as it was; one that died
      on Low turns the switch off. A graphics card that drops the map (a driver reset) does the same at once (lost below) */
@@ -31,9 +33,9 @@
   try { const was = localStorage.getItem(LIVE); if (was) { localStorage.removeItem(LIVE);
     if (pref) { let m = null; try { m = JSON.parse(was); } catch(e) {}
       const at = m && m.l ? lower(m.l) : null;
-      if (at) { putCap(m.g, at); N.map3dCrashed = 'down'; } else { pref = false; localStorage.removeItem(KEY); N.map3dCrashed = true; } } } } catch(e) {}
+      if (at) { putCap(m.g, at); N.map3dCrashed = 'down'; } else { off(); N.map3dCrashed = true; } } } } catch(e) {}
   const mark = on => { if (live === !!on) return; live = !!on; try { if (live) localStorage.setItem(LIVE, JSON.stringify({g:S.gsig, l:S.eng ? S.eng.level : ''})); else localStorage.removeItem(LIVE); } catch(e) {} };
-  if (/[?#&]safe\b/.test(location.search + location.hash)) { pref = false; try { localStorage.removeItem(KEY); localStorage.removeItem(LIVE); } catch(e) {} }
+  if (/[?#&]safe\b/.test(location.search + location.hash)) { off(); try { localStorage.removeItem(LIVE); } catch(e) {} }
   /* the same address typed into a page that is already open only changes the hash, which does not reload it */
   addEventListener('hashchange', () => { if (pref && /[#&]safe\b/.test(location.hash)) { N.map3dSet(false); N.renderAll(); } });
 
@@ -41,15 +43,15 @@
      holds its canvases, kept across redraws and moved into whichever [data-m3d] box the Map tab draws. S.view: the view
      showing it. S.fail: why the 3D map cannot show ('' while it can) */
   const S = {data:null, dataP:null, eng:null, engP:null, stage:null, view:null, fail:'', bye:0, rest:0, marks:[], pinSig:'', markSig:''};
-  N.map3dOk = () => !!N.MAP3D_ALL || N.nlOk();
+  N.map3dOk = () => true;
   N.map3dSaved = () => pref;
   N.map3dOn = () => pref && N.map3dOk();
   N.map3dSet = on => {
     pref = !!on; N.map3dCrashed = false; S.fail = '';
-    try { if (pref) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch(e) {}
+    try { localStorage.setItem(KEY, pref ? '1' : '0'); } catch(e) {}
     if (!pref) drop();
   };
-  /* what Profile says when the switch is on but the flat maps are showing */
+  /* what Settings says when the switch is on but the flat maps are showing */
   const capNow = () => { const c = readCap(); return c && c.from === gsig() ? c.at : null; };
   const LVN = l => l[0].toUpperCase() + l.slice(1);
   N.map3dNote = () => N.map3dCrashed === true ? 'It turned itself off because the page ran out of memory with it on.'

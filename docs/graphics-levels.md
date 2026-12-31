@@ -400,8 +400,8 @@ of its real card, so a computer can do worse than a phone. What the map does abo
 - **One level lower after a crash.** The graphics card dropping the map (`webglcontextlost`, a driver reset) makes it again
   one level lower at once; a page that died with the map on screen comes back one level lower. That holds on that device
   while the graphics setting stays as it was (`norne-map3d-cap`); picking another level tries it again. After a crash on Low
-  the switch turns itself off, as before. Settings > Tests says so.
-- **Which graphics card drew it**, in Settings > Tests under the 3D map switch (the browser's own name for it). A browser
+  the switch turns itself off, as before. Settings > Graphics says so.
+- **Which graphics card drew it**, in Settings > Graphics under the 3D map switch (the browser's own name for it). A browser
   drawing without the card (SwiftShader, Basic Render) says so.
 
 None of it changes a picture at a level a device keeps up with. Not tried on a real graphics card or Windows here.
