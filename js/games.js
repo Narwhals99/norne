@@ -97,7 +97,17 @@ function pairSpot(a, b){
 const fkBets = (m, k) => { const it = intent(m, k); return it && it.r === m.mg.r ? (it.b || []) : []; };
 const fkStake = (m, k) => fkBets(m, k).reduce((a, b) => a + b[1], 0);
 const fkNet = (bets, n) => bets.reduce((a, [s, amt]) => a + (spotWins(s, n) ? amt * SPOT[spotKind(s)].mult : -amt), 0);
-const FK_MS = 2700;
+const FK_MS = 2700, FK_SEEN = new Map();
+/* how far into its spin the wheel is on this screen. The spin starts when this screen first sees it, so a player whose
+   copy arrives a second late, or whose phone clock runs ahead of the GM's, still watches the whole spin. A spin first
+   seen long after it happened (opening Norne later) just shows where the ball landed. */
+function fkAge(m, sp){
+  if (!sp) return 0;
+  const key = m.id + ':' + m.mg.r + ':' + sp.n + ':' + sp.t, now = Date.now();
+  let at = FK_SEEN.get(key);
+  if (at == null) { at = Math.abs(now - (+sp.t || 0)) < 30000 ? now : -Infinity; FK_SEEN.set(key, at); }
+  return now - at;
+}
 function fkWheel(rot, spin, age){
   const R = 100, step = 360 / WHEEL.length, pt = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [(r * Math.cos(a)).toFixed(2), (r * Math.sin(a)).toFixed(2)]; };
   const parts = WHEEL.map((n, i) => { const s = i * step, e = s + step, [x0, y0] = pt(R, s), [x1, y1] = pt(R, e), mid = s + step / 2, [tx, ty] = pt(84, mid);
@@ -108,7 +118,9 @@ function fkWheel(rot, spin, age){
 function fkSpin(){ const i = Math.floor(rnd() * WHEEL.length), step = 360 / WHEEL.length, at = i * step + step * (.2 + rnd() * .6);
   return {n:WHEEL[i], rot:Math.round((6 * 360 + 360 - at) * 10) / 10}; }
 /* The game stays in Norne's sheet stack. Keep decisions separate from session management. */
-const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && N.gfx?.().idle !== 0;
+/* Wheel spins, card deals and dice throws are the game itself, so they play at every graphics level (they spun on Low before
+   the windowed tables); only the device's reduced-motion setting skips them. Gorfog's dice also follow the Dice rolls lever. */
+const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const action = (id, label, hint = '', style = '', extra = '') =>
   `<button type="button" class="mg-action ${style}" data-a="mg" data-v="${id}" ${extra}><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</button>`;
 const stakeText = (g, amount) => g.gold ? gold(amount) : `${amount} ${amount === 1 ? 'chip' : 'chips'}`;
@@ -120,7 +132,7 @@ const delta = (g,n) => n === 0 ? 'Even' : `${sg(n)} ${g.gold ? 'gold' : 'chips'}
 
 function fkHtml(v,m,p){
   const g=m.mg, ui=v.ui, sp=g.sp?.[g.r], can=!!p && !sp && !g.over;
-  const age=sp?Math.max(0,Date.now()-sp.t):0, spin=!!sp && age<FK_MS && motion();
+  const age=fkAge(m,sp), spin=!!sp && age<FK_MS && motion();
   if(sp && age<FK_MS)redrawAt(FK_MS-age);
   const mode=ui.mgMode||'one', chip=ui.mgChip||5, first=ui.mgSel?.[0];
   const all=g.pl.map(x=>[x,sp?.bets?.[x.k]?J(sp.bets[x.k])||[]:fkBets(m,x.k)]);
@@ -480,7 +492,7 @@ mg.foot = (v,m) => {
   if (awaitingPayout(m)) return '';
   if (g.g === 'fanik' && gm) {
     const spin = g.sp?.[g.r];
-    if (spin && motion() && Date.now()-spin.t < FK_MS) return '';
+    if (spin && motion() && fkAge(m,spin) < FK_MS) return '';
     return spin ? action('fkNext','Open next round','','main') : action('fkSpin','Spin the wheel','Close betting','main');
   }
   if (g.g === 'firz' && fzState(m)?.over)
