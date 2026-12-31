@@ -543,8 +543,9 @@ Each scene now stays inside the game window. The layout works at every level.
 Low keeps named cards and a plain wheel. Medium through Max reuse the same
 Tavern illustrations and decoded image memory listed above. The change adds
 no image downloads, WebGL draws, triangles or continuous animation loops.
-Card deals, reveals and wheel spins use Idle movement. Dice also respect
-Dice rolls. Reduced motion skips these effects and shows the result immediately.
+Card deals, reveals and wheel spins play at every level, as they did before the
+windowed tables (2026-12-31: they had been put under Idle movement, so the Fanik
+wheel never spun on Low). Dice follow Dice rolls. Reduced motion skips these effects and shows the result immediately.
 
 Desktop Chrome at 1440 × 900, median over 85 warm frames with a forced full
 app redraw each frame. Previous Max used c83d367. The largest render and layout
@@ -559,10 +560,10 @@ on every frame.
 
 #### Firzhbal and Gorfog reveals
 
-Card and dice effects are Still on Low, Simple on Medium and Full on High through Max.
-Simple staggers card reveals and animates result banners. Full adds a brief burst
-of stars behind the crown. Idle movement set to Still or a system reduced motion
-preference skips the animation. Dice rolls set to Result only skips the throw.
+Card and dice results are Still on Low, Simple on Medium and Full on High through Max.
+Simple animates result banners. Full adds a brief burst of stars behind the crown.
+Cards still turn over in sequence on Low. The system reduced motion preference
+skips animations. Dice rolls set to Result only skips the throw.
 All levels show the same final hand, dice and net result.
 
 The effects are short CSS animations with inline vector symbols. No new images,
