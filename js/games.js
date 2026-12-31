@@ -429,7 +429,7 @@ function fzHtml(v,m,p) {
 
 /* Gambler's only. The same resolver, receipts and masked card markup drive the
    accessible table at every level. The optional renderer never receives a deck. */
-const salonViews = new WeakMap(), salonRuns = new WeakMap(), sounds = new WeakMap();
+const salonViews = new WeakMap(), salonRuns = new WeakMap(), sounds = new WeakMap(), rosters = new WeakMap();
 function salonAngles(n,own){
   const angles=n===1?[0]:n===2?[-1.08,1.08]:Array.from({length:n},(_,i)=>(i-(n-1)/2)*2*Math.PI/(n+1));
   const offset=Math.floor((n-1)/2)-Math.max(0,own);
@@ -567,23 +567,31 @@ mg.syncSalon=v=>{
   const host=v.root.querySelector('.mg-salon .sal-stage'), data=salonViews.get(v);
   if(!host || !data){
     run?.abort.abort();salonRuns.delete(v);salonViews.delete(v);
+    rosters.get(v)?.observer?.disconnect();rosters.delete(v);
     if(sounds.has(v))toggleSalonSound(v);
     return;
   }
-  // Follow a new decision once, after Norne restores scroll positions.
+  // Follow a new decision or orientation change after scroll restoration.
   // Leave the list alone when a GM scrolls back to inspect another player.
   const list=host.parentElement.querySelector('.sal-list');
   const focus=data.hand+'|'+data.turn;
-  if(list && list._decision!==focus){
-    list._decision=focus;
-    requestAnimationFrame(()=>{
-      if(!list.isConnected || list._decision!==focus)return;
+  let roster=rosters.get(v);
+  if(list && list!==roster?.list){
+    roster?.observer?.disconnect();
+    const follow=()=>{
+      if(!list.isConnected)return;
       const row=list.querySelector('.current') || list.querySelector('.fz-dealer');
       if(!row)return;
       const a=list.getBoundingClientRect(),b=row.getBoundingClientRect();
       if(b.top<a.top)list.scrollTop+=b.top-a.top;
       else if(b.bottom>a.bottom)list.scrollTop+=b.bottom-a.bottom;
-    });
+    };
+    const observer=window.ResizeObserver && new ResizeObserver(follow);
+    observer?.observe(list);
+    roster={list,observer,follow};rosters.set(v,roster);
+  }
+  if(roster && roster.focus!==focus){
+    roster.focus=focus;requestAnimationFrame(roster.follow);
   }
   sounds.get(v)?.sync(data);
   // A camera change keeps the same scene, figures and in-flight cards.

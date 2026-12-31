@@ -173,6 +173,9 @@
   .app .sal-panel .mg-as{padding:4px 11px 5px;font-size:13px}
   .app .sal-panel .mg-as button{min-height:36px}
   .app .sal-gm .sal-seat{--size:clamp(30px,4.4cqh,42px);grid-template-columns:minmax(91px,1fr) minmax(91px,1.23fr) minmax(59px,.58fr);padding:5px 2px}
+  .app .mg-salon .sal-gm .sal-seat .fz-hand{grid-area:1/2}
+  .app .mg-salon .sal-gm .sal-seat:not(.me) .fz-hand:has(>:nth-child(4)){
+    --card-w:clamp(24px,7.7cqw,35px);gap:2px}
   .app .sal-name b{font-size:15px}
   .app .sal-name small{font-size:12px}
   .app .sal-value strong{font-size:17px}

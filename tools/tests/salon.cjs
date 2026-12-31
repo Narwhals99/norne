@@ -117,6 +117,16 @@ async function check(browser){
   await p.waitForFunction(()=>bakes.length===2,undefined,{timeout:60000});
   assert.deepEqual(await p.evaluate(()=>bakes),[['salon-0',1,0],['salon-1',1,0]]);
   assert.deepEqual(await p.evaluate(()=>figures),[['salon-0','dwarf','male'],['salon-1','elf','female']]);
+  // Rotate into short windows with the last seat active. Its full hand must
+  // stay in the list viewport, while the GM can still scroll to other hands.
+  for(const [width,height] of [[320,568],[844,390],[390,844]]){
+    await p.setViewportSize({width,height});
+    await p.waitForFunction(()=>{
+      const a=document.querySelector('.sal-list').getBoundingClientRect();
+      const b=document.querySelector('.sal-list .current').getBoundingClientRect();
+      return b.top>=a.top-1 && b.bottom<=a.bottom+1;
+    });
+  }
   assert(requests.has('/art/ui/tavern/dealer.json'));
   assert.equal(await count('.fz-deck .hasimg'),1);
   assert.equal(await p.evaluate(()=>holeRead),false);
