@@ -90,7 +90,7 @@ Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (
 | Frosted glass | Blurred see-through panels, bars and Meta bubbles | Off, Except chat, Everywhere | Off | Except chat | Everywhere | Everywhere | Everywhere | Heavy | 2 |
 | Raised shadows | Soft drop shadows under bubbles, pictures and buttons (`css/depth.css`) | Off, On | Off | On | On | On | On | Heavy | 2 |
 | Edge shading | Darker screen edges (`css/vignette.css`) | Off, On | Off | On | On | On | On | Light | 1 |
-| Tavern illustrations | Painted table, illustrated fallback cards and wheel centre in the open minigame | Off, On | Off | On | On | On | On | Medium | 3 |
+| Tavern illustrations | Game-specific backgrounds, illustrated fallback cards and crescent wheel | Off, On | Off | On | On | On | On | Medium | 3 |
 | Night sky doodles | Storybook's night sky sketches | Off, On | Off | On | On | On | On | Light | 1 |
 | Idle movement | Looping animations, star glints, figures breathing, leaves and grass in the wind | Still, Moving | Still | Moving | Moving | Moving | Moving | Medium | 1 |
 | Dice rolls | The rolling dice before a result | Result only, Rolling dice | Rolling dice | Rolling dice | Rolling dice | Rolling dice | Rolling dice | Light | 3 |
@@ -513,7 +513,7 @@ browser heap and driver allocation sizes. The new logic adds no meshes or per-fr
 
 ### Tavern illustrations
 
-Low uses a shaded background, named cards and patterned backs. Medium through Max load the
+Low uses a shaded background, named cards and patterned backs. Medium through Max load only the current game's scene. Firzhbal loads the
 painted table (326,200 bytes) and, where used, a sheet of rank illustrations and a compass
 (66,208 bytes). Combined decoded RGBA size is about 6.63 MiB, so this is a Medium memory
 cost. The custom switch only changes the art. The GM's own card images take precedence at every level.
@@ -523,3 +523,16 @@ had a median render and layout time of 18.8 ms before and 19.1 ms with illustrat
 The median frame interval was 20.8 ms in both runs. Low took 15.6 ms with a 16.7 ms interval and
 requested neither illustration. These are comparative local measurements over 85 warm frames,
 not a physical phone benchmark. No added WebGL calls, triangles or animation loop.
+
+Fanik loads the oasis painting and crescent wheel (393,521 bytes total). Gorfog loads the
+lodge painting (371,598 bytes). Each scene decodes to about 6 MiB of RGBA pixels and stays
+under the same Medium-cost Tavern illustrations switch. Low requests no illustration files.
+There are no new WebGL calls, triangles or animation loops.
+
+With the same Chrome setup and 85 warm frames, median render and layout times were as follows.
+The baseline used the shared card-table illustration at Max. Timings vary with machine load.
+
+| Game | Previous Max | Low | New Max | Median frame interval at new Max |
+| --- | --- | --- | --- | --- |
+| Fanik | 21.4 ms | 14.2 ms | 16.2 ms | 16.7 ms |
+| Gorfog | 14.3 ms | 12.1 ms | 14.6 ms | 16.7 ms |

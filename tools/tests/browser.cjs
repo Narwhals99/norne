@@ -196,6 +196,12 @@ async function check(engine) {
       await pg.goto(url+'/tools/tests/preview.html?tavern='+game);
       await pg.waitForSelector('.mg-sheet');
       await pg.evaluate(()=>{N.gfxSet('max');N.renderAll()});
+      const scene=game==='bluff'||game==='gamb'?'table':game;
+      const background=()=>pg.locator('.scrim:has(+ .mg-sheet)').evaluate(el=>getComputedStyle(el).backgroundImage);
+      assert.ok((await background()).includes('/tavern/'+scene+'.webp'));
+      await pg.evaluate(()=>{N.gfxSet('low');N.renderAll()});
+      assert.ok(!(await background()).includes('/tavern/'));
+      await pg.evaluate(()=>{N.gfxSet('max');N.renderAll()});
       for(const width of [320,390,768,1360]){
         await pg.setViewportSize({width,height:844});await pg.waitForTimeout(160);
         const fits=await pg.locator('.mg-sheet .sh-b').evaluate(e=>e.scrollWidth<=e.clientWidth+1);
@@ -212,9 +218,26 @@ async function check(engine) {
         await pg.waitForSelector('.fk-chip');
         await click('[data-v=fkUndo]');
         assert.equal(await pg.locator('.fk-chip').count(),0);
+        await click('[data-v=fkSpin]');
+        await pg.waitForSelector('.fk-wheel.spin');
+        await pg.waitForSelector('.fk-wheel.spin',{state:'detached',timeout:8500});
+        const landed=await pg.locator('.fk-rot').evaluate(el=>{
+          const matrix=new DOMMatrix(getComputedStyle(el).transform);
+          const angle=(360-Math.atan2(matrix.b,matrix.a)*180/Math.PI)%360;
+          const wedges=el.querySelectorAll('.fk-p text');
+          return wedges[Math.floor(angle*wedges.length/360)].textContent;
+        });
+        assert.equal(landed,await pg.locator('.fk-ball').textContent());
       }else{
         await click('[data-v=gfRoll]');
         await pg.waitForSelector('.gf-die.roll');
+        await pg.waitForSelector('.gf-die.roll',{state:'detached'});
+        assert.equal(await pg.locator('.gf-seat:not(.me) :is(.gf-die,.gf-mini):not(.back)').count(),0);
+        assert.equal(await pg.locator('.gf-seat.me .gf-die.fp').count(),3);
+        assert.equal(await pg.locator('.gf-seat.me .gf-mini.fv').count(),2);
+        assert.equal(await pg.locator('.gf-seat.me .gf-mini.fd').count(),1);
+        await click('[data-v=gfBet][data-k=a]');
+        assert.match(await pg.locator('.mg-pot').innerText(),/40 gold/);
       }
     }
     assert.deepEqual(errors,[]);console.log(engine,'Tavern tables OK');

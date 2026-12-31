@@ -48,7 +48,7 @@
       } else if (g === 'fanik') Object.assign(mg,{r:0,sp:[]});
       else {
         mg.seq = true;
-        mg.dice = Object.fromEntries(pl.map(p => [p.k,'+-00+0'.repeat(4)]));
+        mg.dice = {p1:'000+00'.repeat(4),p2:'+000-0'.repeat(4),[k]:'+-00+0'.repeat(4)};
         mv.p1 = mv.p2 = JSON.stringify({rl:{1:true}});
       }
       const m = N.push({ch:v.ui.ch,kind:'game',by:'gm',text:N.mg.gName(mg),mg,mv});
