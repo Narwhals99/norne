@@ -167,7 +167,7 @@ async function check(engine) {
       await handsFit();
       const sheet=await pg.locator('.mg-sheet').boundingBox();
       assert.ok(sheet.x>=0 && sheet.x+sheet.width<=width && sheet.y>=0 && sheet.y+sheet.height<=881);
-      if(width<760) assert.equal(sheet.width,width);
+      if(width<760) assert.ok(Math.abs(sheet.width-width*.94)<1 && Math.abs(sheet.x-width*.03)<1);
       if(width>=1024) assert.ok(Math.abs(sheet.width-Math.min(1440,width*.92))<2,engine+' table width '+sheet.width);
     }
     assert.equal(await pg.locator('.fz-hand .down').count(),2);
@@ -192,6 +192,55 @@ async function check(engine) {
     const seats=await pg.locator('.fz-seat').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
     assert.equal(seats.length,6);assert.equal(seats[0],seats[2]);assert.ok(seats[3]>seats[2]);assert.equal(seats[3],seats[5]);
     assert.deepEqual(errors,[]);console.log(engine,'Bluffer’s hands and payout OK');
+    for(const game of ['bluff','gamb','fanik','gorfog']){
+      await pg.goto(url+'/tools/tests/preview.html?tavern='+game);
+      await pg.waitForSelector('.mg-sheet');
+      await pg.evaluate(()=>{N.gfxSet('max');N.renderAll()});
+      const scene=game==='bluff'||game==='gamb'?'table':game;
+      const background=()=>pg.locator('.scrim:has(+ .mg-sheet)').evaluate(el=>getComputedStyle(el).backgroundImage);
+      assert.ok((await background()).includes('/tavern/'+scene+'.webp'));
+      await pg.evaluate(()=>{N.gfxSet('low');N.renderAll()});
+      assert.ok(!(await background()).includes('/tavern/'));
+      await pg.evaluate(()=>{N.gfxSet('max');N.renderAll()});
+      for(const width of [320,390,768,1360]){
+        await pg.setViewportSize({width,height:844});await pg.waitForTimeout(160);
+        const fits=await pg.locator('.mg-sheet .sh-b').evaluate(e=>e.scrollWidth<=e.clientWidth+1);
+        assert.ok(fits,engine+' '+game+' too wide at '+width);
+        if(game==='bluff')await handsFit();
+      }
+      await pg.setViewportSize({width:390,height:844});
+      if(game==='bluff'||game==='gamb'){
+        assert.equal(await pg.locator('.fz-hand .down').count(),game==='bluff'?2:1);
+        await click(game==='bluff'?'[data-v=fzDbl]':'[data-v=fzStand]');
+        await pg.waitForSelector('[data-v=fzNext]');
+      }else if(game==='fanik'){
+        await click('[data-v=fkTap][data-k="n:7"]');
+        await pg.waitForSelector('.fk-chip');
+        await click('[data-v=fkUndo]');
+        assert.equal(await pg.locator('.fk-chip').count(),0);
+        await click('[data-v=fkSpin]');
+        await pg.waitForSelector('.fk-wheel.spin');
+        await pg.waitForSelector('.fk-wheel.spin',{state:'detached',timeout:8500});
+        const landed=await pg.locator('.fk-rot').evaluate(el=>{
+          const matrix=new DOMMatrix(getComputedStyle(el).transform);
+          const angle=(360-Math.atan2(matrix.b,matrix.a)*180/Math.PI)%360;
+          const wedges=el.querySelectorAll('.fk-p text');
+          return wedges[Math.floor(angle*wedges.length/360)].textContent;
+        });
+        assert.equal(landed,await pg.locator('.fk-ball').textContent());
+      }else{
+        await click('[data-v=gfRoll]');
+        await pg.waitForSelector('.gf-die.roll');
+        await pg.waitForSelector('.gf-die.roll',{state:'detached'});
+        assert.equal(await pg.locator('.gf-seat:not(.me) :is(.gf-die,.gf-mini):not(.back)').count(),0);
+        assert.equal(await pg.locator('.gf-seat.me .gf-die.fp').count(),3);
+        assert.equal(await pg.locator('.gf-seat.me .gf-mini.fv').count(),2);
+        assert.equal(await pg.locator('.gf-seat.me .gf-mini.fd').count(),1);
+        await click('[data-v=gfBet][data-k=a]');
+        assert.match(await pg.locator('.mg-pot').innerText(),/40 gold/);
+      }
+    }
+    assert.deepEqual(errors,[]);console.log(engine,'Tavern tables OK');
     await pg.goto(url+'/tools/tests/preview.html?gorfog');
     await pg.waitForSelector('.gf-seat');
     const purses=()=>pg.evaluate(()=>[N.G.chars.c1.gold,N.G.npcs[2].gold]);

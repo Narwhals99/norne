@@ -219,7 +219,7 @@ const arStyle = src => { const u = picUrl(src), r = u && arOf(u); return r ? ` s
 const cardPic = src => { const u = picUrl(src); if (!u) return ''; const r = arOf(u); return `<i class="fz-img${r ? '' : ' fit'}" style="background-image:url(${esc(u)})"></i>`; };
 /* a card's face: its picture when the GM gave it one (with its value in the corner, so the face always reads), else its name and value.
    A picture still on its way shows the drawn face meanwhile. */
-const drawnFace = (c, sm, cls = '') => `<span class="fz-card ${c ? 'fz-' + c[0] : ''}${sm ? ' sm' : ''}${cls}" title="${c ? esc(cardName(c)) : ''}"><b>${c ? rankOf(c) === 1 ? '1/8' : rankOf(c) : ''}</b><span>${c ? mg.RANKS[rankOf(c) - 1] : ''}</span><small>${c ? (mg.SUITS.find(s => s[0] === c[0]) || [, ''])[1] : ''}</small></span>`;
+const drawnFace = (c, sm, cls = '') => `<span class="fz-card ${c ? 'fz-' + c[0] : ''}${sm ? ' sm' : ''}${cls}" data-rank="${c ? rankOf(c) : 0}" title="${c ? esc(cardName(c)) : ''}"><b>${c ? rankOf(c) === 1 ? '1/8' : rankOf(c) : ''}</b><span>${c ? mg.RANKS[rankOf(c) - 1] : ''}</span><small>${c ? (mg.SUITS.find(s => s[0] === c[0]) || [, ''])[1] : ''}</small></span>`;
 const cardHtml = (g, c, sm, cls = '') => { const pic = c && (g.pics || {})[c], bg = pic ? cardPic(pic) : '';
   if (bg) return `<span class="fz-card hasimg fz-${c[0]}${sm ? ' sm' : ''}${cls}" title="${esc(cardName(c))}"${arStyle(pic)}>${bg}<b class="fz-val">${rankOf(c) === 1 ? '1/8' : rankOf(c)}</b></span>`;
   return drawnFace(c, sm, cls); };
@@ -273,14 +273,14 @@ function fzHtml(v, m, p){
     const tag = settled ? (s.p.guest ? '<em class="muted">Guest · no stake</em>'
       : S.unpaid ? `<em>${S.win.includes(s) ? 'Winning hand' : s.bust ? 'Bust' : 'Stands'}</em>`
       : s.net > 0 ? `<em class="up">Wins ${sg(s.net)}</em>` : s.net < 0 ? `<em class="dn">${sg(s.net)}</em>` : '<em>Push</em>')
-      : tn ? '<em class="turn">Their turn</em>' : s.done ? `<em>${s.dbl ? 'Doubled' : s.bust ? 'Bust' : s.dia ? 'Diamond' : 'Stands'}</em>` : '<em class="muted">Waiting</em>';
+      : tn ? (p === s.p ? '<em class="turn">Your turn</em>' : '<em class="turn">Their turn</em>') : s.done ? `<em>${s.dbl ? 'Doubled' : s.bust ? 'Bust' : s.dia ? 'Diamond' : 'Stands'}</em>` : '<em class="muted">Waiting</em>';
     return `<div class="fz-seat${tn ? ' turn' : ''}${p && p.k === s.p.k ? ' me' : ''}${s.bust ? ' bust' : ''}${s.dia ? ' dia' : ''}"><div class="fz-who">${plAv(s.p, 26)}<b>${esc(plName(s.p))}</b><span class="fz-v">${lab}</span></div>
       <div class="fz-hand">${H.html}</div>${tag}${!settled && s.p.guest ? '<em class="muted">Guest · no stake</em>' : ''}</div>`; }).join('');
   if (pend > 0) redrawAt(pend);
   const mine = p && S.st.find(s => s.p.k === p.k), my = mine && S.turn === mine && !g.over;
   const left = p && g.gold && goldOf(p) != null ? goldOf(p) - (g.ante || 0) : Infinity;
   const acts = my ? `<div class="mg-acts big"><button type="button" class="btn primary" data-a="mg" data-v="fzHit">${IC('plus')}Hit</button><button type="button" class="btn" data-a="mg" data-v="fzStand">${IC('hand')}Stand</button>${mine.cards.length === 2 ? `<button type="button" class="btn gold" data-a="mg" data-v="fzDbl" ${left >= (g.ante || 0) ? '' : 'disabled'} title="Ante again and take exactly one more card">${IC('coins')}Double</button>` : ''}</div>` : '';
-  const who = S.turn && !S.over ? `<p class="mg-you">${IC('cards')}<span>${my ? (isGM(v) ? `<b>${esc(plName(p))}</b>’s turn: hit, stand or double.` : '<b>Your turn.</b> Hit, stand or double.') : `Waiting for <b>${esc(plName(S.turn.p))}</b>.`}</span></p>` : '';
+  const who = S.turn && !S.over && !my ? `<p class="mg-you">${IC('cards')}<span>Waiting for <b>${esc(plName(S.turn.p))}</b>.</span></p>` : '';
   const gmSkip = isGM(v) && S.turn && !S.over && !S.turn.p.k.startsWith('n:') ? `<button type="button" class="btn sm ghost" data-a="mg" data-v="fzForce" data-k="${esc(S.turn.p.k)}">${IC('next')}Stand for ${esc(plName(S.turn.p))}</button>` : '';
   let end = '';
   if (settled && S.unpaid) {
@@ -295,7 +295,7 @@ function fzHtml(v, m, p){
   }
   const inDeck = cardsOf(((g.hands || [])[g.h] || {}).deck || '').length - S.ptr;
   const status = !g.gold ? ' · Just for fun' : settled && !S.unpaid ? (S.st.some(s => s.net) ? ' · Gold transferred' : ' · No gold changed hands') : '';
-  return `<div class="fz"><div class="fz-top">${(g.pics || {}).back ? `<span class="fz-deck">${backHtml(g, true)}<small>${inDeck} left</small></span>` : ''}<div class="mg-pot">${IC('coins')}<span>${S.gamb ? 'Bets' : 'Pot'} <b>${gold(S.pot)}</b> · hand ${g.h + 1} · ante ${gold(g.ante || 0)}${status}</span></div></div>${end}${who}${acts}${dealer}<div class="fz-seats">${seats}</div>${gmSkip ? `<div class="mg-acts">${gmSkip}</div>` : ''}</div>`;
+  return `<div class="fz"><div class="fz-top">${(g.pics || {}).back ? `<span class="fz-deck">${backHtml(g, true)}<small>${inDeck} left</small></span>` : ''}<div class="mg-pot">${IC('coins')}<span>${S.gamb ? 'Bets' : 'Pot'} <b>${gold(S.pot)}</b> · hand ${g.h + 1} · ante ${gold(g.ante || 0)}${status}</span></div></div>${end}${dealer}<div class="fz-seats">${seats}</div>${who}${acts}${gmSkip ? `<div class="mg-acts">${gmSkip}</div>` : ''}</div>`;
 }
 
 /* ======================= Gorfog (Fate dice) ======================= */
@@ -368,7 +368,7 @@ function gfHtml(v, m, p){
       : `<span class="gf-aside">${'<span class="gf-mini back"></span>'.repeat(aside)}</span>`;
     const tn = S.turn.includes(s), st = s.out ? '<em class="dn">Out · six defeats</em>' : s.drop ? '<em class="dn">Dropped out</em>'
       : unpaid ? (S.win.includes(s) ? '<em>Winner</em>' : '')
-      : S.over ? (S.win.includes(s) ? `<em class="up">Wins ${sg(s.net)}</em>` : `<em class="dn">${sg(s.net)}</em>`) : tn ? `<em class="turn">${S.phase === 'roll' ? 'Rolling' : 'Their turn'}</em>` : '';
+      : S.over ? (S.win.includes(s) ? `<em class="up">Wins ${sg(s.net)}</em>` : `<em class="dn">${sg(s.net)}</em>`) : tn ? `<em class="turn">${S.phase === 'roll' ? 'Rolling' : p === s.p ? 'Your turn' : 'Their turn'}</em>` : '';
     return `<div class="gf-seat${p && p.k === s.p.k ? ' me' : ''}${tn ? ' turn' : ''}${s.out || s.drop ? ' gone' : ''}"><div class="fz-who">${plAv(s.p, 26)}<b>${esc(plName(s.p))}</b><span class="fz-v">${s.left + gone} in play</span></div>
       ${vis ? `<div class="gf-tally"><span class="fv">${ICO['+']}${vic}</span><span class="fd">${ICO['-']}${def}</span><span class="fp">${ICO['0']}${s.left + gone}</span></div>` : ''}
       <div class="gf-table"><div class="gf-dice${vis ? '' : ' hid'}" aria-label="Dice in play">${play || '<small class="muted">No dice in play</small>'}</div>${side ? `<div class="gf-side" aria-label="Set aside"><small>Set aside</small>${side}</div>` : ''}</div>
@@ -385,8 +385,8 @@ function gfHtml(v, m, p){
   const names = l => l.map(s => `<b>${esc(plName(s.p))}</b>`).join(', ');
   const line = unpaid ? (g.over || holdOf(m) ? '' : `<p class="mg-you">${IC('coins')}<span>${gm ? paying === m.id ? 'Saving payout…' : 'Waiting for campaign sync to pay out…' : 'Waiting for the GM’s payout…'}</span></p>`)
     : S.over ? `<p class="mg-you won">${IC('crown')}<span>${S.win.length ? `${names(S.win)} ${S.win.length > 1 ? 'split' : 'takes'} the pot of ${gold(S.pot)} with ${S.win[0].vic} ${S.win[0].vic === 1 ? 'victory' : 'victories'}.` : `No one is left. The pot goes back.`}</span></p>`
-    : my && S.phase === 'roll' ? `<p class="mg-you">${IC('dice')}<span>${gm ? `<b>${esc(plName(p))}</b> rolls next.` : '<b>Your turn to roll.</b>'} Victories and defeats are set aside; peace dice stay in play.</span></p>`
-    : my ? `<p class="mg-you">${IC('dice')}<span>${S.phase === 'match' ? `${esc(plName(S.bet.dbl.p))} doubled. Match it, or drop out.` : lvl === 2 ? `${esc(plName(S.bet.dbl.p))} doubled. Match the double, or drop out.` : gm ? `<b>${esc(plName(p))}</b>: ante, double, or drop out.` : '<b>Your turn.</b> Ante, double, or drop out.'}</span></p>`
+    : my && S.phase === 'roll' ? `<p class="mg-you">${IC('dice')}<span>${gm ? `<b>${esc(plName(p))}</b> rolls next.` : '<b>Your turn to roll.</b>'}</span></p>`
+    : my ? `<p class="mg-you">${IC('dice')}<span>${S.phase === 'match' ? `${esc(plName(S.bet.dbl.p))} doubled. Match it, or drop out.` : lvl === 2 ? `${esc(plName(S.bet.dbl.p))} doubled. Match the double, or drop out.` : gm ? `<b>${esc(plName(p))}</b> bets next.` : '<b>Your turn to bet.</b>'}</span></p>`
     : S.turn.length ? `<p class="mg-you">${IC('clock')}<span>Waiting for ${names(S.turn)}${S.phase === 'match' ? ' to match the double' : S.phase === 'roll' ? ' to roll' : ''}.</span></p>` : '';
   const gmSkip = gm && !S.over ? S.turn.filter(s => !s.p.k.startsWith('n:')).map(s => S.phase === 'roll' ? `<button type="button" class="btn sm ghost" data-a="mg" data-v="gfForceRoll" data-k="${esc(s.p.k)}">${IC('dice')}Roll for ${esc(plName(s.p))}</button>`
     : `<button type="button" class="btn sm ghost" data-a="mg" data-v="gfForce" data-k="${esc(s.p.k)}">${IC('x')}Drop ${esc(plName(s.p))} out</button>`).join('') : '';
