@@ -258,9 +258,9 @@ const mSet = (id, m, b = bigOf(m), j = mKey(m, b)) => { MKNOWN.set(id, j); if (b
 const mDel = id => { MKNOWN.delete(id); MBIG.delete(id); };
 /* a group chat's messages are readable by its members (the GM reads everything) */
 const audOf = ch => ch === 'table' ? ['*'] : ch === 'gm' ? ['gm'] : ch.startsWith('grp-') ? ((N.grpOf(ch)?.seats || []).length ? [...N.grpOf(ch).seats] : ['gm']) : [ch.slice(3)];
-function syncMsgs(){
+function syncMsgs(messages = G().msgs){
   if (!LOADED.has('msgs')) return;
-  for (const m of G().msgs) {
+  for (const m of messages) {
     /* a player never saves the GM chat, or a line someone else wrote that is already saved (other than a roll) */
     if (!isGM() && (m.ch === 'gm' || (m.by !== G().role && MKNOWN.has(m.id) && !m.roll))) continue;
     const b = bigOf(m), j = mKey(m, b); if (mSame(m, b, j)) continue;
@@ -1114,11 +1114,14 @@ N.commitPayout = (m, key, changes, receipt, onFailure) => {
   async function commit(){
     if (!isGM() || N.TEST || OUT || !N.campaignReady() || !LOADED.has('msgs')) throw Error('Campaign is not ready');
     if (!F.runTransaction) throw Error('Missing transaction support');
-    // Persist the last move (including a new game or spin), but no speculative payout.
-    syncNow();
-    if (refused || !MKNOWN.has(m.id)) throw Error('Campaign changes are still pending');
+    // A rejected map, wiki or player projection must not veto a game with
+    // matching saved balances. Flush just the table, leaving the regular save
+    // queue and its refusal/unsaved-edit tracking intact.
+    syncMsgs([m]);
+    if (!MKNOWN.has(m.id)) throw Error('Campaign changes are still pending');
     const g = G(), state = payoutState(m), game = dref('msgs/' + m.id);
     const docs = new Map(), purses = [];
+    let needsSave = !!deferredBase;
     for (const [o, x] of changes) {
       const pc = g.chars[o.id] === o, npc = !pc && g.npcs.includes(o);
       const ch = !pc && !npc && Object.keys(g.extras || {}).find(c => g.extras[c].includes(o));
@@ -1126,19 +1129,29 @@ N.commitPayout = (m, key, changes, receipt, onFailure) => {
       const path = pc ? (pt ? 'parties/' + pt.id : 'game/chars') : npc ? 'gm/npcs' : 'gm/misc';
       const id = pc || npc ? o.id : 'extras';
       if ((!pc && !npc && !ch) || !LOADED.has(path)) throw Error('Missing purse');
-      if (!docs.has(path)) docs.set(path, {ref:dref(path), before:{}, after:{}, purses:[]});
-      const row = docs.get(path);
-      row.before[id] = KNOWN.get(path).units[id];
-      const unit = JSON.parse(row.after[id] || row.before[id]);
-      const card = ch ? unit[ch]?.find(y => y.id === o.id) : unit;
-      if (!card || card.id !== o.id || balance(card) !== x.before) throw Error('Purse changed');
-      if (x.net) { card.gold = x.before + x.net; row.after[id] = JSON.stringify(unit); }
+      const cardOf = unit => ch ? unit?.[ch]?.find(y => y.id === o.id) : unit;
+      const matches = card => card?.id === o.id && (!pc || card.player === o.player) && balance(card) === x.before;
+      const saved = KNOWN.get(path).units[id];
+      if (!saved || !matches(cardOf(JSON.parse(saved)))) needsSave = true;
       const find = () => pc ? N.partyOf(o.player)?.id === pt?.id && g.chars[o.id]
         : npc ? g.npcs.find(y => y.id === o.id) : g.extras[ch]?.find(y => y.id === o.id);
-      const purse = {find, ...x};
-      purses.push(purse); row.purses.push(purse);
+      if (!docs.has(path)) docs.set(path, {ref:dref(path), before:{}, after:{}, purses:[]});
+      const purse = {id, cardOf, matches, find, ...x};
+      purses.push(purse); docs.get(path).purses.push(purse);
     }
+    // New cards and recently edited gold still go through normal campaign
+    // saving. Never pay against a balance that didn't reach its source.
+    if (needsSave) syncNow();
     for (const [path, row] of docs) {
+      const units = KNOWN.get(path).units;
+      for (const p of row.purses) {
+        const id = p.id;
+        if (!units[id]) throw Error('Missing purse');
+        row.before[id] = units[id];
+        const unit = JSON.parse(row.after[id] || row.before[id]), card = p.cardOf(unit);
+        if (!p.matches(card)) throw Error('Purse changed');
+        if (p.net) { card.gold = p.before + p.net; row.after[id] = JSON.stringify(unit); }
+      }
       if (tooBig(path, {...KNOWN.get(path).units, ...row.after})) throw Error('Purse document is too large');
       payingUnits.set(path, row);
     }
@@ -1156,7 +1169,7 @@ N.commitPayout = (m, key, changes, receipt, onFailure) => {
         if (Object.keys(row.before).some(k => data?.[k] !== row.before[k])) throw Error('Purse changed');
       }
       if (OUT || !N.campaignReady() || !g.msgs.some(x => x.id === m.id && payoutState(x) === state) ||
-          purses.some(p => !p.find() || balance(p.find()) !== p.before)) throw Error('Campaign changed');
+          purses.some(p => !p.matches(p.find()))) throw Error('Campaign changed');
       for (const row of docs.values()) if (Object.keys(row.after).length) tx.set(row.ref, row.after, {merge:true});
       tx.update(game, receipt);
     });
