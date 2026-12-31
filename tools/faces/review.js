@@ -40,7 +40,7 @@ export function review({viewer: v, renderer, camera, canvas, faceDefs, skins, mo
  #stage{position:relative;flex:1;min-height:0;display:flex;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
  #stage:active{cursor:grabbing}
  .pane{flex:1;position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse 72% 85% at 50% 40%,#525e69 0%,#303942 57%,#192028 100%)}
- .pane+.pane{border-left:1px solid var(--rule)}
+ .old:not([hidden])+.new:after{content:'';position:absolute;inset:0 auto 0 0;width:1px;background:var(--rule);pointer-events:none}
  canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
  .badge,#count{font-size:11px;letter-spacing:.165em;text-transform:uppercase;font-weight:600;font-variant-numeric:tabular-nums}
  .badge{position:absolute;top:22px;left:26px;z-index:1;color:#d0d4d6;display:flex;align-items:center;gap:10px;text-shadow:0 1px 5px #16191d}

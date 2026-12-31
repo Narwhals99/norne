@@ -199,10 +199,20 @@ function beardCage(B, m, id) {
     return new THREE.BufferAttribute(r, 3);
   };
   // a hair's breadth off the skin, so no face pokes through its beard
+  const point = new THREE.Vector3(), rest = floatMesh(B, old).M;
   const lift = b64arr(CAGE_UV[B.lod ? 'lodLift' : 'fullLift'], Uint8Array), raise = (r) => {
     const N = mix(g.attributes.normal, 0).array;
-    for (let i = 0; i < n; i++) if (lift[i]) {
-      const l = Math.hypot(N[3 * i], N[3 * i + 1], N[3 * i + 2]) || 1, h = lift[i] / 60000 * e0;
+    const weight = m.userData.own.userData.humanWeight.value;
+    for (let i = 0; i < n; i++) {
+      // The coarser cage bridges the stronger chin planes. Give it up to
+      // 2.2 mm extra clearance there, fading out before the mouth and neck.
+      let gap = lift[i] / 60000;
+      if (weight) {
+        const p = point.fromBufferAttribute(r,i).applyMatrix4(rest);
+        gap += .0022 * weight * smooth(1.624,1.609,p.y) * smooth(.05,.084,p.z) * smooth(.048,.024,Math.abs(p.x));
+      }
+      if (!gap) continue;
+      const l = Math.hypot(N[3 * i], N[3 * i + 1], N[3 * i + 2]) || 1, h = gap * e0;
       for (let c = 0; c < 3; c++) r.array[3 * i + c] += N[3 * i + c] / l * h;
     }
     return r;
