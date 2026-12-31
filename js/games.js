@@ -437,11 +437,14 @@ function salonAngles(n,own){
 }
 // The overhead view shares the seat order, masked card markup and absolute
 // timestamps with the full scene. It works without images, modules or WebGL.
-function overhead(angles,rows,turn){
-  const spots=rows.map(({s,cards,total},i)=>{
+function overhead(angles,rows,turn,own,note){
+  const spots=rows.map((row,i)=>{
+    const {s,cards,total}=row;
     const x=50+33*Math.sin(angles[i]),y=50+32*Math.cos(angles[i]);
-    return `<div class="sal-spot${s===turn?' current':''}" style="left:${x}%;top:${y}%">
-      <span>${esc(plName(s.p))} · ${total}</span><div>${cards}</div></div>`;
+    const name=esc(plName(s.p)), caption=note(row);
+    const score=total==='Diamond'?'♦15':total.replace(' + ?','+?');
+    return `<div class="sal-spot${s===turn?' current':''}${s===own?' local':''}${caption?' caption':''}" data-chair="${i}" style="left:${x}%;top:${y}%">
+      <span><b>${name}</b><i> · </i><strong>${score}</strong>${caption?`<small>${caption}</small>`:''}</span><div>${cards}</div><i class="sal-stem"></i></div>`;
   });
   return `<div class="sal-flat"><div class="sal-felt"><i>15</i>${spots.join('')}</div></div>`;
 }
@@ -451,16 +454,27 @@ function salonSheet(v,m,view,ui){
   const turn=S.turn, local=gm?null:my, active=turn && !g.over && !delay && !locked;
   const paid=finished && !S.unpaid && !hold && !g.voided;
   const own=rows.find(r=>r.s===local), other=rows.filter(r=>r!==own);
-  const seat=({s,cards,total,hidden})=>{
+  const angles=salonAngles(rows.length,S.st.indexOf(local));
+  const chair=s=>s===S.D?rows.length:S.st.indexOf(s);
+  const recorded=s=>paid && s!==S.D && !s.p.guest;
+  const statusOf=({s,hidden})=>{
+    if(recorded(s))return s.net===0?'Push':delta(g,s.net);
+    return g.over&&!S.over?'Ended':delay?'…':s.bust?'Bust':s.dia?'Diamond':
+      s===S.D?(hidden?'Automatic':'Stood'):active && s===turn?(s===local?'Your turn':'Deciding'):s.dbl?'Doubled':s.done?'Stood':'Waiting';
+  };
+  const note=row=>{
+    if(gm||row.s===local||delay)return '';
+    const status=statusOf(row);
+    return status==='Waiting'||status==='Automatic'?'':status;
+  };
+  const seat=row=>{
+    const {s,cards,total}=row;
     const house=s===S.D, player=s===local, on=active && s===turn;
-    const result=paid && !house && !s.p.guest;
-    const state=g.over&&!S.over?'Ended':delay?'…':s.bust?'Bust':s.dia?'Diamond':
-      house?(hidden?'Automatic':'Stood'):on?(player?'Your turn':'Deciding'):s.dbl?'Doubled':s.done?'Stood':'Waiting';
-    const status=result?(s.net===0?'Push':delta(g,s.net)):state;
+    const result=recorded(s), status=statusOf(row);
     const desc=house?'':s.p.guest?'Guest':stakeText(g,s.stake);
     const kind=house?'':s.p.k.startsWith('n:')?'NPC':'PC';
     const who=house?IC('cards'):plAv(s.p,player?46:32);
-    return `<div class="sal-seat${player?' me':''}${house?' fz-dealer':''}${on?' current':''}" ${on?'aria-current="true"':''}>
+    return `<div class="sal-seat${player?' me':''}${house?' fz-dealer':''}${on?' current':''}" data-chair="${chair(s)}" ${gm&&gfx.salon?'tabindex="0"':''} ${on?'aria-current="true"':''}>
       <div class="sal-name">${who}<div><b>${esc(plName(s.p))}</b><small>${gm&&kind?kind+' · ':''}${desc}</small></div></div>
       <div class="fz-hand">${cards}</div>
       <div class="sal-value"><strong${total==='Diamond'&&result?' class="sal-diamond"':''}>${total==='Diamond'&&!result?'15':total}</strong><em class="${result?(s.net>0?'up':s.net<0?'dn':''):on?'turn':''}">${status}</em></div>
@@ -473,7 +487,10 @@ function salonSheet(v,m,view,ui){
   const stop=gm&&!locked&&!g.over?action('end','End session','','danger small',`data-id="${esc(m.id)}" data-h="${g.h}"`):'';
   const actionLine=hold || (locked && !delay ? (foot?'':end||notice('Waiting for payout…')) :
     end || (S.over&&!delay?'':line));
-  const tables=[dealer,...rows], seats=gm?tables:[...other.slice(0,1),dealer,...other.slice(1)];
+  // The GM keeps the original turn order. The player's fallback follows the
+  // table from left to right, independently of turn order and local seat.
+  const seats=gm?[dealer,...rows]:[...other,dealer].sort((a,b)=>
+    Math.sin(angles[chair(a.s)])-Math.sin(angles[chair(b.s)]));
   const cue=roundCues(v,m), animate=motion();
   if(paid && cue.settled==null)cue.settled=animate && [...times.values()].some(t=>t>0) ? Date.now():0;
   const sources={};
@@ -502,16 +519,15 @@ function salonSheet(v,m,view,ui){
       }catch{} // A retired maker option cannot prevent a player from acting.
     }
     return {cards,look,name:plName(s.p),npc:!house&&s.p.k.startsWith('n:'),guest:!!s.p.guest,
-      double:!!s.dbl,net:paid && !house?s.net:0,score:house?dealer.total:rows[i].total};
+      double:!!s.dbl,net:paid && !house?s.net:0};
   });
-  const angles=salonAngles(rows.length,S.st.indexOf(local));
   salonViews.set(v,{id:m.id,hand:g.h,gm,angles,own:S.st.indexOf(local),turn:active?S.st.indexOf(turn):-1,
     cast,sources,paid,settled:cue.settled||0,animate,left:inDeck,gfx,query:gfx.salon?N.gfxQuery(N.GFX_MAKER):''});
   const mode=['2D','Fixed','3D'][gfx.salon], next=['moving 3D','2D','fixed 3D'][gfx.salon];
   const sound=sounds.has(v);
   return `<div class="sheet wide mg-sheet mg-firz mg-salon${animate?'':' no-fx'}" role="dialog" aria-modal="true" aria-label="${title}">
     <div class="mg-sheet-in sal-layout ${gm?'sal-gm':'sal-player'}" data-mg="${esc(m.id)}">
-      <div class="sal-stage" aria-hidden="true">${overhead(angles,[...rows,dealer],active?turn:null)}</div>
+      <div class="sal-stage" aria-hidden="true">${overhead(angles,[...rows,dealer],active?turn:null,local,note)}</div>
       <div class="sh-h"><h2>${IC('cards')}${title}</h2>
         <button class="sal-tool" data-a="mg" data-v="salonSound" aria-label="Card and coin sounds" aria-pressed="${sound}">${IC(sound?'speaker':'mute')}</button>
         <button class="sal-tool" data-a="mg" data-v="salonMode" title="Switch to ${next}" aria-label="${mode}. Switch to ${next}">${['3D','2D','Fix view'][gfx.salon]}</button>

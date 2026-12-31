@@ -28,6 +28,25 @@ async function check(browser){
   const count=s=>p.locator('.mg-salon '+s).count();
   const funds=()=>p.evaluate(()=>[N.G.chars.c1.gold,N.G.chars.c2.gold,N.G.npcs.find(n=>n.id==='n3').gold]);
   const wait=s=>p.waitForSelector('.mg-salon '+s);
+  const checkHands=async(width,height,visible)=>{
+    await p.setViewportSize({width,height});
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    await p.waitForFunction(n=>{
+      const stage=document.querySelector('.sal-stage'), bounds=stage.getBoundingClientRect();
+      const top=document.querySelector('.sal-meta').getBoundingClientRect().bottom;
+      const hands=[...stage.querySelectorAll('.sal-spot:not(.local)')];
+      if(hands.length!==n||!stage.querySelector('canvas'))return false;
+      const rects=hands.map(e=>e.getBoundingClientRect());
+      return rects.every((a,i)=>a.width>0&&a.top>=top&&a.bottom<=bounds.bottom&&a.left>=bounds.left&&a.right<=bounds.right&&
+        rects.slice(0,i).every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));
+    },visible);
+    assert(await p.evaluate(()=>[...document.querySelectorAll('.sal-spot')].every(spot=>{
+      const seat=document.querySelector('.sal-seat[data-chair="'+spot.dataset.chair+'"]');
+      const cards=e=>[...e.querySelectorAll('.fz-card')].map(x=>x.className+' '+x.textContent);
+      return seat&&seat.querySelector('.sal-name b').textContent===spot.querySelector('b').textContent&&
+        JSON.stringify(cards(seat))===JSON.stringify(cards(spot));
+    })),'Each hand must match its seat at '+width+' x '+height);
+  };
   await p.emulateMedia({reducedMotion:'reduce'});
   await open('&deal');
   assert.equal(await count('.sal-list .down'),1);
@@ -117,6 +136,17 @@ async function check(browser){
   await p.waitForFunction(()=>bakes.length===2,undefined,{timeout:60000});
   assert.deepEqual(await p.evaluate(()=>bakes),[['salon-0',1,0],['salon-1',1,0]]);
   assert.deepEqual(await p.evaluate(()=>figures),[['salon-0','dwarf','male'],['salon-1','elf','female']]);
+  await checkHands(390,844,4);
+  await p.locator('.sal-list [data-chair="1"]').hover();
+  assert.equal(await count('.sal-spot.inspecting[data-chair="1"]'),1);
+  await p.mouse.move(1,1);
+  await p.locator('.sal-list [data-chair="0"]').focus();
+  await p.evaluate(()=>N.renderAll());
+  assert.equal(await count('.sal-spot.inspecting[data-chair="0"]'),1);
+  await p.keyboard.press('Tab');
+  assert.equal(await count('.sal-spot.inspecting[data-chair="1"]'),1);
+  await p.evaluate(()=>document.activeElement.blur());
+  assert.equal(await count('.sal-spot.inspecting'),0);
   // Rotate into short windows with the last seat active. Its full hand must
   // stay in the list viewport, while the GM can still scroll to other hands.
   for(const [width,height] of [[320,568],[844,390],[390,844]]){
@@ -151,8 +181,49 @@ async function check(browser){
   await p.locator('.mg-salon [data-a=closeSheet]').click();
   await p.waitForTimeout(300);
   assert.equal(await p.locator('.sal-stage,iframe[src*="bake=1"]').count(),0);
+  await open('&player');
+  await click('salonMode');await wait('.sal-stage canvas');
+  const sizes=[[390,844],[320,568],[844,390],[1440,900]];
+  for(const [w,h] of sizes){
+    await checkHands(w,h,3);
+    const x=async selector=>p.locator(selector).evaluate(e=>{const b=e.getBoundingClientRect();return b.x+b.width/2});
+    const mid=await x('.sal-stage');
+    assert(await x('.sal-spot[data-chair="2"]')<mid,'Innkeeper sits on the left');
+    assert(await x('.sal-spot[data-chair="1"]')>mid,'Isolde sits on the right');
+    assert.equal(await count('.sal-spot.local:visible'),0);
+    assert.equal(await count('.sal-dock .me[data-chair="0"]:visible'),1);
+    assert.equal(await count('.sal-spot[data-chair="3"] .down'),1);
+  }
+  // Pan toward either opponent in portrait. The other hand still needs
+  // clear space between its pointer and the centre of the owner's head.
+  await p.setViewportSize({width:390,height:844});
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.evaluate(()=>{delete game.mv.p2;game.mg.np={};N.renderAll()});
+  await click('fzStand');
+  for(const i of [1,2]){
+    if(i===2)await p.evaluate(()=>{game.mv.p2=game.mv.p1;N.renderAll()});
+    await wait('.sal-spot.current[data-chair="'+i+'"]');
+    await p.waitForTimeout(1250);
+    await checkHands(390,844,3);
+    assert(await p.evaluate(()=>[...document.querySelectorAll('.sal-spot:not(.local)')].every(e=>
+      parseFloat(e.style.getPropertyValue('--line'))>0)),'Hands clear of faces on turn '+i);
+  }
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.evaluate(()=>{
+    game.mg.pl.push(...Array.from({length:3},(_,i)=>({k:'n:guest'+i,n:'Same name',guest:true})));
+    game.mg.np={};game.mv={};N.renderAll();
+  });
+  for(const [w,h] of sizes)await checkHands(w,h,6);
+  await click('fzStand');
+  await wait('.sal-spot.current[data-chair="1"]');
+  assert.equal(await p.locator('.sal-spot.current>span>small').textContent(),'Deciding');
+  await p.evaluate(()=>{view.role='gm';N.renderAll()});
+  await wait('.sal-gm .sal-stage canvas');
+  for(const [w,h] of sizes)await checkHands(w,h,7);
+  await p.evaluate(()=>{game.mg.pl.pop();N.renderAll()});
+  await checkHands(320,568,6);
   assert.deepEqual(errors,[]);
-  console.log('3D, maker seats, fixed camera, redraw, context loss and teardown OK');
+  console.log('3D, maker seats, hand placement, GM focus, fixed camera, redraw, context loss and teardown OK');
 }
 (async()=>{
   const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'});

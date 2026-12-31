@@ -541,6 +541,28 @@ Idle movement, crowd, smoke, sharpness, smooth edges and maker detail follow
 the local settings. The scene caps the canvas at 2.2 million pixels, pauses
 in a hidden tab and releases its context on close.
 
+#### Hands beside seated figures
+
+The `salon` lever also controls hand placement. Low through High keep the
+overhead view and order the player summary from left to right. Extra, Max
+and Custom 3D project the existing public cards beside their seats. The GM
+can highlight a seat from the full panel. The camera and labels share the
+same draw loop. There are no new models, textures or animation timers.
+
+Compared with `3e0ca28` in headless Chrome at 1440 × 900, with the same
+three players and bystanders, the change added 7.9 kB uncompressed in 2D
+and 15.3 kB total in 3D. Extra and Max both held 29 frames/s with a
+34.7 ms median interval. The wider shot took 172 draws and 256,042
+triangles, up from 169 and 256,036. Both versions used 106 geometries and
+24 textures. Median scene submission was 1.1 → 0.9 ms on Extra and
+0.9 → 0.9 ms on Max. The largest increase in collected JS heap was 0.05 MB.
+The added per-frame cost is **Light** in 3D and there is no scene loop in 2D.
+
+Full app redraws varied more. Median times over 20 forced redraws were
+18.0 → 19.3 ms on Low, 21.6 → 23.9 ms on High, 21.7 → 14.4 ms on Extra and
+12.2 → 12.2 ms on Max. These are browser measurements on a computer.
+Phone layouts were tested at simulated sizes.
+
 ### Tavern illustrations
 
 Low uses a shaded background, named cards and patterned backs. Medium through Max load only the current game's scene. Firzhbal loads the
