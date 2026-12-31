@@ -37,6 +37,10 @@
       const {chars:{c1,c2},npcs} = N.G, npc = npcs.find(n => n.id === 'n3'), k = 'n:' + npc.name;
       c1.gold = c2.gold = npc.gold = 100;
       const game = query.get('tavern'), g = ['fanik','gorfog'].includes(game) ? game : 'firz';
+      if(game==='gamb'){
+        // Match the existing dwarf-warrior and elf-archer portraits on the test cards.
+        c1.race='Dwarf';c2.race='Elf';
+      }
       const pl = [{k:c1.player,c:c1.id,n:c1.short},{k:c2.player,c:c2.id,n:c2.short},{k,npc:npc.id,n:npc.name}];
       const mg = {id:'tavern',g,pl,gold:true,ante:10,paid:{},fs:{},np:{}};
       const mv = {};
@@ -61,6 +65,11 @@
         if (query.has('finish')) mg.dice={p1:'+-----',p2:'++----',[k]:'++++-0'};
       }
       const m = N.push({ch:v.ui.ch,kind:'game',by:'gm',text:N.mg.gName(mg),mg,mv});
+      if(game==='gamb' && query.has('player')){
+        // One human decision. The pretend GM still handles the practice receipt.
+        delete m.mv.p1;m.mg.np[k]=m.mv.p2;
+        v.role='p1';
+      }
       v.ui.sheet = 'game'; v.ui.sheetArg = m.id;
     } else if (query.has('gorfog')) {
       const c = N.G.chars.c1, npc = N.G.npcs.find(n => n.id === 'n3'), k = 'n:' + npc.name;

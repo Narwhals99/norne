@@ -324,13 +324,17 @@ function dealTimes(v,m,S,now) {
     cue.cards.set(id,old?0:at);
     at+=gap;
   };
-  for (let j=0;j<2;j++) seats.forEach((s,i)=>queue(i+':'+j,DEAL_GAP));
-  S.st.forEach((s,i)=>{for(let j=2;j<s.cards.length;j++)queue(i+':'+j,REVEAL_GAP);});
+  const gap=S.gamb?FLIP_MS+100:REVEAL_GAP;
+  for (let j=0;j<2;j++) seats.forEach((s,i)=>queue(i+':'+j,S.gamb?190:DEAL_GAP));
+  S.st.forEach((s,i)=>{for(let j=2;j<s.cards.length;j++)queue(i+':'+j,gap);});
   seats.forEach((s,i)=>{
     const show=s===S.D ? s.open && !s.dia : g.v==='bluff' && !s.dia && !sees(v,s) && (S.over || s.bust);
-    if(show)queue(i+':show',REVEAL_GAP);
+    if(show){
+      if(s===S.D && !cue.cards.has(i+':show'))at=Math.max(at+450,...[...cue.cards.values()].map(t=>t+gap));
+      queue(i+':show',gap);
+    }
   });
-  if(S.D) for(let j=2;j<S.D.cards.length;j++)queue(S.st.length+':'+j,REVEAL_GAP);
+  if(S.D) for(let j=2;j<S.D.cards.length;j++)queue(S.st.length+':'+j,gap);
   return cue.cards;
 }
 /* who may look at a face-down card: its own player; the GM for the NPCs they play; no one for the dealer's */
@@ -385,15 +389,13 @@ function fzHtml(v,m,p) {
       : `${who}${hand}<div class="fz-caption">${value}${house && hidden?'':note}</div>`;
     return `<div class="fz-seat${own?' me':''}${s===S.turn?' turn':''}${house?' fz-dealer':''}${s.bust&&!delay?' bust':''}${s.dia&&!delay?' dia':''}">${content}</div>`;
   };
-  const others = [...(dealer?[dealer]:[]),...rows.filter(r=>r.s!==my)];
-  const opponents = `<div class="fz-seats">${others.map(seat).join('')}</div>`;
-  const player = my ? seat(rows.find(r=>r.s===my)) : '';
   const left = p && g.gold && !p.guest ? (goldOf(p) ?? 0)-(g.ante||0) : Infinity;
   const extra = g.ante || 0;
-  const acts = turn ? action('fzHit','Draw','One more card','main') +
-    action('fzStand','Stand',`Keep ${my.v}`) +
-    (my.cards.length===2 ? action('fzDbl','Double',left<extra?'Low balance':my.p.guest?'Draw once':`+${stakeText(g,extra)} · 1 card`,'',left<extra?'disabled':'') : '') : '';
-  const manage = isGM(v) && S.turn && !S.turn.p.k.startsWith('n:') ? action('fzForce','Stand for '+esc(plName(S.turn.p)),'','',`data-k="${esc(S.turn.p.k)}"`) : '';
+  const guard = S.gamb && S.turn ? `data-id="${esc(m.id)}" data-h="${g.h}" data-seat="${esc(S.turn.p.k)}" data-count="${S.turn.cards.length}" data-ante="${g.ante}"` : '';
+  const acts = turn ? action('fzHit','Draw','One more card','main',guard) +
+    action('fzStand','Stand',`Keep ${my.v}`,'',guard) +
+    (my.cards.length===2 ? action('fzDbl','Double',left<extra?'Low balance':my.p.guest?'Draw once':`+${stakeText(g,extra)} · 1 card`,'',guard+(left<extra?' disabled':'')) : '') : '';
+  const manage = isGM(v) && S.turn && !S.turn.p.k.startsWith('n:') ? action('fzForce','Stand for '+esc(plName(S.turn.p)),S.gamb?'Keep '+S.turn.v:'','',`data-k="${esc(S.turn.p.k)}" ${guard}`) : '';
   let end='';
   if (finished && S.unpaid && !holdOf(m) && !g.over) end=notice('Waiting for payout…');
   if (!delay && my?.bust && !S.over && !g.over) end=outcome(v,m,'Bust!',`${my.v} is over 15`,null,'bust');
@@ -404,7 +406,8 @@ function fzHtml(v,m,p) {
       w.length ? `${names(w)} ${w.length>1?'split':'wins'} ${stakeText(g,S.pot)} with ${w[0].dia?'a Diamond':w[0].v}` :
       S.win.length?'A guest won. Stakes returned.':'Everyone went bust. Stakes returned.';
     if (my && !my.p.guest) {
-      const title=my.bust?'Bust!':my.net>0?(my.dia?'Diamond!':w.length>1?'Split pot!':'You won!'):my.net<0?'You lost':S.gamb?'Push':'Stakes returned';
+      const title=S.gamb && isGM(v) ? plName(my.p)+(my.bust?' busts':my.net>0?' wins':my.net<0?' loses':' pushes') :
+        my.bust?'Bust!':my.net>0?(my.dia?'Diamond!':w.length>1?'Split pot!':'You won!'):my.net<0?'You lost':S.gamb?'Push':'Stakes returned';
       end=outcome(v,m,title,my.bust?`${my.v} is over 15. ${detail}`:detail,my.net,my.bust?'bust':'');
     } else {
       const headline=S.gamb?(S.win.length?`${S.win.map(s=>plName(s.p)).join(' & ')} ${S.win.length>1?'win':'wins'}`:S.st.some(s=>s.net<0)?'Dealer wins':'Push'):'Hand complete';
@@ -417,10 +420,204 @@ function fzHtml(v,m,p) {
   /* the deck shows the GM's card back and how many cards are left in it (Jake 2026-12-11) */
   const inDeck=cardsOf(g.hands[g.h].deck).length-S.ptr;
   const deck=(g.pics||{}).back?`<div class="fz-deck" title="${inDeck} cards left in the deck">${backHtml(g,true)}<small>${inDeck} left</small></div>`:'';
+  if(S.gamb) return {salon:{S,rows,dealer,my,delay,times,inDeck,deck,pot,end,acts,manage,wait,finished}};
+  const opponents = `<div class="fz-seats">${rows.filter(r=>r.s!==my).map(seat).join('')}</div>`;
+  const player = my ? seat(rows.find(r=>r.s===my)) : '';
   return {body:`<div class="fz">${deck}${pot}${end}${opponents}${player}</div>`, actions:acts||wait, manage,
     busy:delay?(S.over?'Revealing hands…':'Dealing…'):''};
 }
 
+/* Gambler's only. The same resolver, receipts and masked card markup drive the
+   accessible table at every level. The optional renderer never receives a deck. */
+const salonViews = new WeakMap(), salonRuns = new WeakMap(), sounds = new WeakMap(), rosters = new WeakMap();
+function salonAngles(n,own){
+  const angles=n===1?[0]:n===2?[-1.08,1.08]:Array.from({length:n},(_,i)=>(i-(n-1)/2)*2*Math.PI/(n+1));
+  const offset=Math.floor((n-1)/2)-Math.max(0,own);
+  return [...angles.map((_,i)=>angles[(i+offset+n)%n]),Math.PI];
+}
+// The overhead view shares the seat order, masked card markup and absolute
+// timestamps with the full scene. It works without images, modules or WebGL.
+function overhead(angles,rows,turn){
+  const spots=rows.map(({s,cards,total},i)=>{
+    const x=50+33*Math.sin(angles[i]),y=50+32*Math.cos(angles[i]);
+    return `<div class="sal-spot${s===turn?' current':''}" style="left:${x}%;top:${y}%">
+      <span>${esc(plName(s.p))} · ${total}</span><div>${cards}</div></div>`;
+  });
+  return `<div class="sal-flat"><div class="sal-felt"><i>15</i>${spots.join('')}</div></div>`;
+}
+function salonSheet(v,m,view,ui){
+  const {S,rows,dealer,my,delay,times,inDeck,deck,pot,end,acts,manage,wait,finished}=view;
+  const {title,close,picker,locked,hold,rules}=ui, g=m.mg, gm=isGM(v), gfx=N.gfx();
+  const turn=S.turn, local=gm?null:my, active=turn && !g.over && !delay && !locked;
+  const paid=finished && !S.unpaid && !hold && !g.voided;
+  const own=rows.find(r=>r.s===local), other=rows.filter(r=>r!==own);
+  const seat=({s,cards,total,hidden})=>{
+    const house=s===S.D, player=s===local, on=active && s===turn;
+    const result=paid && !house && !s.p.guest;
+    const state=g.over&&!S.over?'Ended':delay?'…':s.bust?'Bust':s.dia?'Diamond':
+      house?(hidden?'Automatic':'Stood'):on?(player?'Your turn':'Deciding'):s.dbl?'Doubled':s.done?'Stood':'Waiting';
+    const status=result?(s.net===0?'Push':delta(g,s.net)):state;
+    const desc=house?'':s.p.guest?'Guest':stakeText(g,s.stake);
+    const kind=house?'':s.p.k.startsWith('n:')?'NPC':'PC';
+    const who=house?IC('cards'):plAv(s.p,player?46:32);
+    return `<div class="sal-seat${player?' me':''}${house?' fz-dealer':''}${on?' current':''}" ${on?'aria-current="true"':''}>
+      <div class="sal-name">${who}<div><b>${esc(plName(s.p))}</b><small>${gm&&kind?kind+' · ':''}${desc}</small></div></div>
+      <div class="fz-hand">${cards}</div>
+      <div class="sal-value"><strong${total==='Diamond'&&result?' class="sal-diamond"':''}>${total==='Diamond'&&!result?'15':total}</strong><em class="${result?(s.net>0?'up':s.net<0?'dn':''):on?'turn':''}">${status}</em></div>
+    </div>`;
+  };
+  const line=delay?notice(S.over?'Revealing hands…':'Dealing…'):g.over?notice('Session ended'):
+    turn===my && gm && turn?notice('Playing as '+esc(plName(turn.p))):gm&&turn?notice(esc(plName(turn.p))+' is deciding'):wait;
+  const foot=mg.foot(v,m);
+  const play=g.over || delay?'':locked||S.over?foot:acts||manage;
+  const stop=gm&&!locked&&!g.over?action('end','End session','','danger small',`data-id="${esc(m.id)}" data-h="${g.h}"`):'';
+  const actionLine=hold || (locked && !delay ? (foot?'':end||notice('Waiting for payout…')) :
+    end || (S.over&&!delay?'':line));
+  const tables=[dealer,...rows], seats=gm?tables:[...other.slice(0,1),dealer,...other.slice(1)];
+  const cue=roundCues(v,m), animate=motion();
+  if(paid && cue.settled==null)cue.settled=animate && [...times.values()].some(t=>t>0) ? Date.now():0;
+  const sources={};
+  const picture=id=>{
+    const src=g.pics?.[id];
+    if(src && !(id in sources))sources[id]=picUrl(src);
+  };
+  if(gfx.salon)picture('back');
+  const cast=[...rows,dealer].map(({s,hidden},i)=>{
+    const house=s===S.D;
+    // The house's second card is a back for the GM as well. Don't resolve
+    // or download a custom face until it is public.
+    const cards=s.cards.map((c,j)=>{
+      const id=hidden && j===1?'back':c;
+      if(gfx.salon)picture(id);
+      return {id,at:animate?times.get(i+':'+j):0,show:animate&&j===1?times.get(i+':show')||0:0};
+    });
+    let look=null;
+    if(gfx.salon && !house){
+      const p=s.p, npc=p.k.startsWith('n:');
+      const ref=npc?p.npc:p.c||N.charOf(p.k)?.id;
+      // Use only locally visible cards. No look, notes or purse is copied to the game message.
+      const card=npc?G().npcs?.find(o=>o.id===ref):G().chars?.[ref];
+      if(card && (!npc || card.look3d || card.race || card.fig)) try {
+        look=N.fig3d?.({id:ref,kind:npc?'npc':'pc',ref,name:p.n})?.l || null;
+      }catch{} // A retired maker option cannot prevent a player from acting.
+    }
+    return {cards,look,name:plName(s.p),npc:!house&&s.p.k.startsWith('n:'),guest:!!s.p.guest,
+      double:!!s.dbl,net:paid && !house?s.net:0,score:house?dealer.total:rows[i].total};
+  });
+  const angles=salonAngles(rows.length,S.st.indexOf(local));
+  salonViews.set(v,{id:m.id,hand:g.h,gm,angles,own:S.st.indexOf(local),turn:active?S.st.indexOf(turn):-1,
+    cast,sources,paid,settled:cue.settled||0,animate,left:inDeck,gfx,query:gfx.salon?N.gfxQuery(N.GFX_MAKER):''});
+  const mode=['2D','Fixed','3D'][gfx.salon], next=['moving 3D','2D','fixed 3D'][gfx.salon];
+  const sound=sounds.has(v);
+  return `<div class="sheet wide mg-sheet mg-firz mg-salon${animate?'':' no-fx'}" role="dialog" aria-modal="true" aria-label="${title}">
+    <div class="mg-sheet-in sal-layout ${gm?'sal-gm':'sal-player'}" data-mg="${esc(m.id)}">
+      <div class="sal-stage" aria-hidden="true">${overhead(angles,[...rows,dealer],active?turn:null)}</div>
+      <div class="sh-h"><h2>${IC('cards')}${title}</h2>
+        <button class="sal-tool" data-a="mg" data-v="salonSound" aria-label="Card and coin sounds" aria-pressed="${sound}">${IC(sound?'speaker':'mute')}</button>
+        <button class="sal-tool" data-a="mg" data-v="salonMode" title="Switch to ${next}" aria-label="${mode}. Switch to ${next}">${['3D','2D','Fix view'][gfx.salon]}</button>
+        ${rules}${close}</div>
+      <div class="sal-meta">${gm?'':'<span class="sal-left">Target 15</span>'}${pot}${deck||`<span class="sal-left">${IC('cards')}${inDeck} left</span>`}</div>
+      <div class="sal-panel">
+        ${gm?`<div class="sal-title"><b>GM panel</b><span>Target 15</span></div>${!locked&&!g.over?picker:''}`:''}
+        <div class="sh-b scroll sal-list" data-sk="sheet">${seats.map(seat).join('')}</div>
+        <div class="sal-dock">
+          ${own?seat(own):''}
+          <div class="sal-decide">
+            ${actionLine}
+            ${play?`<div class="sh-f">${play}</div>`:''}
+          </div>
+          ${stop?`<div class="mg-gm">${stop}<span>Hand ${g.h+1}</span></div>`:''}
+        </div>
+      </div>
+    </div></div>`;
+}
+
+// Optional local card and coin sounds. Don't start music over the GM's soundtrack.
+function toggleSalonSound(v){
+  const old=sounds.get(v);
+  if(old){old.close();sounds.delete(v);return;}
+  if(!window.AudioContext)return;
+  try {
+    const ctx=new AudioContext(), seen=new Set(), buffers={};
+    ctx.resume().catch(()=>{});
+    const state={close:()=>ctx.close().catch(()=>{}),sync(data){
+      const play=(id,at)=>{
+        if(!at || seen.has(at) || !buffers[id] || document.hidden)return;
+        seen.add(at);
+        const dt=(at-Date.now())/1000;
+        if(dt<-.09)return;
+        const source=ctx.createBufferSource();source.buffer=buffers[id];source.connect(ctx.destination);
+        source.start(ctx.currentTime+Math.max(0,dt));
+      };
+      if(this.hand!==data.hand){seen.clear();this.hand=data.hand;}
+      for(const s of data.cast)for(const c of s.cards)if(c.at||c.show)play('card',(c.show||c.at)+490);
+      if(data.settled&&data.cast.some(s=>s.net))play('coins',data.settled+190);
+    }};
+    sounds.set(v,state);
+    for(const id of ['card','coins'])fetch('art/ui/tavern/'+id+'.mp3').then(r=>r.arrayBuffer())
+      .then(a=>ctx.decodeAudioData(a)).then(buffer=>{buffers[id]=buffer;}).catch(()=>{});
+  } catch {}
+}
+
+// A redraw updates a snapshot, never recreates the canvas or restarts a deal.
+// Closing the sheet cancels late imports, bakes and animation frames.
+mg.syncSalon=v=>{
+  const run=salonRuns.get(v);
+  if(!run && !salonViews.has(v))return;
+  const host=v.root.querySelector('.mg-salon .sal-stage'), data=salonViews.get(v);
+  if(!host || !data){
+    run?.abort.abort();salonRuns.delete(v);salonViews.delete(v);
+    rosters.get(v)?.observer?.disconnect();rosters.delete(v);
+    if(sounds.has(v))toggleSalonSound(v);
+    return;
+  }
+  // Follow a new decision or orientation change after scroll restoration.
+  // Leave the list alone when a GM scrolls back to inspect another player.
+  const list=host.parentElement.querySelector('.sal-list');
+  const focus=data.hand+'|'+data.turn;
+  let roster=rosters.get(v);
+  if(list && list!==roster?.list){
+    roster?.observer?.disconnect();
+    const follow=()=>{
+      if(!list.isConnected)return;
+      const row=list.querySelector('.current') || list.querySelector('.fz-dealer');
+      if(!row)return;
+      const a=list.getBoundingClientRect(),b=row.getBoundingClientRect();
+      if(b.top<a.top)list.scrollTop+=b.top-a.top;
+      else if(b.bottom>a.bottom)list.scrollTop+=b.bottom-a.bottom;
+    };
+    const observer=window.ResizeObserver && new ResizeObserver(follow);
+    observer?.observe(list);
+    roster={list,observer,follow};rosters.set(v,roster);
+  }
+  if(roster && roster.focus!==focus){
+    roster.focus=focus;requestAnimationFrame(roster.follow);
+  }
+  sounds.get(v)?.sync(data);
+  // A camera change keeps the same scene, figures and in-flight cards.
+  const {salon,idle,fps,sharp,aa,smoke,crowd,tavern}=data.gfx;
+  const key=JSON.stringify([data.id,data.gm,data.own,!!salon,idle,fps,sharp,aa,smoke,crowd,tavern,
+    data.query,data.cast.map(s=>[s.name,s.npc,s.look])]);
+  if(run?.host===host && run.key===key){
+    run.data=data;
+    if(!run.abort.signal.aborted)try{run.stage?.update(data)}catch{run.fallback()}
+    return;
+  }
+  run?.abort.abort();salonRuns.delete(v);
+  if(!data.gfx.salon)return;
+  const abort=new AbortController(), slot={abort,host,key,data};
+  salonRuns.set(v,slot);
+  const fallback=slot.fallback=()=>{
+    if(abort.signal.aborted)return;
+    abort.abort();
+    N.toast(v,'3D unavailable. Playing in 2D.');
+  };
+  import('./salon/stage.js').then(async module=>{
+    if(abort.signal.aborted||!host.isConnected)return;
+    slot.stage=await module.mount(host,slot.data,abort.signal,fallback);
+    if(!abort.signal.aborted)slot.stage.update(slot.data);
+  }).catch(fallback);
+};
 /* ======================= Gorfog (Fate dice) ======================= */
 const FACES = '+-0';
 const ICO = {
@@ -565,7 +762,8 @@ mg.foot = (v,m) => {
   const g = m.mg, gm = isGM(v);
   if (g.over) return '';
   if (gm && paying === m.id) return notice('Saving the payout…');
-  if (gm && holdOf(m)) return action('retry',held.get(m.id)?.late ? 'Pay out now' : 'Retry payout','','main') + action('void','End without payout','','danger');
+  const hand=g.g==='firz' && g.v==='gamb'?`data-id="${esc(m.id)}" data-h="${g.h}"`:'';
+  if (gm && holdOf(m)) return action('retry',held.get(m.id)?.late ? 'Pay out now' : 'Retry payout','','main',hand) + action('void','End without payout','','danger',hand);
   if (awaitingPayout(m)) return '';
   if (g.g === 'fanik' && gm) {
     const spin = g.sp?.[g.r];
@@ -573,7 +771,7 @@ mg.foot = (v,m) => {
     return spin ? action('fkNext','Open next round','','main') : action('fkSpin','Spin the wheel','Close betting','main');
   }
   if (g.g === 'firz' && fzState(m)?.over)
-    return gm ? action('fzNext',`Deal hand ${g.h+2}`,'','main',`data-h="${g.h}"`) : notice('Waiting for the GM to deal.');
+    return gm ? action('fzNext',`Deal hand ${g.h+2}`,'','main',hand||`data-h="${g.h}"`) : notice('Waiting for the GM to deal.');
   return '';
 };
 mg.html = (v,m) => {
@@ -592,6 +790,7 @@ mg.html = (v,m) => {
     const open = v.ui.mgPanel?.id===m.id && v.ui.mgPanel.label===label;
     return `<div class="mg-help"><button type="button" data-a="mg" data-v="panel" data-k="${label}" aria-expanded="${open}">${label}</button>${open?`<section>${contents}</section>`:''}</div>`;
   };
+  if(view.salon)return salonSheet(v,m,view.salon,{title,close,picker,locked,hold,rules:panel('Rules',rulesHtml('gamb'))});
   /* The GM's own controls stay in view, as they were before the windowed tables (Jack 2026-12-31): who the GM is playing
      as, moving a player along who is taking too long, and ending the game. */
   const gmRow = gm && !g.over && !locked ? `<div class="mg-gm">${view.manage||''}${action('end',g.g==='firz' ? 'End session' : 'End game','','danger small')}</div>` : '';
@@ -607,7 +806,7 @@ function rulesHtml(k) {
   const card = ['Get as close to 15 as you can. Go over and you’re out.', 'Draw another card or stand to keep your total. Double adds one more ante, draws exactly one card and ends your turn.',ranks];
   const rules = {
     bluff:[card[0],'The best hand takes the pot. Ties split it. Only you can see your second card until the reveal. A miner and king on the deal make a Diamond, which beats any other hand.',...card.slice(1)],
-    gamb:[card[0],'Beat the dealer to win your stake again. A tie returns it. The dealer draws below 12. An opening miner and king make a Diamond and pay 3 to 2. A dealer Diamond beats all hands except another Diamond, which ties.',...card.slice(1)],
+    gamb:[card[0],'Beat the dealer to win your stake again. A tie returns it. The dealer draws below 12. An opening miner and king make a Diamond and pay 3 to 2. A dealer Diamond beats all hands except another Diamond, which ties.',...card.slice(1),'The suits are Gold (G), Silver (S), Meteorite (M) and Obsidian (O).'],
     firz:[...card,'The best hand takes the pot. Ties split it. A miner and king on the deal make a Diamond.'],
     gorfog:['Win the pot by collecting the most victories. Six defeats knock you out. Other players see how many dice you kept, but not the faces.', 'Set victories and defeats aside. Roll only peace dice again. Between rounds the fewest dice bet first. Pay the ante, double it, or fold. Everyone must match a double to stay in.', 'Play ends after four rounds, when one player remains or when fewer than two players have dice left.'],
     fanik:['Pick a chip, then tap a bet. Tap again to add another chip. The GM spins once everyone is ready.', 'A number or Oasis pays 35 to 1. Dune and Moon pay even money. Columns pay 2 to 1, quarters 3 to 1, rows 11 to 1.', 'Choose two neighbouring numbers for a split (17 to 1). Choose opposite corners of a block of four for a corner (8 to 1). Only Oasis wins on zero.']
@@ -861,6 +1060,21 @@ mg.act = (v, el) => {
     N.render(v); return;
   }
   if (!m || !m.mg) return;
+  if (m.mg.g==='firz' && m.mg.v==='gamb') {
+    if (el.nodeType===1 && (ui.sheet!=='game' || ui.sheetArg!==m.id || !v.root.contains(el)))return;
+    if (c==='salonMode') {
+      const mode=N.gfx().salon;
+      N.gfxLever('salon',mode===0?2:mode===2?1:0);
+      N.renderAll(); return;
+    }
+    if (c==='salonSound') { toggleSalonSound(v); N.render(v); return; }
+    if (el.dataset.h!=null && +el.dataset.h!==m.mg.h) return;
+    if (el.dataset.seat!=null) {
+      const turn=fzState(m)?.turn;
+      if (!turn || turn.p.k!==el.dataset.seat || turn.cards.length!==+el.dataset.count ||
+          +el.dataset.ante!==m.mg.ante) return;
+    }
+  }
   if (c === 'panel') {
     ui.mgPanel = ui.mgPanel?.id === m.id && ui.mgPanel.label === k ? null : {id:m.id, label:k};
     N.render(v); return;
@@ -890,7 +1104,15 @@ mg.act = (v, el) => {
     case 'fzHit': case 'fzStand': case 'fzDbl': { const S = fzState(m); if (!p || !S || S.turn?.p.k !== p.k) return; const it = intent(m, p.k), cur = it && it.h === g.h ? it : {h:g.h, x:0};
       if (c === 'fzDbl' && (S.turn.cards.length !== 2 || (g.gold && !p.guest && (goldOf(p) ?? -1) < 2 * g.ante))) return;
       setIntent(v, m, p.k, c === 'fzHit' ? {...cur, h:g.h, x:(cur.x || 0) + 1} : c === 'fzStand' ? {...cur, h:g.h, s:true} : {...cur, h:g.h, d:true}); return; }
-    case 'fzForce': if (gm) g.fs = {...(g.fs || {}), [k + ':' + g.h]:true}; break;
+    case 'fzForce': {
+      if (!gm || g.g!=='firz')return;
+      if(g.v==='gamb'){
+        const turn=fzState(m)?.turn;
+        if(!k || k.startsWith('n:') || turn?.p.k!==k)return;
+        if(!window.confirm(`Stand for ${plName(turn.p)} at ${turn.v}? This ends their turn.`))return;
+      }
+      g.fs = {...(g.fs || {}), [k + ':' + g.h]:true}; break;
+    }
     case 'fzNext': { if (!gm || (el.dataset.h != null && +el.dataset.h !== g.h) || !g.paid?.['h' + g.h] || !fzState(m)?.over) return;
       if (g.gold && g.pl.some(x => !x.guest && (goldOf(x) ?? -1) < g.ante)) { N.toast(v, 'Everyone needs enough gold to ante again.'); N.render(v); return; }
       g.h++; g.hands = [...g.hands, {deck:shuffle(DECK).join(''), t:N.now()}];
@@ -908,6 +1130,8 @@ mg.act = (v, el) => {
     case 'gfForce': if (gm) { const S = gfState(m); g.fs = {...(g.fs || {}), [k + ':' + S.round]:true}; } break;
     case 'void': case 'end': {
       if (!gm) return;
+      if (c==='end' && g.g==='firz' && g.v==='gamb' && !fzState(m)?.over &&
+          !window.confirm('End this session? The unfinished hand will be cancelled.'))return;
       if (c === 'void' && (!holdOf(m) || !window.confirm?.('End without payout? You won’t be able to retry this payout. Choose Cancel to keep it on hold.'))) return;
       g.voided = c === 'void'; held.delete(m.id); g.over = true;
       if (g.g === 'gorfog') g.done = true;

@@ -380,7 +380,7 @@ function render(v){
     root.dataset.glass = gx.glass; root.dataset.sky = gx.sky; root.dataset.tavern = gx.tavern; root.dataset.idle = gx.idle; root.dataset.dice = gx.dice; }
   if (v._drawer !== N.chatDrawer(v)) { v._drawer = N.chatDrawer(v); v.ui.drawerOpen = false; }
   fzSet(v);
-  if (N.gated || !v.role) { root.innerHTML = N.gateHtml(N.gated || '<p>Opening the campaign…</p>'); fzInline(v); return; }
+  if (N.gated || !v.role) { root.innerHTML = N.gateHtml(N.gated || '<p>Opening the campaign…</p>'); N.mg?.syncSalon?.(v); fzInline(v); return; }
   /* a chat this person can't see (a deleted group, Everyone for someone in a party) falls back to their first chat */
   { const chs = N.channelsFor(v.role); if (v.ui.ch !== 'gm' && !chs.includes(v.ui.ch) && !(v.role === 'gm' && v.ui.ch === N.fightCh())) v.ui.ch = chs[0]; }
   if (v.ui.historyAt && v.ui.historyAt.ch !== v.ui.ch) v.ui.historyAt = null;
@@ -404,6 +404,7 @@ function render(v){
   if (!(v.ui.tokSel && v._tokSel === v.ui.tokSel)) root.querySelectorAll('.tokpanel').forEach(e => e.remove());
   morphHtml(v, N.appHtml(v));
   if (v.ui.sheet === 'game') N.mg?.syncMotion?.(root);
+  N.mg?.syncSalon?.(v);
   if (checkingHistory) markSeen(v);
   v._rn = (v._rn || 0) + 1;
   if (still) root.querySelectorAll('.sheet,.scrim').forEach(e => e.classList.add('still'));

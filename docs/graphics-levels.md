@@ -91,6 +91,7 @@ Cost is what the lever adds at its fullest; looks is how much it shows, 1 to 3 (
 | Raised shadows | Soft drop shadows under bubbles, pictures and buttons (`css/depth.css`) | Off, On | Off | On | On | On | On | Heavy | 2 |
 | Edge shading | Darker screen edges (`css/vignette.css`) | Off, On | Off | On | On | On | On | Light | 1 |
 | Tavern illustrations | Game-specific backgrounds, illustrated fallback cards and crescent wheel | Off, On | Off | On | On | On | On | Medium | 3 |
+| Gambler’s Firzhbal | Casino room, seated figures and dealing camera | 2D, Fixed 3D, Moving 3D | 2D | 2D | 2D | Moving 3D | Moving 3D | Heavy | 3 |
 | Night sky doodles | Storybook's night sky sketches | Off, On | Off | On | On | On | On | Light | 1 |
 | Idle movement | Looping animations, star glints, figures breathing, leaves and grass in the wind | Still, Moving | Still | Moving | Moving | Moving | Moving | Medium | 1 |
 | Dice rolls | The rolling dice before a result | Result only, Rolling dice | Rolling dice | Rolling dice | Rolling dice | Rolling dice | Rolling dice | Light | 3 |
@@ -510,6 +511,35 @@ browser heap and driver allocation sizes. The new logic adds no meshes or per-fr
 - GIFs and emoji on Still need the GIF's site to allow it (GIPHY does); a GIF from a site that doesn't keeps moving.
 - Done (2026-12-19): Merged fighter/crowd `SkinnedMesh` groups into 1–3 meshes sharing one skeleton per character (`fight/js/fighters.js`), bringing Tavern draw calls under budget at every level (Medium 242 -> 113, High 417 -> 167, Extra 567 -> 219 on phone; High 428 -> 178 on desktop).
 - Done (2026-12-19): Merged each look city's far-tier buildings (`z >= ZA`) into one `BufferGeometry` per city with `drawRange` culling (`map3d/js/towns.js`), so each redesigned city costs 1 draw call from afar.
+
+### Gambler’s Firzhbal
+
+The `salon` lever belongs to 3D places. Low through High use an overhead table.
+Low draws the felt and cards with CSS. Medium and High add the existing Tavern
+illustrations. These levels request no salon modules or models. The new styles
+and plain app code add roughly 38 kB before compression. Custom can select
+a fixed 3D camera. Extra and Max default to a moving camera. Reduced motion
+skips the camera moves, idle loops and timed reveals. The visible hands and
+actions use the same resolver at every level, including when WebGL fails.
+
+Measured in Chrome at 1440 × 900 on the isolated three-seat practice hand
+against `560698d`. The median full app redraw over 20 frames was 11.8 → 14.2 ms
+on Low, 15.3 → 18.0 ms on High and 19.1 → 24.1 ms on Max. Ordinary scene frames
+do not redraw the app. Extra and Max each rendered 30 frames/s, with 33.3 ms
+between frames. Median CPU time to update and submit the scene was 1.1 ms
+and 1.8 ms respectively. This measures browser submission, not GPU latency.
+
+The 2D baseline makes no scene draws. With a dealer, three seated characters and
+four bystanders, one Extra and Max sample used 166 calls, 254,775 triangles,
+106 geometries and 24 textures. The actor selection changes slightly by table.
+Compared with the previous Max table, unique uncompressed resources increased
+by about 7.7 MB including shared Three.js, tavern actors, the maker and the
+1.59 MB dealer. After collection, JS heap use rose from 4.0 to 15.4 MB and
+array buffer backing storage from 2.2 to 14.6 MB. These exclude GPU allocations
+and transient maker work. Sound is off until tapped and adds 17,368 bytes.
+Idle movement, crowd, smoke, sharpness, smooth edges and maker detail follow
+the local settings. The scene caps the canvas at 2.2 million pixels, pauses
+in a hidden tab and releases its context on close.
 
 ### Tavern illustrations
 
