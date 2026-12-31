@@ -75,7 +75,7 @@ const SAVING = new Set();
 let failedWrites = 0, refused = false;
 function track(pr, rejected){
   const done = pr.then(() => true, err => {
-    failedWrites++; if (rejected) rejected();
+    failedWrites++; if (rejected) rejected(err);
     console.error(err);
     syncErr(err?.code === 'permission-denied' ? 'A change wasn’t saved: you don’t have permission for it.' : err?.code === 'invalid-argument' ? 'A change wasn’t saved: the database refused it as too big.' : 'A change wasn’t saved. Check your connection and try again.');
     return false;
@@ -1092,9 +1092,28 @@ N.flushMessages = () => { if (live && !N.TEST && !OUT) syncMsgs(); };
 const payoutState = m => JSON.stringify([m.mg, m.mv || {}], (_, x) =>
   x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
 const balance = o => Math.max(0, parseInt(o.gold, 10) || 0);
-N.commitPayout = (m, key, changes, receipt) => {
+// Give the GM a specific reason to act on, without copying Firebase errors,
+// document paths or card data into the game message.
+function payoutProblem(err){
+  switch (err?.code || err?.message) {
+    case 'permission-denied': return 'The database denied this payout. Check the GM account and database rules.';
+    case 'resource-exhausted': return 'The database reached its limit. Retry when saves resume.';
+    case 'unavailable': case 'deadline-exceeded': return 'The database is unreachable. Reconnect and retry.';
+    case 'Campaign is not ready': case 'Campaign changed': case 'Campaign changes are still pending':
+      return 'Campaign changes are still pending. Check for save warnings before retrying.';
+    case 'Missing purse': return 'A participating card is missing. Check the players and NPCs at this table.';
+    case 'Purse changed': return 'A card changed during payment. Check the latest balances, then retry.';
+    case 'Purse document is too large': return 'The participating cards exceed the database size limit.';
+    case 'Game changed': case 'aborted': return 'The table changed during payment. Check the latest result before retrying.';
+    case 'Waiting for campaign saves': return 'The last move or a card save is still pending. Wait for sync and retry.';
+    case 'Missing transaction support': return 'Reload Norne to update the database code.';
+    default: return 'Could not confirm the payout. Check the saved balances before retrying.';
+  }
+}
+N.commitPayout = (m, key, changes, receipt, onFailure) => {
   async function commit(){
     if (!isGM() || N.TEST || OUT || !N.campaignReady() || !LOADED.has('msgs')) throw Error('Campaign is not ready');
+    if (!F.runTransaction) throw Error('Missing transaction support');
     // Persist the last move (including a new game or spin), but no speculative payout.
     syncNow();
     if (refused || !MKNOWN.has(m.id)) throw Error('Campaign changes are still pending');
@@ -1161,7 +1180,7 @@ N.commitPayout = (m, key, changes, receipt) => {
       if (o.player && balance(o) === p.before + p.net) N.purseNote?.(o, 'gold', p.before);
     }
   }
-  return track(commit()).finally(() => { payingUnits.clear(); queueSync(); });
+  return track(commit(), err => onFailure?.(payoutProblem(err))).finally(() => { payingUnits.clear(); queueSync(); });
 };
 function syncNow(){
   clearTimeout(_sq); if (!live || N.TEST || OUT) return;

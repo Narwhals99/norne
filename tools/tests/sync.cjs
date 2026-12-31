@@ -473,7 +473,7 @@ async function main(){
   }
   // A gold game must pay both sides and mark the receipt in one commit, even when
   // sources live in different documents. Emulate delayed snapshots and failed commits.
-  for(const scenario of ['blocked','reject','changed','party','extra','pending','early']){
+  for(const scenario of ['blocked','reject','denied','changed','party','extra','pending','early']){
     const player=scenario==='party', one=scenario==='extra', foe=player?'p2':'n:Visitor';
     const roll=JSON.stringify({rl:{1:1}});
     const game={id:'gx',t:2,by:'gm',ch:'table',kind:'game',text:'Game',aud:['*'],roll:null,
@@ -507,6 +507,7 @@ async function main(){
       const stage=(path,patch)=>{staged[path]={...server[path],...structuredClone(patch)};};
       await run({get:async path=>snapshot(server[path]),set:stage,update:stage});
       if(scenario==='reject')throw Error('Simulated rejection');
+      if(scenario==='denied')throw Object.assign(Error('Private database details'),{code:'permission-denied'});
       if(scenario==='pending') await new Promise(resolve=>release=resolve);
       assert.deepEqual(Object.keys(staged).sort(),['game/chars',other,'msgs/gx'].sort());
       assert.deepEqual(staged['msgs/gx'].mv,game.mv);
@@ -528,11 +529,17 @@ async function main(){
       assert(writes.some(w=>w.ref==='game/chars'&&w.data.pc2&&!w.data.pc1));
       assert(!writes.some(w=>w.ref==='msgs/gx'));release();await pause();
     }
-    if(['blocked','reject','changed'].includes(scenario)){
+    if(['blocked','reject','denied','changed'].includes(scenario)){
       N.syncNow();assert.equal(commits,0);assert.equal(notes.length,0);
       assert(!writes.some(w=>w.ref==='msgs/gx'||w.ref===other||w.ref==='game/chars'));
       assert.equal(g.chars.pc1.gold,10);assert.equal(winner().gold,10);
       assert(N.mg.summary(g.msgs[0]).includes('on hold'));
+      const reason={blocked:'Campaign changes are still pending',reject:'Could not confirm the payout',denied:'database denied',changed:'card changed'}[scenario];
+      const table=role=>N.mg.html({role,ui:{}},g.msgs[0]);
+      assert(table('gm').includes(reason),scenario);
+      assert(!table('gm').includes('Private database details'));
+      assert(!table('p1').includes(reason));assert(!JSON.stringify(g.msgs[0]).includes(reason));
+      assert(!table('p1').includes('class="mg-you won"'));assert(!table('gm').includes('Wins +'));
       if(scenario!=='blocked')continue;
       g.wiki=[];N.mg.act({role:'gm',ui:{}},{dataset:{id:'gx',v:'retry'}});N.mg.check();await pause();
     }
