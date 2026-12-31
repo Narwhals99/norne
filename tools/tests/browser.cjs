@@ -192,6 +192,24 @@ async function check(engine) {
     const seats=await pg.locator('.fz-seat').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
     assert.equal(seats.length,6);assert.equal(seats[0],seats[2]);assert.ok(seats[3]>seats[2]);assert.equal(seats[3],seats[5]);
     assert.deepEqual(errors,[]);console.log(engine,'Bluffer’s hands and payout OK');
+    await pg.goto(url+'/tools/tests/preview.html?gorfog');
+    await pg.waitForSelector('.gf-seat');
+    const purses=()=>pg.evaluate(()=>[N.G.chars.c1.gold,N.G.npcs[2].gold]);
+    assert.match(await pg.locator('.mg-pot').innerText(),/8 gold · round 2 of 4 · ante 2 gold/);
+    assert.equal(await pg.locator('.mg-you.won').count(),0);
+    pg.once('dialog',dialog=>dialog.dismiss());
+    await click('[data-v=void]');
+    assert.deepEqual(await purses(),[100,100]);
+    await click('[data-v=retry]');
+    assert.deepEqual(await purses(),[104,96]);
+    assert.equal(await pg.locator('.mg-you.won').count(),1);
+    await pg.reload();await pg.waitForSelector('.gf-seat');
+    pg.once('dialog',dialog=>dialog.accept());
+    await click('[data-v=void]');
+    assert.deepEqual(await purses(),[100,100]);
+    assert.match(await pg.locator('.mg-warn').innerText(),/ended without payout/);
+    assert.equal(await pg.locator('[data-v=retry],.mg-you.won').count(),0);
+    assert.deepEqual(errors,[]);console.log(engine,'Gorfog hold, confirmation and retry OK');
   }finally{await br.close()}
 }
 (async()=>{
